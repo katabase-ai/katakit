@@ -48,9 +48,9 @@ the UI. Write the description before shortening it into the subtitle.
 - **UI mockup:** Show or link the visual mockup of the layout, primary control, result
   presentation, and states needed to judge the interaction. Use the title, subtitle,
   and description written above and label sample content.
-- **Reuse and consistency:** Identify preferred DevTools components and comparable demo
-  layouts. Note supported public APIs, any reuse requiring an API change, and concrete
-  reasons for custom components or layout departures.
+- **Reuse and consistency:** Identify DevTools design patterns, comparable demo layouts,
+  and supported public components. Note any reuse requiring an API change and concrete
+  reasons for layout departures; keep internal DevTools components out of demos.
 - **Supporting context (only when useful):** Insights from the optional UI prompts,
   such as distinct states, responsive layout, accessibility, or host constraints.
 

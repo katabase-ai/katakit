@@ -168,18 +168,19 @@ sample content. Use the title, subtitle, and description from section 4 so the m
 communicates the intended lesson and what to try. Refine their presentation in the layout.
 A prose description alone does not complete this section.
 
-Inspect existing DevTools components and comparable demos before creating the mockup.
-Prefer reusable DevTools components wherever they fit, and favor layout conventions
-already used by other demos: placement of controls, input and results, spacing, and
-responsive behavior. Use the project's actual styling and component patterns in the
-mockup. Introduce custom components or a different layout when the demo has a concrete
-need that the existing options do not meet; explain the reason briefly.
+Inspect DevTools and comparable demos for visual and interaction patterns before creating
+the mockup. Favor layout conventions already used by other demos: placement of controls,
+input and results, spacing, and responsive behavior. Use the project's actual styling
+patterns in the mockup. Prefer supported public components where they fit; otherwise
+use small, local demo UI. Explain a layout departure when the existing conventions
+cannot serve the interaction.
 
 Identify the components used in the mockup and verify their supported public entry
-points in the current checkout. Some DevTools UI is internal under the
-[React package guidance](../../../pkgs/react/AGENTS.md); flag reuse that would require
-a separate public-API change rather than importing private source or copying internal
-DevTools components into the demo. Distinguish proposed components from available ones.
+points in the current checkout. The [React package guidance](../../../pkgs/react/AGENTS.md)
+keeps DevTools UI components internal: use them as design references, not as imports or
+copies in demos. If reuse would require a separate public-API change, flag that rather
+than assuming the components are available. Distinguish proposed components from
+available ones.
 
 Follow scoped styling and host contracts. Gallery adapters own gallery-specific wiring;
 the copied demo remains understandable and usable on its own.
@@ -189,8 +190,8 @@ the copied demo remains understandable and usable on its own.
 Explore these only when they help resolve the UI:
 
 - Which controls or panels explain the point, and which distract?
-- Which existing DevTools components and demo layouts fit this interaction? What specific
-  need justifies any custom component or layout departure?
+- Which existing demo layouts and public components fit this interaction? What specific
+  need justifies a layout departure?
 - Would diagnostic information work better as optional detail?
 - Which states need to look distinct?
 - Does provisional output need distinguishing from accepted output?
@@ -210,14 +211,16 @@ must remember and what its views need. Events describe meaningful domain facts; 
 derive application content from those facts. An operation produces a result, while an event
 records an accepted fact. They need not correspond one-to-one.
 
-Use [event-sourced-application](../event-sourced-application/SKILL.md) and the
+For a new demo or authorized migration, use
+[event-sourced-application](../event-sourced-application/SKILL.md) and the
 [event-sourcing design guide](../../../docs/pages/event-sourcing/designing.md) to develop
 the event model. Extend the same brief with events, their meaning and payloads, producers,
 and the projections that support the mockup. Reuse plugin-owned events and projections
 where appropriate. Distinguish recorded content from transient UI/resource state and
-establish what replay reconstructs without repeating live work. Revisit the mockup or
-operation contract if this design reveals a mismatch. Revisit the copy if event design
-changes a claim or behavior.
+establish what replay reconstructs without repeating live work. For a focused revision,
+inspect the existing events and projections relevant to the changed behavior; do not
+turn a copy or UI adjustment into a migration. Revisit the mockup, operation contract,
+or copy if the event design reveals a mismatch.
 
 ### Optional prompts
 
@@ -232,14 +235,17 @@ Explore these only when they help resolve the event model:
 
 ## 7. Implement the agreed demonstration
 
-1. Complete the brief's purpose, walkthrough, operation contracts, UI mockup, event model,
-   copy, scope, and acceptance evidence. Identify any unresolved assumptions that could
-   invalidate the design.
+1. Complete the brief's purpose, walkthrough, operation contracts, UI mockup, copy,
+   scope, and acceptance evidence. For a new demo or authorized migration, complete the
+   event model too; for a focused revision, record only relevant existing event boundaries.
+   Identify any unresolved assumptions that could invalidate the design.
 2. Check feasibility against public APIs and available package versions. If the proposed
    claim cannot be demonstrated honestly, return to that decision rather than concealing
    the gap with copy or simulated success.
-3. Implement the designed operations, events, projections, and resource lifetimes using
-   the event-sourced application workflow.
+3. For a new demo or an authorized migration, implement the designed operations,
+   events, projections, and resource lifetimes using the event-sourced application
+   workflow. For a focused revision, change only the affected behavior and preserve
+   existing event ownership unless a migration is explicitly in scope.
    Respect the demo documentation split when recording architectural details. Keep the
    implementation as small as the agreed lesson allows; architectural compliance does not
    require exposing an event log or replay controls in every demo's UI.
@@ -265,9 +271,9 @@ Explore these only when they help resolve the event model:
    visibility, input ownership, and cleanup on navigation. Capture actual useful states for
    visible changes; label prototypes and simulated inputs, and never fabricate successful
    output for verification evidence.
-4. Verify operation behavior against its input/output contract and the event model using
-   the event-sourced application's verification workflow. Confirm recorded content can
-   be reconstructed without repeating model calls or other live work.
+4. When operations or recorded behavior change, verify their input/output contracts and
+   event model using the event-sourced application's verification workflow. Confirm
+   recorded content can be reconstructed without repeating model calls or other live work.
 5. Run meaningful focused behavior checks, formatting, `pnpm check`, and
    `pnpm demos:copy-check <name>` for a new demo. Run `pnpm gallery:copy-check` when gallery
    consumption changes. For scoped revisions, follow the checks required by affected
