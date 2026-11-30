@@ -1,0 +1,91 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { createTranscriptionDemo } from '../src/transcription/createTranscriptionDemo';
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+
+test('one pending turn groups utterances and keeps its plot identity when finalized', () => {
+  const demo = createTranscriptionDemo();
+  demo.ingestSegment({ sourceId: 'mic', id: 'a', text: 'Hello', startMs: 1000, endMs: 2000 });
+  expect(demo.timeline$.get()[0]!.utterances).toHaveLength(1);
+  expect(demo.timeline$.get()[0]!.turns[0]!.pending).toBe(true);
+  expect(demo.state$.get().completedTurns).toEqual([]);
+  const pendingId = demo.timeline$.get()[0]!.turns[0]!.id;
+  demo.ingestSegment({ sourceId: 'mic', id: 'b', text: 'world', startMs: 2500, endMs: 3000 });
+  const pending = demo.timeline$.get()[0]!;
+  expect(pending.utterances).toHaveLength(2);
+  expect(pending.turns).toEqual([
+    { id: pendingId, text: 'Hello world', startMs: 1000, endMs: 3000, pending: true },
+  ]);
+  demo.updateProvisional('More');
+  expect(demo.timeline$.get()[0]).toBe(pending);
+  vi.advanceTimersByTime(1399);
+  expect(demo.timeline$.get()[0]!.turns[0]!.pending).toBe(true);
+  expect(demo.state$.get().completedTurns).toEqual([]);
+  vi.advanceTimersByTime(1);
+  expect(demo.timeline$.get()[0]!.turns).toEqual([
+    { id: pendingId, text: 'Hello world', startMs: 1000, endMs: 3000 },
+  ]);
+  expect(pending.turns[0]!.pending).toBe(true);
+  demo.close();
+});
+
+test('audio clocks stay separate across recordings and replay reconstructs the same intervals', () => {
+  const demo = createTranscriptionDemo();
+  demo.ingestSegment({ sourceId: 'first', id: 'a', text: 'First', startMs: 1000, endMs: 2000 });
+  demo.ingestSegment({ sourceId: 'second', id: 'a', text: 'Second', startMs: 0, endMs: 500 });
+  expect(demo.timeline$.get().map(recording => recording.sourceId)).toEqual(['first', 'second']);
+  expect(demo.timeline$.get()[0]!.turns[0]!.pending).toBeUndefined();
+  expect(demo.timeline$.get()[1]!.turns[0]!.pending).toBe(true);
+  const expected = demo.timeline$.get();
+  const events = demo.events$.getAll();
+  demo.close();
+  const replay = createTranscriptionDemo({ initialEvents: events });
+  expect(replay.timeline$.get()).toEqual(expected);
+  expect(vi.getTimerCount()).toBe(0);
+  vi.advanceTimersByTime(5000);
+  expect(replay.timeline$.get()).toEqual(expected);
+  expect(replay.events$.getAll()).toEqual(events);
+  const complete = vi.fn();
+  replay.timeline$.subscribe({ complete });
+  replay.close();
+  expect(complete).toHaveBeenCalledOnce();
+});
+
+test('Stop keeps completed intervals and later input starts another turn', () => {
+  const demo = createTranscriptionDemo();
+  demo.ingestSegment({ sourceId: 'one', id: 'a', text: 'First', startMs: 100, endMs: 200 });
+  demo.flush();
+  demo.ingestSegment({ sourceId: 'one', id: 'b', text: 'Second', startMs: 300, endMs: 400 });
+  expect(demo.timeline$.get()[0]!.turns.map(turn => Boolean(turn.pending))).toEqual([false, true]);
+  demo.flush();
+  expect(demo.timeline$.get()[0]!.turns.map(turn => Boolean(turn.pending))).toEqual([false, false]);
+  demo.close();
+});
+
+test('a backwards clock is separated and zero-length input remains a point', () => {
+  const demo = createTranscriptionDemo();
+  demo.ingestSegment({ sourceId: 'one', id: 'a', text: 'First', startMs: 1000, endMs: 2000 });
+  demo.ingestSegment({ sourceId: 'one', id: 'b', text: 'Reset', startMs: 0, endMs: 0 });
+  expect(demo.timeline$.get()).toHaveLength(2);
+  expect(demo.timeline$.get()[1]!.utterances[0]).toMatchObject({ startMs: 0, endMs: 0 });
+  demo.close();
+});
+
+test('overlapping timestamps do not split a turn that ingestion still considers pending', () => {
+  const demo = createTranscriptionDemo();
+  for (const [id, startMs, endMs] of [
+    ['a', 0, 100],
+    ['b', 100, 200],
+    ['c', 0, 50],
+  ] as const) {
+    demo.ingestSegment({ sourceId: 'one', id, text: id, startMs, endMs });
+  }
+  expect(demo.timeline$.get()).toHaveLength(1);
+  expect(demo.timeline$.get()[0]!.turns).toHaveLength(1);
+  expect(demo.timeline$.get()[0]!.turns[0]).toMatchObject(demo.state$.get().currentTurn!);
+  demo.flush();
+  expect(demo.timeline$.get()[0]!.turns[0]!.text).toBe('a b c');
+  expect(demo.timeline$.get()[0]!.turns[0]!.pending).toBeUndefined();
+  demo.close();
+});

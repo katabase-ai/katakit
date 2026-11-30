@@ -2,7 +2,17 @@ import { createTranscriptInput } from './transcriptInput';
 import { property } from '@katakit/core';
 import type { TranscriptIngestionEvent } from '@katakit/transcript-ingestion';
 import { bind } from '@react-rxjs/core';
-import { combineLatest, map, shareReplay, Subject, takeUntil } from 'rxjs';
+import {
+  combineLatest,
+  distinctUntilChanged,
+  map,
+  scan,
+  shareReplay,
+  startWith,
+  Subject,
+  takeUntil,
+} from 'rxjs';
+import { projectTranscriptTimeline, type TranscriptRecording } from './projectTranscriptTimeline';
 
 /**
  * Create one transcript session for the standalone page or a gallery visit.
@@ -36,6 +46,16 @@ export const createTranscriptionDemo = ({
   );
   // Bind once, outside rendering. Subscribe boundaries own only their UI subscriptions.
   const [useTranscript, transcript$] = bind(state$);
+  const timeline$ = property(
+    input.events$.pipe(
+      scan(projectTranscriptTimeline, [] as readonly TranscriptRecording[]),
+      startWith([] as readonly TranscriptRecording[]),
+      distinctUntilChanged(),
+      takeUntil(closed),
+      shareReplay({ bufferSize: 1, refCount: true })
+    )
+  );
+  const [useTimeline, timelineState$] = bind(timeline$);
   return {
     ingestSegment: input.ingestSegment,
     updateProvisional: input.updateProvisional,
@@ -44,6 +64,9 @@ export const createTranscriptionDemo = ({
     events$: input.events$,
     useTranscript,
     transcript$,
+    timeline$,
+    useTimeline,
+    timelineState$,
     close: () => {
       input.close();
       closed.next();

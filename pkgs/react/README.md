@@ -8,6 +8,10 @@ not part of the released package; see the [workbench availability](../../docs/pa
 Render `<KatakitDevTools />` from `@katakit/react` alongside your app in development.
 See the [observable timeline guide](../../docs/pages/reference/react.md#observable-timeline).
 
+For a production-facing interval plot, render `KatakitDurationTimeline` with your own
+lanes and millisecond intervals. It shares DevTools' viewport interactions without
+installing an observable recorder. See the [duration timeline guide](../../docs/pages/reference/react.md#duration-timeline).
+
 When developing in the workspace, run `pnpm -F @katakit/react build` before
 starting a consumer. UnoCSS compiles utilities directly from JSX `className`
 attributes into the distributed bundle. Consumers need no styling plugin.

@@ -36,6 +36,18 @@ recognition and flushes the current turn. Change models between recordings: the 
 model is disposed before its replacement is created, existing turns remain visible,
 and each recording gets a distinct source ID.
 
+The timeline plots **Utterances** and **Turns** against the selected recording's audio
+clock. A finalized utterance immediately creates or extends a pending turn. Pending
+turns are labeled Pending and have unfilled dashed outlines; completion fills the same
+bar and removes the label. The ingestion timer completes a turn 1,400 ms after the last
+finalized utterance delivery, or the host can flush it earlier (for example on Stop).
+Select a bar to inspect its text and interval. Fit, Follow, zoom, and panning use the
+DevTools viewport. The recording selector defaults to the latest recording and lets
+you inspect earlier recordings without changing capture. Provisional text remains in
+the transcript, not the timeline. These are recognizer-supplied intervals, not delivery
+or model-processing durations; Whisper's intervals cover audio chunks. Missing times
+follow the adapter's zero/start defaults, and zero-length intervals render as points.
+
 ## Code organization
 
 - `src/App.tsx` mounts React, loads the standalone styles, and renders the standalone
@@ -47,6 +59,9 @@ and each recording gets a distinct source ID.
   including source IDs, duplicate filtering, and turn boundaries.
 - `src/transcription/createTranscriptionDemo.ts` combines ingestion projections into read-only
   `state$`, exposes typed history, and creates stable React-RxJS bindings for the visit.
+- `src/transcription/projectTranscriptTimeline.ts` projects the same log into recording-scoped
+  utterance and turn intervals. `TranscriptTimeline.tsx` renders those with the public
+  `KatakitDurationTimeline` component from `@katakit/react`.
 - `src/transcription/models.ts` describes model choices; `src/transcription/createModelSwitcher.ts` serializes
   model disposal and replacement.
 - `src/ui/` contains local controls, the standalone page header and passive microphone
@@ -150,6 +165,9 @@ changes, also check in a browser:
 - Check that model switching is disabled while recording or busy, and that microphone
   capture ends when leaving the page.
 - Check narrow layouts and keyboard access.
+- Inspect utterance/turn bars, watch a selected pending turn complete, and use Fit,
+  Follow, zoom and pan. Verify new recordings have separate audio clocks and selecting
+  an earlier recording does not stop capture. Replayed history should produce the same bars.
 
 Builds and synthetic tests do not establish real microphone or recognition behavior.
 Report manual checks separately.

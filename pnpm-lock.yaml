@@ -302,6 +302,9 @@ importers:
       '@katakit/core':
         specifier: workspace:*
         version: link:../../../pkgs/core
+      '@katakit/react':
+        specifier: workspace:*
+        version: link:../../../pkgs/react
       '@katakit/transcript-ingestion':
         specifier: workspace:*
         version: link:../../../pkgs/transcript-ingestion

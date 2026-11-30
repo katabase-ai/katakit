@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { StrictMode } from 'react';
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { bind, Subscribe } from '@react-rxjs/core';
 import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
 import { makeKatakit, property } from '@katakit/core';
@@ -10,6 +10,51 @@ import { createTranscriptionDemo } from '../src/transcription/createTranscriptio
 import { TranscriptView } from '../src/transcription/TranscriptView';
 
 afterEach(cleanup);
+
+test('timeline follows new recordings and can inspect an older recording while input continues', () => {
+  const runtime = createTranscriptionDemo();
+  const view = render(<TranscriptView runtime={runtime} />);
+  const plot = () => view.container.querySelector('[data-katakit-duration-timeline]')!.shadowRoot!;
+  expect(plot().textContent).toContain('No intervals yet.');
+  act(() =>
+    runtime.ingestSegment({
+      sourceId: 'first',
+      id: 'one',
+      text: 'Earlier',
+      startMs: 1000,
+      endMs: 2000,
+    })
+  );
+  const pending = plot().querySelector<HTMLButtonElement>('[data-pending="true"]')!;
+  fireEvent.click(pending);
+  expect(plot().textContent).toContain('Turn 1 · Pending');
+  act(() => runtime.flush());
+  expect(plot().textContent).not.toContain('Turn 1 · Pending');
+  expect(plot().querySelector('[aria-pressed="true"].interval')).toBeTruthy();
+
+  act(() =>
+    runtime.ingestSegment({ sourceId: 'second', id: 'one', text: 'Latest', startMs: 0, endMs: 500 })
+  );
+  expect(plot().textContent).toContain('recording 2');
+  const select = view.getByLabelText('Timeline recording');
+  fireEvent.change(select, { target: { value: runtime.timeline$.get()[0]!.id } });
+  expect(plot().textContent).toContain('recording 1');
+  act(() =>
+    runtime.ingestSegment({
+      sourceId: 'second',
+      id: 'two',
+      text: 'continues',
+      startMs: 600,
+      endMs: 1000,
+    })
+  );
+  expect(plot().textContent).not.toContain('continues');
+  expect(runtime.state$.get().currentTurn?.text).toBe('Latest continues');
+  fireEvent.change(select, { target: { value: '' } });
+  expect(plot().textContent).toContain('Latest continues');
+  view.unmount();
+  runtime.close();
+});
 
 test('the demo view follows its runtime through updates, remount and replacement', () => {
   const first = createTranscriptionDemo();

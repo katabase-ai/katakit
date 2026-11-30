@@ -118,7 +118,7 @@ export const useTimelineViewport = (duration: number) => {
     },
     onPointerDown(e) {
       wheelTarget.current = null;
-      if (e.button || (e.target as Element).closest('[role=button]')) return;
+      if (e.button || (e.target as Element).closest('button, [role=button]')) return;
       drag.current = { start: e.clientX, left: e.currentTarget.scrollLeft };
       e.currentTarget.setPointerCapture(e.pointerId);
     },

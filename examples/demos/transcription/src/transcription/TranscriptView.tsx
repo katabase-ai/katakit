@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Subscribe } from '@react-rxjs/core';
 import type { createTranscriptionDemo } from './createTranscriptionDemo';
 import styles from './transcription.module.css';
+import { TranscriptTimeline } from './TranscriptTimeline';
 
 const formatTime = (ms?: number) => {
   if (ms === undefined) return undefined;
@@ -52,6 +53,8 @@ const TranscriptContent = ({
       )}
 
       {controls}
+
+      <TranscriptTimeline runtime={runtime} />
 
       <section aria-labelledby="transcript-heading">
         <div className={styles.transcriptHeading}>
