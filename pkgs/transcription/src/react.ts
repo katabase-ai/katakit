@@ -17,7 +17,7 @@ export type MicrophoneSink = {
 type MicrophoneEvents = {
   level: number;
   utterance: TranscriptionSegment;
-  provisionalUtterance: string;
+  provisionalUtterance: string | TranscriptionSegment;
   flush: void;
   close: void;
 };
@@ -62,8 +62,8 @@ export const useMicrophoneTranscriber = ({
         onFinal: utterance => {
           emitterRef.current.emit('utterance', utterance);
         },
-        onProvisional: text => {
-          emitterRef.current.emit('provisionalUtterance', text);
+        onProvisional: (text, segment) => {
+          emitterRef.current.emit('provisionalUtterance', segment ? { ...segment, text } : text);
         },
         onStop: () => {
           emitterRef.current.emit('flush');
@@ -141,15 +141,19 @@ export const useMicrophoneTranscriberCallbacks = (
   const stableOnClose = useStableFn(onClose ?? (() => {}));
 
   useEffect(() => {
+    const provisional = (value: MicrophoneEvents['provisionalUtterance']) => {
+      if (typeof value === 'string') stableOnProvisionalUtterance(value);
+      else stableOnProvisionalUtterance(value.text, value);
+    };
     microphoneTranscriber.emitter.on('level', stableOnLevelChange);
     microphoneTranscriber.emitter.on('utterance', stableOnUtterance);
-    microphoneTranscriber.emitter.on('provisionalUtterance', stableOnProvisionalUtterance);
+    microphoneTranscriber.emitter.on('provisionalUtterance', provisional);
     microphoneTranscriber.emitter.on('flush', stableOnFlush);
     microphoneTranscriber.emitter.on('close', stableOnClose);
     return () => {
       microphoneTranscriber.emitter.off('level', stableOnLevelChange);
       microphoneTranscriber.emitter.off('utterance', stableOnUtterance);
-      microphoneTranscriber.emitter.off('provisionalUtterance', stableOnProvisionalUtterance);
+      microphoneTranscriber.emitter.off('provisionalUtterance', provisional);
       microphoneTranscriber.emitter.off('flush', stableOnFlush);
       microphoneTranscriber.emitter.off('close', stableOnClose);
     };

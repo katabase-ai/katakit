@@ -25,11 +25,13 @@ const TimelineContent = ({ runtime }: Props) => {
     {
       id: 'utterances',
       label: 'Utterances',
-      intervals:
-        recording?.utterances.map((item, index) => ({
-          ...item,
-          label: `Utterance ${index + 1}`,
-        })) ?? [],
+      intervals: [
+        ...(recording?.utterances ?? []),
+        ...(recording?.provisional ? [recording.provisional] : []),
+      ].map((item, index) => ({
+        ...item,
+        label: `Utterance ${index + 1}`,
+      })),
     },
     {
       id: 'turns',

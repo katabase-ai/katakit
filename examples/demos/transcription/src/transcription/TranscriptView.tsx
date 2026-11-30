@@ -35,8 +35,6 @@ const TranscriptContent = ({
 }: Props) => {
   const { completedTurns, currentTurn, provisional } = runtime.useTranscript();
   const turns = currentTurn ? [...completedTurns, currentTurn] : completedTurns;
-  // A draft is a replacement snapshot, not an append-only sequence of recognized words.
-  const draftWords = provisional?.trim().split(/\s+/u).filter(Boolean) ?? [];
   return (
     <section
       className={`transcription-demo ${styles.transcriptionDemo}`}
@@ -55,20 +53,6 @@ const TranscriptContent = ({
       )}
 
       {controls}
-
-      {draftWords.length > 0 && (
-        <section className={styles.provisional} aria-label="Provisional utterance">
-          <div className={styles.provisionalHeading}>
-            <h2>Utterance</h2>
-            <span>Provisional · words may change</span>
-          </div>
-          <p className={styles.provisionalWords} aria-live="polite" aria-atomic="true">
-            {draftWords.map((word, index) => (
-              <span key={index}>{word} </span>
-            ))}
-          </p>
-        </section>
-      )}
 
       <TranscriptTimeline runtime={runtime} />
 
@@ -95,6 +79,13 @@ const TranscriptContent = ({
                 <time>{formatTime(turn.startMs)}</time>
               </article>
             ))}
+            {provisional && (
+              <div className={`${styles.turn} ${styles.interim}`}>
+                <span className={styles.turnIndex}>··</span>
+                <p>{provisional}</p>
+                <span className={styles.working}>Provisional</span>
+              </div>
+            )}
           </div>
         )}
       </section>

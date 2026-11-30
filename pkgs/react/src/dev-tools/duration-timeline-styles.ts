@@ -34,6 +34,9 @@ button:focus-visible, .viewport:focus-visible { outline: 2px solid var(--accent)
 .interval { position: absolute; display: flex; align-items: center; height: 28px; padding: 0 6px; border: 1px solid var(--lane); border-radius: 4px; background: color-mix(in srgb, var(--lane) 12%, var(--soft)); color: var(--lane); text-align: left; font-size: .72rem; }
 .interval span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .interval[data-pending=true] { border-style: dashed; background: var(--soft); }
+.interval[data-provisional=true] { border-style: dashed; background: var(--soft); }
+.provisional-words { display: flex; gap: 4px; }
+.provisional-words .word { flex-shrink: 0; padding: 0 3px; border-radius: 2px; background: color-mix(in srgb, var(--lane) 10%, var(--soft)); }
 .interval[data-point=true] { padding: 0; height: 12px; margin-top: 8px; border-radius: 50%; background: var(--lane); }
 .interval[data-point=true] span { display: none; }
 .interval[aria-pressed=true] { box-shadow: 0 0 0 2px var(--soft), 0 0 0 3px var(--lane); }

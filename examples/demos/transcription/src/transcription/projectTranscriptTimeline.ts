@@ -6,6 +6,7 @@ type Interval = {
   startMs: number;
   endMs: number;
   pending?: boolean;
+  provisional?: boolean;
 };
 
 export type TranscriptRecording = {
@@ -13,6 +14,7 @@ export type TranscriptRecording = {
   sourceId: string;
   utterances: readonly Interval[];
   turns: readonly Interval[];
+  provisional?: Interval;
 };
 
 /** Derive audio intervals and their recording from log order; replay acquires no resources. */
@@ -20,8 +22,44 @@ export const projectTranscriptTimeline = (
   recordings: readonly TranscriptRecording[],
   event: TranscriptIngestionEvent
 ): readonly TranscriptRecording[] => {
-  if (event.type === 'provisionalUtteranceAdded') return recordings;
+  if (
+    event.type !== 'conversationTurnAdded' &&
+    recordings.some(recording => recording.provisional)
+  ) {
+    recordings = recordings.map(recording => {
+      if (!recording.provisional) return recording;
+      const { provisional: _draft, ...rest } = recording;
+      return rest;
+    });
+  }
   const last = recordings.at(-1);
+  if (event.type === 'provisionalUtteranceAdded') {
+    const { id, startMs, endMs, text } = event;
+    if (
+      !text.trim() ||
+      !id ||
+      startMs === undefined ||
+      endMs === undefined ||
+      !Number.isFinite(startMs) ||
+      !Number.isFinite(endMs) ||
+      startMs < 0 ||
+      endMs < startMs
+    )
+      return recordings;
+    const provisional: Interval = { id, text, startMs, endMs, provisional: true };
+    const previous = last?.utterances.at(-1);
+    if (
+      !last ||
+      last.sourceId !== event.speaker ||
+      (!last.turns.at(-1)?.pending && previous && endMs < previous.startMs)
+    ) {
+      return [
+        ...recordings,
+        { id, sourceId: event.speaker, utterances: [], turns: [], provisional },
+      ];
+    }
+    return [...recordings.slice(0, -1), { ...last, provisional }];
+  }
   if (event.type === 'conversationTurnAdded') {
     const pending = last?.turns.at(-1);
     if (!last || !pending?.pending) return recordings;

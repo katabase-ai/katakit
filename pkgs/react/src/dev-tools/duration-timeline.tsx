@@ -4,6 +4,8 @@ import { rulerTicks } from './time';
 import { timelinePadding as pad, useTimelineViewport } from './use-timeline-viewport';
 
 const seconds = (ms: number) => `${Number((ms / 1000).toFixed(3))}s`;
+const status = (interval: DurationTimelineInterval) =>
+  interval.provisional ? 'Provisional' : interval.pending ? 'Pending' : '';
 
 // Stack overlapping hit areas too, so zero-duration and very short intervals remain selectable.
 const layoutIntervals = (intervals: readonly DurationTimelineInterval[], px: number) => {
@@ -104,8 +106,12 @@ export const DurationTimelinePlot = ({
                 <span className="key" />
                 <span>
                   {lane.label}
-                  {lane.intervals.some(interval => interval.pending) && (
-                    <span className="lane-status">Pending</span>
+                  {lane.intervals.some(interval => interval.provisional || interval.pending) && (
+                    <span className="lane-status">
+                      {lane.intervals.some(interval => interval.provisional)
+                        ? 'Provisional'
+                        : 'Pending'}
+                    </span>
                   )}
                 </span>
               </div>
@@ -124,17 +130,31 @@ export const DurationTimelinePlot = ({
                     className="interval"
                     key={interval.id}
                     data-pending={Boolean(interval.pending)}
+                    data-provisional={Boolean(interval.provisional)}
                     data-point={interval.startMs === interval.endMs}
                     aria-pressed={selected?.id === interval.id && selection?.lane === lane.id}
-                    aria-label={`${interval.label}${interval.pending ? ' (pending)' : ''}: ${interval.text}, ${seconds(interval.startMs)}–${seconds(interval.endMs)}`}
-                    title={`${interval.label}${interval.pending ? ' (pending)' : ''}: ${interval.text}`}
+                    aria-label={`${interval.label}${status(interval) ? ` (${status(interval).toLowerCase()})` : ''}: ${interval.text}, ${seconds(interval.startMs)}–${seconds(interval.endMs)}`}
+                    title={`${interval.label}${status(interval) ? ` (${status(interval).toLowerCase()})` : ''}: ${interval.text}`}
                     style={{ left: pad + x, top: 12 + row * 36, width: barWidth }}
                     onClick={() => {
                       setSelection({ lane: lane.id, id: interval.id });
                       setFollow(false);
                     }}
                   >
-                    <span>{interval.pending ? `Pending · ${interval.text}` : interval.text}</span>
+                    {interval.provisional ? (
+                      <span className="provisional-words">
+                        {interval.text
+                          .trim()
+                          .split(/\s+/u)
+                          .map((word, index) => (
+                            <span className="word" key={index}>
+                              {word}{' '}
+                            </span>
+                          ))}
+                      </span>
+                    ) : (
+                      <span>{interval.pending ? `Pending · ${interval.text}` : interval.text}</span>
+                    )}
                   </button>
                 ))}
               </div>
@@ -148,7 +168,7 @@ export const DurationTimelinePlot = ({
           <div className="inspection-heading">
             <span>
               {selected.label}
-              {selected.pending ? ' · Pending' : ''}
+              {status(selected) ? ` · ${status(selected)}` : ''}
             </span>
             <button
               type="button"

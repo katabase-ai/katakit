@@ -20,7 +20,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-test('records interim input and clears the current draft on an utterance or completed turn', () => {
+test('final input clears its draft but completing an earlier turn preserves the next draft', () => {
   const { state, start, history } = create();
   const input = start();
   expect(state.pendingConversationTurn$.get()).toBeNull();
@@ -38,7 +38,7 @@ test('records interim input and clears the current draft on an utterance or comp
   expect(state.pendingConversationTurn$.get()).toEqual(pending);
   vi.advanceTimersByTime(1);
   expect(state.collectedConversationTurns$.get()).toEqual([{ ...pending, id: expect.any(String) }]);
-  expect(state.provisionalUtterance$.get()).toBeNull();
+  expect(state.provisionalUtterance$.get()?.text).toBe('next');
   expect(state.pendingConversationTurn$.get()).toBeNull();
   expect(history.getAll().map(e => e.type)).toEqual([
     'provisionalUtteranceAdded',

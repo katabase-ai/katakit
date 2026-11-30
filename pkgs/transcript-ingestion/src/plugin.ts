@@ -63,15 +63,8 @@ export const makeTranscriptIngestionPlugin = ({
       const provisionalUtterance$ = property(
         events$.pipe(
           filter(
-            (
-              event
-            ): event is
-              | ProvisionalUtteranceAddedEvent
-              | UtteranceAddedEvent
-              | ConversationTurnAddedEvent =>
-              event.type === 'provisionalUtteranceAdded' ||
-              event.type === 'utteranceAdded' ||
-              event.type === 'conversationTurnAdded'
+            (event): event is ProvisionalUtteranceAddedEvent | UtteranceAddedEvent =>
+              event.type === 'provisionalUtteranceAdded' || event.type === 'utteranceAdded'
           ),
           map(event => {
             if (event.type === 'provisionalUtteranceAdded') {
@@ -147,7 +140,8 @@ export const makeTranscriptIngestionPlugin = ({
         if (timer) clearTimeout(timer);
         timer = null;
       };
-      /** Complete the pending turn after silence or once the input source has drained. */
+      /** Complete the pending turn after silence or once the input source has drained.
+       * A later recognition draft remains until replaced, cleared explicitly, or finalized. */
       const flush = () => {
         cancelTimer();
         const pendingTurn = pendingConversationTurn$.get();

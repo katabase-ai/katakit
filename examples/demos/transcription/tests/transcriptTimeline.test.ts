@@ -4,6 +4,69 @@ import { createTranscriptionDemo } from '../src/transcription/createTranscriptio
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
+test('timed drafts survive earlier turn completion and replay without starting resources', () => {
+  const demo = createTranscriptionDemo();
+  demo.ingestSegment({ sourceId: 'mic', id: 'a', text: 'First', startMs: 0, endMs: 500 });
+  const segment = { sourceId: 'mic', id: 'b', text: 'Next words', startMs: 600, endMs: 1400 };
+  demo.updateProvisional(segment.text, segment);
+  const draft = demo.timeline$.get()[0]!.provisional;
+  expect(draft).toMatchObject({ id: JSON.stringify(['mic', 'b']), startMs: 600, endMs: 1400 });
+  vi.advanceTimersByTime(1400);
+  expect(demo.timeline$.get()[0]!.provisional).toEqual(draft);
+  expect(demo.state$.get().provisional).toBe(segment.text);
+  expect(demo.timeline$.get()[0]!.turns[0]!.pending).toBeUndefined();
+  const events = demo.events$.getAll();
+  demo.close();
+  const replay = createTranscriptionDemo({ initialEvents: events });
+  expect(replay.timeline$.get()).toEqual(demo.timeline$.get());
+  expect(vi.getTimerCount()).toBe(0);
+  replay.ingestSegment(segment);
+  expect(replay.timeline$.get()[0]!.provisional).toBeUndefined();
+  expect(replay.timeline$.get()[0]!.utterances.at(-1)!.id).toBe(draft!.id);
+  replay.updateProvisional('Late revision', segment);
+  expect(replay.timeline$.get()[0]!.provisional).toBeUndefined();
+  replay.close();
+});
+
+test('drafts separate recording clocks, flush old turns, and clear on Stop even without finals', () => {
+  const demo = createTranscriptionDemo();
+  demo.ingestSegment({ sourceId: 'first', id: 'a', text: 'First', startMs: 1000, endMs: 2000 });
+  const segment = { sourceId: 'second', id: 'a', text: 'Draft', startMs: 0, endMs: 500 };
+  demo.updateProvisional(segment.text, segment);
+  expect(demo.timeline$.get().map(recording => recording.sourceId)).toEqual(['first', 'second']);
+  expect(demo.timeline$.get()[0]!.turns[0]!.pending).toBeUndefined();
+  const recordingId = demo.timeline$.get()[1]!.id;
+  demo.ingestSegment(segment);
+  expect(demo.timeline$.get()[1]!.id).toBe(recordingId);
+  demo.updateProvisional('Third', { ...segment, sourceId: 'third' });
+  expect(demo.timeline$.get().at(-1)!.provisional?.text).toBe('Third');
+  demo.flush();
+  expect(demo.timeline$.get().every(recording => !recording.provisional)).toBe(true);
+  demo.close();
+});
+
+test('missing or invalid draft timing stays text-only and clears any previous timed draft', () => {
+  const demo = createTranscriptionDemo();
+  const segment = { sourceId: 'mic', id: 'a', text: 'Draft', startMs: 0, endMs: 500 };
+  for (const metadata of [
+    undefined,
+    { ...segment, startMs: undefined },
+    { ...segment, endMs: NaN },
+    { ...segment, startMs: -1 },
+    { ...segment, endMs: -1 },
+    { ...segment, id: '' },
+  ]) {
+    demo.updateProvisional('Timed', segment);
+    expect(demo.timeline$.get()[0]!.provisional).toBeTruthy();
+    demo.updateProvisional('Untimed', metadata);
+    expect(demo.state$.get().provisional).toBe('Untimed');
+    expect(demo.timeline$.get()[0]!.provisional).toBeUndefined();
+  }
+  demo.flush();
+  expect(demo.state$.get().provisional).toBe('');
+  demo.close();
+});
+
 test('one pending turn groups utterances and keeps its plot identity when finalized', () => {
   const demo = createTranscriptionDemo();
   demo.ingestSegment({ sourceId: 'mic', id: 'a', text: 'Hello', startMs: 1000, endMs: 2000 });

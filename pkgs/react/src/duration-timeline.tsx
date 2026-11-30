@@ -17,6 +17,9 @@ export type DurationTimelineInterval = {
   endMs: number;
   /** Draw an unfinished interval with a dashed outline, without extending its supplied end time. */
   pending?: boolean;
+  /** Revisable text on a recognizer-supplied interval. Shows a Provisional label and word fragments;
+   * individual words are not positioned or sized as timed intervals. Takes precedence over pending. */
+  provisional?: boolean;
 };
 
 /** One named track of intervals. Empty tracks remain visible. */

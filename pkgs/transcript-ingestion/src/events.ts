@@ -36,6 +36,11 @@ export type ConversationTurnAddedEvent = KatakitEvent<
 export type ProvisionalUtterance = {
   text: string;
   speaker: string;
+  /** Optional recognizer segment identity, retained when this draft is finalized. */
+  id?: string;
+  /** Optional recognizer-provided audio endpoints in milliseconds, not delivery times. */
+  startMs?: number;
+  endMs?: number;
 };
 
 export type ProvisionalUtteranceAddedEvent = KatakitEvent<
