@@ -36,6 +36,13 @@ recognition and flushes the current turn. Change models between recordings: the 
 model is disposed before its replacement is created, existing turns remain visible,
 and each recording gets a distinct source ID.
 
+Above the timeline, Moonshine's provisional utterance appears as individual word chips
+as soon as draft text arrives. Every update replaces the draft, including corrections
+to earlier words or a shorter hypothesis. The chips are provisional, not independently
+finalized utterances; final recognition replaces them with an audio interval. Stop clears
+any remaining draft. Rendering adds no delay, timer, or second transcript store. Restored
+history displays its saved draft with the same provisional label.
+
 The timeline plots **Utterances** and **Turns** against the selected recording's audio
 clock. A finalized utterance immediately creates or extends a pending turn. Pending
 turns are labeled Pending and have unfilled dashed outlines; completion fills the same
@@ -43,8 +50,10 @@ bar and removes the label. The ingestion timer completes a turn 1,400 ms after t
 finalized utterance delivery, or the host can flush it earlier (for example on Stop).
 Select a bar to inspect its text and interval. Fit, Follow, zoom, and panning use the
 DevTools viewport. The recording selector defaults to the latest recording and lets
-you inspect earlier recordings without changing capture. Provisional text remains in
-the transcript, not the timeline. These are recognizer-supplied intervals, not delivery
+you inspect earlier recordings without changing capture. The provisional words are a
+session-wide preview, independent of the selected historical recording. The callback
+does not supply word timestamps, so the chips are not positioned on the audio axis.
+The timeline bars use recognizer-supplied intervals, not delivery
 or model-processing durations; Whisper's intervals cover audio chunks. Missing times
 follow the adapter's zero/start defaults, and zero-length intervals render as points.
 
@@ -54,7 +63,7 @@ follow the adapter's zero/start defaults, and zero-length intervals render as po
   transcription component. The app entry mounts the page on load.
 - `src/transcription/transcription.tsx` owns the standalone runtime, microphone,
   model selection, and controls. Gallery hosts use the view and runtime modules directly.
-- `src/transcription/TranscriptView.tsx` displays completed, pending, and provisional transcript text.
+- `src/transcription/TranscriptView.tsx` displays completed/pending turns and revisable provisional word chips.
 - `src/transcription/transcriptInput.ts` adapts recognition callbacks to transcript ingestion,
   including source IDs, duplicate filtering, and turn boundaries.
 - `src/transcription/createTranscriptionDemo.ts` combines ingestion projections into read-only
@@ -161,6 +170,9 @@ changes, also check in a browser:
 
 - Start/stop capture, model loading, and denied microphone permission.
 - Speak with Moonshine and verify provisional text, completed turns, and final text on Stop.
+- Verify word chips appear before the finalized utterance bar, revise rather than accumulate
+  stale words, wrap on narrow screens, and disappear on final recognition or Stop. Whisper
+  has no provisional callbacks, so it has no word-chip preview.
 - Switch to Whisper between recordings; verify delayed results and retained earlier turns.
 - Check that model switching is disabled while recording or busy, and that microphone
   capture ends when leaving the page.

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { StrictMode } from 'react';
-import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
 import { bind, Subscribe } from '@react-rxjs/core';
 import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
 import { makeKatakit, property } from '@katakit/core';
@@ -10,6 +10,47 @@ import { createTranscriptionDemo } from '../src/transcription/createTranscriptio
 import { TranscriptView } from '../src/transcription/TranscriptView';
 
 afterEach(cleanup);
+
+test('provisional words appear before final intervals, replace revisions, and clear on final or flush', () => {
+  const runtime = createTranscriptionDemo();
+  const view = render(<TranscriptView runtime={runtime} />);
+  const plot = () => view.container.querySelector('[data-katakit-duration-timeline]')!.shadowRoot!;
+  const draft = () => view.getByRole('region', { name: 'Provisional utterance' });
+  act(() => runtime.updateProvisional('The mourning train is late'));
+  expect(within(draft()).getByText('mourning')).toBeTruthy();
+  expect(within(draft()).getByText('train')).toBeTruthy();
+  expect(plot().querySelectorAll('.interval')).toHaveLength(0);
+  expect(runtime.state$.get().completedTurns).toEqual([]);
+
+  // Earlier words can change and a new hypothesis can be shorter, not just append text.
+  act(() => runtime.updateProvisional('The morning train'));
+  expect(within(draft()).getByText('morning')).toBeTruthy();
+  expect(within(draft()).queryByText('mourning')).toBeNull();
+  expect(within(draft()).queryByText('late')).toBeNull();
+  act(() =>
+    runtime.ingestSegment({
+      sourceId: 'mic',
+      id: 'one',
+      text: 'The morning train.',
+      startMs: 0,
+      endMs: 2000,
+    })
+  );
+  expect(view.queryByRole('region', { name: 'Provisional utterance' })).toBeNull();
+  expect(plot().querySelectorAll('.interval')).toHaveLength(2);
+  expect(runtime.state$.get().currentTurn?.text).toBe('The morning train.');
+  expect(runtime.state$.get().completedTurns).toEqual([]);
+
+  act(() => runtime.updateProvisional('A new draft'));
+  expect(within(draft()).getByText('new')).toBeTruthy();
+  act(() => runtime.flush());
+  expect(view.queryByRole('region', { name: 'Provisional utterance' })).toBeNull();
+  expect(runtime.state$.get().completedTurns).toHaveLength(1);
+  act(() => runtime.updateProvisional('  \n '));
+  expect(view.queryByRole('region', { name: 'Provisional utterance' })).toBeNull();
+  view.unmount();
+  runtime.close();
+});
 
 test('timeline follows new recordings and can inspect an older recording while input continues', () => {
   const runtime = createTranscriptionDemo();
