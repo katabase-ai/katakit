@@ -33,7 +33,7 @@ the page to stop and dispose of the standalone microphone owner.
 
 ## Code organization
 
-- `src/app.tsx` mounts React and imports `src/standalone.css`, which contains standalone
+- `src/App.tsx` mounts React and imports `src/standalone.css`, which contains standalone
   theme defaults and global resets. Do not import it from gallery-owned code.
 - `src/color-clash/ColorClashApp.tsx` owns the standalone microphone hook and its
   callbacks. Cancellation remounts a keyed session: the hook stops and disposes

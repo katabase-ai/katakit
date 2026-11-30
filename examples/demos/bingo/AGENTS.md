@@ -35,7 +35,7 @@ Click a square to mark or unmark it, including to correct recognition mistakes.
 
 ## Code organization
 
-- `src/app.tsx` mounts React, loads the standalone base styles, and owns the
+- `src/App.tsx` mounts React, loads the standalone base styles, and owns the
   standalone microphone hook, capture controls, and DevTools. Import the domain
   component directly when embedding the demo; the app entry mounts the page on load.
 - `src/bingo/bingo.tsx` renders the card and word-list picker, passes transcript data
@@ -48,7 +48,7 @@ Click a square to mark or unmark it, including to correct recognition mistakes.
   display. The latter two are complete local copies shared with other demos; they do not
   own capture or depend on the gallery. Keep domain components outside this directory.
 - `src/standalone.css` contains the standalone theme, reset and capture presentation;
-  import it only from `src/app.tsx`. `src/ui/controls.tsx` imports its own `controls.css`.
+  import it only from `src/App.tsx`. `src/ui/controls.tsx` imports its own `controls.css`.
 - `src/bingo/style.css` contains Bingo-specific layout styling.
 
 ## Modification rules

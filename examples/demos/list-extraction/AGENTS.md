@@ -1,11 +1,9 @@
 # List extraction example
 
 The [README](README.md) introduces the feature. This guide covers an independent copy.
-Use Node.js 24+ and pnpm 11.9.0. From a checkout, run
-`pnpm examples:copy demos/list-extraction <destination>`, then `pnpm install`, `pnpm build`,
-and `pnpm dev` inside the copy. Alternatively, use
-`npx degit katabase-ai/katakit/examples/demos/list-extraction list-extraction`, then install
-and run there. In the checkout, run `pnpm build:pkgs` followed by
+Use Node.js 24+ and pnpm 11.9.0. Run
+`npx degit katabase-ai/katakit/examples/demos/list-extraction list-extraction`, then
+`cd list-extraction`, `pnpm install`, `pnpm build`, and `pnpm dev`. In a Katakit checkout, run `pnpm build:pkgs` followed by
 `pnpm -F @katakit/demo-list-extraction dev`. The copy owns its assets, runtime configuration,
 and registry dependencies; no gallery, sibling demo, or private package is required.
 
@@ -25,9 +23,9 @@ The copyable feature owns its rules, extraction schema/prompt, source validation
 owns one visit's cancellable on-demand admission/request and transcript resources.
 `ListExtractionDemo.tsx` binds runtime observables with React-RxJS. `App.tsx` owns standalone
 capture; the gallery adapter lives in the gallery and supplies shared capture/model controls.
-`main.tsx` owns the standalone transport and imports `standalone.css`; `style.css` is scoped
+`App.tsx` also mounts the standalone view with its local transport. The standalone page loads `standalone.css`; `style.css` is scoped
 feature styling. Tests live in `tests/`. Do not move global defaults into the reusable view.
-The standalone entry imports the local page theme; `App.tsx` puts microphone feedback
+`App.tsx` puts microphone feedback
 above the feature view. Its header and capture presentation are ordinary local files,
 not a gallery dependency. The separate Extract action remains in the feature view.
 

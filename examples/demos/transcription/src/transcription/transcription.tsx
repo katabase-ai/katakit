@@ -1,3 +1,4 @@
+import styles from './transcription.module.css';
 import { useEffect, useRef, useState } from 'react';
 import { Notice, SelectField } from '../ui/controls';
 import { CaptureControls } from '../ui/CaptureControls';
@@ -119,7 +120,7 @@ export const Transcription = () => {
         runtime={runtime}
         showIntroduction={false}
         controls={
-          <div className="model-picker">
+          <div className={styles.modelPicker}>
             <SelectField
               id="transcription-model"
               label="Transcription model"

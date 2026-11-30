@@ -38,7 +38,7 @@ and each recording gets a distinct source ID.
 
 ## Code organization
 
-- `src/app.tsx` mounts React, loads the standalone styles, and renders the standalone
+- `src/App.tsx` mounts React, loads the standalone styles, and renders the standalone
   transcription component. The app entry mounts the page on load.
 - `src/transcription/transcription.tsx` owns the standalone runtime, microphone,
   model selection, and controls. Gallery hosts use the view and runtime modules directly.
@@ -53,8 +53,8 @@ and each recording gets a distinct source ID.
   display. The latter two are complete local copies shared with other demos; they do not
   own capture or depend on the gallery. Keep domain components outside this directory.
 - `src/standalone.css` contains the standalone theme, reset and capture presentation;
-  import it only from `src/app.tsx`. `src/ui/controls.tsx` imports its own `controls.css`.
-- `src/transcription/style.css` contains demo-specific layout and transcript styling.
+  import it only from `src/App.tsx`. `src/ui/controls.tsx` imports its own `controls.css`.
+- `src/transcription/transcription.module.css` is imported by the model picker and transcript view for their local layout and transcript styling.
 - `tests/` covers typed replay, input admission, shutdown, model selection, transcript integration,
   and React remount/runtime replacement.
 

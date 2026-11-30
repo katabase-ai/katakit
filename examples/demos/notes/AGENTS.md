@@ -1,9 +1,8 @@
 # Structured notes example
 
 The [README](README.md) introduces the feature. Use Node.js 24+ and pnpm 11.9.0.
-For an independent copy, run `pnpm examples:copy demos/notes <destination>` from an installed
-checkout, then `pnpm install`, `pnpm build`, and `pnpm dev` in the copy. Alternatively run
-`npx degit katabase-ai/katakit/examples/demos/notes structured-notes`, then install and run.
+Run `npx degit katabase-ai/katakit/examples/demos/notes structured-notes`, then
+`cd structured-notes`, `pnpm install`, `pnpm build`, and `pnpm dev`.
 Within the checkout, run `pnpm build:pkgs` and `pnpm -F @katakit/demo-notes dev`.
 Keep the whole directory: the manifest includes `react-markdown`, `ts-pattern`, and `es-toolkit`,
 and `pnpm-workspace.yaml` permits the `esbuild` install script.
@@ -35,9 +34,9 @@ The older `TranscriptPreview.tsx` and its tested `createTranscriptPreview.ts` ut
 local but are not used by `NotesDemo.tsx`. Their twenty-second display timer is not the
 lifetime of the numbered transcript currently shown. Keep display timing outside the event
 log if the preview is used again.
-`main.tsx` is the local standalone transport and imports the feature CSS. Tests live in
+`App.tsx` also mounts the standalone view with its local transport. `NotesDemo.tsx` imports the feature CSS. Tests live in
 `tests/`. The feature CSS stays scoped so embedding does not import standalone defaults.
-`main.tsx` also imports the standalone-only theme; `App.tsx` renders the local page header
+`App.tsx` imports the standalone-only theme and renders the local page header
 and capture feedback above the feature view. These UI files are copied with this example
 and never import the gallery.
 
@@ -80,7 +79,8 @@ to move from mutable state to this pattern.
 
 ## Embedding and model admission
 
-Copy the example and render `<App connect={connect} />` with a memoized callback returning
+Use `src/App.tsx` as the standalone entry. To embed notes in another host, render `NotesDemo`
+with the host's runtime, listening state, and a stable `connect` callback returning
 `{ model, maxBodyBytes, maxOutputTokens, requestCompletion({ body, signal }) }`.
 Respect the visit signal from `connect({ signal })` and the request's signal; return the parsed
 chat-completions response. The application parses and validates that response. `connect` runs

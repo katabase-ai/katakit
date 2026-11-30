@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
+import { createRoot } from 'react-dom/client';
 import type { MicrophoneOptions } from '@katakit/transcription/browser';
 import { Gallery } from './Gallery';
 import { GallerySpeechProvider } from './GallerySpeechProvider';
 import { WordRushGalleryDemo } from './WordRushGalleryDemo';
 import { wordRushDemoDetails } from './galleryDemoDetails';
 import { GalleryConsentProvider } from './GalleryConsentProvider';
-import { App } from '../../examples/demos/word-rush/src/App';
 
 const decisions = {
   model: 'typesafe/jev-1.13',
@@ -157,16 +157,28 @@ test('the real gallery adapter has one round action, waits for both services, an
   await act(async () => {});
 });
 
-test('standalone cancellation disposes pending capture and a late old callback cannot finish the next round', async () => {
+test('standalone cancellation disposes pending capture and a late old callback cannot finish the next round', async ({
+  onTestFinished,
+}) => {
   const old = microphone();
-  const connect = async () => ({
-    model: 'test',
-    maxBodyBytes: 16384,
-    maxOutputTokens: 1024,
-    decisions,
-    requestCompletion: vi.fn(),
+  const container = document.createElement('div');
+  container.id = 'root';
+  document.body.append(container);
+  const root = createRoot(container);
+  vi.doMock('react-dom/client', () => ({ createRoot: () => root }));
+  vi.stubEnv('VITE_WORD_RUSH_ENDPOINT', '/chat');
+  vi.stubEnv('VITE_WORD_RUSH_MODEL', 'test');
+  vi.stubEnv('VITE_WORD_RUSH_DECISION_ENDPOINT', '/decisions');
+  vi.stubEnv('VITE_WORD_RUSH_DECISION_MODEL', 'test');
+  onTestFinished(() => {
+    if (container.hasChildNodes()) act(() => root.unmount());
+    vi.doUnmock('react-dom/client');
+    vi.unstubAllEnvs();
+    container.remove();
   });
-  const view = render(<App connect={connect} />);
+  await act(async () => {
+    await import('../../examples/demos/word-rush/src/App');
+  });
   fireEvent.click(await screen.findByRole('button', { name: 'Start round' }));
   await screen.findByText('Downloading speech model… 50%');
   fireEvent.click(screen.getByRole('button', { name: 'Cancel setup' }));
@@ -182,7 +194,7 @@ test('standalone cancellation disposes pending capture and a late old callback c
   expect(screen.getByRole('button', { name: 'End round' })).toBeDefined();
   act(() => old.final());
   expect(screen.queryByRole('button', { name: 'Remove Seal' })).toBeNull();
-  view.unmount();
+  act(() => root.unmount());
   await act(async () => {});
   expect(next.dispose).toHaveBeenCalledOnce();
 });

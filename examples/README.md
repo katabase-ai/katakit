@@ -7,15 +7,16 @@ The [gallery](../gallery/README.md) is a separate host that composes the demos.
 All feature demos follow the [copyable example standards](demos/AGENTS.md);
 each demo's own guide covers its setup and manual checks.
 
-The standalone page and theme are maintained as identical local files in all six demos;
-the microphone presentation is copied into the five demos that use it. From this checkout,
-edit `scripts/standalone-ui/` and run
-`pnpm demos:ui-sync`; `pnpm demos:ui-check` detects drift and runs within `pnpm check`.
-Copies contain ordinary files and need neither these scripts nor the gallery to run.
+Download just the demo you want and install its dependencies from npm. For example:
 
-Standalone examples install Katakit packages from npm.
+```sh
+npx degit katabase-ai/katakit/examples/demos/transcription my-transcriber
+cd my-transcriber
+pnpm install
+pnpm dev
+```
 
-To prepare a standalone copy from a checkout:
+If you are working from a Katakit checkout, the repository copy tool can also copy local changes or assemble the gallery:
 
 ```sh
 pnpm examples:copy demos/transcription /tmp/my-transcriber
@@ -37,6 +38,12 @@ standalone `AGENTS.md` files for these details.
 Run `pnpm examples:copy-check` from an installed checkout to build and pack the current libraries,
 then install, build, and test all examples and the gallery against those packages in temporary directories.
 Real microphone/model and platform behavior still need the manual checks described in each example's guide.
+
+The standalone page and theme are maintained as identical local files in all six demos;
+the microphone presentation is copied into the five demos that use it. From this checkout,
+edit `scripts/standalone-ui/` and run
+`pnpm demos:ui-sync`; `pnpm demos:ui-check` detects drift and runs within `pnpm check`.
+Copies contain ordinary files and need neither these scripts nor the gallery to run.
 
 ## Maintaining conversation bingo
 
