@@ -1,3 +1,5 @@
+import { createRoot } from 'react-dom/client';
+import { NotesRequestError } from './notesModel';
 import { useEffect, useState, type ComponentProps } from 'react';
 import {
   useMicrophoneTranscriber,
@@ -41,5 +43,44 @@ export const App = ({ connect }: Pick<ComponentProps<typeof NotesDemo>, 'connect
         </div>
       }
     />
+  );
+};
+
+/** Mount the independently downloaded demo with its local model transport. */
+export const mountApp = (container: HTMLElement) => {
+  createRoot(container).render(
+    <main
+      style={{ maxWidth: 1000, margin: '2rem auto', padding: '0 1rem', fontFamily: 'system-ui' }}
+    >
+      <App
+        connect={async () => ({
+          model: 'z-ai/glm-5.3',
+          maxBodyBytes: 16_384,
+          maxOutputTokens: 1024,
+          requestCompletion: async ({ body, signal }) => {
+            const endpoint = import.meta.env.VITE_NOTES_ENDPOINT;
+            const credential = import.meta.env.VITE_NOTES_CREDENTIAL;
+            if (!endpoint || !credential)
+              throw new NotesRequestError(
+                'Configure a local model endpoint and credential as described in the README.'
+              );
+            const response = await fetch(endpoint, {
+              method: 'POST',
+              signal,
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${credential}`,
+              },
+              body,
+            });
+            if (!response.ok)
+              throw new NotesRequestError(
+                'The model request failed. Check your endpoint and allowance.'
+              );
+            return await response.json();
+          },
+        })}
+      />
+    </main>
   );
 };

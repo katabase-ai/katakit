@@ -1,8 +1,7 @@
 import { EventLogPlugin, makeKatakitPlugin, property } from '@katakit/core';
 import { filter, scan, startWith } from 'rxjs';
-import * as v from 'valibot';
 import { answerKey, findChallenge } from './challenges';
-import { WordRushEventSchema, type WordRushEvent, type WordRushNote } from './events';
+import type { WordRushEvent, WordRushFact, WordRushNote } from './events';
 import { qualificationThreshold, type WordRushJudgment } from './wordRushModel';
 
 export type WordRushContent = {
@@ -93,8 +92,7 @@ export const WordRushPlugin = makeKatakitPlugin({
     ),
   }),
   methods: ({ observables: { content$ }, getMethods }) => {
-    const emit = (event: v.InferOutput<typeof WordRushEventSchema>) =>
-      getMethods(EventLogPlugin).emitEvent(v.parse(WordRushEventSchema, event));
+    const emit = (event: WordRushFact) => getMethods(EventLogPlugin).emitEvent(event);
     return {
       startRound: (
         roundId: string,
@@ -128,7 +126,12 @@ export const WordRushPlugin = makeKatakitPlugin({
           keys.add(key);
           notes.push({ text: answer.text, evidence: answer.evidence, id: crypto.randomUUID() });
         }
-        emit({ type: 'judgmentsAccepted', notes, judgments, cursor });
+        emit({
+          type: 'judgmentsAccepted',
+          notes,
+          judgments: judgments.map(judgment => ({ ...judgment })),
+          cursor,
+        });
         return { accepted: notes.length, qualified: answers.length };
       },
       removeNote: (id: string) => {

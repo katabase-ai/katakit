@@ -1,3 +1,5 @@
+import { createRoot } from 'react-dom/client';
+import { WordRushRequestError, type WordRushConnection } from './wordRushModel';
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { createMicrophoneTranscriber } from '@katakit/transcription/browser';
 import type { TranscriptionState } from '@katakit/transcription';
@@ -105,5 +107,64 @@ export const App = ({ connect }: Pick<ComponentProps<typeof WordRushDemo>, 'conn
       }
       controls={input.error && <p role="alert">{input.error.message}</p>}
     />
+  );
+};
+
+/** Mount the independently downloaded demo with its local model transport. */
+export const mountApp = (container: HTMLElement) => {
+  const endpoint = import.meta.env.VITE_WORD_RUSH_ENDPOINT;
+  const model = import.meta.env.VITE_WORD_RUSH_MODEL;
+  const credential = import.meta.env.VITE_WORD_RUSH_CREDENTIAL;
+  const decisionEndpoint = import.meta.env.VITE_WORD_RUSH_DECISION_ENDPOINT;
+  const decisionModel = import.meta.env.VITE_WORD_RUSH_DECISION_MODEL;
+  const decisionCredential = import.meta.env.VITE_WORD_RUSH_DECISION_CREDENTIAL;
+  const connect =
+    endpoint && model && decisionEndpoint && decisionModel
+      ? async ({ signal }: { signal: AbortSignal }): Promise<WordRushConnection> => {
+          const request = async (
+            url: string,
+            token: string | undefined,
+            { body, signal: requestSignal }: { body: string; signal: AbortSignal }
+          ) => {
+            const lifetime = AbortSignal.any([signal, requestSignal]);
+            lifetime.throwIfAborted();
+            const response = await fetch(url, {
+              method: 'POST',
+              signal: lifetime,
+              credentials: 'omit',
+              redirect: 'error',
+              referrerPolicy: 'no-referrer',
+              headers: {
+                'Content-Type': 'application/json',
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+              },
+              body,
+            });
+            if (!response.ok)
+              throw new WordRushRequestError(
+                `Judging could not complete (${response.status}). Check the connection and try again.`
+              );
+            const result: unknown = await response.json();
+            lifetime.throwIfAborted();
+            return result;
+          };
+          return {
+            model,
+            maxBodyBytes: 16384,
+            maxOutputTokens: 2048,
+            requestCompletion: input => request(endpoint, credential, input),
+            decisions: {
+              model: decisionModel,
+              maxQuestions: 16,
+              requestDecision: input => request(decisionEndpoint, decisionCredential, input),
+            },
+          };
+        }
+      : undefined;
+
+  createRoot(container).render(
+    <main className="word-rush-standalone">
+      <App connect={connect} />
+    </main>
   );
 };

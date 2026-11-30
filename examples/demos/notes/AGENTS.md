@@ -1,9 +1,8 @@
 # Structured notes example
 
 The [README](README.md) introduces the feature. Use Node.js 24+ and pnpm 11.9.0.
-For an independent copy, run `pnpm examples:copy demos/notes <destination>` from an installed
-checkout, then `pnpm install`, `pnpm build`, and `pnpm dev` in the copy. Alternatively run
-`npx degit katabase-ai/katakit/examples/demos/notes structured-notes`, then install and run.
+Run `npx degit katabase-ai/katakit/examples/demos/notes structured-notes`, then
+`cd structured-notes`, `pnpm install`, `pnpm build`, and `pnpm dev`.
 Within the checkout, run `pnpm build:pkgs` and `pnpm -F @katakit/demo-notes dev`.
 Keep the whole directory: the manifest includes `react-markdown`, `ts-pattern`, and `es-toolkit`,
 and `pnpm-workspace.yaml` permits the `esbuild` install script.
@@ -33,7 +32,7 @@ The older `TranscriptPreview.tsx` and its tested `createTranscriptPreview.ts` ut
 local but are not used by `NotesDemo.tsx`. Their twenty-second display timer is not the
 lifetime of the numbered transcript currently shown. Keep display timing outside the event
 log if the preview is used again.
-`main.tsx` is the local standalone transport and imports the feature CSS. Tests live in
+`App.tsx` also mounts the standalone view with its local transport. `NotesDemo.tsx` imports the feature CSS. Tests live in
 `tests/`. The feature CSS stays scoped so embedding does not import standalone defaults.
 
 Keep model transport and admission in the host. The host returns the chat-completions response

@@ -35,7 +35,7 @@ Click a square to mark or unmark it, including to correct recognition mistakes.
 
 ## Code organization
 
-- `src/app.tsx` mounts React, loads the standalone base styles, and owns the
+- `src/App.tsx` mounts React, loads the standalone base styles, and owns the
   standalone microphone hook, capture controls, and DevTools. Import the domain
   component directly when embedding the demo; the app entry mounts the page on load.
 - `src/bingo/bingo.tsx` renders the card and word-list picker, passes transcript data
@@ -47,7 +47,7 @@ Click a square to mark or unmark it, including to correct recognition mistakes.
 - `src/ui/` contains local visual primitives (`controls.tsx`, `AudioLevelMeter.tsx`)
   and their styles. Keep domain components outside this directory.
 - `src/base.css` contains the standalone theme and global resets; import it only from
-  `src/app.tsx`. `src/ui/controls.tsx` imports its own `controls.css`, and
+  `src/App.tsx`. `src/ui/controls.tsx` imports its own `controls.css`, and
   `src/ui/AudioLevelMeter.tsx` imports `audio-level-meter.css`.
 - `src/bingo/style.css` contains Bingo-specific layout styling.
 

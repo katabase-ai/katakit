@@ -15,11 +15,11 @@ to design your own application, review its implementation, or migrate existing m
 4. [Restore and save history](persistence.md): validate stored events and append new ones.
 5. [Connect an input and a view](templates.md): display the list and choose a platform starter.
 
-Each page extends the same TypeScript example. Use matching event-sourcing versions of
-core and persistence, plus RxJS and Valibot:
+Each page extends the same TypeScript example. In a React TypeScript application, install
+the runtime, persistence plugin, and observable bindings:
 
 ```sh
-pnpm add @katakit/core @katakit/persistence rxjs valibot
+pnpm add @katakit/core @katakit/persistence rxjs @react-rxjs/core
 ```
 
 For a complete platform application and an agent-guided setup, use [Quickstart](../getting-started/README.md).

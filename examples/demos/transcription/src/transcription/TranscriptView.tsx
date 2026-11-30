@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Subscribe } from '@react-rxjs/core';
 import type { createTranscriptionDemo } from './createTranscriptionDemo';
-import './style.css';
+import styles from './transcription.module.css';
 
 const formatTime = (ms?: number) => {
   if (ms === undefined) return undefined;
@@ -36,12 +36,12 @@ const TranscriptContent = ({
   const turns = currentTurn ? [...completedTurns, currentTurn] : completedTurns;
   return (
     <section
-      className="workspace transcription-demo"
+      className={`transcription-demo ${styles.transcriptionDemo}`}
       aria-labelledby={showIntroduction ? 'title' : undefined}
       aria-label={showIntroduction ? undefined : 'Local transcription'}
     >
       {showIntroduction && (
-        <div className="intro">
+        <div className={styles.intro}>
           {introduction ?? (
             <>
               <h1 id="title">Conversation, in text.</h1>
@@ -53,34 +53,34 @@ const TranscriptContent = ({
 
       {controls}
 
-      <section className="transcript" aria-labelledby="transcript-heading">
-        <div className="transcript-heading">
+      <section aria-labelledby="transcript-heading">
+        <div className={styles.transcriptHeading}>
           <h2 id="transcript-heading">Transcript</h2>
           <span>{completedTurns.length} completed turns</span>
         </div>
 
         {!turns.length && !provisional ? (
-          <div className="empty-state">
+          <div className={styles.emptyState}>
             <p>Your conversation will appear here.</p>
             <span>Speak naturally; short transcript fragments will be grouped into turns.</span>
           </div>
         ) : (
-          <div className="turn-list" aria-live="polite" aria-relevant="additions text">
+          <div aria-live="polite" aria-relevant="additions text">
             {turns.map((turn, index) => (
-              <article className="turn" key={'id' in turn ? String(turn.id) : 'pending'}>
-                <span className="turn-index">{String(index + 1).padStart(2, '0')}</span>
+              <article className={styles.turn} key={'id' in turn ? String(turn.id) : 'pending'}>
+                <span className={styles.turnIndex}>{String(index + 1).padStart(2, '0')}</span>
                 <div>
                   <p>{turn.text}</p>
-                  {turn === currentTurn && <span className="working">Turn in progress</span>}
+                  {turn === currentTurn && <span className={styles.working}>Turn in progress</span>}
                 </div>
                 <time>{formatTime(turn.startMs)}</time>
               </article>
             ))}
             {provisional && (
-              <div className="turn interim">
-                <span className="turn-index">··</span>
+              <div className={`${styles.turn} ${styles.interim}`}>
+                <span className={styles.turnIndex}>··</span>
                 <p>{provisional}</p>
-                <span className="working">Listening</span>
+                <span className={styles.working}>Listening</span>
               </div>
             )}
           </div>

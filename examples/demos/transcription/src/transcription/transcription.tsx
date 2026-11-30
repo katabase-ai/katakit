@@ -1,3 +1,4 @@
+import styles from './transcription.module.css';
 import { useEffect, useRef, useState } from 'react';
 import { AudioLevelMeter } from '../ui/AudioLevelMeter';
 import { Button, Notice, SelectField } from '../ui/controls';
@@ -95,7 +96,7 @@ export const Transcription = () => {
       runtime={runtime}
       controls={
         <>
-          <div className="model-picker">
+          <div className={styles.modelPicker}>
             <SelectField
               id="transcription-model"
               label="Transcription model"
@@ -112,10 +113,10 @@ export const Transcription = () => {
             </SelectField>
           </div>
 
-          <div className="controls">
+          <div className={styles.controls}>
             <Button
               variant={recording ? 'border' : 'blue'}
-              className="record-button"
+              className={styles.recordButton}
               data-recording={recording}
               disabled={busy || !available}
               onClick={() => {
@@ -123,7 +124,7 @@ export const Transcription = () => {
                 void toggleRecording();
               }}
             >
-              <span className="record-icon" aria-hidden="true" />
+              <span className={styles.recordIcon} aria-hidden="true" />
               {recording
                 ? 'Stop recording'
                 : switching
@@ -132,7 +133,7 @@ export const Transcription = () => {
                     ? `${input.phase}…`
                     : 'Start recording'}
             </Button>
-            <span className="phase" role="status" aria-live="polite">
+            <span className={styles.phase} role="status" aria-live="polite">
               {input.phase === 'loading'
                 ? `Loading on-device model${input.progress === undefined ? '' : ` · ${Math.round(input.progress * 100)}%`}`
                 : input.phase === 'running'
@@ -143,7 +144,7 @@ export const Transcription = () => {
             </span>
           </div>
 
-          <div className="transcription-audio-level">
+          <div className={styles.transcriptionAudioLevel}>
             <AudioLevelMeter active={recording} level={audioLevel} />
           </div>
 

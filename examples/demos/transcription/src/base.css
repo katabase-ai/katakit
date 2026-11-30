@@ -133,3 +133,6 @@ textarea {
     --gutter: 16px;
   }
 }
+.shell {
+  min-height: 100svh;
+}

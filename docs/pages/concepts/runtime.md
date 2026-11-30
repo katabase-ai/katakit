@@ -1,24 +1,21 @@
 # Start a runtime
 
-A runtime connects configured plugins and provides an event log. This application checks incoming messages with its own schema.
+A runtime connects configured plugins and provides an event log. Describe a message with a TypeScript type.
 
 Create `eventLog.ts`:
 
 ```ts
-import * as v from 'valibot';
+import type { KatakitEvent } from '@katakit/core';
 
-export const MessageSchema = v.strictObject({
-  type: v.literal('message'),
-  text: v.string(),
-});
+export type Message = { type: 'message'; text: string };
+export type MessageEvent = KatakitEvent<Message>;
 ```
 
 Use core's built-in log in `main.ts`:
 
 ```ts
 import { EventLogPlugin, makeKatakit } from '@katakit/core';
-import * as v from 'valibot';
-import { MessageSchema } from './eventLog';
+import type { Message } from './eventLog';
 
 const runtime = makeKatakit({
   plugins: [],
@@ -26,9 +23,8 @@ const runtime = makeKatakit({
 const { events$ } = runtime.getObservables(EventLogPlugin);
 const running = runtime.start();
 
-running
-  .getMethods(EventLogPlugin)
-  .emitEvent(v.parse(MessageSchema, { type: 'message', text: 'Hello' }));
+const message: Message = { type: 'message', text: 'Hello' };
+running.getMethods(EventLogPlugin).emitEvent(message);
 console.log(events$.getAll()[0]?.meta.seq); // 0
 ```
 
@@ -38,7 +34,7 @@ An **observable** is a stream of values you can subscribe to. Here, `events$` em
 
 You can read observables before starting the runtime. `start()` enables method lookup and subscribes plugin effects, which you'll add later. Use the returned `running` value to call methods. Start each runtime once.
 
-`v.parse` validates the message before it reaches the log. `emitEvent` records it with a sequence number and timestamp and publishes it synchronously.
+`emitEvent` adds a sequence number and timestamp to the message and publishes it synchronously. TypeScript checks the message shape when you write the application.
 
 The event exists only in this runtime's memory. Restart the application without supplying history and the log starts empty.
 

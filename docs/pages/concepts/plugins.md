@@ -7,6 +7,7 @@ Create `messageList.ts` beside `eventLog.ts`:
 ```ts
 import { EventLogPlugin, makeEffect, makeKatakitPlugin, property, skipReplay } from '@katakit/core';
 import { filter, scan, shareReplay, startWith } from 'rxjs';
+import type { Message, MessageEvent } from './eventLog';
 
 export const MessageListPlugin = makeKatakitPlugin({
   type: 'MessageList',
@@ -14,7 +15,7 @@ export const MessageListPlugin = makeKatakitPlugin({
   observables: ({ getObservables }) => ({
     messages$: property(
       getObservables(EventLogPlugin).events$.pipe(
-        filter(event => event.type === 'message'),
+        filter((event): event is MessageEvent => event.type === 'message'),
         scan((messages: string[], event) => [...messages, event.text], []),
         startWith([] as string[]),
         shareReplay({ bufferSize: 1, refCount: true })
@@ -22,13 +23,14 @@ export const MessageListPlugin = makeKatakitPlugin({
     ),
   }),
   methods: ({ getMethods }) => ({
-    addMessage: (text: string) => getMethods(EventLogPlugin).emitEvent({ type: 'message', text }),
+    addMessage: (text: string) =>
+      getMethods(EventLogPlugin).emitEvent({ type: 'message', text } satisfies Message),
   }),
   effects: ({ getObservables }) => [
     makeEffect({
       on: getObservables(EventLogPlugin).events$.pipe(
         skipReplay(),
-        filter(event => event.type === 'message')
+        filter((event): event is MessageEvent => event.type === 'message')
       ),
       backpressure: 'queue',
       handler: event => console.log(`New message: ${event.text}`),

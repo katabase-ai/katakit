@@ -7,19 +7,25 @@ Keep `eventLog.ts` and `messageList.ts` from the [plugin step](plugins.md). Add 
 ```ts
 import { makeKatakit, type KatakitEvent } from '@katakit/core';
 import { makeEventPersistencePlugin } from '@katakit/persistence';
-import * as v from 'valibot';
-import { MessageSchema } from './eventLog';
+import type { MessageEvent } from './eventLog';
 import { MessageListPlugin } from './messageList';
 
 const key = 'katakit-message-tutorial-v2';
-const storedEvent = v.object({
-  ...MessageSchema.entries,
-  meta: v.object({ seq: v.number(), timestamp: v.pipe(v.string(), v.isoTimestamp()) }),
-});
-const saved = v.parse(v.array(storedEvent), JSON.parse(localStorage.getItem(key) ?? '[]'));
-const existingEvents = saved.map((event, index) => {
-  if (event.meta.seq !== index) throw new Error('Incomplete message history');
-  return { ...event, meta: { seq: index, timestamp: new Date(event.meta.timestamp) } };
+const saved: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
+if (!Array.isArray(saved)) throw new Error('Expected a message history');
+const existingEvents = saved.map((event, index): MessageEvent => {
+  if (
+    event?.type !== 'message' ||
+    typeof event.text !== 'string' ||
+    event.meta?.seq !== index ||
+    typeof event.meta.timestamp !== 'string'
+  ) {
+    throw new Error(`Invalid message at position ${index}`);
+  }
+  const timestamp = new Date(event.meta.timestamp);
+  if (!Number.isFinite(timestamp.getTime()) || timestamp.toISOString() !== event.meta.timestamp)
+    throw new Error(`Invalid timestamp at position ${index}`);
+  return { type: 'message', text: event.text, meta: { seq: index, timestamp } };
 });
 // This example has one writer. Update its copy only after storage accepts the batch.
 let history: KatakitEvent[] = [...existingEvents];
@@ -48,7 +54,7 @@ Reload once. The first read now contains `Saved message`; the second contains it
 
 ## Loading and flushing
 
-The host validates the saved array before supplying `existingEvents`. JSON turns each `meta.timestamp` into a string; the loader restores it to a `Date`. This app only records messages. An app with other producers needs a stored schema that covers their events too.
+The storage format belongs to the application. Its loader checks the saved records and restores JSON timestamp strings to `Date` objects before passing the typed history to Katakit. If you record more event types, extend the loader to read them too.
 
 The persistence plugin normally writes batches every five seconds. This example calls `kill()` after its final event to request an immediate flush and stop the timer. In an interactive application, stop capture and other event producers before this call. A browser closing abruptly can lose events that have not reached storage.
 

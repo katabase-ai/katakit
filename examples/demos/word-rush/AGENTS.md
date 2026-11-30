@@ -5,9 +5,8 @@ an independent copy. Use Node.js 24+ and pnpm 11.9.0.
 
 ## Run independently
 
-From a checkout, run `pnpm examples:copy demos/word-rush <destination>`, then `pnpm install`,
-`pnpm build`, and `pnpm dev` inside the copy. Alternatively, download this directory with
-`npx degit katabase-ai/katakit/examples/demos/word-rush word-rush` and install/run there.
+Run `npx degit katabase-ai/katakit/examples/demos/word-rush word-rush`, then
+`cd word-rush`, `pnpm install`, `pnpm build`, and `pnpm dev`.
 The manifest uses registry dependencies; no gallery, sibling demo, or private package is needed.
 Within the repository, run `pnpm build:pkgs` and `pnpm -F @katakit/demo-word-rush dev`.
 
@@ -32,15 +31,15 @@ requests microphone access. Audio stays on the device; finalized text goes to th
 
 ## Organization and ownership
 
-`src/main.tsx` is the standalone host and transport; `src/App.tsx` owns capture and its cleanup.
+`src/App.tsx` mounts the standalone host, provides its transport, and owns capture and cleanup.
 `src/WordRushDemo.tsx` renders the game and settings; `src/useRoundSetup.ts` owns cancellable
-setup. `src/events.ts` defines typed facts and the live-emission schema; `src/wordRushPlugin.ts`
+setup. `src/events.ts` defines the typed facts; `src/wordRushPlugin.ts`
 projects board content and records accepted commands. `src/createWordRushDemo.ts` owns one
 visit's runtime, request queue, and round clock.
 `src/wordRushModel.ts` owns the extraction/judging contract; `src/challenges.json` holds 200
 stable challenges across 20 categories and `src/challenges.ts` selects them. Generic buttons and
 selects and their CSS live in `src/ui/`; feature styles stay in `src/style.css`, while
-`src/standalone.css` supplies global defaults only to `main.tsx`.
+the standalone page loads `src/standalone.css` for its global defaults.
 Behavior tests live in `tests/`. Keep model transport/admission in the host and gallery-only
 adapters in `gallery/`, never in the copied demo.
 

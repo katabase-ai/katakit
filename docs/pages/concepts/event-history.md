@@ -7,6 +7,7 @@ Replace `main.ts` with:
 ```ts
 import { EventLogPlugin, makeKatakit, property } from '@katakit/core';
 import { filter, scan, shareReplay, startWith } from 'rxjs';
+import type { MessageEvent } from './eventLog';
 
 const runtime = makeKatakit({
   plugins: [],
@@ -14,7 +15,7 @@ const runtime = makeKatakit({
 const { events$ } = runtime.getObservables(EventLogPlugin);
 const messages$ = property(
   events$.pipe(
-    filter(event => event.type === 'message'),
+    filter((event): event is MessageEvent => event.type === 'message'),
     scan((messages: string[], event) => [...messages, event.text], []),
     startWith([] as string[]),
     shareReplay({ bufferSize: 1, refCount: true })

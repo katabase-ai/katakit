@@ -38,7 +38,7 @@ and each recording gets a distinct source ID.
 
 ## Code organization
 
-- `src/app.tsx` mounts React, loads the standalone styles, and renders the standalone
+- `src/App.tsx` mounts React, loads the standalone styles, and renders the standalone
   transcription component. The app entry mounts the page on load.
 - `src/transcription/transcription.tsx` owns the standalone runtime, microphone,
   model selection, and controls. Gallery hosts use the view and runtime modules directly.
@@ -52,9 +52,9 @@ and each recording gets a distinct source ID.
 - `src/ui/` contains local visual primitives (`controls.tsx`, `AudioLevelMeter.tsx`)
   and their styles. Keep domain components outside this directory.
 - `src/base.css` contains the standalone theme and global resets; import it only from
-  `src/app.tsx`. `src/ui/controls.tsx` imports its own `controls.css`, and
+  `src/App.tsx`. `src/ui/controls.tsx` imports its own `controls.css`, and
   `src/ui/AudioLevelMeter.tsx` imports `audio-level-meter.css`.
-- `src/transcription/style.css` contains demo-specific layout and transcript styling.
+- `src/transcription/transcription.module.css` is imported by the transcription controls and transcript view. Each component uses its local classes in standalone and embedded layouts.
 - `tests/` covers typed replay, input admission, shutdown, model selection, transcript integration,
   and React remount/runtime replacement.
 

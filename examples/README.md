@@ -7,9 +7,16 @@ The [gallery](../gallery/README.md) is a separate host that composes the demos.
 All feature demos follow the [copyable example standards](demos/AGENTS.md);
 each demo's own guide covers its setup and manual checks.
 
-Standalone examples install Katakit packages from npm.
+Download just the demo you want and install its dependencies from npm. For example:
 
-To prepare a standalone copy from a checkout:
+```sh
+npx degit katabase-ai/katakit/examples/demos/transcription my-transcriber
+cd my-transcriber
+pnpm install
+pnpm dev
+```
+
+If you are working from a Katakit checkout, the repository copy tool can also copy local changes or assemble the gallery:
 
 ```sh
 pnpm examples:copy demos/transcription /tmp/my-transcriber

@@ -11,8 +11,8 @@ Use the smallest arrangement that makes the demo's owners and boundaries clear.
 
 ## Copyability and boundaries
 
-- A user must be able to run `pnpm examples:copy demos/<name> <destination>` and
-  install/build/run that copy without this checkout. No sibling imports, private packages,
+- A user must be able to run `npx degit katabase-ai/katakit/examples/demos/<name> <destination>`
+  and install/build/run that directory without cloning or installing Katakit itself. No sibling imports, private packages,
   escaping symlinks, workspace-only versions, or source aliases inside a feature demo.
 - Use public Katakit APIs and registry dependencies.
 - Intentional copies remain real local files. Maintain canonical-copy checks for shared
@@ -29,8 +29,7 @@ Use the smallest arrangement that makes the demo's owners and boundaries clear.
 
 ## Code and styles
 
-- Prefer a thin standalone entry such as `src/app.tsx` for mounting and composition; an
-  existing `main.tsx` and `App.tsx` split is also fine. Keep feature behavior, views, and
+- Use one `src/App.tsx` entry for standalone mounting and composition. Keep feature behavior, views, and
   orchestration together in a domain folder when that improves discovery. Put host-neutral
   visual widgets with application-level inputs (for example, buttons or a general transcript
   column) in the demo's local `src/ui/`. Views coupled to feature types, rules, or results
@@ -40,8 +39,8 @@ Use the smallest arrangement that makes the demo's owners and boundaries clear.
   where relevant. Add presentation tests when rendering behavior warrants them; avoid tests
   that merely restate the file layout.
 - Keep standalone theme defaults and global resets imported only by the standalone entry.
-  Put generic widget styles with `ui/` and feature-specific styles with the feature. A tiny
-  edge case does not need its own stylesheet. Prefer local plain CSS; do not require Tailwind.
+  Import feature and widget styles from the components that use them so embedded views
+  bring their own presentation. Prefer CSS Modules for component-local selectors.
 
 ## State and resource ownership
 
