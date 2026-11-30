@@ -3,10 +3,6 @@
   max-width: var(--content-width);
   margin: 0 auto;
   padding: clamp(2rem, 6vw, 4rem) 1.5rem 3rem;
-  .transcriptionAudioLevel {
-    max-width: 26rem;
-    margin-top: var(--space-md);
-  }
   .intro h1 {
     margin: 0;
     font-size: var(--text-3xl);
@@ -19,43 +15,8 @@
     color: var(--color-muted);
   }
   .modelPicker {
-    margin-top: 2rem;
-  }
-  .controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 1rem 1.5rem;
-    margin: 2rem 0 2.5rem;
-  }
-  .recordButton {
-    gap: 0.75rem;
-    min-height: 3rem;
-    padding: 0.6rem 1.25rem;
-  }
-  .recordButton:focus-visible {
-    outline: 3px solid var(--color-focus);
-    outline-offset: 3px;
-  }
-  .recordButton:active:not(:disabled) {
-    transform: translateY(1px);
-  }
-  .recordButton[data-recording='true'] {
-    border-color: var(--color-accent);
-  }
-  .recordIcon {
-    width: 0.75rem;
-    height: 0.75rem;
-    border: 2px solid currentColor;
-    border-radius: 50%;
-  }
-  .recordButton[data-recording='true'] .recordIcon {
-    border-radius: 2px;
-    background: currentColor;
-  }
-  .phase {
-    font-size: 0.9rem;
-    color: var(--color-muted);
+    margin: 0 0 2rem;
+    max-width: 26rem;
   }
   .transcriptHeading {
     display: flex;

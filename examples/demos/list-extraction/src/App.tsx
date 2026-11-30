@@ -2,16 +2,20 @@ import { createRoot } from 'react-dom/client';
 import { ExtractionError, type ExtractionConnect } from './extractionModel';
 import { useEffect, useState, type ComponentProps } from 'react';
 import {
+  useMicrophoneLevel,
   useMicrophoneTranscriber,
   useMicrophoneTranscriberCallbacks,
 } from '@katakit/transcription/react';
 import { createListExtractionDemo } from './createListExtractionDemo';
 import { ListExtractionDemo } from './ListExtractionDemo';
+import { CaptureControls } from './ui/CaptureControls';
+import { StandaloneDemo } from './ui/StandaloneDemo';
 import './standalone.css';
 
 /** Standalone input ownership; gallery embeds supply their own shared capture controls. */
 const App = ({ connect }: Pick<ComponentProps<typeof ListExtractionDemo>, 'connect'>) => {
   const microphone = useMicrophoneTranscriber();
+  const level = useMicrophoneLevel(microphone);
   const [runtime, setRuntime] = useState<ReturnType<typeof createListExtractionDemo>>();
 
   useEffect(() => {
@@ -31,23 +35,27 @@ const App = ({ connect }: Pick<ComponentProps<typeof ListExtractionDemo>, 'conne
 
   if (!runtime) return <p role="status">Preparing dictation…</p>;
   return (
-    <ListExtractionDemo
-      runtime={runtime}
-      connect={connect}
-      listening={microphone.listening}
-      captureBusy={microphone.busy}
+    <StandaloneDemo
+      title="List extraction"
+      description="Tell it what to keep. Speak freely and collect selective lists."
       controls={
-        <div className="extraction-actions">
-          <button type="button" onClick={() => void microphone.toggle()} disabled={microphone.busy}>
-            {microphone.listening ? 'Stop listening' : 'Start listening'}
-          </button>
-          <span role="status">
-            {microphone.state.error?.message ??
-              (microphone.listening ? 'Listening locally' : 'Microphone off')}
-          </span>
-        </div>
+        <CaptureControls
+          input={microphone.state}
+          active={microphone.listening}
+          level={level}
+          busy={microphone.busy}
+          onToggle={() => void microphone.toggle()}
+        />
       }
-    />
+    >
+      <ListExtractionDemo
+        runtime={runtime}
+        connect={connect}
+        listening={microphone.listening}
+        captureBusy={microphone.busy}
+        showIntroduction={false}
+      />
+    </StandaloneDemo>
   );
 };
 
@@ -67,10 +75,7 @@ const connect: ExtractionConnect | undefined =
             credentials: 'omit',
             redirect: 'error',
             referrerPolicy: 'no-referrer',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${credential}`,
-            },
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${credential}` },
             body,
           });
           if (!response.ok)
@@ -81,8 +86,4 @@ const connect: ExtractionConnect | undefined =
         },
       })
     : undefined;
-createRoot(document.getElementById('root')!).render(
-  <main className="extraction-standalone">
-    <App connect={connect} />
-  </main>
-);
+createRoot(document.getElementById('root')!).render(<App connect={connect} />);

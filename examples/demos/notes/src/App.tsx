@@ -2,15 +2,20 @@ import { createRoot } from 'react-dom/client';
 import { NotesRequestError } from './notesModel';
 import { useEffect, useState, type ComponentProps } from 'react';
 import {
+  useMicrophoneLevel,
   useMicrophoneTranscriber,
   useMicrophoneTranscriberCallbacks,
 } from '@katakit/transcription/react';
 import { createNotesDemo } from './createNotesDemo';
 import { NotesDemo } from './NotesDemo';
+import { CaptureControls } from './ui/CaptureControls';
+import { StandaloneDemo } from './ui/StandaloneDemo';
+import './standalone.css';
 
 /** Standalone capture stays here; the gallery supplies its own shared input owner. */
 const App = ({ connect }: Pick<ComponentProps<typeof NotesDemo>, 'connect'>) => {
   const microphone = useMicrophoneTranscriber();
+  const level = useMicrophoneLevel(microphone);
   const [runtime, setRuntime] = useState<ReturnType<typeof createNotesDemo>>();
 
   useEffect(() => {
@@ -30,43 +35,42 @@ const App = ({ connect }: Pick<ComponentProps<typeof NotesDemo>, 'connect'>) => 
 
   if (!runtime) return <p role="status">Preparing demo…</p>;
   return (
-    <NotesDemo
-      runtime={runtime}
-      connect={connect}
-      listening={microphone.listening}
+    <StandaloneDemo
+      title="Structured notes"
+      description="Talk through a plan. Notes take shape as you finish each thought."
       controls={
-        <div className="structured-notes-controls">
-          <button type="button" onClick={() => void microphone.toggle()} disabled={microphone.busy}>
-            {microphone.listening ? 'Stop listening' : 'Start listening'}
-          </button>
-          <span role="status">{microphone.state.error?.message ?? microphone.state.phase}</span>
-        </div>
+        <CaptureControls
+          input={microphone.state}
+          active={microphone.listening}
+          level={level}
+          busy={microphone.busy}
+          onToggle={() => void microphone.toggle()}
+        />
       }
-    />
+    >
+      <NotesDemo
+        runtime={runtime}
+        connect={connect}
+        listening={microphone.listening}
+        showIntroduction={false}
+      />
+    </StandaloneDemo>
   );
 };
 
-createRoot(document.getElementById('root')!).render(
-  <main style={{ maxWidth: 1000, margin: '2rem auto', padding: '0 1rem', fontFamily: 'system-ui' }}>
-    <App
-      connect={async () => ({
+const endpoint = import.meta.env.VITE_NOTES_ENDPOINT;
+const credential = import.meta.env.VITE_NOTES_CREDENTIAL;
+const connect: ComponentProps<typeof App>['connect'] =
+  endpoint && credential
+    ? async () => ({
         model: 'z-ai/glm-5.3',
         maxBodyBytes: 16_384,
         maxOutputTokens: 1024,
         requestCompletion: async ({ body, signal }) => {
-          const endpoint = import.meta.env.VITE_NOTES_ENDPOINT;
-          const credential = import.meta.env.VITE_NOTES_CREDENTIAL;
-          if (!endpoint || !credential)
-            throw new NotesRequestError(
-              'Configure a local model endpoint and credential as described in the README.'
-            );
           const response = await fetch(endpoint, {
             method: 'POST',
             signal,
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${credential}`,
-            },
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${credential}` },
             body,
           });
           if (!response.ok)
@@ -75,7 +79,7 @@ createRoot(document.getElementById('root')!).render(
             );
           return await response.json();
         },
-      })}
-    />
-  </main>
-);
+      })
+    : undefined;
+
+createRoot(document.getElementById('root')!).render(<App connect={connect} />);
