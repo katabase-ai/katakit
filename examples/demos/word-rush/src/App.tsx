@@ -5,6 +5,7 @@ import { createMicrophoneTranscriber } from '@katakit/transcription/browser';
 import type { TranscriptionState } from '@katakit/transcription';
 import { WordRushDemo } from './WordRushDemo';
 import { createWordRushDemo } from './createWordRushDemo';
+import './standalone.css';
 
 type Capture = {
   runtime: ReturnType<typeof createWordRushDemo>;
@@ -14,7 +15,7 @@ type Capture = {
 };
 
 /** Standalone capture is owned here; the gallery provides its single shared microphone. */
-export const App = ({ connect }: Pick<ComponentProps<typeof WordRushDemo>, 'connect'>) => {
+const App = ({ connect }: Pick<ComponentProps<typeof WordRushDemo>, 'connect'>) => {
   const [runtime, setRuntime] = useState<Capture['runtime']>();
   const [input, setInput] = useState<TranscriptionState>({ phase: 'idle' });
   const owner = useRef<Capture>(undefined);
@@ -110,61 +111,58 @@ export const App = ({ connect }: Pick<ComponentProps<typeof WordRushDemo>, 'conn
   );
 };
 
-/** Mount the independently downloaded demo with its local model transport. */
-export const mountApp = (container: HTMLElement) => {
-  const endpoint = import.meta.env.VITE_WORD_RUSH_ENDPOINT;
-  const model = import.meta.env.VITE_WORD_RUSH_MODEL;
-  const credential = import.meta.env.VITE_WORD_RUSH_CREDENTIAL;
-  const decisionEndpoint = import.meta.env.VITE_WORD_RUSH_DECISION_ENDPOINT;
-  const decisionModel = import.meta.env.VITE_WORD_RUSH_DECISION_MODEL;
-  const decisionCredential = import.meta.env.VITE_WORD_RUSH_DECISION_CREDENTIAL;
-  const connect =
-    endpoint && model && decisionEndpoint && decisionModel
-      ? async ({ signal }: { signal: AbortSignal }): Promise<WordRushConnection> => {
-          const request = async (
-            url: string,
-            token: string | undefined,
-            { body, signal: requestSignal }: { body: string; signal: AbortSignal }
-          ) => {
-            const lifetime = AbortSignal.any([signal, requestSignal]);
-            lifetime.throwIfAborted();
-            const response = await fetch(url, {
-              method: 'POST',
-              signal: lifetime,
-              credentials: 'omit',
-              redirect: 'error',
-              referrerPolicy: 'no-referrer',
-              headers: {
-                'Content-Type': 'application/json',
-                ...(token ? { Authorization: `Bearer ${token}` } : {}),
-              },
-              body,
-            });
-            if (!response.ok)
-              throw new WordRushRequestError(
-                `Judging could not complete (${response.status}). Check the connection and try again.`
-              );
-            const result: unknown = await response.json();
-            lifetime.throwIfAborted();
-            return result;
-          };
-          return {
-            model,
-            maxBodyBytes: 16384,
-            maxOutputTokens: 2048,
-            requestCompletion: input => request(endpoint, credential, input),
-            decisions: {
-              model: decisionModel,
-              maxQuestions: 16,
-              requestDecision: input => request(decisionEndpoint, decisionCredential, input),
+const endpoint = import.meta.env.VITE_WORD_RUSH_ENDPOINT;
+const model = import.meta.env.VITE_WORD_RUSH_MODEL;
+const credential = import.meta.env.VITE_WORD_RUSH_CREDENTIAL;
+const decisionEndpoint = import.meta.env.VITE_WORD_RUSH_DECISION_ENDPOINT;
+const decisionModel = import.meta.env.VITE_WORD_RUSH_DECISION_MODEL;
+const decisionCredential = import.meta.env.VITE_WORD_RUSH_DECISION_CREDENTIAL;
+const connect =
+  endpoint && model && decisionEndpoint && decisionModel
+    ? async ({ signal }: { signal: AbortSignal }): Promise<WordRushConnection> => {
+        const request = async (
+          url: string,
+          token: string | undefined,
+          { body, signal: requestSignal }: { body: string; signal: AbortSignal }
+        ) => {
+          const lifetime = AbortSignal.any([signal, requestSignal]);
+          lifetime.throwIfAborted();
+          const response = await fetch(url, {
+            method: 'POST',
+            signal: lifetime,
+            credentials: 'omit',
+            redirect: 'error',
+            referrerPolicy: 'no-referrer',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
             },
-          };
-        }
-      : undefined;
+            body,
+          });
+          if (!response.ok)
+            throw new WordRushRequestError(
+              `Judging could not complete (${response.status}). Check the connection and try again.`
+            );
+          const result: unknown = await response.json();
+          lifetime.throwIfAborted();
+          return result;
+        };
+        return {
+          model,
+          maxBodyBytes: 16384,
+          maxOutputTokens: 2048,
+          requestCompletion: input => request(endpoint, credential, input),
+          decisions: {
+            model: decisionModel,
+            maxQuestions: 16,
+            requestDecision: input => request(decisionEndpoint, decisionCredential, input),
+          },
+        };
+      }
+    : undefined;
 
-  createRoot(container).render(
-    <main className="word-rush-standalone">
-      <App connect={connect} />
-    </main>
-  );
-};
+createRoot(document.getElementById('root')!).render(
+  <main className="word-rush-standalone">
+    <App connect={connect} />
+  </main>
+);

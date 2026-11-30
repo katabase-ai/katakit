@@ -7,15 +7,14 @@ Create `eventLog.ts`:
 ```ts
 import type { KatakitEvent } from '@katakit/core';
 
-export type Message = { type: 'message'; text: string };
-export type MessageEvent = KatakitEvent<Message>;
+export type MessageEvent = KatakitEvent<{ type: 'message'; text: string }>;
 ```
 
 Use core's built-in log in `main.ts`:
 
 ```ts
 import { EventLogPlugin, makeKatakit } from '@katakit/core';
-import type { Message } from './eventLog';
+import type { MessageEvent } from './eventLog';
 
 const runtime = makeKatakit({
   plugins: [],
@@ -23,7 +22,7 @@ const runtime = makeKatakit({
 const { events$ } = runtime.getObservables(EventLogPlugin);
 const running = runtime.start();
 
-const message: Message = { type: 'message', text: 'Hello' };
+const message = { type: 'message', text: 'Hello' } satisfies Omit<MessageEvent, 'meta'>;
 running.getMethods(EventLogPlugin).emitEvent(message);
 console.log(events$.getAll()[0]?.meta.seq); // 0
 ```

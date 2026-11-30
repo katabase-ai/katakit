@@ -74,7 +74,8 @@ to move from mutable state to this pattern.
 
 ## Embedding and model admission
 
-Copy the example and render `<App connect={connect} />` with a memoized callback returning
+Use `src/App.tsx` as the standalone entry. To embed notes in another host, render `NotesDemo`
+with the host's runtime, listening state, and a stable `connect` callback returning
 `{ model, maxBodyBytes, maxOutputTokens, requestCompletion({ body, signal }) }`.
 Respect the visit signal from `connect({ signal })` and the request's signal; return the parsed
 chat-completions response. The application parses and validates that response. `connect` runs

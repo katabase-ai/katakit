@@ -12,7 +12,7 @@ to design your own application, review its implementation, or migrate existing m
 1. [Start a runtime](runtime.md): configure an event log and emit a message.
 2. [Derive state from events](event-history.md): turn the event stream into a list and rebuild it from history.
 3. [Add a plugin and an effect](plugins.md): give the list a callable method and react to new messages.
-4. [Restore and save history](persistence.md): validate stored events and append new ones.
+4. [Restore and save history](persistence.md): load stored events and append new ones.
 5. [Connect an input and a view](templates.md): display the list and choose a platform starter.
 
 Each page extends the same TypeScript example. In a React TypeScript application, install

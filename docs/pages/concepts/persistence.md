@@ -11,22 +11,9 @@ import type { MessageEvent } from './eventLog';
 import { MessageListPlugin } from './messageList';
 
 const key = 'katakit-message-tutorial-v2';
-const saved: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
-if (!Array.isArray(saved)) throw new Error('Expected a message history');
-const existingEvents = saved.map((event, index): MessageEvent => {
-  if (
-    event?.type !== 'message' ||
-    typeof event.text !== 'string' ||
-    event.meta?.seq !== index ||
-    typeof event.meta.timestamp !== 'string'
-  ) {
-    throw new Error(`Invalid message at position ${index}`);
-  }
-  const timestamp = new Date(event.meta.timestamp);
-  if (!Number.isFinite(timestamp.getTime()) || timestamp.toISOString() !== event.meta.timestamp)
-    throw new Error(`Invalid timestamp at position ${index}`);
-  return { type: 'message', text: event.text, meta: { seq: index, timestamp } };
-});
+const existingEvents = JSON.parse(localStorage.getItem(key) ?? '[]', (field, value) =>
+  field === 'timestamp' ? new Date(value) : value
+) as MessageEvent[];
 // This example has one writer. Update its copy only after storage accepts the batch.
 let history: KatakitEvent[] = [...existingEvents];
 const PersistencePlugin = makeEventPersistencePlugin({
@@ -54,7 +41,7 @@ Reload once. The first read now contains `Saved message`; the second contains it
 
 ## Loading and flushing
 
-The storage format belongs to the application. Its loader checks the saved records and restores JSON timestamp strings to `Date` objects before passing the typed history to Katakit. If you record more event types, extend the loader to read them too.
+The application reads the same records it wrote. JSON stores each `meta.timestamp` as a string, so the loader restores it to a `Date` before passing the history to Katakit.
 
 The persistence plugin normally writes batches every five seconds. This example calls `kill()` after its final event to request an immediate flush and stop the timer. In an interactive application, stop capture and other event producers before this call. A browser closing abruptly can lose events that have not reached storage.
 

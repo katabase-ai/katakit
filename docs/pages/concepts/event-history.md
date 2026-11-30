@@ -25,8 +25,8 @@ const messages$ = property(
 console.log(messages$.get()); // []
 const running = runtime.start();
 const { emitEvent } = running.getMethods(EventLogPlugin);
-emitEvent({ type: 'message', text: 'Hello' });
-emitEvent({ type: 'message', text: 'Let’s make a plan.' });
+emitEvent({ type: 'message', text: 'Hello' } satisfies Omit<MessageEvent, 'meta'>);
+emitEvent({ type: 'message', text: 'Let’s make a plan.' } satisfies Omit<MessageEvent, 'meta'>);
 console.log(messages$.get()); // ['Hello', 'Let’s make a plan.']
 ```
 
@@ -58,7 +58,7 @@ existingEvents: [
 
 The first `messages$.get()` now returns `['Earlier message']`, before `start()`. After the two emissions, it returns `['Earlier message', 'Hello', 'Let’s make a plan.']`.
 
-The event log replays stored events synchronously when the projection subscribes. Rebuilding this value needs no method calls, network requests, or running effects. Loading events from storage comes later; the host must validate that loaded history before configuration.
+The event log replays stored events synchronously when the projection subscribes. Rebuilding this value needs no method calls, network requests, or running effects. In the storage step, the application will load this history before configuring the runtime.
 
 `get()` reads once. A UI should subscribe to `messages$` to receive updates. That subscription's owner must unsubscribe when the view goes away. Core's property helper keeps its own subscription; removing a UI subscription does not dispose the runtime.
 

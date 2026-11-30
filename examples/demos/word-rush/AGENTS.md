@@ -76,8 +76,8 @@ the clock, releases capture, and closes the runtime. A changed connection aborts
 without silently resuming an old round. Do not assume core has a general stop/dispose API.
 
 The gallery adapter leases the shared microphone, provides host inference and standard controls,
-and keeps its catalogue/requirements in `gallery/`. Standalone embedding passes `connect` to
-`App`; do not add gallery-specific providers to this demo. The gallery URL is
+and keeps its catalogue/requirements in `gallery/`. To embed the game, pass the host's runtime,
+capture controls, and `connect` to `WordRushDemo`. `App.tsx` mounts the standalone page. The gallery URL is
 `/demos/word-rush`.
 
 ## Verification

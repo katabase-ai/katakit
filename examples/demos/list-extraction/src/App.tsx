@@ -7,9 +7,10 @@ import {
 } from '@katakit/transcription/react';
 import { createListExtractionDemo } from './createListExtractionDemo';
 import { ListExtractionDemo } from './ListExtractionDemo';
+import './standalone.css';
 
 /** Standalone input ownership; gallery embeds supply their own shared capture controls. */
-export const App = ({ connect }: Pick<ComponentProps<typeof ListExtractionDemo>, 'connect'>) => {
+const App = ({ connect }: Pick<ComponentProps<typeof ListExtractionDemo>, 'connect'>) => {
   const microphone = useMicrophoneTranscriber();
   const [runtime, setRuntime] = useState<ReturnType<typeof createListExtractionDemo>>();
 
@@ -50,41 +51,38 @@ export const App = ({ connect }: Pick<ComponentProps<typeof ListExtractionDemo>,
   );
 };
 
-/** Mount the independently downloaded demo with its local model transport. */
-export const mountApp = (container: HTMLElement) => {
-  const endpoint = import.meta.env.VITE_EXTRACTION_ENDPOINT;
-  const credential = import.meta.env.VITE_EXTRACTION_CREDENTIAL;
-  // A local example transport. Public hosts supply admission and transport through connect.
-  const connect: ExtractionConnect | undefined =
-    endpoint && credential
-      ? async () => ({
-          model: 'z-ai/glm-5.3',
-          maxBodyBytes: 16384,
-          maxOutputTokens: 2048,
-          requestCompletion: async ({ body, signal }) => {
-            const response = await fetch(endpoint, {
-              method: 'POST',
-              signal,
-              credentials: 'omit',
-              redirect: 'error',
-              referrerPolicy: 'no-referrer',
-              headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${credential}`,
-              },
-              body,
-            });
-            if (!response.ok)
-              throw new ExtractionError(
-                'The model request failed. Check your endpoint and allowance.'
-              );
-            return response.json();
-          },
-        })
-      : undefined;
-  createRoot(container).render(
-    <main className="extraction-standalone">
-      <App connect={connect} />
-    </main>
-  );
-};
+const endpoint = import.meta.env.VITE_EXTRACTION_ENDPOINT;
+const credential = import.meta.env.VITE_EXTRACTION_CREDENTIAL;
+// A local example transport. Public hosts supply admission and transport through connect.
+const connect: ExtractionConnect | undefined =
+  endpoint && credential
+    ? async () => ({
+        model: 'z-ai/glm-5.3',
+        maxBodyBytes: 16384,
+        maxOutputTokens: 2048,
+        requestCompletion: async ({ body, signal }) => {
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            signal,
+            credentials: 'omit',
+            redirect: 'error',
+            referrerPolicy: 'no-referrer',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${credential}`,
+            },
+            body,
+          });
+          if (!response.ok)
+            throw new ExtractionError(
+              'The model request failed. Check your endpoint and allowance.'
+            );
+          return response.json();
+        },
+      })
+    : undefined;
+createRoot(document.getElementById('root')!).render(
+  <main className="extraction-standalone">
+    <App connect={connect} />
+  </main>
+);
