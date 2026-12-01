@@ -9,7 +9,8 @@ import {
   switchMap,
   takeUntil,
 } from 'rxjs';
-import { createTranscriptInput, type SourceSegment } from './transcriptInput';
+import { createTranscriptInput } from './transcriptInput';
+import type { TranscriptCallbacks } from '@katakit/transcription';
 import * as v from 'valibot';
 import {
   ExtractionEventSchema,
@@ -86,19 +87,44 @@ export const createListExtractionDemo = ({
     if (!closed)
       requests.next({ phase: 'idle', error: resetFailure ? undefined : request$.get().error });
   };
+  const accept = <K extends keyof TranscriptCallbacks>(
+    key: K,
+    value: Parameters<NonNullable<TranscriptCallbacks[K]>>[0]
+  ) => {
+    if (closed) return;
+    if (active && key !== 'onAudioSource') cancel();
+    // Every callback forwards to the current dictation after clear replaces its input owner.
+    (inputs.value.callbacks[key] as (payload: typeof value) => void)(value);
+  };
   return {
     state$,
     events$: kit.getObservables(EventLogPlugin).events$,
-    ingestSegment: (segment: SourceSegment) => {
-      if (closed) return;
-      if (active && segment.text.trim()) cancel();
-      inputs.value.ingestSegment(segment);
-    },
-    updateProvisional: (text: string) => {
-      if (closed) return;
-      if (active && text.trim()) cancel();
-      inputs.value.updateProvisional(text);
-    },
+    callbacks: {
+      onAudioSource: source => accept('onAudioSource', source),
+      onWordAdded: word => accept('onWordAdded', word),
+      onWordUpdated: word =>
+        accept(
+          inputs.value.views.state$.get().words.has(word.id) ? 'onWordUpdated' : 'onWordAdded',
+          word
+        ),
+      onWordFinalized: word => accept('onWordFinalized', word),
+      onUtteranceAdded: unit => accept('onUtteranceAdded', unit),
+      onUtteranceUpdated: unit =>
+        accept(
+          inputs.value.views.state$.get().utterances.has(unit.id)
+            ? 'onUtteranceUpdated'
+            : 'onUtteranceAdded',
+          unit
+        ),
+      onUtteranceFinalized: unit => accept('onUtteranceFinalized', unit),
+      onTurnAdded: turn => accept('onTurnAdded', turn),
+      onTurnUpdated: turn =>
+        accept(
+          inputs.value.views.state$.get().turns.has(turn.id) ? 'onTurnUpdated' : 'onTurnAdded',
+          turn
+        ),
+      onTurnFinalized: turn => accept('onTurnFinalized', turn),
+    } satisfies TranscriptCallbacks,
     flush: () => inputs.value.flush(),
     cancel,
     setRules: (next: ListRule[]) => {
@@ -123,8 +149,11 @@ export const createListExtractionDemo = ({
     clear: () => {
       if (closed) return;
       cancel();
+      const sources = inputs.value.views.audioSources$.get();
       inputs.value.close();
-      inputs.next(createTranscriptInput());
+      const next = createTranscriptInput();
+      for (const source of sources) next.callbacks.onAudioSource(source);
+      inputs.next(next);
       logged.record({ type: 'sessionCleared' });
     },
     loadSample: () => {

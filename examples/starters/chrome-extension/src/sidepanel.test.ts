@@ -63,8 +63,15 @@ beforeEach(async () => {
 
 test('clearing the saved transcript switches the panel to a fresh live session', async () => {
   const message = {
-    type: 'TRANSCRIPT_SEGMENT',
-    segment: { id: '1', sourceId: 'tab', text: 'Before clear.' },
+    type: 'TRANSCRIPT_UTTERANCE',
+    captured: {
+      source: { id: 'tab', startedAt: new Date(0).toISOString() },
+      utterance: {
+        id: '1',
+        audio: { audioSourceId: 'tab' },
+        content: { kind: 'text', text: 'Before clear.' },
+      },
+    },
   };
   receive(message);
   expect(clear.disabled).toBe(false);
@@ -72,7 +79,13 @@ test('clearing the saved transcript switches the panel to a fresh live session',
   expect(sendMessage).toHaveBeenCalledWith({ type: 'CLEAR_TRANSCRIPT' });
   expect(list.replaceChildren.mock.lastCall).toEqual([]);
   expect(clear.disabled).toBe(true);
-  receive({ ...message, segment: { ...message.segment, text: 'After clear.' } });
+  receive({
+    ...message,
+    captured: {
+      ...message.captured,
+      utterance: { ...message.captured.utterance, content: { kind: 'text', text: 'After clear.' } },
+    },
+  });
   receive({ type: 'TRANSCRIPT_STOP' });
   expect(list.replaceChildren.mock.lastCall).toEqual([{ textContent: 'After clear.' }]);
 });

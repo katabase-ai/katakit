@@ -2,6 +2,12 @@
 
 Record a short microphone clip in an Obsidian view, transcribe it locally with Whisper Tiny English, and send recognized text into Katakit's transcript-ingestion plugin. A completed turn appears in the view. Recognition occurs **after Stop**, not continuously. The first use downloads model weights from `Xenova/whisper-tiny.en`; an internet connection and OS microphone permission are needed. Audio and text stay in memory, are not written to vault notes, and disappear when the view closes.
 
+Each user-ended, single-speaker clip is explicitly treated as one conversational contribution.
+The adapter registers a distinct source with an estimated recording origin and duration metadata;
+it does not claim the clip edges align with speech. Turn audio offsets and speaker identity stay
+unknown. This lifecycle-contract migration requires a fresh manual Obsidian check; earlier
+verification below does not establish the new mapping.
+
 ## Build and install in a test vault
 
 Copy the entire `examples/starters/obsidian/` directory. With Node.js 24+ and pnpm 11.9.0, run `pnpm install`, `pnpm build`, and `pnpm test` inside that copy. Create a **new, empty test vault**, not a personal vault or one containing another Katakit plugin. In `.obsidian/plugins/katakit-text-starter/`, copy the build's `dist/main.js` and `dist/manifest.json`. In Obsidian Desktop, enable community plugins and **Katakit Text Starter**, then run **Open Katakit transcription starter** in the command palette. Click **Record**, speak briefly, then **Stop** and wait for the turn. The plugin ID and directory must match. Restart Obsidian if a new plugin does not appear. Mobile is unsupported.

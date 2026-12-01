@@ -65,8 +65,7 @@ const fixture = () => {
   const sink = (name: string) => {
     events.push(`create:${name}`);
     return {
-      ingestSegment: vi.fn(),
-      updateProvisional: vi.fn(),
+      callbacks: { onUtteranceFinalized: vi.fn(), onUtteranceAdded: vi.fn() },
       flush: vi.fn(() => events.push(`flush:${name}`)),
       close: vi.fn(() => events.push(`close:${name}`)),
     };

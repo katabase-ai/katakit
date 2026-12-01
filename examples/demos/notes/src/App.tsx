@@ -1,11 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { NotesRequestError } from './notesModel';
-import { useEffect, useState, type ComponentProps } from 'react';
-import {
-  useMicrophoneLevel,
-  useMicrophoneTranscriber,
-  useMicrophoneTranscriberCallbacks,
-} from '@katakit/transcription/react';
+import { type ComponentProps } from 'react';
+import { useMicrophoneLevel, useMicrophoneTranscriber } from '@katakit/transcription/react';
 import { createNotesDemo } from './createNotesDemo';
 import { NotesDemo } from './NotesDemo';
 import { CaptureControls } from './ui/CaptureControls';
@@ -14,24 +10,9 @@ import './standalone.css';
 
 /** Standalone capture stays here; the gallery supplies its own shared input owner. */
 const App = ({ connect }: Pick<ComponentProps<typeof NotesDemo>, 'connect'>) => {
-  const microphone = useMicrophoneTranscriber();
+  const microphone = useMicrophoneTranscriber({ createSink: createNotesDemo });
   const level = useMicrophoneLevel(microphone);
-  const [runtime, setRuntime] = useState<ReturnType<typeof createNotesDemo>>();
-
-  useEffect(() => {
-    const demo = createNotesDemo();
-    setRuntime(demo);
-    return () => {
-      demo.flush();
-      demo.close();
-    };
-  }, []);
-
-  useMicrophoneTranscriberCallbacks(microphone, {
-    onUtterance: runtime?.ingestSegment,
-    onProvisionalUtterance: runtime?.updateProvisional,
-    onFlush: runtime?.flush,
-  });
+  const runtime = microphone.sink;
 
   if (!runtime) return <p role="status">Preparing demo…</p>;
   return (

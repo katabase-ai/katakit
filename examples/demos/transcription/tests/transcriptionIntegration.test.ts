@@ -13,14 +13,22 @@ it('connects standalone speech callbacks to local transcript events and turns', 
         start: id => {
           sourceId = id;
         },
-        write: () => sink.onProvisional('unfinished'),
+        write: () =>
+          sink.onUtteranceAdded?.({
+            id: '1',
+            content: { kind: 'text', text: 'unfinished' },
+            audio: { audioSourceId: sourceId },
+          }),
         stop: () =>
-          sink.onFinal({ sourceId, id: '1', text: 'Final words.', startMs: 0, endMs: 100 }),
+          sink.onUtteranceFinalized?.({
+            id: '1',
+            content: { kind: 'text', text: 'Final words.' },
+            audio: { audioSourceId: sourceId, startMs: 0, endMs: 100 },
+          }),
         close: () => {},
       };
     },
-    onFinal: methods.ingestSegment,
-    onProvisional: methods.updateProvisional,
+    ...methods.callbacks,
     onStop: methods.flush,
   });
   await input.start({ sourceId: 'plain-pcm' });

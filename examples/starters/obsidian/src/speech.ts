@@ -5,6 +5,7 @@ import {
   AutomaticSpeechRecognitionPipeline,
   env,
 } from '@xenova/transformers';
+import type { AudioSource } from '@katakit/transcript-ingestion';
 
 // Obsidian's renderer is not cross-origin isolated: use single-threaded Whisper.
 env.allowLocalModels = false;
@@ -13,7 +14,7 @@ const MODEL = 'Xenova/whisper-tiny.en';
 
 export const createShortClipTranscriber = (callbacks: {
   status(message: string): void;
-  final(text: string, durationMs: number): void;
+  final(text: string, source: AudioSource): void;
   error?(message: string): void;
 }) => {
   let recognizer: AutomaticSpeechRecognitionPipeline | undefined;
@@ -78,6 +79,11 @@ export const createShortClipTranscriber = (callbacks: {
       if (event.data.size) chunks.push(event.data);
     });
     const current = recorder;
+    const audioSource: AudioSource = {
+      id: crypto.randomUUID(),
+      startedAt: new Date(),
+      meta: { timing: 'Estimated from MediaRecorder.start; encoder latency is not measured.' },
+    };
     let recordingFailed = false;
     pending = new Promise<void>((resolve, reject) => {
       current.addEventListener(
@@ -136,7 +142,10 @@ export const createShortClipTranscriber = (callbacks: {
                   const text = Array.isArray(result)
                     ? result.map(line => line.text).join(' ')
                     : result.text;
-                  callbacks.final(text, decoded.duration * 1000);
+                  callbacks.final(text, {
+                    ...audioSource,
+                    meta: { ...audioSource.meta, durationMs: decoded.duration * 1000 },
+                  });
                   callbacks.status('Done. Audio and transcript are not saved.');
                 }
               } finally {

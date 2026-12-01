@@ -5,10 +5,13 @@ import { createTranscriptSession } from '../src/katakit.ts';
 test('final recognized speech becomes a Katakit turn; stopping flushes the remainder', () => {
   const session = createTranscriptSession();
   try {
-    session.onProvisional('hello');
+    session.callbacks.onUtteranceAdded({ id: '1', content: { kind: 'text', text: 'hello' } });
     assert.equal(session.provisional$.get()?.text, 'hello');
-    session.onFinal({ id: '1', sourceId: 'mic', text: 'Hello Katakit.' });
-    session.onStop();
+    session.callbacks.onUtteranceFinalized({
+      id: '1',
+      content: { kind: 'text', text: 'Hello Katakit.' },
+    });
+    session.callbacks.onStop();
     assert.deepEqual(
       session.turns$.get().map(turn => turn.text),
       ['Hello Katakit.']

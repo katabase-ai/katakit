@@ -181,13 +181,17 @@ test('the transcript remains visible before, during, and after a successful test
   await screen.findByRole('img', { name: 'Microphone listening' });
   expect(screen.getByRole('heading', { name: 'Set up your mic' })).toBeDefined();
   expect(screen.getByRole('img', { name: 'Microphone listening' })).toBeDefined();
-  act(() => inputs[0]!.callbacks.onProvisional?.('Hello microphone'));
+  act(() =>
+    inputs[0]!.callbacks.onUtteranceAdded?.({
+      id: 'test',
+      content: { kind: 'text', text: 'Hello microphone' },
+    })
+  );
   expect(screen.getByLabelText('Test transcript').textContent).toContain('Hello microphone');
   act(() =>
-    inputs[0]!.callbacks.onFinal({
+    inputs[0]!.callbacks.onUtteranceFinalized?.({
       id: 'test',
-      sourceId: inputs[0]!.sourceId!,
-      text: 'Hello microphone',
+      content: { kind: 'text', text: 'Hello microphone' },
     })
   );
   await click('Stop listening');

@@ -1,11 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { ExtractionError, type ExtractionConnect } from './extractionModel';
-import { useEffect, useState, type ComponentProps } from 'react';
-import {
-  useMicrophoneLevel,
-  useMicrophoneTranscriber,
-  useMicrophoneTranscriberCallbacks,
-} from '@katakit/transcription/react';
+import { type ComponentProps } from 'react';
+import { useMicrophoneLevel, useMicrophoneTranscriber } from '@katakit/transcription/react';
 import { createListExtractionDemo } from './createListExtractionDemo';
 import { ListExtractionDemo } from './ListExtractionDemo';
 import { CaptureControls } from './ui/CaptureControls';
@@ -14,24 +10,9 @@ import './standalone.css';
 
 /** Standalone input ownership; gallery embeds supply their own shared capture controls. */
 const App = ({ connect }: Pick<ComponentProps<typeof ListExtractionDemo>, 'connect'>) => {
-  const microphone = useMicrophoneTranscriber();
+  const microphone = useMicrophoneTranscriber({ createSink: createListExtractionDemo });
   const level = useMicrophoneLevel(microphone);
-  const [runtime, setRuntime] = useState<ReturnType<typeof createListExtractionDemo>>();
-
-  useEffect(() => {
-    const demo = createListExtractionDemo();
-    setRuntime(demo);
-    return () => {
-      demo.flush();
-      demo.close();
-    };
-  }, []);
-
-  useMicrophoneTranscriberCallbacks(microphone, {
-    onUtterance: runtime?.ingestSegment,
-    onProvisionalUtterance: runtime?.updateProvisional,
-    onFlush: runtime?.flush,
-  });
+  const runtime = microphone.sink;
 
   if (!runtime) return <p role="status">Preparing dictation…</p>;
   return (

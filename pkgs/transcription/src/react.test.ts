@@ -30,7 +30,10 @@ const setup = () => {
       start: vi.fn(async () => options.onState?.({ phase: 'running' })),
       stop: vi.fn(async () => {
         order.push('stop');
-        options.onFinal({ id: 'last', sourceId: 'test', text: 'last words' });
+        options.onUtteranceFinalized?.({
+          id: 'last',
+          content: { kind: 'text', text: 'last words' },
+        });
         options.onStop?.();
         options.onState?.({ phase: 'ready' });
       }),
@@ -48,7 +51,10 @@ test('unmount while listening stops capture, emits the final segment and flush, 
   const { order } = setup();
   const view = renderHook(() => useMicrophoneTranscriber());
   const { emitter } = view.result.current;
-  emitter.on('utterance', segment => order.push(segment.text));
+  emitter.on('evidence', event => {
+    if (event.type === 'utteranceFinalized' && event.utterance.content.kind === 'text')
+      order.push(event.utterance.content.text);
+  });
   emitter.on('flush', () => order.push('flush'));
   emitter.on('close', () => order.push('close'));
   expect(view.result.current.listening).toBe(false);
@@ -68,14 +74,15 @@ test('toggle stops a running session and forwards level, provisional text, and s
   const view = renderHook(() => {
     const microphone = useMicrophoneTranscriber();
     const level = useMicrophoneLevel(microphone);
-    useMicrophoneTranscriberCallbacks(microphone, { onProvisionalUtterance });
+    useMicrophoneTranscriberCallbacks(microphone, { onUtteranceAdded: onProvisionalUtterance });
     return { microphone, level };
   });
   await act(() => view.result.current.microphone.toggle());
   act(() => transcribers[0]!.options.onLevel?.(0.5));
   expect(view.result.current.level).toBe(0.5);
-  act(() => transcribers[0]!.options.onProvisional?.('partial words'));
-  expect(onProvisionalUtterance).toHaveBeenCalledWith('partial words');
+  const utterance = { id: 'u', content: { kind: 'text' as const, text: 'partial words' } };
+  act(() => transcribers[0]!.options.onUtteranceAdded?.(utterance));
+  expect(onProvisionalUtterance).toHaveBeenCalledWith(utterance);
 
   await act(() => view.result.current.microphone.toggle());
   expect(transcribers[0]!.stop).toHaveBeenCalledOnce();
@@ -95,4 +102,29 @@ test('Strict Mode disposes the discarded transcriber and keeps the replacement u
   expect(transcribers[1]!.dispose).not.toHaveBeenCalled();
   view.unmount();
   await vi.waitFor(() => expect(transcribers[1]!.dispose).toHaveBeenCalledOnce());
+});
+
+test('owned sinks remain attached through asynchronous unmount drain and close only afterward', async () => {
+  const { transcribers } = setup();
+  const order: string[] = [];
+  const drain = Promise.withResolvers<void>();
+  const createSink = () => ({
+    callbacks: { onUtteranceFinalized: () => order.push('final') },
+    flush: () => order.push('flush'),
+    close: () => order.push('close'),
+  });
+  const view = renderHook(() => useMicrophoneTranscriber({ createSink }));
+  await act(() => view.result.current.toggle());
+  transcribers[0]!.stop.mockImplementation(async () => {
+    await drain.promise;
+    transcribers[0]!.options.onUtteranceFinalized?.({
+      id: 'tail',
+      content: { kind: 'text', text: 'Tail' },
+    });
+    transcribers[0]!.options.onStop?.();
+  });
+  view.unmount();
+  expect(order).toEqual([]);
+  drain.resolve();
+  await vi.waitFor(() => expect(order).toEqual(['final', 'flush', 'close']));
 });

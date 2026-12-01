@@ -117,8 +117,7 @@ const BingoBody = ({
   }
 
   useMicrophoneTranscriberCallbacks(microphone, {
-    onUtterance: bingoKatakit.ingestUtterance,
-    onProvisionalUtterance: bingoKatakit.updateProvisionalUtterance,
+    ...bingoKatakit.callbacks,
     onFlush: bingoKatakit.flush,
     onClose: bingoKatakit.close,
   });

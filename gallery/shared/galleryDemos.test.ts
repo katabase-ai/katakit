@@ -41,10 +41,16 @@ test('transcription and notes visits keep separate transcripts and release their
   const notesCompleted = vi.fn();
   transcript.state$.subscribe({ complete: completed });
   notes.state$.subscribe({ complete: notesCompleted });
-  transcript.ingestSegment({ id: 'first', sourceId: 'one', text: 'a private transcript' });
+  transcript.callbacks.onUtteranceFinalized({
+    id: 'first',
+    content: { kind: 'text', text: 'a private transcript' },
+  });
   expect(transcript.state$.get().currentTurn?.text).toBe('a private transcript');
   expect(notes.state$.get().turns).toEqual([]);
-  notes.ingestSegment({ id: 'third', sourceId: 'three', text: 'private notes input' });
+  notes.callbacks.onUtteranceFinalized({
+    id: 'third',
+    content: { kind: 'text', text: 'private notes input' },
+  });
   expect(vi.getTimerCount()).toBe(2);
   transcript.close();
   notes.close();

@@ -1,6 +1,6 @@
 # Electron microphone transcription starter
 
-Record English speech with Moonshine Tiny in an Electron window. The recognizer produces provisional text while listening; finalized segments become Katakit conversation turns. Nothing is saved or sent to an application server; closing the window clears the transcript. Model weights download from Moonshine on first use. The starter does not capture system audio, save recordings, or package an installer.
+Record English speech with Moonshine Tiny in an Electron window. The recognizer produces identified utterance drafts and finalizations; an explicit delivery-time policy groups them into Katakit turns. Nothing is saved or sent to an application server; closing the window clears the transcript. Model weights download from Moonshine on first use. The starter does not capture system audio, save recordings, or package an installer.
 
 ## Copy and run
 
@@ -11,6 +11,11 @@ Copy this entire directory. With Node.js 24+ and pnpm 11.9.0, run `pnpm install`
 Audio stays on the device, but fetching npm/Electron dependencies and the first model load require network access. For public APIs, see the [Katakit reference](https://github.com/katabase-ai/katakit/tree/main/docs/pages/reference).
 
 ## Verification
+
+`src/kit.ts` selects 500 ms word gaps and 1400 ms delivery inactivity for assembly. Capture
+drains before ingestion closes; missing speaker identity and timing remain unknown. The
+lifecycle-contract migration needs a fresh manual platform check; the observations below
+describe the earlier input contract.
 
 The copied build and deterministic finalized-segment test pass. Manual checks on **macOS 15.6 / Electron 35.7.5** covered model-loading progress, a finalized turn from spoken audio, a second turn after Stop/Start, and an empty list after closing/reopening the window. OS microphone denial was skipped; cold-cache download, provisional display, other OSes, packaging, and signing remain unverified.
 

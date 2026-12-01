@@ -12,6 +12,7 @@ import { createTranscriber } from './index';
 import { transcriptionError } from './errors';
 import { defaultTranscriptionModel } from './catalog';
 import type { Transcriber, TranscriptionEngine } from './types';
+import type { AudioSource } from '@katakit/transcript-ingestion/types';
 
 export type MicrophoneOptions = BrowserTranscriberOptions & {
   /** Approximate activity in [0, 1], emitted roughly ten times per second. */
@@ -23,6 +24,9 @@ export type MicrophoneTranscriber = Omit<Transcriber, 'write'>;
 /** Capture is an engine adapter: the PCM transcriber owns the only lifecycle. */
 export const createMicrophoneTranscriber = (options: MicrophoneOptions): MicrophoneTranscriber => {
   let disposed = false;
+  let source: AudioSource | undefined;
+  let explicitOrigin = false;
+  let sourceDelivered = false;
   const lifetime = new AbortController();
   const recognitionEngine = createBrowserRecognitionEngine(options);
   const engine: TranscriptionEngine = async events => {
@@ -40,6 +44,21 @@ export const createMicrophoneTranscriber = (options: MicrophoneOptions): Microph
             'microphone-worklet.js'
           ),
           (audio, sampleRate) => {
+            if (!sourceDelivered && source) {
+              // Permission/model startup are outside the audio timeline. The first PCM
+              // delivery supplies an estimate of offset zero, including its buffer duration.
+              if (!explicitOrigin)
+                source = {
+                  ...source,
+                  startedAt: new Date(Date.now() - (audio.length / sampleRate) * 1000),
+                  meta: {
+                    timing:
+                      'Estimated from first PCM delivery minus buffer duration; capture and messaging latency are not measured.',
+                  },
+                };
+              sourceDelivered = true;
+              if (!disposed) options.onAudioSource?.(source);
+            }
             if (!disposed && options.onLevel) {
               for (const sample of audio) energy += sample * sample;
               count += audio.length;
@@ -85,10 +104,20 @@ export const createMicrophoneTranscriber = (options: MicrophoneOptions): Microph
       close: model.close,
     };
   };
-  const transcriber = createTranscriber({ ...options, engine });
+  const transcriber = createTranscriber({
+    ...options,
+    engine,
+    onAudioSource: next => {
+      source = next;
+      sourceDelivered = false;
+    },
+  });
   return {
     load: transcriber.load,
-    start: transcriber.start,
+    start: startOptions => {
+      explicitOrigin = startOptions?.audioSource !== undefined;
+      return transcriber.start(startOptions);
+    },
     stop: transcriber.stop,
     dispose: () => {
       disposed = true;

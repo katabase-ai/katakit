@@ -354,6 +354,9 @@ importers:
       '@katakit/core':
         specifier: workspace:*
         version: link:../../../pkgs/core
+      '@katakit/transcript-ingestion':
+        specifier: workspace:*
+        version: link:../../../pkgs/transcript-ingestion
       '@katakit/transcription':
         specifier: workspace:*
         version: link:../../../pkgs/transcription
@@ -594,6 +597,9 @@ importers:
         specifier: ^3.0.1
         version: 3.0.1
     devDependencies:
+      '@katakit/transcript-ingestion':
+        specifier: workspace:*
+        version: link:../transcript-ingestion
       '@moonshine-ai/moonshine-wasm':
         specifier: 0.1.5
         version: 0.1.5

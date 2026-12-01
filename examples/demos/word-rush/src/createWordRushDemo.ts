@@ -1,5 +1,5 @@
 import { EventLogPlugin, makeKatakit, type KatakitEvent } from '@katakit/core';
-import type { MicrophoneOptions } from '@katakit/transcription/browser';
+import { createTranscriptSession } from '@katakit/transcript-ingestion';
 import { BehaviorSubject, type Observable } from 'rxjs';
 import { findChallenge } from './challenges';
 import { WordRushPlugin, type WordRushContent } from './wordRushPlugin';
@@ -90,6 +90,37 @@ export const createWordRushDemo = (existingEvents: KatakitEvent[] = []) => {
     if (!closed) state$.next(snapshot());
   };
   const subscription = content$.subscribe(publish);
+  const transcript = createTranscriptSession({
+    assembly: { wordGapMs: 500, turnDeliveryGapMs: 1400 },
+  });
+  const ingestSegment = (segment: { id: string; sourceId?: string; text: string }) => {
+    if (closed || !accepting || !segment.text.trim()) return;
+    const key = `${segment.sourceId ?? ''}:${segment.id}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    transient.provisional = '';
+    game.recordSegment(key, segment.text);
+    void process();
+  };
+  const updateProvisional = (text: string) => {
+    if (closed || !accepting) return;
+    transient.provisional = text;
+    publish();
+  };
+  const recognized = transcript.views.events$.subscribe(event => {
+    if (event.type === 'utteranceFinalized') {
+      const unit = transcript.views.utterances$.get().find(unit => unit.id === event.utterance.id)!;
+      ingestSegment({ id: unit.id, sourceId: unit.audio?.audioSourceId, text: unit.text });
+    } else if (event.type === 'utteranceAdded' || event.type === 'utteranceUpdated') {
+      updateProvisional(
+        transcript.views.utterances$
+          .get()
+          .filter(unit => unit.status === 'provisional')
+          .map(unit => unit.text)
+          .join(' ')
+      );
+    }
+  });
   const clearTimer = () => {
     clearInterval(timer);
     timer = undefined;
@@ -260,23 +291,13 @@ export const createWordRushDemo = (existingEvents: KatakitEvent[] = []) => {
         }, 200);
     },
     finish,
-    flush,
-    ingestSegment: (segment => {
-      if (closed || !accepting || !segment.text.trim()) return;
-      const key = `${segment.sourceId}:${segment.id}`;
-      if (seen.has(key)) return;
-      seen.add(key);
-      transient.provisional = '';
-      // Preserve whole utterances, including answers spanning an arbitrary character boundary.
-      // An oversized utterance pauses at the wire-size check rather than losing words.
-      game.recordSegment(key, segment.text);
-      void process();
-    }) satisfies MicrophoneOptions['onFinal'],
-    updateProvisional: (text: string) => {
-      if (closed || !accepting) return;
-      transient.provisional = text;
-      publish();
+    callbacks: transcript.callbacks,
+    flush: () => {
+      transcript.flush();
+      flush();
     },
+    ingestSegment,
+    updateProvisional,
     remove: (id: string) => {
       if (!closed) game.removeNote(id);
     },
@@ -301,6 +322,8 @@ export const createWordRushDemo = (existingEvents: KatakitEvent[] = []) => {
       if (closed) return;
       cancelWork();
       closed = true;
+      recognized.unsubscribe();
+      transcript.close();
       subscription.unsubscribe();
       state$.complete();
     },

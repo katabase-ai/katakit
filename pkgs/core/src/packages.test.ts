@@ -116,10 +116,10 @@ describe('published packages', () => {
           existingEvents: [seed],
           plugins: [Transcript.configure({}), PersistencePlugin.configure({})],
         }).start();
-        runtime.getMethods(Transcript).updateProvisionalUtterance({ speaker: 'mic', text: 'hello' });
+        runtime.getMethods(Transcript).addUtterance({ id: 'u', content: { kind: 'text', text: 'hello' } });
         await runtime.getMethods(PersistencePlugin).kill();
         assert.equal(saved.length, 1);
-        assert.equal(saved[0].type, 'provisionalUtteranceAdded');
+        assert.equal(saved[0].type, 'utteranceAdded');
         assert.equal(saved[0].meta.seq, 1);
         assert.ok(saved[0].meta.timestamp instanceof Date);
         assert.deepEqual(runtime.getObservables(EventLogPlugin).events$.getAll(), [seed, ...saved]);
@@ -146,7 +146,7 @@ describe('published packages', () => {
         const runtime = makeKatakit({
           plugins: [Transcript.configure({}), PersistencePlugin.configure({})],
         }).start();
-        const write = (e: Utterance) => runtime.getMethods(Transcript).ingestUtterance(e);
+        const write = (e: Utterance) => runtime.getMethods(Transcript).finalizeUtterance(e);
         // @ts-expect-error Transcript input needs the complete utterance.
         write({ text: 'incomplete' });
         const events$: Observable<KatakitEvent> = runtime.getObservables(EventLogPlugin).events$;

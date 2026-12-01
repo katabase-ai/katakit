@@ -30,9 +30,7 @@ const subscriptions = [
 ];
 const speech = createMicrophoneTranscriber({
   model: 'moonshine-tiny',
-  onProvisional: session.onProvisional,
-  onFinal: session.onFinal,
-  onStop: session.onStop,
+  ...session.callbacks,
   onState: state => {
     running = state.phase === 'running';
     button.textContent = running ? 'Stop recording' : 'Record microphone';
@@ -58,7 +56,11 @@ button.addEventListener('click', () => {
 window.addEventListener('pagehide', async () => {
   for (const subscription of subscriptions) subscription.unsubscribe();
   try {
-    await speech.dispose();
+    try {
+      if (running) await speech.stop();
+    } finally {
+      await speech.dispose();
+    }
   } finally {
     session.close();
   }

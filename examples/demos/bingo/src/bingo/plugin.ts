@@ -114,7 +114,14 @@ export const BingoPlugin = makeKatakitPlugin({
   },
   effects: ({ options, getObservables, getMethods, observables: { squares$, marked$ } }) => [
     makeEffect({
-      on: getObservables(options.TranscriptIngestionPlugin).conversationTurns$,
+      on: getObservables(options.TranscriptIngestionPlugin).events$.pipe(
+        filter(event => event.type === 'turnFinalized'),
+        map(event =>
+          getObservables(options.TranscriptIngestionPlugin)
+            .turns$.get()
+            .find(turn => turn.id === event.turn.id)!
+        )
+      ),
       handler: conversationTurn => {
         const squares = squares$.get();
         const marked = marked$.get();

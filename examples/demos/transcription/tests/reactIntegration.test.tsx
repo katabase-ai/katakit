@@ -3,8 +3,7 @@ import { StrictMode } from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import { bind, Subscribe } from '@react-rxjs/core';
 import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
-import { makeKatakit, property } from '@katakit/core';
-import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
+import { property } from '@katakit/core';
 import { afterEach, expect, test } from 'vitest';
 import { createTranscriptionDemo } from '../src/transcription/createTranscriptionDemo';
 import { TranscriptView } from '../src/transcription/TranscriptView';
@@ -13,7 +12,10 @@ afterEach(cleanup);
 
 test('the demo view follows its runtime through updates, remount and replacement', () => {
   const first = createTranscriptionDemo();
-  first.ingestSegment({ id: 'one', sourceId: 'first', text: 'First visit' });
+  first.callbacks.onUtteranceFinalized({
+    id: 'one',
+    content: { kind: 'text', text: 'First visit' },
+  });
   first.flush();
   const view = render(
     <StrictMode>
@@ -21,7 +23,9 @@ test('the demo view follows its runtime through updates, remount and replacement
     </StrictMode>
   );
   expect(view.getByText('First visit')).toBeTruthy();
-  act(() => first.updateProvisional('Draft'));
+  act(() =>
+    first.callbacks.onUtteranceAdded({ id: 'draft', content: { kind: 'text', text: 'Draft' } })
+  );
   expect(view.getByText('Draft')).toBeTruthy();
   view.unmount();
 
@@ -32,9 +36,19 @@ test('the demo view follows its runtime through updates, remount and replacement
   const next = createTranscriptionDemo();
   remount.rerender(<TranscriptView runtime={next} />);
   expect(remount.queryByText('First visit')).toBeNull();
-  act(() => replay.updateProvisional('Old visit'));
+  act(() =>
+    replay.callbacks.onUtteranceUpdated({
+      id: 'draft',
+      content: { kind: 'text', text: 'Old visit' },
+    })
+  );
   expect(remount.queryByText('Old visit')).toBeNull();
-  act(() => next.ingestSegment({ id: 'one', sourceId: 'next', text: 'Next visit' }));
+  act(() =>
+    next.callbacks.onUtteranceFinalized({
+      id: 'one',
+      content: { kind: 'text', text: 'Next visit' },
+    })
+  );
   expect(remount.getByText('Next visit')).toBeTruthy();
   remount.unmount();
   first.close();
@@ -108,18 +122,14 @@ test('one boundary owns multiple bound streams and renders updates from each', (
 });
 
 test('transcription bindings render empty, pending and completed turns across remounts', () => {
-  const TranscriptIngestionPlugin = makeTranscriptIngestionPlugin();
-  const kit = makeKatakit({ plugins: [TranscriptIngestionPlugin.configure({})] });
-  const methods = kit.start().getMethods(TranscriptIngestionPlugin);
-  const { collectedConversationTurns$, pendingConversationTurn$, provisionalUtterance$ } =
-    kit.getObservables(TranscriptIngestionPlugin);
-  const [useTurns, turnsState$] = bind(collectedConversationTurns$);
-  const [useCurrent, currentState$] = bind(pendingConversationTurn$);
-  const [useProvisional, provisionalState$] = bind(provisionalUtterance$);
-  const view$ = combineLatest([turnsState$, currentState$, provisionalState$]);
-  const View = () => (
-    <output>{`${useTurns().length}|${useCurrent()?.text ?? '-'}|${useProvisional()?.text ?? '-'}`}</output>
-  );
+  const methods = createTranscriptionDemo();
+  const view$ = methods.transcript$;
+  const View = () => {
+    const state = methods.useTranscript();
+    return (
+      <output>{`${state.completedTurns.length}|${state.currentTurn?.text ?? '-'}|${state.provisional ?? '-'}`}</output>
+    );
+  };
   const view = render(
     <Subscribe source$={view$}>
       <View />
@@ -127,10 +137,12 @@ test('transcription bindings render empty, pending and completed turns across re
   );
 
   expect(view.getByRole('status').textContent).toBe('0|-|-');
-  act(() => methods.updateProvisionalUtterance({ text: 'Hello', speaker: 'mic' }));
+  act(() =>
+    methods.callbacks.onUtteranceAdded({ id: '1', content: { kind: 'text', text: 'Hello' } })
+  );
   expect(view.getByRole('status').textContent).toBe('0|-|Hello');
   act(() =>
-    methods.ingestUtterance({ id: '1', speaker: 'mic', text: 'Hello.', startMs: 0, endMs: 100 })
+    methods.callbacks.onUtteranceFinalized({ id: '1', content: { kind: 'text', text: 'Hello.' } })
   );
   expect(view.getByRole('status').textContent).toBe('0|Hello.|-');
   act(() => methods.flush());

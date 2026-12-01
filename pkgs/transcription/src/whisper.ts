@@ -54,13 +54,29 @@ const loadWhisper = async (
         const durationMs = inFlight.durationMs;
         inFlight = undefined;
         if (data.text.trim()) {
-          events.onFinal({
-            sourceId,
-            id: String(data.id),
-            text: data.text,
-            startMs: data.id * 10_000,
-            endMs: data.id * 10_000 + durationMs,
-          });
+          if (!Array.isArray(data.words) || !data.words.length)
+            throw new Error('Whisper returned text without word evidence.');
+          const offset = (seconds: number | null) =>
+            seconds !== null &&
+            Number.isFinite(seconds) &&
+            seconds >= 0 &&
+            seconds * 1000 <= durationMs
+              ? data.id * 10_000 + seconds * 1000
+              : undefined;
+          for (const [index, word] of data.words.entries()) {
+            const startMs = offset(word.timestamp[0]);
+            let endMs = offset(word.timestamp[1]);
+            if (startMs !== undefined && endMs !== undefined && endMs < startMs) endMs = undefined;
+            events.onWordFinalized?.({
+              id: JSON.stringify([sourceId, 'whisper', data.id, index]),
+              text: word.text,
+              audio: {
+                audioSourceId: sourceId,
+                startMs,
+                endMs,
+              },
+            });
+          }
         }
         sendNext();
         if (!inFlight && !queued.length) drain?.resolve();

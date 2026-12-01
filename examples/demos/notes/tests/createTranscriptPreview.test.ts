@@ -28,8 +28,8 @@ const setup = () => {
     },
   };
 };
-const say = (preview: ReturnType<typeof setup>, text: string) => {
-  preview.runtime.ingestSegment({ id: text, sourceId: 'mic', text });
+const say = (preview: ReturnType<typeof setup>, text: string, id = text) => {
+  preview.runtime.callbacks.onUtteranceFinalized({ id, content: { kind: 'text', text } });
   preview.runtime.flush();
 };
 
@@ -73,12 +73,18 @@ test('lines spoken quickly all stay until they age out', () => {
 test('the line being spoken stays first and keeps its identity through corrections and finalization', () => {
   const preview = setup();
   say(preview, 'An earlier thought.');
-  preview.runtime.updateProvisional('Meet John');
+  preview.runtime.callbacks.onUtteranceAdded({
+    id: 'draft',
+    content: { kind: 'text', text: 'Meet John' },
+  });
   const draft = preview.lines()[0]!;
   expect(draft.provisional).toBe(true);
-  preview.runtime.updateProvisional('Meet Jon on Tuesday');
+  preview.runtime.callbacks.onUtteranceUpdated({
+    id: 'draft',
+    content: { kind: 'text', text: 'Meet Jon on Tuesday' },
+  });
   expect(preview.lines()[0]!.id).toBe(draft.id);
-  say(preview, 'Meet Jon on Tuesday.');
+  say(preview, 'Meet Jon on Tuesday.', 'draft');
   expect(preview.lines().map(({ id, provisional }) => ({ id, provisional }))).toEqual([
     { id: draft.id, provisional: false },
     { id: expect.any(Number), provisional: false },
@@ -99,7 +105,10 @@ test('replay never presents old transcript as freshly spoken lines', () => {
   const onLines = vi.fn();
   const close = createTranscriptPreview({ events$: runtime.transcriptEvents$, onLines });
   expect(onLines).not.toHaveBeenCalled();
-  runtime.ingestSegment({ id: 'new', sourceId: 'mic', text: 'New speech.' });
+  runtime.callbacks.onUtteranceFinalized({
+    id: 'new',
+    content: { kind: 'text', text: 'New speech.' },
+  });
   expect(onLines.mock.lastCall![0].map((line: TranscriptPreviewLine) => line.text)).toEqual([
     'New speech.',
   ]);
@@ -109,14 +118,23 @@ test('replay never presents old transcript as freshly spoken lines', () => {
 
 test('a discarded draft is not reused by the next utterance, clearing notes keeps the transcript, and unmount releases the timer', async () => {
   const preview = setup();
-  preview.runtime.updateProvisional('Discard this draft');
+  preview.runtime.callbacks.onUtteranceAdded({
+    id: 'draft',
+    content: { kind: 'text', text: 'Discard this draft' },
+  });
   const original = preview.lines()[0]!;
-  preview.runtime.updateProvisional('');
+  preview.runtime.callbacks.onUtteranceUpdated({
+    id: 'draft',
+    content: { kind: 'text', text: '' },
+  });
   await vi.advanceTimersByTimeAsync(0);
   expect(preview.lines()).toEqual([]);
-  preview.runtime.updateProvisional('A new thought');
+  preview.runtime.callbacks.onUtteranceUpdated({
+    id: 'draft',
+    content: { kind: 'text', text: 'A new thought' },
+  });
   expect(preview.lines()[0]!.id).not.toBe(original.id);
-  say(preview, 'A new thought.');
+  say(preview, 'A new thought.', 'draft');
   preview.runtime.notes.clear();
   expect(preview.text()).toEqual(['A new thought.']);
   preview.close();

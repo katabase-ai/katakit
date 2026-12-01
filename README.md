@@ -77,8 +77,8 @@ The subscription logs `Let’s map the next steps.`; the recorded message includ
 New subscribers receive recorded events before subsequent live events. Plugins can derive
 application state from this history; saving it across visits requires a storage connection.
 
-For live speech, connect the transcription utility's `onFinal`, `onProvisional`, and `onStop`
-callbacks to the ingestion methods. The [React web starter](https://katabase.com/docs/starters/react-web)
+For live speech, connect the transcription utility's word/utterance lifecycle callbacks and
+`onStop` to an explicitly configured ingestion session. The [React web starter](https://katabase.com/docs/starters/react-web)
 includes recognition, model assets, microphone controls, UI, and cleanup. The
 [conversation bingo demo](https://katabase.com/gallery/bingo) adds a custom plugin that turns recognized
 phrases into changes on a game board.

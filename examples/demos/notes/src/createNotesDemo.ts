@@ -1,5 +1,5 @@
 import { EventLogPlugin, makeKatakit, property, skipReplay } from '@katakit/core';
-import { combineLatest, map, merge, shareReplay, Subject, takeUntil } from 'rxjs';
+import { combineLatest, filter, map, shareReplay, Subject, takeUntil } from 'rxjs';
 import { readNotesEvent } from './notesEvents';
 import { createTranscriptInput } from './transcriptInput';
 import { makeNotesPlugin } from './notesPlugin';
@@ -15,12 +15,19 @@ export const createNotesDemo = ({ initialEvents = [] }: { initialEvents?: unknow
   const notes = kit.getMethods(notesPlugin);
   const turns = input.turns$.subscribe(notes.recordTurn);
   const { currentTurn$, provisional$ } = input;
-  const transcriptEvents$ = merge(
-    input.views.provisionalUtterances$.pipe(
-      map(({ text }) => ({ type: 'provisional' as const, text }))
+  const transcriptEvents$ = input.views.events$.pipe(
+    skipReplay(),
+    filter(
+      event =>
+        event.type === 'utteranceAdded' ||
+        event.type === 'utteranceUpdated' ||
+        event.type === 'utteranceFinalized'
     ),
-    input.views.utterances$.pipe(map(({ text }) => ({ type: 'final' as const, text })))
-  ).pipe(skipReplay());
+    map(event => ({
+      type: event.type === 'utteranceFinalized' ? ('final' as const) : ('provisional' as const),
+      text: input.views.utterances$.get().find(unit => unit.id === event.utterance.id)!.text,
+    }))
+  );
   const { state$: notesState$, markdown$ } = kit.getObservables(notesPlugin);
   const closed = new Subject<void>();
   const state$ = property(
@@ -37,8 +44,7 @@ export const createNotesDemo = ({ initialEvents = [] }: { initialEvents?: unknow
     )
   );
   return {
-    ingestSegment: input.ingestSegment,
-    updateProvisional: input.updateProvisional,
+    callbacks: input.callbacks,
     flush: input.flush,
     notes,
     state$,

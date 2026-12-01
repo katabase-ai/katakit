@@ -21,8 +21,7 @@ test('Strict Mode and repeated navigation release every created demo while keepi
   const created: { close: ReturnType<typeof vi.fn> }[] = [];
   const create = () => {
     const runtime = {
-      ingestSegment: vi.fn(),
-      updateProvisional: vi.fn(),
+      callbacks: { onUtteranceFinalized: vi.fn(), onUtteranceAdded: vi.fn() },
       flush: vi.fn(),
       close: vi.fn(),
     };

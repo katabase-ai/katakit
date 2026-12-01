@@ -3,12 +3,14 @@ import {
   defaultTranscriptionAssetsBaseUrl,
 } from '@katakit/transcription/browser';
 import type { Transcriber } from '@katakit/transcription';
+import type { AudioSource } from '@katakit/transcript-ingestion';
 import { createCapture } from './capture';
 
 let capture: ReturnType<typeof createCapture> | undefined;
 let recognizer: Transcriber | undefined;
 let stopping: Promise<void> | undefined;
 let failed = false;
+let audioSource: AudioSource | undefined;
 let diagnostics = {
   tab: 0,
   mic: undefined as number | undefined,
@@ -78,13 +80,26 @@ chrome.runtime.onMessage.addListener((message, _sender, respond) => {
               void stop();
             }
           },
-          onProvisional: () => {
+          onAudioSource: source => {
+            audioSource = source;
+          },
+          onUtteranceAdded: () => {
             diagnostics.provisional++;
           },
-          onFinal: segment => {
+          onUtteranceUpdated: () => {
+            diagnostics.provisional++;
+          },
+          onUtteranceFinalized: utterance => {
+            if (!audioSource) throw new Error('Missing recording source.');
             diagnostics.final++;
             report();
-            void chrome.runtime.sendMessage({ type: 'TRANSCRIPT_SEGMENT', segment });
+            void chrome.runtime.sendMessage({
+              type: 'TRANSCRIPT_UTTERANCE',
+              captured: {
+                source: { ...audioSource, startedAt: audioSource.startedAt.toISOString() },
+                utterance,
+              },
+            });
           },
         });
         const current = recognizer;

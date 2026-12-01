@@ -3,7 +3,10 @@ import { installWhisperWorker } from './whisperWorker';
 import type { WhisperResponse } from './whisperProtocol';
 
 const mocks = vi.hoisted(() => {
-  const recognize = vi.fn(async () => ({ text: 'recognized' }));
+  const recognize = vi.fn(async () => ({
+    text: 'recognized',
+    chunks: [{ text: 'recognized', timestamp: [0, 0.2] }],
+  }));
   return {
     recognize,
     pipeline: vi.fn(async () => recognize),
@@ -41,7 +44,11 @@ describe('Whisper worker runtime', () => {
     const audio = new Float32Array(16);
     await scope.onmessage!({ data: { type: 'transcribe', id: 3, audio } } as MessageEvent);
     expect(mocks.pipeline).toHaveBeenCalledOnce();
-    expect(mocks.recognize).toHaveBeenCalledWith(audio, { top_k: 0, do_sample: false });
+    expect(mocks.recognize).toHaveBeenCalledWith(audio, {
+      top_k: 0,
+      do_sample: false,
+      return_timestamps: 'word',
+    });
     expect(scope.postMessage).toHaveBeenCalledWith({ type: 'ready' } satisfies WhisperResponse);
     expect(scope.postMessage).toHaveBeenCalledWith({
       type: 'progress',
@@ -51,6 +58,7 @@ describe('Whisper worker runtime', () => {
       type: 'transcript',
       id: 3,
       text: 'recognized',
+      words: [{ text: 'recognized', timestamp: [0, 0.2] }],
     } satisfies WhisperResponse);
     mocks.recognize.mockRejectedValueOnce(new Error('recognition failed'));
     await scope.onmessage!({ data: { type: 'transcribe', id: 4, audio } } as MessageEvent);

@@ -6,12 +6,14 @@ import { createTranscriptSession } from './katakit';
 import './style.css';
 
 const session = createTranscriptSession();
+let phase: TranscriptionState['phase'] = 'idle';
 const speech = createMicrophoneTranscriber({
   model: 'moonshine-tiny',
-  onProvisional: session.onProvisional,
-  onFinal: session.onFinal,
-  onStop: session.onStop,
-  onState: state => window.dispatchEvent(new CustomEvent('speech-state', { detail: state })),
+  ...session.callbacks,
+  onState: state => {
+    phase = state.phase;
+    window.dispatchEvent(new CustomEvent('speech-state', { detail: state }));
+  },
 });
 
 const App = () => {
@@ -33,7 +35,11 @@ const App = () => {
       window.removeEventListener('speech-state', onState);
       void (async () => {
         try {
-          await speech.dispose();
+          try {
+            if (phase === 'running') await speech.stop();
+          } finally {
+            await speech.dispose();
+          }
         } finally {
           session.close();
         }

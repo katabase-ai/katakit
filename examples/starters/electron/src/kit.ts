@@ -1,50 +1,29 @@
-import { makeKatakit } from '@katakit/core';
-import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
-import type { TranscriptionSegment } from '@katakit/transcription';
+import { property } from '@katakit/core';
+import { createTranscriptSession as createSession } from '@katakit/transcript-ingestion';
+import { map } from 'rxjs';
 
-// Keep recognition separate from Katakit: finalized segments become turns here.
+/** One microphone input with explicitly selected utterance and turn policies. */
 export const createTranscriptSession = () => {
-  const turnSilenceMs = 1400;
-  const Transcript = makeTranscriptIngestionPlugin({ turnSilenceMs });
-  const kit = makeKatakit({ plugins: [Transcript.configure({})] });
-  const methods = kit.start().getMethods(Transcript);
-  const { collectedConversationTurns$, pendingConversationTurn$, provisionalUtterance$ } =
-    kit.getObservables(Transcript);
-  const seen = new Set<string>();
-  let previous: TranscriptionSegment | undefined;
+  const session = createSession({ assembly: { wordGapMs: 500, turnDeliveryGapMs: 1400 } });
   return {
-    turns$: collectedConversationTurns$,
-    pending$: pendingConversationTurn$,
-    provisional$: provisionalUtterance$,
-    onProvisional: (text: string) =>
-      methods.updateProvisionalUtterance({ speaker: 'microphone', text: text.trim() }),
-    onFinal: (segment: TranscriptionSegment) => {
-      const id = JSON.stringify([segment.sourceId, segment.id]);
-      const text = segment.text.trim();
-      if (!text || seen.has(id)) return;
-      seen.add(id);
-      if (
-        previous &&
-        (previous.sourceId !== segment.sourceId ||
-          (segment.startMs !== undefined &&
-            previous.endMs !== undefined &&
-            segment.startMs - previous.endMs > turnSilenceMs))
+    ...session,
+    turns$: property(
+      session.views.turns$.pipe(map(turns => turns.filter(turn => turn.status === 'final')))
+    ),
+    pending$: property(
+      session.views.turns$.pipe(
+        map(turns => turns.find(turn => turn.status === 'provisional') ?? null)
       )
-        methods.flush();
-      previous = segment;
-      methods.ingestUtterance({
-        id,
-        speaker: segment.sourceId,
-        text,
-        startMs: segment.startMs ?? 0,
-        endMs: segment.endMs ?? segment.startMs ?? 0,
-      });
-    },
-    onStop: () => {
-      methods.flush();
-      if (provisionalUtterance$.get()?.text)
-        methods.updateProvisionalUtterance({ speaker: 'microphone', text: '' });
-    },
-    close: methods.close,
+    ),
+    provisional$: property(
+      session.views.utterances$.pipe(
+        map(units => ({
+          text: units
+            .filter(unit => unit.status === 'provisional')
+            .map(unit => unit.text)
+            .join(' '),
+        }))
+      )
+    ),
   };
 };

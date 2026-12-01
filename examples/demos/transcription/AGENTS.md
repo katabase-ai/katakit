@@ -78,28 +78,19 @@ projection objects remain in memory while a caller retains the runtime or histor
 
 ## Event model and replay
 
-One session spans recording pauses and model changes. Leaving the page closes the session;
-a new visit starts empty. Ingestion's existing event log owns the transcript:
+One session spans recording pauses and model changes. Leaving closes it; a new visit starts
+empty. Ingestion's `TranscriptIngestionEvent` union records audio sources and Added, Updated,
+and Finalized snapshots for words, utterances, and turns. The demo reuses those public types
+and projections, with no writable transcript mirror. Added introduces a draft; Finalized may
+introduce a final-only unit. Corrections retain IDs and final status.
 
-| Event                       | Accepted fact                                               | Projection                                     |
-| --------------------------- | ----------------------------------------------------------- | ---------------------------------------------- |
-| `utteranceAdded`            | Final text, source-scoped ID, and audio times               | Pending turn and accepted utterances           |
-| `conversationTurnAdded`     | Completed turn with its assigned ID, text, and times        | Completed turns; clears pending text and draft |
-| `provisionalUtteranceAdded` | Latest recognition draft, including an empty draft on flush | Provisional text, cleared by finalized input   |
-
-These are TypeScript `KatakitEvent` declarations exported by `@katakit/transcript-ingestion`
-as `UtteranceAddedEvent`, `ConversationTurnAddedEvent`, and `ProvisionalUtteranceAddedEvent`
-(the `TranscriptIngestionEvent` union). Reuse those types and projections. The demo has no
-second event model, writable transcript mirror, or runtime event schemas.
-
-`transcriptInput.ts` trims final text, ignores blank input, and deduplicates the pair of
-recording `sourceId` and recognizer-local segment `id`. The encoded pair is the utterance ID;
-`speaker` retains the source ID, not a detected person. A new source or audio gap greater than
-1,400 ms flushes the previous turn. Otherwise delivery-time silence or an explicit `flush()`
-completes it. Missing start time defaults to zero; missing end time defaults to the start.
-If the next segment ends before the pending turn's start, the adapter flushes first to preserve
-valid turn ranges after missing timestamps or a clock reset. IDs and finite, nonnegative,
-ordered audio times are checked before admission.
+`transcriptInput.ts` explicitly selects `wordGapMs: 500` and `turnDeliveryGapMs: 1400` under
+a single-speaker-input assumption. Moonshine supplies utterances using SDK line segmentation;
+Whisper supplies words that the policy composes until a known word gap or explicit drain.
+Processing chunk edges do not become utterance boundaries. Finalized utterances feed the
+delivery-time turn policy; source/speaker changes also split groups. Unknown speaker IDs and
+audio offsets remain absent. Identical snapshots are ignored at admission. Adapters scope IDs
+to their source, and registered `AudioSource` metadata preserves each timeline's origin.
 
 History is typed and in memory, with no persistence or JSON import format. The previous UI
 did not save transcripts, so there is no legacy snapshot to migrate. To restore a session:
@@ -108,7 +99,10 @@ did not save transcripts, so there is no legacy snapshot to migrate. To restore 
 import { createTranscriptionDemo } from './src/transcription/createTranscriptionDemo';
 
 const live = createTranscriptionDemo();
-live.ingestSegment({ sourceId: 'recording-1', id: 'segment-1', text: 'Hello.' });
+live.callbacks.onUtteranceFinalized({
+  id: 'utterance-1',
+  content: { kind: 'text', text: 'Hello.' },
+});
 live.flush();
 const saved = live.events$.getAll(); // TranscriptIngestionEvent[], including Date metadata
 live.close();
@@ -118,8 +112,8 @@ console.log(restored.state$.get().completedTurns[0]?.text); // Hello.
 restored.close();
 ```
 
-Pass a complete `readonly TranscriptIngestionEvent[]`, not a filtered subset. Seed records
-and metadata are copied; replay does not revalidate accepted facts. Do not mutate recorded
+Pass a complete `readonly TranscriptIngestionEvent[]`, not a filtered subset. Arbitrary source
+metadata stays by reference and must be immutable; replay does not revalidate accepted facts. Do not mutate recorded
 facts. If adding external storage or JSON input, decode and validate that format at its input
 boundary before passing typed events to the runtime.
 

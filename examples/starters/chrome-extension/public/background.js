@@ -3,13 +3,15 @@ let starting = false;
 let transcriptWrites = Promise.resolve();
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
-  if (message.type === 'TRANSCRIPT_SEGMENT') {
+  if (message.type === 'TRANSCRIPT_UTTERANCE') {
     const previous = transcriptWrites;
     transcriptWrites = (async () => {
       try {
         await previous;
-        const { segments = [] } = await chrome.storage.session.get('segments');
-        await chrome.storage.session.set({ segments: [...segments, message.segment].slice(-200) });
+        const { utterances = [] } = await chrome.storage.session.get('utterances');
+        await chrome.storage.session.set({
+          utterances: [...utterances, message.captured].slice(-200),
+        });
       } catch {
         // Storage failure must not interrupt capture; the open panel still receives the message.
       }
@@ -20,7 +22,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     void (async () => {
       try {
         await transcriptWrites;
-        await chrome.storage.session.remove('segments');
+        await chrome.storage.session.remove('utterances');
         respond({ ok: true });
       } catch (error) {
         respond({ ok: false, error: String(error) });

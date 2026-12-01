@@ -1,17 +1,15 @@
 import {
   createMicrophoneTranscriber,
   defaultTranscriptionModel,
-  type MicrophoneOptions,
   type MicrophoneTranscriber,
   type TranscriptionModelId,
 } from '@katakit/transcription/browser';
-import type { TranscriptionState } from '@katakit/transcription';
+import type { TranscriptionState, TranscriptCallbacks } from '@katakit/transcription';
 import type { GalleryEvent } from './galleryEvents';
 
 /** Each attachment owns its conversation/runtime; the gallery owns capture and recognition. */
 export type GalleryInputSink = {
-  ingestSegment: MicrophoneOptions['onFinal'];
-  updateProvisional: NonNullable<MicrophoneOptions['onProvisional']>;
+  callbacks: TranscriptCallbacks;
   flush: () => void;
   close: () => void;
 };
@@ -151,6 +149,20 @@ export const createGallerySpeech = ({
   };
   const getHelper = () => {
     if (helper) return helper;
+    const deliver = <K extends keyof TranscriptCallbacks>(
+      key: K,
+      value: Parameters<NonNullable<TranscriptCallbacks[K]>>[0]
+    ) => {
+      if (helper !== current || !capture) return;
+      const sourceId = 'startedAt' in value ? value.id : value.audio?.audioSourceId;
+      if (sourceId !== undefined && sourceId !== capture.sourceId) return;
+      if (
+        recording &&
+        (key === 'onWordFinalized' || key === 'onUtteranceFinalized' || key === 'onTurnFinalized')
+      )
+        recording.segmentCount += 1;
+      (capture.sink.callbacks[key] as ((payload: typeof value) => void) | undefined)?.(value);
+    };
     const current = createTranscriber({
       model: snapshot.model,
       onState: input => {
@@ -168,15 +180,16 @@ export const createGallerySpeech = ({
       onLevel: level => {
         if (helper === current) update({ level });
       },
-      onFinal: segment => {
-        if (helper === current && capture?.sourceId === segment.sourceId) {
-          if (recording) recording.segmentCount += 1;
-          capture.sink.ingestSegment(segment);
-        }
-      },
-      onProvisional: text => {
-        if (helper === current) capture?.sink.updateProvisional(text);
-      },
+      onAudioSource: source => deliver('onAudioSource', source),
+      onWordAdded: word => deliver('onWordAdded', word),
+      onWordUpdated: word => deliver('onWordUpdated', word),
+      onWordFinalized: word => deliver('onWordFinalized', word),
+      onUtteranceAdded: unit => deliver('onUtteranceAdded', unit),
+      onUtteranceUpdated: unit => deliver('onUtteranceUpdated', unit),
+      onUtteranceFinalized: unit => deliver('onUtteranceFinalized', unit),
+      onTurnAdded: turn => deliver('onTurnAdded', turn),
+      onTurnUpdated: turn => deliver('onTurnUpdated', turn),
+      onTurnFinalized: turn => deliver('onTurnFinalized', turn),
       onStop: () => {
         if (helper === current) capture?.sink.flush();
       },

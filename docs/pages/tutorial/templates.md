@@ -43,7 +43,7 @@ Click **Add message** to append one item. The [React-RxJS binding](../reference/
 
 ## Connect speech
 
-Use [transcription utilities](../reference/transcription.md) to recognize audio. Their `onFinal` callback receives a finalized text segment; it can call the same `addMessage(segment.text)` method. Provisional text changes while recognition runs, so display it separately until it becomes final.
+Use [transcription utilities](../reference/transcription.md) to recognize audio. For Moonshine, `onUtteranceFinalized` receives an identified utterance; when `utterance.content.kind === 'text'`, pass `utterance.content.text` to `addMessage`. Whisper supplies finalized words instead, so explicitly choose an [assembly policy](../reference/plugins/transcript-ingestion.md#explicit-assembly) before treating them as messages. Display draft updates separately until finalization.
 
 For conversation turns rather than individual recognition segments, adapt the recognizer callbacks to [transcript ingestion](../reference/plugins/transcript-ingestion.md). Its projections reconstruct pending and completed turns from the built-in event log.
 

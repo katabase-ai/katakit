@@ -6,14 +6,15 @@ package currently supports Moonshine and Whisper speech recognition, not general
 or other input adapters.
 
 `@katakit/transcription` supplies framework-independent speech recognition, browser microphone
-capture, and the WASM/worker assets needed to run Moonshine and Whisper. It has no React,
-RxJS, or plugin-system dependency. Applications own their UI and consume plain callbacks.
-The base entry point has no runtime dependencies; importing it creates no microphone,
-worker, or download. Browser engines are loaded explicitly through the browser entry point.
+capture, and the WASM/worker assets needed to run Moonshine and Whisper. Applications own their
+UI and consume plain callbacks. Domain types come from the `@katakit/transcript-ingestion` peer;
+recognition does not instantiate that plugin or an event log. React is optional. Importing the
+base entry creates no microphone, worker, or download. Browser engines load explicitly.
 
 ## Browser setup
 
-Install `@katakit/transcription`. The package includes the runtime JavaScript and WASM files;
+Install `@katakit/transcription` with its `@katakit/transcript-ingestion` and `@katakit/core`
+contract peers. The package includes the runtime JavaScript and WASM files;
 you do not need to install provider SDKs or author worker/worklet scripts.
 
 With Vite, add the asset helper once:
@@ -68,8 +69,10 @@ const input = createMicrophoneTranscriber({
   model: 'moonshine-small',
   onState: state => console.log(state.phase, state.progress, state.error?.message),
   onLevel: level => console.log('activity', level), // 0–1, roughly ten updates/second
-  onProvisional: text => console.log('preview', text),
-  onFinal: segment => console.log('final', segment),
+  onAudioSource: source => console.log('source', source),
+  onUtteranceAdded: utterance => console.log('draft', utterance),
+  onUtteranceUpdated: utterance => console.log('replacement', utterance),
+  onUtteranceFinalized: utterance => console.log('final', utterance),
   onStop: () => console.log('session ended'),
 });
 
@@ -116,6 +119,11 @@ final utterances, provisional text, flush, and close events in the application. 
 releases the model; the application owns its transcript and any connected runtime.
 Changing `model` replaces the transcriber without discarding that application state.
 
+For drain-safe runtime ownership, pass a stable `createSink` factory returning
+`{ callbacks, flush?, close }` and read `microphone.sink`. Evidence reaches that owned sink
+through asynchronous unmount drain; it closes after model disposal. Changing the model or
+factory replaces the owned sink. Callback-hook subscriptions alone end on React cleanup.
+
 ## Models and results
 
 `transcriptionModels` from `@katakit/transcription/browser` is the shared catalog for application model
@@ -129,27 +137,23 @@ pickers. Its entries include `id`, `label`, `language`, and `provisional`.
 | `moonshine-medium`          | English  | Streaming, provisional and final results                                                              |
 | `whisper-tiny`              | English  | `Xenova/whisper-tiny.en`, quantized; ten-second chunks and a partial tail on stop; final results only |
 
-Every finalized result is a `TranscriptionSegment`:
+`TranscriptCallbacks` receives complete `Word`, `Utterance`, or `Turn` snapshots through
+Added/Updated/Finalized callbacks. Moonshine emits identified utterances using its SDK line
+segmentation. Whisper emits finalized words with provider word-timestamp estimates, preserving
+unknown offsets; processing chunks do not establish utterances. Neither reports speakers or
+turns. See the [capability reference](../../docs/pages/reference/transcription.md#recognizer-capabilities)
+for the exact mapping and verification limits.
 
-```ts
-type TranscriptionSegment = {
-  id: string;
-  sourceId: string;
-  text: string;
-  startMs?: number;
-  endMs?: number;
-};
-```
-
-IDs are opaque and distinct within a session. Each `start({ sourceId? })` creates a new
-session; an omitted source ID is generated. Times are milliseconds relative to that
-session. Whisper timestamps describe audio chunk boundaries, not word alignment.
-Provisional text is mutable recognition output and is never a finalized segment.
-Switch models by stopping and disposing the old owner before constructing a replacement.
+`onAudioSource` registers the timeline before its evidence. Supply `audioSource` to `start`
+for a known recording origin; otherwise the utility creates an estimated live origin with
+explanatory metadata. Microphone estimates begin at the first PCM buffer, after permission.
+Unit `audio` fields reference that source with optional `startMs` / `endMs`. New recordings
+need new sources; reprocessing the same audio preserves source identity. Switch models by
+stopping and disposing the old owner before constructing a replacement.
 
 ## Lifecycle and errors
 
-Both microphone and PCM utilities share `load()`, `start({ sourceId? })`, `stop()`, and
+Both microphone and PCM utilities share `load()`, `start({ sourceId?, audioSource? })`, `stop()`, and
 `dispose()`. Lifecycle operations are serialized. `stop()` closes capture, drains accepted
 recognition work, delivers remaining final results, and calls `onStop` once for that
 session. It keeps the model loaded for another start. If recognition fails, `onStop` still
@@ -184,8 +188,10 @@ are private utility implementation details; applications do not author a protoco
 ```ts
 import { createBrowserTranscriber } from '@katakit/transcription/browser';
 
-const speech = createBrowserTranscriber({ model: 'whisper-tiny', onFinal: console.log });
-await speech.start({ sourceId: 'session-42' });
+const speech = createBrowserTranscriber({ model: 'whisper-tiny', onWordFinalized: console.log });
+await speech.start({
+  audioSource: { id: 'recording-42', startedAt: new Date('2026-11-30T10:00:00Z') },
+});
 speech.write(new Float32Array(16_000), 16_000); // Replace with your PCM.
 await speech.stop();
 await speech.dispose();
@@ -197,7 +203,7 @@ buffer ownership. It returns after accepting the samples, and inference may comp
 
 The base `createTranscriber({ engine, ...callbacks })` accepts a `TranscriptionEngine` factory.
 An engine loads a recognizer and returns `start(sourceId)`, `write(audio, sampleRate)`,
-`stop()`, and `close()` methods. It reports progress, provisional text, final segments, and
+`stop()`, and `close()` methods. It reports progress, identified domain evidence, and
 errors through `EngineEvents`. The `moonshine` factory from `@katakit/transcription/moonshine`
 accepts `{ model, loadSdk }`; `whisper` from `@katakit/transcription/whisper` accepts a compatible
 `{ createWorker }` transport. These advanced entry points support custom asset loading and
@@ -225,19 +231,31 @@ Electron and Obsidian have not been exercised.
 
 ## Connect to the transcript ingestion plugin
 
-The plugin remains optional and has no dependency on this utility. The application adapts
-recognition callbacks to the plugin's utterance methods:
+Using an ingestion runtime is optional, even though its public types are a contract dependency.
+The application can explicitly choose assembly and forward callbacks:
 
 ```ts
+import { createTranscriptSession } from '@katakit/transcript-ingestion';
+import { createMicrophoneTranscriber } from '@katakit/transcription/browser';
+
+const transcript = createTranscriptSession({
+  assembly: { wordGapMs: 500, turnDeliveryGapMs: 1400 },
+});
 const input = createMicrophoneTranscriber({
   model: 'moonshine-small',
-  onProvisional: text => methods.updateProvisionalUtterance({ text, speaker: 'microphone' }),
-  onFinal: segment => methods.ingestUtterance({ ...segment, speaker: 'microphone' }),
-  onStop: methods.flush,
+  ...transcript.callbacks,
 });
+await input.start();
+// When finished:
+try {
+  await input.stop();
+} finally {
+  await input.dispose();
+  transcript.close();
+}
 ```
 
-Here `methods` comes from the application's transcript-ingestion runtime. See the
+See the
 [transcript ingestion plugin](../transcript-ingestion/README.md) for constructing it and
 reading conversation turns. A different application can send callbacks to its own state,
 UI, or storage.

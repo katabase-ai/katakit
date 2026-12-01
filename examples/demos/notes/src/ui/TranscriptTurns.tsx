@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import type { TranscriptionSegment } from '@katakit/transcription';
+import type { NotesTurn } from '../notesEvents';
 import { combineLatest, type Observable } from 'rxjs';
 import './transcript-turns.css';
 
-type PendingTurn = Pick<TranscriptionSegment, 'text' | 'startMs'>;
+type PendingTurn = Pick<NotesTurn, 'text' | 'startMs'>;
 
 const formatTime = (ms?: number) => {
   if (ms === undefined) return undefined;
@@ -21,7 +21,7 @@ export const TranscriptTurns = ({
 }: {
   /** The transcript ingestion plugin's observables. */
   transcript: {
-    conversationTurns$: Observable<TranscriptionSegment[]>;
+    conversationTurns$: Observable<NotesTurn[]>;
     currentTurn$: Observable<PendingTurn | undefined>;
     provisional$: Observable<string | undefined>;
   };
@@ -29,7 +29,7 @@ export const TranscriptTurns = ({
   children?: ReactNode;
 }) => {
   const [state, setState] = useState<{
-    turns: (TranscriptionSegment | PendingTurn)[];
+    turns: (NotesTurn | PendingTurn)[];
     provisional?: string;
   }>({ turns: [] });
   useEffect(() => {

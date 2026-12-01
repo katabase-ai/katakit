@@ -33,7 +33,7 @@ const setup = (
     runtime,
     state: { get: () => runtime.state$.get().notes },
     turn: (text: string, id: string = crypto.randomUUID()) => {
-      input.ingestSegment({ sourceId: 'test', id, text });
+      input.callbacks.onUtteranceFinalized({ id, content: { kind: 'text', text } });
       input.flush();
     },
     close: runtime.close,
@@ -138,7 +138,10 @@ describe('structured notes', () => {
       .fn<NotesConnection['requestCompletion']>()
       .mockReturnValueOnce(pending.promise);
     const demo = setup(request);
-    demo.input.updateProvisional('Meet John');
+    demo.input.callbacks.onUtteranceAdded({
+      id: 'first',
+      content: { kind: 'text', text: 'Meet John' },
+    });
     await Promise.resolve();
     expect(request).not.toHaveBeenCalled();
     demo.turn('Meet John on Tuesday.', 'first');

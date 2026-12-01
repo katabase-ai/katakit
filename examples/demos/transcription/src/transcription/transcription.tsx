@@ -34,8 +34,7 @@ export const Transcription = () => {
         onLevel: level => {
           if (mounted) setAudioLevel(level);
         },
-        onFinal: currentRuntime.ingestSegment,
-        onProvisional: currentRuntime.updateProvisional,
+        ...currentRuntime.callbacks,
         onStop: currentRuntime.flush,
       })
     );

@@ -18,10 +18,21 @@ try {
   await mkdir(directory, { recursive: true });
   run('tar', ['-xf', join(fixture, archive), '-C', directory, '--strip-components=1']);
   const manifest = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8'));
-  assert.deepEqual(manifest.dependencies ?? {}, {});
+  assert.deepEqual(Object.keys(manifest.dependencies ?? {}), ['mitt']);
+  assert.ok(manifest.peerDependencies['@katakit/transcript-ingestion']);
   for (const entry of Object.values(manifest.exports))
     if (typeof entry === 'object') assert.ok(!('source' in entry));
-  await writeFile(join(fixture, 'package.json'), '{"type":"module"}');
+  // Declarations share ingestion's public vocabulary. Install its packed contract and
+  // core peer outside the workspace rather than resolving workspace source aliases.
+  const dependencies = { [manifest.name]: `file:./${archive}` };
+  for (const name of ['core', 'transcript-ingestion']) {
+    const packageRoot = join(root, '..', name);
+    const pkg = JSON.parse(await readFile(join(packageRoot, 'package.json'), 'utf8'));
+    run('pnpm', ['pack', '--pack-destination', fixture], packageRoot);
+    dependencies[pkg.name] = `file:./katakit-${name}-${pkg.version}.tgz`;
+  }
+  await writeFile(join(fixture, 'package.json'), JSON.stringify({ type: 'module', dependencies }));
+  run('pnpm', ['install', '--ignore-scripts', '--config.auto-install-peers=false']);
   await writeFile(
     join(fixture, 'smoke.mjs'),
     `
@@ -33,8 +44,8 @@ import { whisper } from '@katakit/transcription/whisper';
 import { copyTranscriptionAssets } from '@katakit/transcription/assets';
 const results = [];
 const input = createTranscriber({
-  engine: async events => ({ start() {}, write() {}, stop() { events.onFinal({id:'1',sourceId:'test',text:'done'}); }, close() {} }),
-  onFinal: result => results.push(result),
+  engine: async events => ({ start() {}, write() {}, stop() { events.onWordFinalized?.({id:'1',text:'done'}); }, close() {} }),
+  onWordFinalized: result => results.push(result),
 });
 await input.start(); await input.stop(); await input.dispose();
 assert.equal(results[0].text, 'done');
@@ -47,11 +58,11 @@ await copyTranscriptionAssets('./public/transcription-assets');
   const tsc = join(dirname(require.resolve('typescript/package.json')), 'bin/tsc');
   const headless = `import { createTranscriber, type TranscriptionEngine } from '@katakit/transcription';
 const engine: TranscriptionEngine = async events => ({start(sourceId) {}, write(audio, rate) {}, stop() {}, close() {}});
-const speech = createTranscriber({engine,onFinal: segment => { const text: string = segment.text; }});
+const speech = createTranscriber({engine,onWordFinalized: word => { const text: string = word.text; }});
 await speech.start({sourceId:'node'}); await speech.dispose();`;
   const browser = `import { createMicrophoneTranscriber } from '@katakit/transcription/browser';
 import { moonshine } from '@katakit/transcription/moonshine';
-const input = createMicrophoneTranscriber({model:'whisper-tiny',onFinal: segment => {},onState: state => { const code: string | undefined = state.error?.code; }});
+const input = createMicrophoneTranscriber({model:'whisper-tiny',onWordFinalized: word => {},onState: state => { const code: string | undefined = state.error?.code; }});
 await input.start(); await input.stop(); await input.dispose();`;
   for (const [name, content, libs] of [
     ['headless', headless, 'es2022'],
@@ -82,7 +93,7 @@ await input.start(); await input.stop(); await input.dispose();`;
       0
   );
   console.log(
-    'Packed package runs and typechecks without React, RxJS, provider SDKs, workspace aliases, or DOM types for the base API.'
+    'Packed package runs and typechecks with its declared dependencies and shared contract peers, without React, provider SDKs, workspace aliases, or DOM types for the base API.'
   );
 } finally {
   await rm(fixture, { recursive: true, force: true });

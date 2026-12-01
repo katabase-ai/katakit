@@ -16,20 +16,26 @@ export const createTranscriptionDemo = ({
   initialEvents = [],
 }: { initialEvents?: readonly TranscriptIngestionEvent[] } = {}) => {
   const input = createTranscriptInput(initialEvents);
-  const { collectedConversationTurns$, pendingConversationTurn$, provisionalUtterance$ } =
-    input.views;
+  const { turns$, utterances$ } = input.views;
   const closed = new Subject<void>();
   const state$ = property(
-    combineLatest([
-      collectedConversationTurns$,
-      pendingConversationTurn$,
-      provisionalUtterance$,
-    ]).pipe(
-      map(([completedTurns, currentTurn, provisional]) => ({
-        completedTurns,
-        currentTurn,
-        provisional: provisional?.text,
-      })),
+    combineLatest([turns$, utterances$]).pipe(
+      map(([turns, utterances]) => {
+        const display = (turn: (typeof turns)[number]) => ({
+          ...turn,
+          startMs: turn.audio?.startMs,
+          endMs: turn.audio?.endMs,
+        });
+        return {
+          completedTurns: turns.filter(turn => turn.status === 'final').map(display),
+          currentTurn: turns.filter(turn => turn.status === 'provisional').map(display)[0],
+          provisional:
+            utterances
+              .filter(unit => unit.status === 'provisional')
+              .map(unit => unit.text)
+              .join(' ') || undefined,
+        };
+      }),
       takeUntil(closed),
       shareReplay({ bufferSize: 1, refCount: true })
     )
@@ -37,8 +43,7 @@ export const createTranscriptionDemo = ({
   // Bind once, outside rendering. Subscribe boundaries own only their UI subscriptions.
   const [useTranscript, transcript$] = bind(state$);
   return {
-    ingestSegment: input.ingestSegment,
-    updateProvisional: input.updateProvisional,
+    callbacks: input.callbacks,
     flush: input.flush,
     state$,
     events$: input.events$,

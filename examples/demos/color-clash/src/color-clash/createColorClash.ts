@@ -1,5 +1,5 @@
 import { EventLogPlugin, makeKatakit } from '@katakit/core';
-import type { MicrophoneOptions } from '@katakit/transcription/browser';
+import type { TranscriptCallbacks } from '@katakit/transcription';
 import { ColorClashPlugin } from './plugin';
 import { colorClashColors, type Color, type Target } from './events';
 
@@ -109,7 +109,30 @@ export const createColorClash = ({
     answeredPositions = new Set();
     publish();
   };
+  const ingestSegment = (segment: { id: string; sourceId?: string; text: string }) => {
+    if (closed) return;
+    hear(segment.text);
+    provisional = segment.text;
+    flush();
+  };
+  const updateProvisional = (text: string) => {
+    if (closed) return;
+    hear(text);
+    provisional = text;
+    publish();
+  };
+  const preview: NonNullable<TranscriptCallbacks['onUtteranceUpdated']> = unit => {
+    if (unit.content.kind === 'text') updateProvisional(unit.content.text);
+  };
   return {
+    callbacks: {
+      onWordFinalized: ingestSegment,
+      onUtteranceAdded: preview,
+      onUtteranceUpdated: preview,
+      onUtteranceFinalized: unit => {
+        if (unit.content.kind === 'text') ingestSegment({ id: unit.id, text: unit.content.text });
+      },
+    } satisfies TranscriptCallbacks,
     events$,
     game$,
     isLiveRound,
@@ -142,18 +165,8 @@ export const createColorClash = ({
         game.endRound('captureStopped');
       }
     },
-    ingestSegment: (segment: Parameters<MicrophoneOptions['onFinal']>[0]) => {
-      if (closed) return;
-      hear(segment.text);
-      provisional = segment.text;
-      flush();
-    },
-    updateProvisional: (text: string) => {
-      if (closed) return;
-      hear(text);
-      provisional = text;
-      publish();
-    },
+    ingestSegment,
+    updateProvisional,
     flush,
     close: () => {
       if (closed) return;

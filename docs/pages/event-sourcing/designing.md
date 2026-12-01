@@ -52,7 +52,7 @@ if the product must remember that an external action actually happened.
 Declare events as TypeScript `KatakitEvent<Payload>` types, as Bingo does. That type includes
 core's sequence and timestamp metadata. When reusing a plugin, reuse its exported event types
 and projections too: transcript ingestion already defines `UtteranceAddedEvent`,
-`ConversationTurnAddedEvent`, and `ProvisionalUtteranceAddedEvent` this way. Runtime schemas
+`UtteranceFinalizedEvent`, and `TurnFinalizedEvent` this way. Runtime schemas
 are not the event model. Validate external commands or model responses at their input boundary;
 add storage decoding only when the application actually accepts a serialized history.
 

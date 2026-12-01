@@ -46,10 +46,16 @@ const microphone = () => {
     sourceId = input?.sourceId ?? sourceId;
     callbacks.onState?.({ phase: 'loading', progress: 0.5 });
     await ready.promise;
-    if (!disposed) callbacks.onState?.({ phase: 'running' });
+    if (!disposed) {
+      callbacks.onAudioSource?.({ id: sourceId, startedAt: new Date(0) });
+      callbacks.onState?.({ phase: 'running' });
+    }
   });
   const stop = vi.fn(async () => {
-    callbacks.onFinal({ id: crypto.randomUUID(), sourceId, text: 'seal' });
+    callbacks.onUtteranceFinalized?.({
+      id: crypto.randomUUID(),
+      content: { kind: 'text', text: 'seal' },
+    });
     callbacks.onStop?.();
     callbacks.onState?.({ phase: 'ready' });
   });
@@ -66,7 +72,11 @@ const microphone = () => {
     start,
     stop,
     dispose,
-    final: () => callbacks.onFinal({ id: crypto.randomUUID(), sourceId, text: 'seal' }),
+    final: () =>
+      callbacks.onUtteranceFinalized?.({
+        id: crypto.randomUUID(),
+        content: { kind: 'text', text: 'seal' },
+      }),
   };
 };
 

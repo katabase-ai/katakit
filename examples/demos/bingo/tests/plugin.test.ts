@@ -49,18 +49,18 @@ test('only a completed turn marks matching squares; Bingo events alone replay th
   expect(Object.values(board.marked$.get()!)).toEqual(Array(25).fill(false));
   checkReplay();
 
-  input.updateProvisionalUtterance({ speaker: 'mic', text: 'phrase 0' });
-  input.ingestUtterance({ id: 'a', speaker: 'mic', text: 'phrase', startMs: 0, endMs: 100 });
-  input.ingestUtterance({
+  input.addUtterance({ id: 'draft', content: { kind: 'text', text: 'phrase 0' } });
+  input.finalizeUtterance({ id: 'a', content: { kind: 'text', text: 'phrase' } });
+  input.finalizeUtterance({
     id: 'b',
-    speaker: 'mic',
-    text: '0, phrase 1!',
-    startMs: 100,
-    endMs: 250,
+    content: { kind: 'text', text: '0, phrase 1!' },
   });
   await vi.advanceTimersByTimeAsync(0);
   expect(board.marked$.get()).toMatchObject({ 0: false, 1: false });
-  input.flush();
+  input.finalizeTurn({
+    id: 'turn',
+    content: { kind: 'utterances', utteranceIds: ['a', 'b'], separator: ' ' },
+  });
   await vi.advanceTimersByTimeAsync(0);
   expect(board.marked$.get()).toMatchObject({ 0: true, 1: true });
   expect(

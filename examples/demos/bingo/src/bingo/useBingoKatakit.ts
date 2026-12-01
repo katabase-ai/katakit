@@ -1,95 +1,104 @@
 import { makeKatakit } from '@katakit/core';
-import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
-import type { TranscriptionSegment } from '@katakit/transcription';
+import {
+  attachTranscriptAssembly,
+  makeTranscriptIngestionPlugin,
+} from '@katakit/transcript-ingestion';
+import type { TranscriptCallbacks } from '@katakit/transcription';
 import { BingoPlugin } from './plugin';
-import { useKatakitInit } from '@katakit/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { bind } from '@react-rxjs/core';
+import { map } from 'rxjs';
 
-const turnSilenceMs = 1400;
-
-/**
- * TODO: this uses wrong patterns
- */
+/** One mounted round owns its runtime, live assembly policy, and observable bindings. */
 export const useBingoKatakit = (squares: string[]) => {
-  const [TranscriptIngestionPlugin] = useState(() =>
-    makeTranscriptIngestionPlugin({ turnSilenceMs })
-  );
-  const katakit = useKatakitInit(
-    () =>
-      makeKatakit({
-        plugins: [
-          TranscriptIngestionPlugin.configure({}),
-          BingoPlugin.configure({ TranscriptIngestionPlugin }),
-        ],
-      }),
-    katakit => {
-      katakit.getMethods(TranscriptIngestionPlugin).flush();
-      katakit.getMethods(TranscriptIngestionPlugin).close();
-    }
-  );
-
+  const [runtime, setRuntime] = useState<ReturnType<typeof createRound> | null>(null);
   useEffect(() => {
-    if (!katakit) return;
-    katakit.getMethods(BingoPlugin).startGame(squares);
-  }, [katakit]);
+    const round = createRound(squares);
+    setRuntime(round);
+    return round.close;
+  }, [squares]);
+  return runtime;
+};
 
-  return useMemo(
-    () =>
-      katakit
-        ? ({
-            katakit,
-            ingestUtterance: (utterance: TranscriptionSegment) => {
-              katakit.getMethods(TranscriptIngestionPlugin).ingestUtterance({
-                id: utterance.id,
-                text: utterance.text,
-                speaker: 'microphone',
-                startMs: utterance.startMs ?? 0,
-                endMs: utterance.endMs ?? utterance.startMs ?? 0,
-              });
-            },
-            ingestSegment: (utterance: TranscriptionSegment) => {
-              katakit.getMethods(TranscriptIngestionPlugin).ingestUtterance({
-                id: utterance.id,
-                text: utterance.text,
-                speaker: 'microphone',
-                startMs: utterance.startMs ?? 0,
-                endMs: utterance.endMs ?? utterance.startMs ?? 0,
-              });
-            },
-            updateProvisionalUtterance: (text: string) =>
-              katakit
-                .getMethods(TranscriptIngestionPlugin)
-                .updateProvisionalUtterance({ text, speaker: 'microphone' }),
-            flush: katakit.getMethods(TranscriptIngestionPlugin).flush,
-            close: katakit.getMethods(TranscriptIngestionPlugin).close,
-            // TODO: all this below is wrong
-            useSquares: bind(
-              katakit.getObservables(BingoPlugin).squares$,
-              katakit.getObservables(BingoPlugin).squares$.get()
-            )[0],
-            useWinningLanes: bind(
-              katakit.getObservables(BingoPlugin).winningLanes$,
-              katakit.getObservables(BingoPlugin).winningLanes$.get()
-            )[0],
-            useMarked: bind(
-              katakit.getObservables(BingoPlugin).marked$,
-              katakit.getObservables(BingoPlugin).marked$.get()
-            )[0],
-            useCollectedConversationTurns: bind(
-              katakit.getObservables(TranscriptIngestionPlugin).collectedConversationTurns$,
-              katakit.getObservables(TranscriptIngestionPlugin).collectedConversationTurns$.get()
-            )[0],
-            usePendingConversationTurn: bind(
-              katakit.getObservables(TranscriptIngestionPlugin).pendingConversationTurn$,
-              katakit.getObservables(TranscriptIngestionPlugin).pendingConversationTurn$.get()
-            )[0],
-            useProvisionalUtterance: bind(
-              katakit.getObservables(TranscriptIngestionPlugin).provisionalUtterance$,
-              katakit.getObservables(TranscriptIngestionPlugin).provisionalUtterance$.get()
-            )[0],
-          } as const)
-        : null,
-    [katakit]
+const createRound = (squares: string[]) => {
+  const Transcript = makeTranscriptIngestionPlugin();
+  const katakit = makeKatakit({
+    plugins: [
+      Transcript.configure({}),
+      BingoPlugin.configure({ TranscriptIngestionPlugin: Transcript }),
+    ],
+  }).start();
+  katakit.getMethods(BingoPlugin).startGame(squares);
+  const input = katakit.getMethods(Transcript);
+  const views = katakit.getObservables(Transcript);
+  const policy = attachTranscriptAssembly(
+    { ...views, ingest: input.ingest },
+    { wordGapMs: 500, turnDeliveryGapMs: 1400 }
   );
+  const game = katakit.getObservables(BingoPlugin);
+  let closed = false;
+  const accept =
+    <T>(callback: (value: T) => unknown) =>
+    (value: T) => {
+      if (!closed) callback(value);
+    };
+  const display = (turn: ReturnType<typeof views.turns$.get>[number]) => ({
+    ...turn,
+    startMs: turn.audio?.startMs,
+  });
+  return {
+    katakit,
+    callbacks: {
+      onAudioSource: accept(input.addAudioSource),
+      onWordAdded: accept(input.addWord),
+      onWordUpdated: accept(word =>
+        views.state$.get().words.has(word.id) ? input.updateWord(word) : input.addWord(word)
+      ),
+      onWordFinalized: accept(input.finalizeWord),
+      onUtteranceAdded: accept(input.addUtterance),
+      onUtteranceUpdated: accept(unit =>
+        views.state$.get().utterances.has(unit.id)
+          ? input.updateUtterance(unit)
+          : input.addUtterance(unit)
+      ),
+      onUtteranceFinalized: accept(input.finalizeUtterance),
+      onTurnAdded: accept(input.addTurn),
+      onTurnUpdated: accept(input.updateTurn),
+      onTurnFinalized: accept(input.finalizeTurn),
+    } satisfies TranscriptCallbacks,
+    flush: policy.flush,
+    close: () => {
+      if (closed) return;
+      policy.flush();
+      closed = true;
+      policy.close();
+    },
+    useSquares: bind(game.squares$, game.squares$.get())[0],
+    useWinningLanes: bind(game.winningLanes$, game.winningLanes$.get())[0],
+    useMarked: bind(game.marked$, game.marked$.get())[0],
+    useCollectedConversationTurns: bind(
+      views.turns$.pipe(map(turns => turns.filter(turn => turn.status === 'final').map(display))),
+      []
+    )[0],
+    usePendingConversationTurn: bind(
+      views.turns$.pipe(
+        map(turns => {
+          const turn = turns.find(turn => turn.status === 'provisional');
+          return turn ? display(turn) : undefined;
+        })
+      ),
+      undefined
+    )[0],
+    useProvisionalUtterance: bind(
+      views.utterances$.pipe(
+        map(units => ({
+          text: units
+            .filter(unit => unit.status === 'provisional')
+            .map(unit => unit.text)
+            .join(' '),
+        }))
+      ),
+      { text: '' }
+    )[0],
+  };
 };

@@ -1,185 +1,114 @@
-import { EventLogPlugin, evolve, makeKatakitPlugin, property } from '@katakit/core';
-import { distinctUntilChanged, filter, map, scan, startWith } from 'rxjs';
-import {
-  ConversationTurn,
-  ConversationTurnAddedEvent,
-  PendingConversationTurn,
-  ProvisionalUtterance,
-  ProvisionalUtteranceAddedEvent,
+import { EventLogPlugin, makeKatakitPlugin, property, type KatakitEvent } from '@katakit/core';
+import { filter, map, scan, shareReplay, startWith } from 'rxjs';
+import type {
+  AudioSource,
+  TranscriptIngestionEvent,
+  TranscriptIngestionInput,
+  Turn,
   Utterance,
-  UtteranceAddedEvent,
+  Word,
 } from './events';
+import { checkTransition, prepareInput, type TranscriptWarning } from './admission';
+import { emptyTranscript, projectTranscript, turnText, utteranceText } from './projection';
 
+const eventTypes = new Set([
+  'audioSourceAdded',
+  'wordAdded',
+  'wordUpdated',
+  'wordFinalized',
+  'utteranceAdded',
+  'utteranceUpdated',
+  'utteranceFinalized',
+  'turnAdded',
+  'turnUpdated',
+  'turnFinalized',
+]);
+
+/**
+ * Record source metadata and word/utterance/turn lifecycle evidence. All views derive from
+ * core's log. No capture, inference, timer, or turn policy is started by this plugin.
+ */
 export const makeTranscriptIngestionPlugin = ({
-  turnSilenceMs = 1400,
+  onWarning = warning =>
+    console.warn(`[TranscriptIngestion] ${warning.code}: ${warning.unit} ${warning.id}`),
 }: {
-  turnSilenceMs?: number;
-} = {}) => {
-  if (!Number.isFinite(turnSilenceMs) || turnSilenceMs < 0) {
-    throw new Error('turnSilenceMs must be a nonnegative number');
-  }
-
-  return makeKatakitPlugin({
+  /** Called after accepting a changed finalized snapshot. Replay never calls this hook. */
+  onWarning?: (warning: TranscriptWarning) => void;
+} = {}) =>
+  makeKatakitPlugin({
     type: 'TranscriptIngestion',
     configure: (_options: {}) => ({}),
     observables: ({ getObservables }) => {
-      const { events$ } = getObservables(EventLogPlugin);
-
-      const utterances$ = events$.pipe(
-        filter((event): event is UtteranceAddedEvent => event.type === 'utteranceAdded'),
-        map(({ meta: _meta, type: _type, ...utterance }) => utterance)
-      );
-      const collectedUtterances$ = property(
-        utterances$.pipe(
-          scan((utterances, utterance) => [...utterances, utterance], [] as Utterance[]),
-          startWith([] as Utterance[])
+      const events$ = getObservables(EventLogPlugin).events$.pipe(
+        filter((event: KatakitEvent): event is TranscriptIngestionEvent =>
+          eventTypes.has(event.type)
         )
       );
-
-      const conversationTurns$ = events$.pipe(
-        filter(
-          (event): event is ConversationTurnAddedEvent => event.type === 'conversationTurnAdded'
-        ),
-        map(({ meta: _meta, type: _type, ...conversationTurn }) => conversationTurn)
-      );
-      const collectedConversationTurns$ = property(
-        conversationTurns$.pipe(
-          scan((turns, turn) => [...turns, turn], [] as ConversationTurn[]),
-          startWith([] as ConversationTurn[])
-        )
-      );
-
-      const provisionalUtterances$ = events$.pipe(
-        filter(
-          (event): event is ProvisionalUtteranceAddedEvent =>
-            event.type === 'provisionalUtteranceAdded'
-        ),
-        map(
-          ({ meta: _meta, type: _type, ...provisionalUtterance }) =>
-            provisionalUtterance satisfies ProvisionalUtterance
-        )
-      );
-
-      const provisionalUtterance$ = property(
+      // One scan must feed every reader: live policies may synchronously append child/parent
+      // events, so independent scans subscribed after a policy could observe them out of order.
+      const state$ = property(
         events$.pipe(
-          filter(
-            (
-              event
-            ): event is
-              | ProvisionalUtteranceAddedEvent
-              | UtteranceAddedEvent
-              | ConversationTurnAddedEvent =>
-              event.type === 'provisionalUtteranceAdded' ||
-              event.type === 'utteranceAdded' ||
-              event.type === 'conversationTurnAdded'
-          ),
-          map(event => {
-            if (event.type === 'provisionalUtteranceAdded') {
-              const { meta: _meta, type: _type, ...provisional } = event;
-              return provisional;
-            }
-            return null;
-          }),
-          startWith(null),
-          distinctUntilChanged()
+          scan(projectTranscript, emptyTranscript()),
+          startWith(emptyTranscript()),
+          shareReplay({ bufferSize: 1, refCount: true })
         )
       );
-
-      const pendingConversationTurn$ = property(
-        events$.pipe(
-          filter(
-            (event): event is UtteranceAddedEvent | ConversationTurnAddedEvent =>
-              event.type === 'utteranceAdded' || event.type === 'conversationTurnAdded'
-          ),
-          evolve((acc, event) => {
-            if (event.type === 'conversationTurnAdded') {
-              return [];
-            }
-            const { type: _type, meta: _meta, ...utterance } = event;
-            return [...acc, utterance];
-          }, [] as Utterance[]),
-          evolve(
-            (acc, utterances) => {
-              if (utterances.length === 0) {
-                return null;
-              }
-              const last = utterances[utterances.length - 1]!;
-              if (acc) {
-                return {
-                  ...acc,
-                  endMs: last.endMs,
-                  text: acc.text + ' ' + last.text,
-                } satisfies PendingConversationTurn;
-              } else if (utterances.length === 1) {
-                return {
-                  text: last.text,
-                  startMs: last.startMs,
-                  endMs: last.endMs,
-                } satisfies PendingConversationTurn;
-              } else {
-                throw new Error(
-                  'Unexpected state: multiple utterances without existing accumulators'
-                );
-              }
-            },
-            null as null | PendingConversationTurn
-          ),
-          startWith(null)
+      const audioSources$ = property(state$.pipe(map(state => [...state.audioSources.values()])));
+      const words$ = property(
+        state$.pipe(
+          map(state => [...state.words.values()].map(({ value, status }) => ({ ...value, status })))
         )
       );
-
-      return {
-        utterances$,
-        collectedUtterances$,
-        conversationTurns$,
-        collectedConversationTurns$,
-        provisionalUtterances$,
-        provisionalUtterance$,
-        pendingConversationTurn$,
-      };
+      const utterances$ = property(
+        state$.pipe(
+          map(state =>
+            [...state.utterances.values()].map(({ value, status }) => ({
+              ...value,
+              status,
+              text: utteranceText(state, value),
+            }))
+          )
+        )
+      );
+      const turns$ = property(
+        state$.pipe(
+          map(state =>
+            [...state.turns.values()].map(({ value, status }) => ({
+              ...value,
+              status,
+              text: turnText(state, value),
+            }))
+          )
+        )
+      );
+      return { events$, state$, audioSources$, words$, utterances$, turns$ };
     },
-    methods: ({ observables: { pendingConversationTurn$ }, getMethods }) => {
+    methods: ({ observables: { state$ }, getMethods }) => {
       const { emitEvent } = getMethods(EventLogPlugin);
-
-      let timer: ReturnType<typeof setTimeout> | null = null;
-
-      const cancelTimer = () => {
-        if (timer) clearTimeout(timer);
-        timer = null;
+      /** Accept one full snapshot. Returns false for an identical retransmission. */
+      const ingest = (input: TranscriptIngestionInput) => {
+        const state = state$.get();
+        const event = prepareInput(input, state);
+        const { changed, warning } = checkTransition(event, state);
+        if (!changed) return false;
+        emitEvent(event);
+        if (warning) onWarning(warning);
+        return true;
       };
-      /** Complete the pending turn after silence or once the input source has drained. */
-      const flush = () => {
-        cancelTimer();
-        const pendingTurn = pendingConversationTurn$.get();
-        if (pendingTurn) {
-          emitEvent({
-            type: 'conversationTurnAdded',
-            id: crypto.randomUUID(),
-            ...pendingTurn,
-          } satisfies Omit<ConversationTurnAddedEvent, 'meta'>);
-        }
-      };
-
       return {
-        updateProvisionalUtterance: (provisionalUtterance: ProvisionalUtterance) => {
-          emitEvent({
-            type: 'provisionalUtteranceAdded',
-            ...provisionalUtterance,
-          } satisfies Omit<ProvisionalUtteranceAddedEvent, 'meta'>);
-        },
-        ingestUtterance: (utterance: Utterance) => {
-          emitEvent({
-            type: 'utteranceAdded',
-            ...utterance,
-          });
-
-          cancelTimer();
-          timer = setTimeout(flush, turnSilenceMs);
-        },
-        flush,
-        /** Stop the plugin's timer; the host must stop its audio source separately. */
-        close: cancelTimer,
+        ingest,
+        addAudioSource: (audioSource: AudioSource) =>
+          ingest({ type: 'audioSourceAdded', audioSource }),
+        addWord: (word: Word) => ingest({ type: 'wordAdded', word }),
+        updateWord: (word: Word) => ingest({ type: 'wordUpdated', word }),
+        finalizeWord: (word: Word) => ingest({ type: 'wordFinalized', word }),
+        addUtterance: (utterance: Utterance) => ingest({ type: 'utteranceAdded', utterance }),
+        updateUtterance: (utterance: Utterance) => ingest({ type: 'utteranceUpdated', utterance }),
+        finalizeUtterance: (utterance: Utterance) =>
+          ingest({ type: 'utteranceFinalized', utterance }),
+        addTurn: (turn: Turn) => ingest({ type: 'turnAdded', turn }),
+        updateTurn: (turn: Turn) => ingest({ type: 'turnUpdated', turn }),
+        finalizeTurn: (turn: Turn) => ingest({ type: 'turnFinalized', turn }),
       };
     },
   });
-};

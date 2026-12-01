@@ -23,13 +23,17 @@ vi.mock('./capture', () => ({
 vi.mock('@katakit/transcription/browser', () => ({
   defaultTranscriptionAssetsBaseUrl: '/transcription-assets/',
   createBrowserTranscriber: (options: {
-    onProvisional: () => void;
-    onFinal: (segment: object) => void;
+    onAudioSource: (source: { id: string; startedAt: Date }) => void;
+    onUtteranceAdded: () => void;
+    onUtteranceFinalized: (segment: object) => void;
   }) => {
-    mocks.provisional = options.onProvisional;
-    mocks.final = options.onFinal;
+    mocks.provisional = options.onUtteranceAdded;
+    mocks.final = options.onUtteranceFinalized;
     return {
-      start: mocks.startModel,
+      start: async () => {
+        await mocks.startModel();
+        options.onAudioSource({ id: 'test', startedAt: new Date(0) });
+      },
       stop: vi.fn(async () => {}),
       dispose: vi.fn(async () => {}),
       write: mocks.write,

@@ -14,7 +14,7 @@ describe('browser setup', () => {
     vi.stubGlobal('Worker', vi.fn());
     vi.stubGlobal('crossOriginIsolated', false);
     for (const create of [createBrowserTranscriber, createMicrophoneTranscriber]) {
-      const input = create({ onFinal: vi.fn() });
+      const input = create({});
       await expect(input.load()).rejects.toMatchObject({ code: 'cross-origin-isolation-required' });
       await input.dispose();
     }
@@ -23,8 +23,8 @@ describe('browser setup', () => {
   it('can be imported and constructed without touching browser APIs', async () => {
     const Worker = vi.fn();
     vi.stubGlobal('Worker', Worker);
-    const raw = createBrowserTranscriber({ model: 'whisper-tiny', onFinal: vi.fn() });
-    const microphone = createMicrophoneTranscriber({ model: 'whisper-tiny', onFinal: vi.fn() });
+    const raw = createBrowserTranscriber({ model: 'whisper-tiny' });
+    const microphone = createMicrophoneTranscriber({ model: 'whisper-tiny' });
     expect(Worker).not.toHaveBeenCalled();
     await raw.dispose();
     await microphone.dispose();
@@ -33,7 +33,7 @@ describe('browser setup', () => {
   it('reports the Moonshine isolation requirement before SDK or model loading', async () => {
     vi.stubGlobal('Worker', vi.fn());
     vi.stubGlobal('crossOriginIsolated', false);
-    const model = createBrowserTranscriber({ model: 'moonshine-tiny', onFinal: vi.fn() });
+    const model = createBrowserTranscriber({ model: 'moonshine-tiny' });
     await expect(model.load()).rejects.toMatchObject({ code: 'cross-origin-isolation-required' });
     expect(Worker).not.toHaveBeenCalled();
     await model.dispose();
@@ -62,7 +62,7 @@ describe('browser setup', () => {
       }
     );
     const onState = vi.fn();
-    const model = createBrowserTranscriber({ model: 'whisper-tiny', onFinal: vi.fn(), onState });
+    const model = createBrowserTranscriber({ model: 'whisper-tiny', onState });
     await expect(model.load()).rejects.toMatchObject({
       code: 'model-load-failed',
       message: 'worker blocked',
@@ -112,7 +112,6 @@ describe('browser setup', () => {
       const model = createBrowserTranscriber({
         model: modelId,
         assetsBaseUrl: './runtime',
-        onFinal: vi.fn(),
       });
       await model.load();
       expect(Worker).toHaveBeenCalledWith(`https://example.test/app/runtime/${filename}`, {

@@ -46,22 +46,74 @@ class FakeWorker {
 }
 
 describe('shared transcription model', () => {
+  it('keeps invalid Whisper alignment unknown instead of substituting processing boundaries', async () => {
+    const worker = new FakeWorker();
+    const words = vi.fn();
+    const model = createTranscriber({
+      engine: whisper({ createWorker: worker.asWorker }),
+      onWordFinalized: words,
+    });
+    await model.start({ sourceId: 'clip' });
+    model.write(new Float32Array(16000), 16000);
+    const stopped = model.stop();
+    await vi.waitFor(() =>
+      expect(worker.requests.some(message => message.type === 'transcribe')).toBe(true)
+    );
+    worker.send({
+      type: 'transcript',
+      id: 0,
+      text: 'Hello there',
+      words: [
+        { text: 'Hello', timestamp: [0.2, 1.98] },
+        { text: ' there', timestamp: [-1, 0.8] },
+      ],
+    });
+    await stopped;
+    expect(words.mock.calls.map(([word]) => word.audio)).toEqual([
+      { audioSourceId: 'clip', startMs: 200, endMs: undefined },
+      { audioSourceId: 'clip', startMs: undefined, endMs: 800 },
+    ]);
+    await model.dispose();
+  });
+  it('forwards changed Moonshine post-final snapshots under the same utterance ID', async () => {
+    const mock = moonshine();
+    const finalized = vi.fn();
+    const updated = vi.fn();
+    const model = createTranscriber({
+      engine: moonshineEngine(mock.options),
+      onUtteranceFinalized: finalized,
+      onUtteranceUpdated: updated,
+    });
+    await model.start({ sourceId: 'source' });
+    const listener = mock.listeners[0]!;
+    listener.onLineCompleted?.({ line: mock.line('Jon') });
+    listener.onLineTextChanged?.({ line: mock.line('John') });
+    listener.onLineCompleted?.({ line: mock.line('John') });
+    expect(finalized).toHaveBeenCalledTimes(1);
+    expect(updated).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: finalized.mock.calls[0]![0].id,
+        content: { kind: 'text', text: 'John' },
+      })
+    );
+    await model.dispose();
+  });
   it('loads once, normalizes Moonshine results, and drains before notifying stop', async () => {
     expectTypeOf<typeof import('@moonshine-ai/moonshine-wasm')>().toMatchTypeOf<
       Awaited<ReturnType<MoonshineOptions['loadSdk']>>
     >();
     const mock = moonshine();
-    const finals: import('./types').TranscriptionSegment[] = [];
+    const finals: import('@katakit/transcript-ingestion').Utterance[] = [];
     let provisional = '';
     const onStop = vi.fn();
     const phases: TranscriptionState['phase'][] = [];
     const model = createTranscriber({
       engine: moonshineEngine({ ...mock.options, model: 'medium' }),
       onState: ({ phase }) => phases.push(phase),
-      onProvisional: text => {
-        provisional = text;
+      onUtteranceAdded: unit => {
+        if (unit.content.kind === 'text') provisional = unit.content.text;
       },
-      onFinal: segment => finals.push(segment),
+      onUtteranceFinalized: unit => finals.push(unit),
       onStop,
     });
     await Promise.all([
@@ -89,10 +141,9 @@ describe('shared transcription model', () => {
     expect(finals).toHaveLength(1);
     expect(onStop).toHaveBeenCalledOnce();
     expect(finals[0]).toMatchObject({
-      sourceId: 'pcm-source',
-      text: 'Final.',
-      startMs: 500,
-      endMs: 1250,
+      id: JSON.stringify(['pcm-source', 'moonshine', '1']),
+      content: { kind: 'text', text: 'Final.' },
+      audio: { audioSourceId: 'pcm-source', startMs: 500, endMs: 1250 },
     });
     expect(mock.stream.stop).toHaveBeenCalledOnce();
     expect(mock.stream.close).toHaveBeenCalledOnce();
@@ -114,7 +165,7 @@ describe('shared transcription model', () => {
     const onState = vi.fn();
     const model = createTranscriber({
       engine: moonshineEngine({ ...mock.options, loadSdk }),
-      onFinal,
+      onUtteranceFinalized: onFinal,
       onState,
     });
     const start = model.start();
@@ -134,7 +185,7 @@ describe('shared transcription model', () => {
     const states: TranscriptionState[] = [];
     const model = createTranscriber({
       engine: moonshineEngine(mock.options),
-      onFinal: vi.fn(),
+      onUtteranceFinalized: vi.fn(),
       onState: state => states.push(state),
     });
     await model.start();
@@ -161,7 +212,7 @@ describe('shared transcription model', () => {
       .mockResolvedValue(mock.sdk);
     const model = createTranscriber({
       engine: moonshineEngine({ ...mock.options, loadSdk }),
-      onFinal: vi.fn(),
+      onUtteranceFinalized: vi.fn(),
     });
     await expect(model.load()).rejects.toThrow('download failed');
     await model.start();
@@ -185,7 +236,7 @@ describe('shared transcription model', () => {
       const states: TranscriptionState[] = [];
       const model = createTranscriber({
         engine,
-        onFinal: vi.fn(),
+        onUtteranceFinalized: vi.fn(),
         onStop,
         onState: state => states.push(state),
       });
@@ -217,7 +268,7 @@ describe('shared transcription model', () => {
         events.onError(new Error('initialization failed'));
         return { start, write() {}, stop() {}, close };
       },
-      onFinal: vi.fn(),
+      onUtteranceFinalized: vi.fn(),
       onState,
     });
     await expect(model.start()).rejects.toThrow('initialization failed');
@@ -235,7 +286,7 @@ describe('shared transcription model', () => {
     const onStop = vi.fn();
     const model = createTranscriber({
       engine: whisper({ createWorker: worker.asWorker }),
-      onFinal,
+      onWordFinalized: onFinal,
       onStop,
     });
     await model.start({ sourceId: 'buffer-source' });
@@ -246,26 +297,61 @@ describe('shared transcription model', () => {
     expect(worker.requests[1]).toMatchObject({ id: 0, audio: new Float32Array(160_000).fill(0.5) });
     const stop = model.stop();
     await vi.waitFor(() => expect(onStop).not.toHaveBeenCalled());
-    worker.send({ type: 'transcript', id: 0, text: 'First.' });
+    worker.send({
+      type: 'transcript',
+      id: 0,
+      text: 'First.',
+      words: [{ text: 'First.', timestamp: [0.5, 0.8] }],
+    });
     expect(worker.requests[2]).toMatchObject({ id: 1 });
-    worker.send({ type: 'transcript', id: 1, text: 'Second.' });
+    worker.send({
+      type: 'transcript',
+      id: 1,
+      text: ' Second.',
+      words: [{ text: ' Second.', timestamp: [null, 1] }],
+    });
     expect(worker.requests[3]).toMatchObject({ id: 2, audio: new Float32Array(32).fill(0.5) });
     expect(onStop).not.toHaveBeenCalled();
-    worker.send({ type: 'transcript', id: 2, text: 'Tail.' });
+    worker.send({
+      type: 'transcript',
+      id: 2,
+      text: 'Tail.',
+      words: [{ text: 'Tail.', timestamp: [0, null] }],
+    });
     await stop;
     expect(onFinal.mock.calls.map(([segment]) => segment)).toEqual([
-      { sourceId: 'buffer-source', id: '0', text: 'First.', startMs: 0, endMs: 10_000 },
-      { sourceId: 'buffer-source', id: '1', text: 'Second.', startMs: 10_000, endMs: 20_000 },
-      { sourceId: 'buffer-source', id: '2', text: 'Tail.', startMs: 20_000, endMs: 20_002 },
+      {
+        id: JSON.stringify(['buffer-source', 'whisper', 0, 0]),
+        text: 'First.',
+        audio: { audioSourceId: 'buffer-source', startMs: 500, endMs: 800 },
+      },
+      {
+        id: JSON.stringify(['buffer-source', 'whisper', 1, 0]),
+        text: ' Second.',
+        audio: { audioSourceId: 'buffer-source', startMs: undefined, endMs: 11_000 },
+      },
+      {
+        id: JSON.stringify(['buffer-source', 'whisper', 2, 0]),
+        text: 'Tail.',
+        audio: { audioSourceId: 'buffer-source', startMs: 20_000, endMs: undefined },
+      },
     ]);
     expect(onStop).toHaveBeenCalledOnce();
     await model.start({ sourceId: 'another-source' });
     model.write(new Float32Array(16), 16_000);
     const secondStop = model.stop();
     await vi.waitFor(() => expect(worker.requests).toHaveLength(5));
-    worker.send({ type: 'transcript', id: 0, text: 'Again.' });
+    worker.send({
+      type: 'transcript',
+      id: 0,
+      text: 'Again.',
+      words: [{ text: 'Again.', timestamp: [null, null] }],
+    });
     await secondStop;
-    expect(onFinal.mock.calls.at(-1)?.[0]).toMatchObject({ sourceId: 'another-source', id: '0' });
+    expect(onFinal.mock.calls.at(-1)?.[0]).toMatchObject({
+      audio: { audioSourceId: 'another-source' },
+      id: JSON.stringify(['another-source', 'whisper', 0, 0]),
+    });
     expect(worker.requests.filter(request => request.type === 'warmup')).toHaveLength(1);
     await Promise.all([model.dispose(), model.dispose()]);
     expect(worker.terminate).toHaveBeenCalledOnce();
@@ -279,7 +365,10 @@ describe('shared transcription model', () => {
       .fn()
       .mockReturnValueOnce(first.asWorker())
       .mockReturnValue(next.asWorker());
-    const model = createTranscriber({ engine: whisper({ createWorker }), onFinal: vi.fn() });
+    const model = createTranscriber({
+      engine: whisper({ createWorker }),
+      onWordFinalized: vi.fn(),
+    });
     const start = model.start();
     const rejection = (async () => {
       await expect(start).rejects.toThrow('worker crashed');
@@ -300,7 +389,7 @@ describe('shared transcription model', () => {
     const onFinal = vi.fn();
     const model = createTranscriber({
       engine: whisper({ createWorker: worker.asWorker }),
-      onFinal,
+      onWordFinalized: onFinal,
     });
     const start = model.start();
     await vi.waitFor(() => expect(worker.requests).toHaveLength(1));
@@ -318,7 +407,7 @@ describe('shared transcription model', () => {
     const onFinal = vi.fn();
     const model = createTranscriber({
       engine: whisper({ createWorker: worker.asWorker }),
-      onFinal,
+      onWordFinalized: onFinal,
     });
     await model.start();
     model.write(new Float32Array(16), 16_000);
@@ -339,7 +428,7 @@ describe('shared transcription model', () => {
     const worker = new FakeWorker();
     const model = createTranscriber({
       engine: whisper({ createWorker: worker.asWorker }),
-      onFinal: vi.fn(),
+      onWordFinalized: vi.fn(),
     });
     await model.start();
     expect(() => model.write(new Float32Array(8), 48_000)).toThrow('16 kHz');

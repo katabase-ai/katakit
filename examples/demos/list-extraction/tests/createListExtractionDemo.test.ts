@@ -16,12 +16,11 @@ const create = () => {
   return runtime;
 };
 const turn = (runtime: ListExtractionRuntime, text = 'I will email Sam tomorrow.') => {
-  runtime.ingestSegment({
+  runtime.callbacks.onAudioSource({ id: 'mic', startedAt: new Date(0) });
+  runtime.callbacks.onUtteranceFinalized({
     id: crypto.randomUUID(),
-    sourceId: 'mic',
-    text,
-    startMs: 4000,
-    endMs: 9000,
+    content: { kind: 'text', text },
+    audio: { audioSourceId: 'mic', startMs: 4000, endMs: 9000 },
   });
   runtime.flush();
 };
@@ -51,6 +50,29 @@ const response = (runtime: ListExtractionRuntime, text = 'Email Sam') => ({
     },
   ],
 });
+
+test('clear during a provider draft admits the next full revision into the new dictation', () => {
+  const runtime = create();
+  const source = { id: 'live', startedAt: new Date(0) };
+  runtime.callbacks.onAudioSource(source);
+  const draft = {
+    id: 'line',
+    content: { kind: 'text' as const, text: 'Before' },
+    audio: { audioSourceId: source.id },
+  };
+  runtime.callbacks.onUtteranceAdded(draft);
+  runtime.clear();
+  runtime.callbacks.onUtteranceUpdated({
+    ...draft,
+    content: { kind: 'text', text: 'New revision' },
+  });
+  runtime.callbacks.onUtteranceFinalized({
+    ...draft,
+    content: { kind: 'text', text: 'New revision.' },
+  });
+  runtime.flush();
+  expect(runtime.state$.get().turns.map(turn => turn.text)).toEqual(['New revision.']);
+});
 const connection = (
   requestCompletion: ExtractionConnection['requestCompletion']
 ): ExtractionConnection => ({
@@ -68,7 +90,10 @@ test('dictation stays local; explicit extraction flushes final input and makes e
   const runtime = create();
   const request = vi.fn(async () => response(runtime));
   const connect = vi.fn(async () => connection(request));
-  runtime.ingestSegment({ id: 'one', sourceId: 'mic', text: 'I will email Sam tomorrow.' });
+  runtime.callbacks.onUtteranceFinalized({
+    id: 'one',
+    content: { kind: 'text', text: 'I will email Sam tomorrow.' },
+  });
   expect(request).not.toHaveBeenCalled();
   await runtime.extract(connect);
   expect(connect).toHaveBeenCalledOnce();
@@ -140,7 +165,10 @@ test('new speech cancels an in-flight extraction and discards its outdated respo
     })
   );
   await Promise.resolve();
-  runtime.ingestSegment({ id: 'new', sourceId: 'mic', text: 'A new decision was made.' });
+  runtime.callbacks.onUtteranceFinalized({
+    id: 'new',
+    content: { kind: 'text', text: 'A new decision was made.' },
+  });
   expect(signal.aborted).toBe(true);
   finish(response(runtime, 'Outdated extraction'));
   await job;
@@ -161,7 +189,10 @@ test('provisional speech invalidates pending model work before finalization', as
     })
   );
   await Promise.resolve();
-  runtime.updateProvisional('A new thought');
+  runtime.callbacks.onUtteranceAdded({
+    id: 'draft',
+    content: { kind: 'text', text: 'A new thought' },
+  });
   expect(signal.aborted).toBe(true);
   finish(response(runtime));
   await job;
@@ -280,7 +311,10 @@ test('visit close completes content and transient projections and cancels ingest
   const runtime = create();
   const complete = vi.fn();
   runtime.state$.subscribe({ complete });
-  runtime.ingestSegment({ id: 'one', sourceId: 'mic', text: 'Pending speech.' });
+  runtime.callbacks.onUtteranceFinalized({
+    id: 'one',
+    content: { kind: 'text', text: 'Pending speech.' },
+  });
   expect(vi.getTimerCount()).toBe(1);
   runtime.close();
   expect(complete).toHaveBeenCalledOnce();

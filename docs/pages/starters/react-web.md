@@ -2,11 +2,11 @@
 
 The [React starter](https://github.com/katabase-ai/katakit/tree/main/examples/starters/react-web) is a browser application that recognizes microphone speech locally with Moonshine Tiny and displays Katakit conversation turns. Its interface includes recording controls, provisional speech, and completed turns.
 
-`src/main.tsx` connects `createMicrophoneTranscriber` callbacks to the methods in `src/katakit.ts`. That module assembles transcript ingestion and exposes the turn observable. Finalized recognition segments become Katakit turns; provisional speech is displayed separately. React subscribes to these results, and the input is disposed when the interface unmounts.
+`src/main.tsx` forwards `createMicrophoneTranscriber` evidence callbacks to the session in `src/katakit.ts`. That module explicitly selects word-gap and delivery-time assembly rules and exposes turn views. Moonshine supplies identified utterance snapshots; provisional speech is displayed separately. React subscribes to the views; unmount drains and disposes capture before closing ingestion.
 
 ### Status and limitations
 
-Turns are held in memory and disappear on reload. Live microphone checks have covered Chrome on macOS; other browsers and deployed hosting remain unverified. See the [README's verification record](https://github.com/katabase-ai/katakit/blob/main/examples/starters/react-web/README.md#verification) for tested versions and remaining checks.
+Turns are held in memory and disappear on reload. Earlier live microphone checks covered Chrome on macOS; the lifecycle-contract migration needs a fresh manual check. Other browsers and deployed hosting remain unverified. See the [README's verification record](https://github.com/katabase-ai/katakit/blob/main/examples/starters/react-web/README.md#verification) for tested versions and remaining checks.
 
 ## Get started
 
@@ -24,7 +24,7 @@ Recognition runs on the device. The first model download contacts its provider, 
 
 ## Make it yours
 
-- **Change the input:** replace the recognizer wiring in `src/main.tsx`. Keep provisional updates distinct from finalized segments, retain source/segment IDs, and flush remaining text on Stop.
+- **Change the input:** replace the recognizer wiring in `src/main.tsx`. Preserve unit IDs, source origins, and unknown timing/speaker identity. Choose assembly explicitly and flush only after Stop has drained recognition.
 - **Change application behavior:** assemble additional plugins in `src/katakit.ts`. Derive application content from events rather than introducing a second writable state store.
 - **Change the interface:** adapt the React components and observable subscriptions in `src/main.tsx`; release subscriptions and input resources when their owner unmounts.
 - **Add persistence:** the current turns are memory-only. Connect an explicit storage owner to the [event log and persistence APIs](../reference/plugins/persistence.md), and decide how saved data is restored and cleared.

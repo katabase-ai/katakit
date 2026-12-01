@@ -1,16 +1,28 @@
 # @katakit/transcript-ingestion
 
-**Turn incoming text into a live conversation.** Build transcripts, notes, and interactive
-experiences that respond as the conversation unfolds. The plugin assembles text supplied by
-your application; it does not transcribe audio or generate notes.
+Record words, utterances, turns, and audio-source metadata in Katakit's event log. Read current
+snapshots or restore them from history. Recognition and audio capture stay with the host.
 
-Use `makeTranscriptIngestionPlugin({ turnSilenceMs })` to record provisional and finalized utterances in Katakit's built-in event log. Read the current draft and pending turn, subscribe to completed turns, or restore the transcript from recorded history.
+The `@katakit/transcript-ingestion/types` entry exports domain-only types for adapters,
+without importing core or RxJS declarations.
 
-Turn assembly supports a single speaker: a change of speaker label does not split a turn. A turn completes after `turnSilenceMs` without another finalized utterance (default: 1400 ms), or when the host calls `flush()` after draining input.
+```ts
+import { createTranscriptSession } from '@katakit/transcript-ingestion';
 
-See [Concepts](../../docs/pages/concepts/README.md)
-for the shared speech and recognition vocabulary, and the
-[API reference](../../docs/pages/reference/plugins/transcript-ingestion.md#example)
-for an example and the public streams. The reference distinguishes those concepts from the
-current delivery-time grouping behavior. The host owns its recognizer; the independent
-[transcription utilities](../transcription/README.md) provide microphone and PCM inputs.
+const transcript = createTranscriptSession();
+transcript.callbacks.onUtteranceFinalized({
+  id: 'hello',
+  content: { kind: 'text', text: 'Hello.' },
+});
+console.log(transcript.views.utterances$.get());
+transcript.close();
+```
+
+Use `makeTranscriptIngestionPlugin()` inside an existing Katakit runtime. Assembly is opt-in:
+`createTranscriptSession({ assembly: { wordGapMs: 500, turnDeliveryGapMs: 1400 } })`, or attach
+`attachTranscriptAssembly` to that runtime. Stop and drain capture before flushing and closing.
+
+See [Concepts](../../docs/pages/concepts/README.md) for vocabulary and the
+[reference](../../docs/pages/reference/plugins/transcript-ingestion.md) for lifecycle events,
+composition, admission, source timelines, assembly rules, and replay. The
+[transcription utilities](../transcription/README.md) expose compatible evidence callbacks.

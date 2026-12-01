@@ -1,6 +1,6 @@
 # Chrome extension transcription starter
 
-Manifest V3 starter for Chrome 116+. Capture audio from a regular HTTP(S) tab, optionally mix in microphone audio, and recognize English speech locally with Moonshine Tiny. Finalized segments become Katakit conversation turns in the side panel. This is not a recording archive: audio is processed locally and discarded. Transcript segments are stored only in Chrome's `storage.session` so reopening the panel can show the current browser session's turns.
+Manifest V3 starter for Chrome 116+. Capture audio from a regular HTTP(S) tab, optionally mix in microphone audio, and recognize English speech locally with Moonshine Tiny. Finalized utterances are grouped by an explicit delivery-time policy into turns in the side panel. This is not a recording archive: audio is processed locally and discarded. Source-aware utterances are stored only in Chrome's `storage.session` so reopening the panel can reconstruct recent text.
 
 ## Copy, build and load
 
@@ -13,6 +13,13 @@ Use Node.js 24+ and pnpm 11.9.0. Copy the whole directory outside the repository
 Open a restricted tab to check the capture error. Stop before reloading the extension; capture may continue when the panel closes, and reopening it provides a Stop button. Denied microphone permission should not prevent tab-only capture. Model weights download on first use; the application does not upload audio or transcripts. See the [Katakit reference](https://github.com/katabase-ai/katakit/tree/main/docs/pages/reference) for plugin behavior.
 
 ## Verification
+
+The new transport uses `TRANSCRIPT_UTTERANCE` envelopes containing `{ source, utterance }` and
+the `utterances` storage key. Source dates cross Chrome messaging as ISO strings. Legacy
+`segments` storage is not migrated. Reconstruction reruns this panel's assembly policy; it
+is not a persisted turn-event history. The mixed input is treated as one conversational stream,
+not diarized speech. A fresh manual check is needed after this contract migration; the
+observations below describe the earlier input contract.
 
 The copied build and tests pass. Tests supply a fake finalized segment to Katakit and check the CSP-safe build, but do not supply live audio. Manual checks in **Chrome 157** covered model download, transcription of speech from a captured tab, a finalized microphone turn after granting access in a visible extension tab, and the microphone-permission flow. **Stop/Start, panel reopening, denied mic after setup, and restricted-tab behavior remain unverified.**
 

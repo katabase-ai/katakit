@@ -1,75 +1,43 @@
-import { makeKatakit, skipReplay } from '@katakit/core';
-import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
-import type { TranscriptionSegment } from '@katakit/transcription';
-import { map } from 'rxjs';
+import { skipReplay } from '@katakit/core';
+import { createTranscriptSession } from '@katakit/transcript-ingestion';
+import { distinctUntilChanged, filter, map } from 'rxjs';
 
-export type SourceSegment = TranscriptionSegment & { speaker?: string };
-// Ingestion takes numeric audio offsets. Keep missing offsets distinct from a genuine 00:00.
-const sourceTimes = (turn: { startMs: number; endMs: number }) => ({
-  startMs: turn.startMs < 0 ? undefined : turn.startMs,
-  endMs: turn.endMs < 0 ? undefined : turn.endMs,
-});
-
-/** The capture source supplies IDs scoped to a session. Only accepted turns enter the demo history. */
+/** One speaker per input; grouping is an explicit application choice. */
 export const createTranscriptInput = () => {
-  const turnSilenceMs = 1400;
-  const transcript = makeTranscriptIngestionPlugin({ turnSilenceMs });
-  const kit = makeKatakit({ plugins: [transcript.configure({})] }).start();
-  const input = kit.getMethods(transcript);
-  const views = kit.getObservables(transcript);
-  const seen = new Set<string>();
-  let previous: SourceSegment | undefined;
-  let closed = false;
-  const flush = () => {
-    if (closed) return;
-    input.flush();
-    if (views.provisionalUtterance$.get()?.text)
-      input.updateProvisionalUtterance({ speaker: 'input', text: '' });
-  };
+  const session = createTranscriptSession({
+    assembly: { wordGapMs: 500, turnDeliveryGapMs: 1400 },
+  });
+  const { views } = session;
+  const display = (turn: ReturnType<typeof views.turns$.get>[number]) => ({
+    id: turn.id,
+    text: turn.text,
+    sourceId: turn.audio?.audioSourceId,
+    speaker: turn.speakerId,
+    startMs: turn.audio?.startMs,
+    endMs: turn.audio?.endMs,
+  });
   return {
-    turns$: views.conversationTurns$.pipe(
+    ...session,
+    turns$: views.events$.pipe(
       skipReplay(),
-      map(turn => ({
-        ...turn,
-        ...sourceTimes(turn),
-        sourceId: previous!.sourceId,
-        speaker: previous!.speaker,
-      }))
+      filter(event => event.type === 'turnFinalized'),
+      map(event => display(views.turns$.get().find(turn => turn.id === event.turn.id)!))
     ),
-    currentTurn$: views.pendingConversationTurn$.pipe(
-      map(turn => (turn ? { ...turn, ...sourceTimes(turn) } : undefined))
+    currentTurn$: views.turns$.pipe(
+      map(turns => {
+        const turn = turns.find(turn => turn.status === 'provisional');
+        return turn ? display(turn) : undefined;
+      })
     ),
-    provisional$: views.provisionalUtterance$.pipe(map(value => value?.text || undefined)),
-    ingestSegment: (segment: SourceSegment) => {
-      const text = segment.text.trim();
-      const id = JSON.stringify([segment.sourceId, segment.id]);
-      if (closed || !text || seen.has(id)) return;
-      seen.add(id);
-      if (
-        previous &&
-        (previous.sourceId !== segment.sourceId ||
-          previous.speaker !== segment.speaker ||
-          (segment.startMs !== undefined &&
-            previous.endMs !== undefined &&
-            segment.startMs - previous.endMs > turnSilenceMs))
-      )
-        input.flush();
-      previous = segment;
-      input.ingestUtterance({
-        id,
-        speaker: segment.speaker ?? segment.sourceId,
-        text,
-        startMs: segment.startMs ?? -1,
-        endMs: segment.endMs ?? -1,
-      });
-    },
-    updateProvisional: (text: string) => {
-      if (!closed) input.updateProvisionalUtterance({ text: text.trim(), speaker: 'input' });
-    },
-    flush,
-    close: () => {
-      closed = true;
-      input.close();
-    },
+    provisional$: views.utterances$.pipe(
+      map(
+        units =>
+          units
+            .filter(unit => unit.status === 'provisional')
+            .map(unit => unit.text)
+            .join(' ') || undefined
+      ),
+      distinctUntilChanged()
+    ),
   };
 };

@@ -49,11 +49,13 @@ const setup = (onLevel?: (level: number) => void) => {
   const states: TranscriptionState[] = [];
   const onFinal = vi.fn();
   const onProvisional = vi.fn();
+  const onAudioSource = vi.fn();
   const input = createMicrophoneTranscriber({
     model: 'whisper-tiny',
-    onFinal,
-    onProvisional,
+    onUtteranceFinalized: onFinal,
+    onUtteranceAdded: onProvisional,
     onLevel,
+    onAudioSource,
     onStop: () => {
       events.push('flush');
     },
@@ -68,6 +70,7 @@ const setup = (onLevel?: (level: number) => void) => {
     events,
     onFinal,
     onProvisional,
+    onAudioSource,
     get callbacks() {
       return callbacks;
     },
@@ -87,6 +90,26 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('microphone host adapter', () => {
+  it('estimates offset zero at the first PCM buffer, after delayed startup, and preserves explicit origins', async () => {
+    const mock = setup();
+    const now = vi.spyOn(Date, 'now').mockReturnValue(10_000);
+    await mock.input.start({ sourceId: 'live' });
+    expect(mock.onAudioSource).not.toHaveBeenCalled();
+    now.mockReturnValue(20_000);
+    const audio = mocks.createCapture.mock.calls[0]![1] as Transcriber['write'];
+    audio(new Float32Array(1600), 16_000);
+    expect(mock.onAudioSource).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'live', startedAt: new Date(19_900) })
+    );
+    await mock.input.stop();
+    const source = { id: 'known', startedAt: new Date(42) };
+    await mock.input.start({ audioSource: source });
+    const nextAudio = mocks.createCapture.mock.calls[1]![1] as Transcriber['write'];
+    nextAudio(new Float32Array(1600), 16_000);
+    expect(mock.onAudioSource).toHaveBeenLastCalledWith(source);
+    await mock.input.dispose();
+    now.mockRestore();
+  });
   it('reports microphone levels while forwarding PCM to shared recognition', async () => {
     const onLevel = vi.fn();
     const { input, model } = setup(onLevel);
@@ -204,8 +227,8 @@ describe('microphone host adapter', () => {
     await vi.waitFor(() => expect(capture.start).toHaveBeenCalledOnce());
     const disposal = input.dispose();
     const stateCalls = states.length;
-    mock.callbacks.onFinal({ sourceId: 'late', id: '1', text: 'late' });
-    mock.callbacks.onProvisional('late preview');
+    mock.callbacks.onUtteranceFinalized?.({ id: '1', content: { kind: 'text', text: 'late' } });
+    mock.callbacks.onUtteranceAdded?.({ id: '2', content: { kind: 'text', text: 'late preview' } });
     await Promise.all([cancelled, disposal, input.dispose()]);
     expect(states).toHaveLength(stateCalls);
     expect(capture.stop).toHaveBeenCalledOnce();

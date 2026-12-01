@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTranscriber, type TranscriptionSegment, type TranscriptionState } from './index';
+import { createTranscriber, type TranscriptionState } from './index';
+import type { Utterance } from '@katakit/transcript-ingestion';
 import { workerEngine } from './workerEngine';
 import type { TranscriptionWorkerRequest, TranscriptionWorkerResponse } from './workerProtocol';
 
@@ -39,12 +40,12 @@ describe('library-owned recognition worker', () => {
   it('waits for session startup, preserves source buffers, and drains the tail before onStop', async () => {
     const worker = new FakeWorker();
     worker.autoStart = false;
-    const results: TranscriptionSegment[] = [];
+    const results: Utterance[] = [];
     const onStop = vi.fn();
     const states: TranscriptionState[] = [];
     const model = createTranscriber({
       engine: engine(worker),
-      onFinal: result => results.push(result),
+      onUtteranceFinalized: result => results.push(result),
       onStop,
       onState: state => states.push(state),
     });
@@ -66,12 +67,24 @@ describe('library-owned recognition worker', () => {
       { samples: new Float32Array(32).fill(0.5), sampleRate: 16_000 },
     ]);
     expect(onStop).not.toHaveBeenCalled();
-    worker.send({ type: 'final', segment: { sourceId: 'input', id: '1', text: 'Tail.' } });
+    worker.send({
+      type: 'evidence',
+      event: {
+        type: 'utteranceFinalized',
+        utterance: {
+          id: '1',
+          content: { kind: 'text', text: 'Tail.' },
+          audio: { audioSourceId: 'input' },
+        },
+      },
+    });
     const stopped = worker.requests.at(-1)!;
     if (stopped.type !== 'stop') throw new Error('Expected a stop request');
     worker.send({ type: 'complete', id: stopped.id });
     await stop;
-    expect(results).toEqual([{ sourceId: 'input', id: '1', text: 'Tail.' }]);
+    expect(results).toEqual([
+      { id: '1', content: { kind: 'text', text: 'Tail.' }, audio: { audioSourceId: 'input' } },
+    ]);
     expect(onStop).toHaveBeenCalledOnce();
     worker.autoStart = true;
     await model.start();
@@ -93,7 +106,7 @@ describe('library-owned recognition worker', () => {
 
   it('flushes samples using their original rate when the input format changes', async () => {
     const worker = new FakeWorker();
-    const model = createTranscriber({ engine: engine(worker), onFinal: vi.fn() });
+    const model = createTranscriber({ engine: engine(worker) });
     await model.start();
     model.write(new Float32Array([1, 2, 3]), 16_000);
     model.write(new Float32Array([4, 5]), 8_000);
@@ -120,7 +133,6 @@ describe('library-owned recognition worker', () => {
       .mockReturnValue(next.asWorker());
     const model = createTranscriber({
       engine: workerEngine({ model: 'moonshine-tiny', assetsBaseUrl: '/runtime/', createWorker }),
-      onFinal: vi.fn(),
     });
     const loading = model.load();
     const rejected = (async () => {
@@ -141,7 +153,7 @@ describe('library-owned recognition worker', () => {
   it('unblocks a failed drain and ignores results from the terminated worker', async () => {
     const worker = new FakeWorker();
     const onFinal = vi.fn();
-    const model = createTranscriber({ engine: engine(worker), onFinal });
+    const model = createTranscriber({ engine: engine(worker), onUtteranceFinalized: onFinal });
     await model.start();
     const stop = model.stop();
     const rejected = (async () => {
@@ -151,7 +163,13 @@ describe('library-owned recognition worker', () => {
     worker.send({ type: 'error', code: 'recognition-failed', message: 'worker failed' });
     await rejected;
     await model.dispose();
-    worker.send({ type: 'final', segment: { sourceId: 'late', id: '1', text: 'late' } });
+    worker.send({
+      type: 'evidence',
+      event: {
+        type: 'utteranceFinalized',
+        utterance: { id: '1', content: { kind: 'text', text: 'late' } },
+      },
+    });
     expect(onFinal).not.toHaveBeenCalled();
     expect(worker.terminate).toHaveBeenCalledOnce();
   });

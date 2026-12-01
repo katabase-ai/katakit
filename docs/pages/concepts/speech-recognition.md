@@ -7,8 +7,13 @@ of accuracy.
 
 ## Sources
 
-An **audio source** supplies audio, such as a microphone, a recording, or a remote stream.
-An audio source is not a speaker: a recording or microphone can contain several voices.
+An **audio source** is a particular recording or live audio stream, such as an uploaded audio
+file, the audio track of a video, a remote call's audio stream, or audio captured from a
+microphone. Two separate recordings from the same microphone are different sources. Each
+source has its own time reference: “five seconds” means five seconds from that source's
+starting point.
+
+An audio source is not a speaker: one recording or stream can contain several voices.
 
 ## Adapters
 
@@ -84,9 +89,11 @@ A transcript can therefore contain committed text while the speaker continues ta
 processed for an update, without necessarily identifying where its words occurred. Applications
 must not present chunk boundaries as word alignment.
 
-Audio timestamps also need a defined reference point, such as the beginning of a recording.
-Times from different sources or different recognition attempts are not directly comparable
-unless they share a timeline or have an explicit mapping between timelines.
+Audio timestamps use the source's time reference, such as the beginning of a recording.
+Processing the same audio again preserves its source identity and time reference, even with
+a different adapter. A new recording or a reset of the audio time reference establishes a new
+source. Times from different sources are not directly comparable unless there is an explicit
+mapping between their timelines.
 
 Delivery time is when an update reaches the application. The adapter or underlying system might
 buffer audio, compute, or wait for a network response while speech continues. A gap between

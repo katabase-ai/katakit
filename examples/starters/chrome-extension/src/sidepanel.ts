@@ -1,4 +1,4 @@
-import { createTranscriptSession } from './kit';
+import { createTranscriptSession, type CapturedUtterance } from './kit';
 
 let session = createTranscriptSession();
 const list = document.querySelector<HTMLOListElement>('#turns')!;
@@ -15,7 +15,7 @@ let micConnected = false;
 let restored = false;
 type CaptureMessage = {
   type: string;
-  segment?: Parameters<typeof session.onFinal>[0];
+  captured?: CapturedUtterance;
   phase?: string;
   error?: string;
   progress?: number;
@@ -90,7 +90,8 @@ const showDiagnostics = (message: CaptureMessage) => {
 };
 const receive = (message: CaptureMessage) => {
   if (message.type === 'MIC_PERMISSION_GRANTED') showMicPermission('Microphone: enabled');
-  if (message.type === 'TRANSCRIPT_SEGMENT' && message.segment) session.onFinal(message.segment);
+  if (message.type === 'TRANSCRIPT_UTTERANCE' && message.captured)
+    session.acceptUtterance(message.captured);
   if (message.type === 'TRANSCRIPT_STOP') session.onStop();
   if (message.type === 'CAPTURE_DIAGNOSTICS') showDiagnostics(message);
   if (message.type === 'CAPTURE_STATUS') {
@@ -116,13 +117,13 @@ void (async () => {
   try {
     const saved = await chrome.storage.session.get([
       'capture',
-      'segments',
+      'utterances',
       'diagnostics',
       'micPermission',
     ]);
     const capture = saved.capture as { phase?: string; error?: string } | undefined;
-    const segments = (saved.segments ?? []) as Parameters<typeof session.onFinal>[0][];
-    for (const segment of segments) session.onFinal(segment);
+    const utterances = (saved.utterances ?? []) as CapturedUtterance[];
+    for (const captured of utterances) session.acceptUtterance(captured);
     session.onStop();
     if (typeof saved.micPermission === 'string') showMicPermission(saved.micPermission);
     if (saved.diagnostics) receive({ type: 'CAPTURE_DIAGNOSTICS', ...saved.diagnostics });

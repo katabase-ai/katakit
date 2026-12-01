@@ -30,9 +30,20 @@ export const installWhisperWorker = (scope: WorkerScope, wasmBaseUrl?: string) =
       if (data.type === 'warmup') scope.postMessage({ type: 'ready' });
       else {
         const output = await (
-          recognizer as (audio: Float32Array, options: object) => Promise<{ text: string }>
-        )(data.audio, { top_k: 0, do_sample: false });
-        scope.postMessage({ type: 'transcript', id: data.id, text: output.text });
+          recognizer as (
+            audio: Float32Array,
+            options: object
+          ) => Promise<{
+            text: string;
+            chunks: { text: string; timestamp: [number | null, number | null] }[];
+          }>
+        )(data.audio, { top_k: 0, do_sample: false, return_timestamps: 'word' });
+        scope.postMessage({
+          type: 'transcript',
+          id: data.id,
+          text: output.text,
+          words: output.chunks,
+        });
       }
     } catch (error) {
       scope.postMessage({

@@ -2,11 +2,11 @@
 
 The [Chrome extension starter](https://github.com/katabase-ai/katakit/tree/main/examples/starters/chrome-extension) captures tab audio, optionally mixes in microphone audio, and recognizes speech locally with Moonshine Tiny. Katakit conversation turns appear in a Chrome side panel.
 
-The extension has three cooperating contexts. `public/background.js` coordinates user actions and stores finalized segments in `storage.session`. An offscreen document runs recognition: `src/capture.ts` owns media tracks and 16 kHz PCM, while `src/offscreen.ts` supplies that PCM to `createBrowserTranscriber`. The side panel uses `src/kit.ts` to ingest recognized text and `src/sidepanel.ts` to display turns.
+The extension has three cooperating contexts. `public/background.js` coordinates user actions and stores source-aware finalized utterances in `storage.session`. An offscreen document runs recognition: `src/capture.ts` owns media tracks and 16 kHz PCM, while `src/offscreen.ts` supplies that PCM to `createBrowserTranscriber`. The side panel uses `src/kit.ts` to register source metadata and utterances, explicitly attach assembly, and `src/sidepanel.ts` to display turns.
 
 ### Status and limitations
 
-Tab and microphone transcription have live checks in Chrome, but Stop/Start, panel reopening, and some permission/error paths remain unverified. Session storage is not durable transcript storage. See the [README's verification record](https://github.com/katabase-ai/katakit/blob/main/examples/starters/chrome-extension/README.md#verification) for details.
+Earlier tab and microphone transcription have live checks in Chrome; the source-aware lifecycle migration needs a fresh manual check. Stop/Start, panel reopening, and some permission/error paths remain unverified. Session storage is not durable transcript storage. See the [README's verification record](https://github.com/katabase-ai/katakit/blob/main/examples/starters/chrome-extension/README.md#verification) for details.
 
 ## Get started
 
@@ -26,13 +26,13 @@ Do not add manifest COOP/COEP: Chrome blocks this offscreen tab-capture path whe
 
 ### Data and input lifetime
 
-Audio is discarded after local recognition; model weights download from the provider. The background process retains at most 200 finalized segments in `storage.session` so the panel can reconstruct recent turns during the browser session; older segments are dropped. **Clear transcript** clears saved segments and displayed turns. Closing the panel may leave capture running: Stop is owned by the offscreen capture lifecycle, not by panel visibility. Preserve stop/drain/track cleanup when changing the message flow.
+Audio is discarded after local recognition; model weights download from the provider. The background process retains at most 200 `{ source, utterance }` envelopes under `utterances` in `storage.session`; source dates are serialized as ISO strings. Panel reconstruction reruns its explicit turn policy rather than replaying persisted turn events. The old `segments` key is not migrated. **Clear transcript** clears the new saved utterances and displayed turns. Closing the panel may leave capture running: Stop belongs to the offscreen capture lifecycle. The mixed input is treated as one stream; no speaker attribution is inferred.
 
 ## Make it yours
 
 - **Change the input:** adapt `src/capture.ts` and `src/offscreen.ts`, keeping PCM format, stream-ID ordering, and track ownership explicit. See [Transcription utilities](../reference/transcription.md).
 - **Change application behavior:** configure plugins in `src/kit.ts`; keep application content replayable from events rather than a separate writable store.
-- **Change the interface:** edit `src/sidepanel.ts`. Account for a panel attaching to an already-running recording and reconstructing turns from saved segments.
+- **Change the interface:** edit `src/sidepanel.ts`. Account for a panel attaching to an already-running recording and reconstructing turns from saved source-aware utterances.
 - **Add persistence:** replace the session-only retention policy deliberately. Define what survives a browser restart and how Clear removes it; never persist live tracks or recognition resources.
 
 ## Additional resources

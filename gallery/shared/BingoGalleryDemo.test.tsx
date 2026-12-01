@@ -18,11 +18,16 @@ test('gallery capture feeds the selected Bingo word list and a new visit starts 
     load: async () => {},
     start: async input => {
       sourceId = input?.sourceId;
+      if (sourceId) options.onAudioSource?.({ id: sourceId, startedAt: new Date(0) });
       options.onState?.({ phase: 'running' });
     },
     stop: async () => {
       if (!sourceId) return;
-      options.onFinal({ id: 'last', sourceId, text: finalText });
+      options.onUtteranceFinalized?.({
+        id: 'last',
+        audio: { audioSourceId: sourceId },
+        content: { kind: 'text', text: finalText },
+      });
       options.onStop?.();
       options.onState?.({ phase: 'ready' });
       sourceId = undefined;

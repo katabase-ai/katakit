@@ -24,7 +24,10 @@ const create = () => {
   return runtime;
 };
 const turn = (runtime: ListExtractionRuntime, text = 'I will email Sam tomorrow.') => {
-  runtime.ingestSegment({ id: crypto.randomUUID(), sourceId: 'mic', text });
+  runtime.callbacks.onUtteranceFinalized({
+    id: crypto.randomUUID(),
+    content: { kind: 'text', text },
+  });
   runtime.flush();
 };
 const connection = (
@@ -201,8 +204,14 @@ test('the transcript shows provisional speech, the current turn and finalized tu
   act(() => {
     turn(runtime, 'First finalized turn.');
     turn(runtime, 'Second finalized turn.');
-    runtime.ingestSegment({ id: 'current', sourceId: 'mic', text: 'Still speaking.' });
-    runtime.updateProvisional('Provisional words');
+    runtime.callbacks.onUtteranceFinalized({
+      id: 'current',
+      content: { kind: 'text', text: 'Still speaking.' },
+    });
+    runtime.callbacks.onUtteranceAdded({
+      id: 'draft',
+      content: { kind: 'text', text: 'Provisional words' },
+    });
   });
   const transcript = screen.getByRole('complementary', { name: 'Transcript' });
   expect(

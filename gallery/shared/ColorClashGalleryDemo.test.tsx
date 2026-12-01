@@ -60,7 +60,11 @@ const fixture = ({ pendingFirstStart = false } = {}) => {
       stop: vi.fn(async () => {
         await input.tail;
         if (input.sourceId)
-          callbacks.onFinal({ id: 'tail', sourceId: input.sourceId, text: 'drained words' });
+          callbacks.onUtteranceFinalized?.({
+            id: 'tail',
+            audio: { audioSourceId: input.sourceId },
+            content: { kind: 'text', text: 'drained words' },
+          });
         callbacks.onStop?.();
         callbacks.onState?.({ phase: 'ready' });
       }),
@@ -74,8 +78,7 @@ const fixture = ({ pendingFirstStart = false } = {}) => {
     };
   });
   const next = {
-    ingestSegment: vi.fn(),
-    updateProvisional: vi.fn(),
+    callbacks: { onUtteranceFinalized: vi.fn(), onUtteranceAdded: vi.fn() },
     flush: vi.fn(),
     close: vi.fn(),
   };
@@ -150,7 +153,9 @@ test('leaving an active game clears its clock, drains into the outgoing game and
   clock(2000);
   const target = await screen.findByLabelText(/written in/);
   const color = target.getAttribute('data-ink')!;
-  act(() => inputs[0]!.callbacks.onProvisional?.(color));
+  act(() =>
+    inputs[0]!.callbacks.onUtteranceAdded?.({ id: 'color', content: { kind: 'text', text: color } })
+  );
   expect(screen.getByText('1', { selector: '.color-clash-score strong' })).toBeDefined();
   let drained!: () => void;
   inputs[0]!.tail = new Promise(resolve => {
@@ -162,15 +167,15 @@ test('leaving an active game clears its clock, drains into the outgoing game and
   expect(cleared).toHaveBeenCalled();
   await act(async () => drained());
   await screen.findByText('Next demo ready');
-  expect(next.ingestSegment).not.toHaveBeenCalled();
+  expect(next.callbacks.onUtteranceFinalized).not.toHaveBeenCalled();
   act(() =>
-    inputs[0]!.callbacks.onFinal({
+    inputs[0]!.callbacks.onUtteranceFinalized?.({
       id: 'late',
-      sourceId: inputs[0]!.sourceId!,
-      text: 'old game words',
+      audio: { audioSourceId: inputs[0]!.sourceId! },
+      content: { kind: 'text', text: 'old game words' },
     })
   );
-  expect(next.ingestSegment).not.toHaveBeenCalled();
+  expect(next.callbacks.onUtteranceFinalized).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Open Color Clash' }));
   await screen.findByRole('button', { name: 'Play' });
   expect(screen.getByText('0', { selector: '.color-clash-score strong' })).toBeDefined();

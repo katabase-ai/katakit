@@ -4,6 +4,7 @@ import { TranscriptionError, transcriptionError } from './errors';
 import type { TranscriptionModelId } from './catalog';
 import type { TranscriptionEngine } from './types';
 import type { TranscriptionWorkerRequest, TranscriptionWorkerResponse } from './workerProtocol';
+import { deliverEvidence } from './evidence';
 
 type Command = TranscriptionWorkerRequest extends infer Request
   ? Request extends { id: number }
@@ -51,9 +52,8 @@ export const workerEngine =
         if (data.type === 'complete') {
           pending.get(data.id)?.resolve();
           pending.delete(data.id);
-        } else if (data.type === 'progress') events.onProgress(data.progress);
-        else if (data.type === 'provisional') events.onProvisional(data.text);
-        else if (data.type === 'final') events.onFinal(data.segment);
+        } else if (data.type === 'evidence') deliverEvidence(events, data.event);
+        else if (data.type === 'progress') events.onProgress(data.progress);
         else if (data.type === 'error') fail(new TranscriptionError(data.code, data.message));
       } catch (error) {
         fail(error);

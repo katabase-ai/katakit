@@ -39,20 +39,45 @@ describe('generic transcription worker runtime', () => {
       },
       write: () => {
         calls.push('write');
-        sink.onProvisional('preview');
+        sink.onUtteranceAdded?.({
+          id: '1',
+          content: { kind: 'text', text: 'preview' },
+          audio: { audioSourceId: sourceId },
+        });
       },
       stop: () => {
         calls.push('stop');
-        sink.onFinal({ sourceId, id: '1', text: 'Final.' });
+        sink.onUtteranceFinalized?.({
+          id: '1',
+          content: { kind: 'text', text: 'Final.' },
+          audio: { audioSourceId: sourceId },
+        });
       },
       close: vi.fn(),
     });
     await vi.waitFor(() => expect(messages.at(-1)).toEqual({ type: 'complete', id: 2 }));
     expect(calls).toEqual(['start', 'write', 'stop']);
-    expect(messages).toContainEqual({ type: 'provisional', text: 'preview' });
+    expect(messages).toContainEqual({
+      type: 'evidence',
+      event: {
+        type: 'utteranceAdded',
+        utterance: {
+          id: '1',
+          content: { kind: 'text', text: 'preview' },
+          audio: { audioSourceId: 'session' },
+        },
+      },
+    });
     expect(messages.at(-2)).toEqual({
-      type: 'final',
-      segment: { sourceId: 'session', id: '1', text: 'Final.' },
+      type: 'evidence',
+      event: {
+        type: 'utteranceFinalized',
+        utterance: {
+          id: '1',
+          content: { kind: 'text', text: 'Final.' },
+          audio: { audioSourceId: 'session' },
+        },
+      },
     });
     send({ type: 'dispose', id: 3 });
     await vi.waitFor(() => expect(messages.at(-1)).toEqual({ type: 'complete', id: 3 }));

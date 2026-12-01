@@ -14,7 +14,7 @@ export const ExtractionEventSchema = v.variant('type', [
     type: v.literal('transcriptTurn'),
     turn: v.object({
       id: v.string(),
-      sourceId: v.string(),
+      sourceId: v.optional(v.string()),
       text: v.string(),
       speaker: v.optional(v.string()),
       startMs: v.optional(v.number()),

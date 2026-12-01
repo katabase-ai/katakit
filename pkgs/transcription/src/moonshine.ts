@@ -45,21 +45,43 @@ const loadMoonshine = async (
   let stream: MoonshineStream | undefined;
   return {
     start: sourceId => {
-      const completed = new Set<string>();
+      const completed = new Map<string, string>();
       stream = model.createStream();
+      const added = new Set<string>();
+      const utterance = (line: MoonshineLine) => ({
+        id: JSON.stringify([sourceId, 'moonshine', line.id]),
+        content: { kind: 'text' as const, text: line.text },
+        audio: {
+          audioSourceId: sourceId,
+          startMs: line.startTime * 1000,
+          endMs: (line.startTime + line.duration) * 1000,
+        },
+      });
+      const provisional = (line: MoonshineLine) => {
+        if (completed.has(line.id)) {
+          const snapshot = utterance(line);
+          const key = JSON.stringify(snapshot);
+          if (completed.get(line.id) !== key) {
+            completed.set(line.id, key);
+            events.onUtteranceUpdated?.(snapshot);
+          }
+          return;
+        }
+        if (added.has(line.id)) events.onUtteranceUpdated?.(utterance(line));
+        else {
+          added.add(line.id);
+          events.onUtteranceAdded?.(utterance(line));
+        }
+      };
       stream.addListener({
-        onLineStarted: ({ line }) => events.onProvisional(line.text),
-        onLineTextChanged: ({ line }) => events.onProvisional(line.text),
+        onLineStarted: ({ line }) => provisional(line),
+        onLineTextChanged: ({ line }) => provisional(line),
         onLineCompleted: ({ line }) => {
-          if (completed.has(line.id)) return;
-          completed.add(line.id);
-          events.onFinal({
-            sourceId,
-            id: line.id,
-            text: line.text,
-            startMs: line.startTime * 1000,
-            endMs: (line.startTime + line.duration) * 1000,
-          });
+          const snapshot = utterance(line);
+          const key = JSON.stringify(snapshot);
+          if (completed.get(line.id) === key) return;
+          completed.set(line.id, key);
+          events.onUtteranceFinalized?.(snapshot);
         },
         onError: ({ error }) => events.onError(error),
       });

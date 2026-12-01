@@ -1,5 +1,5 @@
 import { EventLogPlugin, makeEffect, makeKatakitPlugin, property } from '@katakit/core';
-import type { TranscriptionSegment } from '@katakit/transcription';
+import type { NotesTurn } from './notesEvents';
 import * as v from 'valibot';
 import { delay } from 'es-toolkit';
 import {
@@ -42,7 +42,7 @@ export const makeNotesPlugin = () =>
       closed: new Subject<void>(),
     }),
     observables: ({ options, getObservables }) => {
-      const initial: { notes: Note[]; turns: TranscriptionSegment[]; cursor: number } = {
+      const initial: { notes: Note[]; turns: NotesTurn[]; cursor: number } = {
         notes: [],
         turns: [],
         cursor: 0,
@@ -108,7 +108,7 @@ export const makeNotesPlugin = () =>
       let controller: AbortController | undefined;
       let closed = false;
       return {
-        recordTurn: (turn: TranscriptionSegment) => emitEvent({ type: 'transcriptTurn', turn }),
+        recordTurn: (turn: NotesTurn) => emitEvent({ type: 'transcriptTurn', turn }),
         connect: (next: NotesConnection) => {
           if (closed) return;
           controller?.abort();

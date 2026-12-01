@@ -31,7 +31,11 @@ const App = ({ connect }: Pick<ComponentProps<typeof WordRushDemo>, 'connect'>) 
       void (async () => {
         try {
           await current.disposal;
-          await current.helper?.dispose();
+          try {
+            if (current.phase === 'running') await current.helper?.stop();
+          } finally {
+            await current.helper?.dispose();
+          }
         } finally {
           current.runtime.close();
         }
@@ -68,12 +72,7 @@ const App = ({ connect }: Pick<ComponentProps<typeof WordRushDemo>, 'connect'>) 
           onLevel: next => {
             if (owner.current === current && current.helper === helper) setLevel(next);
           },
-          onFinal: segment => {
-            if (current.helper === helper) current.runtime.ingestSegment(segment);
-          },
-          onProvisional: text => {
-            if (current.helper === helper) current.runtime.updateProvisional(text);
-          },
+          ...current.runtime.callbacks,
           onStop: () => {
             if (current.helper === helper) current.runtime.flush();
           },

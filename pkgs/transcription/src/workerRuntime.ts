@@ -1,6 +1,7 @@
 import { createTranscriber } from './index';
 import { createProviderEngine } from './providerEngine';
 import { transcriptionError } from './errors';
+import { evidenceCallbacks } from './evidence';
 import type { Transcriber } from './types';
 import type { TranscriptionWorkerRequest, TranscriptionWorkerResponse } from './workerProtocol';
 
@@ -35,8 +36,7 @@ export const installTranscriptionWorker = (scope: WorkerScope) => {
                 scope.postMessage({ type: 'progress', progress: state.progress });
               if (state.phase === 'error') fail(state.error);
             },
-            onProvisional: text => scope.postMessage({ type: 'provisional', text }),
-            onFinal: segment => scope.postMessage({ type: 'final', segment }),
+            ...evidenceCallbacks(event => scope.postMessage({ type: 'evidence', event })),
           });
           await transcriber.load();
         } else if (!failed) {

@@ -1,6 +1,6 @@
 import type { TranscriptionModelId } from './catalog';
 import type { TranscriptionErrorCode } from './errors';
-import type { TranscriptionSegment } from './types';
+import type { TranscriptEvidence } from './evidence';
 
 /** Private transport contract. Applications consume Transcriber and its callbacks. */
 export type TranscriptionWorkerRequest =
@@ -11,8 +11,7 @@ export type TranscriptionWorkerRequest =
   | { type: 'dispose'; id: number };
 
 export type TranscriptionWorkerResponse =
+  | { type: 'evidence'; event: TranscriptEvidence }
   | { type: 'complete'; id: number }
   | { type: 'progress'; progress?: number }
-  | { type: 'provisional'; text: string }
-  | { type: 'final'; segment: TranscriptionSegment }
   | { type: 'error'; code: TranscriptionErrorCode; message: string };

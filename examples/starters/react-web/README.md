@@ -1,6 +1,6 @@
 # React web microphone transcription starter
 
-Record English speech in the browser with Moonshine Tiny. Finalized segments go to Katakit's transcript-ingestion plugin and appear as conversation turns. Provisional speech appears while recording. Audio is processed locally; the transcript stays in memory and disappears on reload. This is not a chat assistant or a persistent transcript app.
+Record English speech in the browser with Moonshine Tiny. Identified utterance snapshots go to Katakit's transcript-ingestion plugin; an explicit delivery-time policy groups finalized utterances into turns. Provisional speech appears while recording. Audio is processed locally; the transcript stays in memory and disappears on reload. This is not a chat assistant or a persistent transcript app.
 
 ## Copy and run
 
@@ -17,11 +17,14 @@ Open Vite's localhost URL. Click **Start recording**, allow microphone access, s
 
 ## Where to change it
 
-- `src/katakit.ts` configures transcript ingestion and exposes the methods for provisional/final text and Stop/flush. `src/main.tsx` uses `createMicrophoneTranscriber` from `@katakit/transcription/browser` to connect speech callbacks to those methods, displays Katakit turns, and disposes the input on unmount.
+- `src/katakit.ts` creates a transcript session with explicit assembly (`wordGapMs: 500`, `turnDeliveryGapMs: 1400`) and exposes domain callbacks and views. Unknown speaker/timing values remain absent. `src/main.tsx` forwards microphone callbacks, displays turns, and stops/drains/disposes input before closing ingestion on unmount.
 - `vite.config.ts` includes packaged workers, worklet, WASM and SDK assets. Replace the input or render path here without importing files from a sibling demo. Stop and dispose the input before switching models.
 - `test/katakit.test.mjs` checks finalized speech and flushing without a microphone.
 
 ## Verification
+
+The lifecycle-contract migration requires a fresh manual platform check. The observations below
+describe the earlier input contract; synthetic tests do not re-establish microphone behavior.
 
 The copied project builds and the deterministic finalized-segment test passes. Manual checks on **macOS 15.6 / Chrome 157** covered model-loading progress, a final turn from spoken audio, another turn after Stop/Start, turns clearing on reload, and a usable microphone-permission error. A cold-cache download, provisional-text display, other browsers, and deployed HTTPS/COOP/COEP isolation remain unverified.
 

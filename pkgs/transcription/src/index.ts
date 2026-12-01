@@ -6,17 +6,18 @@ import type {
   TranscriptionEngine,
 } from './types';
 import { TranscriptionError, transcriptionError } from './errors';
+import { deliverEvidence, evidenceCallbacks } from './evidence';
 export { TranscriptionError } from './errors';
 export type { TranscriptionErrorCode } from './errors';
 
 export type {
-  TranscriptionSegment,
   TranscriptionState,
   TranscriptionCallbacks,
   Transcriber,
   TranscriptionEngine,
   EngineEvents,
   EngineSession,
+  TranscriptCallbacks,
 } from './types';
 
 /** Owns recognition resources; the caller owns its audio source and feeds mono PCM. */
@@ -113,13 +114,10 @@ export const createTranscriber = (
       onProgress: (progress?: number) => {
         if (phase === 'loading') update({ phase: 'loading', progress });
       },
-      onProvisional: (text: string) => {
-        if (!disposed && !failure) options.onProvisional?.(text);
-      },
-      onFinal: (segment: Parameters<TranscriptionCallbacks['onFinal']>[0]) => {
-        if (!disposed && !failure) options.onFinal(segment);
-      },
       onError: fail,
+      ...evidenceCallbacks(event => {
+        if (!disposed && !failure) deliverEvidence(options, event);
+      }),
     };
     try {
       provider = await options.engine(events);
@@ -144,7 +142,23 @@ export const createTranscriber = (
         if (disposed) return;
         update({ phase: 'starting' });
         active = true;
-        await provider!.start(startOptions?.sourceId ?? crypto.randomUUID());
+        const source = startOptions?.audioSource ?? {
+          id: startOptions?.sourceId ?? crypto.randomUUID(),
+          startedAt: new Date(),
+          meta: {
+            timing:
+              'Estimated live PCM origin at provider start; supply audioSource for a known recording origin.',
+          },
+        };
+        if (
+          !source.id ||
+          !(source.startedAt instanceof Date) ||
+          !Number.isFinite(source.startedAt.getTime())
+        ) {
+          throw new Error('Audio sources require an ID and a valid startedAt.');
+        }
+        options.onAudioSource?.(source);
+        await provider!.start(source.id);
         if (failure) throw failure;
         update({ phase: 'running' });
       }),

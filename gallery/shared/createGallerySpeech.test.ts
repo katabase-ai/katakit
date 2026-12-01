@@ -34,7 +34,11 @@ const fixture = () => {
           events.push('stop');
           await input.tail;
           if (input.sourceId)
-            callbacks.onFinal({ id: 'tail', sourceId: input.sourceId, text: 'final words' });
+            callbacks.onUtteranceFinalized?.({
+              id: 'tail',
+              audio: { audioSourceId: input.sourceId },
+              content: { kind: 'text', text: 'final words' },
+            });
           callbacks.onStop?.();
           callbacks.onState?.({ phase: 'ready' });
         },
@@ -46,10 +50,12 @@ const fixture = () => {
     },
   });
   const sink = (name: string) => ({
-    ingestSegment: vi.fn(() => {
-      events.push(`${name}:final`);
-    }),
-    updateProvisional: vi.fn(),
+    callbacks: {
+      onUtteranceFinalized: vi.fn(() => {
+        events.push(`${name}:final`);
+      }),
+      onUtteranceAdded: vi.fn(),
+    },
     flush: vi.fn(() => {
       events.push(`${name}:flush`);
     }),
@@ -99,13 +105,13 @@ test('drains final results into the outgoing sink before closing it or creating 
   await next.ready;
   expect(events.indexOf('outgoing:final')).toBeLessThan(events.indexOf('outgoing:close'));
   expect(events.indexOf('outgoing:close')).toBeLessThan(events.indexOf('incoming:create'));
-  expect(incoming.ingestSegment).not.toHaveBeenCalled();
-  inputs[0]!.callbacks.onFinal({
+  expect(incoming.callbacks.onUtteranceFinalized).not.toHaveBeenCalled();
+  inputs[0]!.callbacks.onUtteranceFinalized?.({
     id: 'late',
-    sourceId: inputs[0]!.sourceId!,
-    text: 'late old result',
+    audio: { audioSourceId: inputs[0]!.sourceId! },
+    content: { kind: 'text', text: 'late old result' },
   });
-  expect(incoming.ingestSegment).not.toHaveBeenCalled();
+  expect(incoming.callbacks.onUtteranceFinalized).not.toHaveBeenCalled();
   expect(owner.getSnapshot().input.phase).toBe('ready');
   await owner.dispose();
 });
@@ -272,14 +278,21 @@ test('reports load, microphone, and recording outcomes to the host without recog
     },
   });
   await owner.attach(() => ({
-    ingestSegment: vi.fn(),
-    updateProvisional: vi.fn(),
+    callbacks: { onUtteranceFinalized: vi.fn(), onUtteranceAdded: vi.fn() },
     flush: vi.fn(),
     close: vi.fn(),
   })).ready;
   await owner.start();
-  callbacks?.onFinal({ id: 'one', sourceId: sourceId!, text: 'spoken words' });
-  callbacks?.onFinal({ id: 'two', sourceId: sourceId!, text: 'more spoken words' });
+  callbacks?.onUtteranceFinalized?.({
+    id: 'one',
+    audio: { audioSourceId: sourceId! },
+    content: { kind: 'text', text: 'spoken words' },
+  });
+  callbacks?.onUtteranceFinalized?.({
+    id: 'two',
+    audio: { audioSourceId: sourceId! },
+    content: { kind: 'text', text: 'more spoken words' },
+  });
   // Navigation changes the active demo before the outgoing recording finishes draining.
   demoId = 'notes';
   await owner.stop();
@@ -327,8 +340,7 @@ test('reports a denied microphone and a cancelled download by their own outcomes
     }),
   });
   await owner.attach(() => ({
-    ingestSegment: vi.fn(),
-    updateProvisional: vi.fn(),
+    callbacks: { onUtteranceFinalized: vi.fn(), onUtteranceAdded: vi.fn() },
     flush: vi.fn(),
     close: vi.fn(),
   })).ready;

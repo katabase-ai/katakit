@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 
 let listener;
 let documentOpen;
-let segments;
+let utterances;
 let capture;
 let diagnostics;
 let chrome;
@@ -12,7 +12,7 @@ const send = message => new Promise(resolve => listener(message, {}, resolve));
 beforeEach(async () => {
   vi.resetModules();
   documentOpen = false;
-  segments = [];
+  utterances = [];
   capture = undefined;
   diagnostics = undefined;
   chrome = {
@@ -25,14 +25,14 @@ beforeEach(async () => {
     },
     storage: {
       session: {
-        get: vi.fn(async () => ({ segments, capture })),
+        get: vi.fn(async () => ({ utterances, capture })),
         set: vi.fn(async values => {
-          if (values.segments) segments = values.segments;
+          if (values.utterances) utterances = values.utterances;
           if (values.capture) capture = values.capture;
           if (values.diagnostics) diagnostics = values.diagnostics;
         }),
         remove: vi.fn(async () => {
-          segments = [];
+          utterances = [];
         }),
       },
     },
@@ -52,19 +52,24 @@ beforeEach(async () => {
   await import('../public/background.js');
 });
 
-test('serializes segments, drains storage before Stop, and clears on request', async () => {
+test('serializes source-aware utterances, drains storage before Stop, and clears on request', async () => {
   expect(await send({ type: 'START_CAPTURE' })).toEqual({ ok: true });
   expect(chrome.offscreen.createDocument.mock.invocationCallOrder[0]).toBeLessThan(
     chrome.tabCapture.getMediaStreamId.mock.invocationCallOrder[0]
   );
-  listener({ type: 'TRANSCRIPT_SEGMENT', segment: { id: '1', text: 'First' } });
-  listener({ type: 'TRANSCRIPT_SEGMENT', segment: { id: '2', text: 'Second' } });
+  const source = { id: 'recording', startedAt: new Date(0).toISOString() };
+  const captured = text => ({
+    source,
+    utterance: { id: text, content: { kind: 'text', text }, audio: { audioSourceId: source.id } },
+  });
+  listener({ type: 'TRANSCRIPT_UTTERANCE', captured: captured('First') });
+  listener({ type: 'TRANSCRIPT_UTTERANCE', captured: captured('Second') });
   expect(await send({ type: 'STOP_CAPTURE' })).toEqual({ ok: true });
-  expect(segments.map(segment => segment.text)).toEqual(['First', 'Second']);
+  expect(utterances).toEqual([captured('First'), captured('Second')]);
   expect(capture).toEqual({ phase: 'idle' });
   expect(documentOpen).toBe(false);
   expect(await send({ type: 'CLEAR_TRANSCRIPT' })).toEqual({ ok: true });
-  expect(segments).toEqual([]);
+  expect(utterances).toEqual([]);
 });
 
 test('replaces an errored document before another capture', async () => {

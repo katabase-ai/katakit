@@ -5,9 +5,12 @@ import { createTranscriptSession } from '../src/kit.ts';
 test('final recognized speech becomes a Katakit turn on stop', () => {
   const session = createTranscriptSession();
   try {
-    session.onProvisional('Follow');
-    session.onFinal({ id: '1', sourceId: 'mic', text: 'Follow up.' });
-    session.onStop();
+    session.callbacks.onUtteranceAdded({ id: '1', content: { kind: 'text', text: 'Follow' } });
+    session.callbacks.onUtteranceFinalized({
+      id: '1',
+      content: { kind: 'text', text: 'Follow up.' },
+    });
+    session.callbacks.onStop();
     assert.deepEqual(
       session.turns$.get().map(turn => turn.text),
       ['Follow up.']
