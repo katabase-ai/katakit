@@ -28,19 +28,24 @@ version of a demo each host uses is a separate question.
 
 ## Development and published versions
 
-**Today**, the same `examples/demos/` directories are editable workspace projects
-and the source of standalone copies. Workspace linking lets us develop against
-local Katakit libraries, while a copied demo installs the package versions in
-its manifest from npm. A workspace build therefore cannot prove the copy works
-against published packages. Our standalone copy checks use freshly packed local
-libraries outside the workspace; after a package release, we update example
-dependencies in a reviewed follow-up and verify against npm. The
-[example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
-owns copy checks, and the [release guide](https://github.com/katabase-ai/katakit/blob/main/.github/RELEASING.md)
+### Current state
+
+Today `examples/demos/` holds both the demos we edit in the workspace and the
+directories people copy. Workspace linking uses local Katakit libraries, but a
+copied demo installs the package versions declared in its manifest from npm.
+A workspace build therefore cannot prove that the copy works with those
+published versions.
+
+Standalone copy checks use freshly packed local libraries outside the workspace.
+After a package release, we update example dependencies in a reviewed follow-up
+and verify against npm. The [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
+owns the copy checks; the [release guide](https://github.com/katabase-ai/katakit/blob/main/.github/RELEASING.md)
 owns package publication and version updates.
 
-**Proposed, not yet implemented:** We would separate the editable demos from
-reviewed public copies. These are intended roles, not directories already in use:
+### Proposed state
+
+We plan to separate the demos being edited from reviewed public copies. The
+following layout is a proposal, not the current repository structure:
 
 ```text
 internal/
@@ -52,31 +57,32 @@ examples/
 gallery/                   one host, selecting development or public demos
 ```
 
-Maintainers would edit and test the internal demos against local packages without
-changing what visitors copy. A separate, reviewed promotion would copy complete
-demo directories into `examples/demos/` from an explicit committed source revision,
-using per-package versions confirmed available on npm. It could promote an
-example-only change without a library release; a change requiring new packages
-would wait for those versions to be published. The two demo trees need not match
-between promotions. Public snapshots would be installed, built, and checked
-outside the workspace against npm, not merely built in the checkout.
+- **Development:** Maintainers will edit and test internal demos against local
+  packages without changing the copies visitors download. The two demo trees
+  need not match between promotions.
+- **Promotion:** A separate, reviewed operation will copy complete demos from an
+  explicit committed source revision, using per-package versions confirmed on
+  npm. Example-only changes will not require a library release; changes that
+  require new packages will wait until those versions are published.
+- **Review and provenance:** Promotion will preview added, removed, and overwritten
+  files and dependency changes. It will refuse unexpected public-only edits;
+  fixes made to public copies must first return to the development authority.
+  It will record the source revision, versions, and a reproducible file inventory
+  outside the copied demos.
+- **Public copies:** The promoted directories will remain runnable on their own,
+  without secrets, installed dependencies, caches, or build output. Repeating a
+  promotion with the same inputs will make no change. We will install, build, and
+  check public copies against npm outside the workspace. Promotion is distinct
+  from the existing command for copying an example to a user's directory.
+- **Gallery and website:** Local gallery development will use development demos;
+  the normal public gallery build will use promoted copies. Both selections and
+  an independent gallery copy will need verification. A website will still choose
+  demos from a pinned Katakit revision, so promotion will not update it
+  automatically. Public source links and copy commands will point to the promoted
+  snapshots at the revision the website adopts.
 
-Promotion would preview added, removed, and overwritten files and dependency
-changes, refuse unexpected public-only edits, and record the source revision,
-package versions, and a reproducible file inventory outside the copied demos.
-Public-only fixes would first return to the development authority so the next
-promotion could not silently erase them. Copies would remain complete runnable
-directories, without secrets, installed dependencies, caches, or build output;
-promoting the same inputs again would make no change. Promotion would be distinct
-from the existing command that copies an example for a user.
-
-Local gallery development would load development demos; a normal public gallery
-build would load promoted public demos. A website would still choose demos from a
-pinned Katakit revision: promotion alone would not update that website, and public
-source links and copy commands would point to the promoted snapshot at the revision
-the website adopted. Both gallery selections and an independent gallery copy
-would need verification. The [copy-maintenance proposal](https://github.com/katabase-ai/katakit/issues/21#issuecomment-7322251430)
-is the source for this planned split and promotion; neither workflow exists today.
+The [copy-maintenance proposal](https://github.com/katabase-ai/katakit/issues/21#issuecomment-7322251430)
+provides the fuller implementation plan; the split and promotion do not exist today.
 
 ## Reusing code across demos
 
