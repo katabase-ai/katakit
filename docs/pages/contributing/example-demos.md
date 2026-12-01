@@ -9,6 +9,9 @@ feature through a working application.
 
 ## How demos are run
 
+The same demo can run on its own or inside a gallery that presents it alongside
+other demos:
+
 - **Standalone.** Each demo owns its feature behavior, application state, UI,
   assets, setup, and connections to input and models. A copied directory installs
   published package versions without importing a sibling demo, the gallery, or
@@ -21,6 +24,9 @@ feature through a working application.
   website code, so the same application can run alone or in a shared host without
   taking that host along in a standalone copy. The Gallery page explains how the
   host composes, publishes, and switches between demos.
+
+These are hosting choices, not separate implementations of the feature. Which
+version of a demo each host uses is a separate question.
 
 ## Development and published versions
 
