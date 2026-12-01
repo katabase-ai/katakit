@@ -22,6 +22,31 @@ values appear only if the source replays them. Pass a stable observable: changin
 it releases the old subscription and starts a new history. Completion leaves the
 final array available; unmounting releases the subscription. History has no size limit.
 
+## Latest observable message
+
+Use `useObservableLatest` when a component needs only the current value:
+
+```tsx
+import { useObservableLatest } from '@katakit/react';
+import { BehaviorSubject } from 'rxjs';
+
+const status$ = new BehaviorSubject('Ready');
+
+function Status() {
+  return <p>{useObservableLatest(status$)}</p>;
+}
+```
+
+The observable must emit **synchronously on every subscription**. A seeded
+`BehaviorSubject` or a `ReplaySubject` with a buffered message meets that contract.
+If several messages replay, the hook returns the last one. An emitted `undefined`
+is a valid message; a source that stays silent or completes empty causes an error.
+
+The hook briefly subscribes during the first render (including server rendering)
+to read the value, then subscribes again after mount for live updates. Use a stable
+source that is safe to subscribe to more than once. Switching sources reads the
+replacement immediately; unmounting releases the live subscription.
+
 ## Observable timeline
 
 Gate the component with your bundler’s development flag (shown here for Vite):
