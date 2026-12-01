@@ -32,4 +32,4 @@ Use the spec to guide implementation and check the result against it. Designs so
 
 ## 5. Document what lasts
 
-Shipping code is not enough if future contributors cannot understand its design and the intent behind it. We invest in documentation that explains both. When the change is finished, move lasting knowledge from an issue into maintained developer docs or an ADR; if one of those was already the spec, update it to describe what shipped. Leave temporary discussion in the issue or PR. The planned **How we document this project** guide will explain where that knowledge belongs.
+Shipping code is not enough if future contributors cannot understand its design and the intent behind it. We invest in documentation that explains both. When the change is finished, move lasting knowledge from an issue into maintained developer docs or an ADR; if one of those was already the spec, update it to describe what shipped. Leave temporary discussion in the issue or PR. [How we document this project](how-we-document-this-project.md) explains where that knowledge belongs.
