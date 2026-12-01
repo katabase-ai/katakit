@@ -38,8 +38,9 @@ owns copy and verification commands.
 The current layout does not separate edits in progress from public downloads.
 The [proposed copy-maintenance workflow](https://github.com/katabase-ai/katakit/issues/21#issuecomment-7322251430)
 would put editable demos in an internal tree and keep reviewed, independently
-copyable versions under `examples/demos/`. A release-time promotion would update
-those public directories only after the required package versions are available.
+copyable versions under `examples/demos/`. A reviewed promotion would update
+those public directories after any required package versions are available;
+example-only updates would not require a package release.
 **Neither the split nor the promotion tool exists today.**
 
 The website also uses a pinned Katakit source revision. Even if the proposed
