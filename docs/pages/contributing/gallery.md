@@ -1,17 +1,16 @@
 # Authoring and hosting gallery demos
 
-The gallery composes independently runnable feature examples into a shared browsing
-experience. A single catalogue declares each demo's metadata and lazy loader; shared
-hosting connects the selected demo to input and model services. This guide describes
-how to add a demo while keeping its standalone application easy to read, copy, and modify.
+The gallery composes independently runnable feature demos into a shared browsing
+experience. This guide covers changing its catalogue, adapters, and hosting
+behavior. For why demos remain independently copyable and how their source and
+versions are maintained, see [Feature demo architecture](example-architecture.md).
 
 ## Ownership
 
 Three layers have distinct responsibilities:
 
 - **The example** owns its feature behavior, application state, components, local UI,
-  and standalone entry point. Feature examples live under `examples/demos/` and use
-  public Katakit packages. They do not import gallery or private website code.
+  and standalone entry point. It does not import gallery or private website code.
 - **The gallery** owns the catalogue, shared presentation, input ownership, and adapters
   that connect examples to those facilities. Portable modules live under `gallery/shared/`;
   the local host's bootstrap and routes live under `gallery/src/`.
