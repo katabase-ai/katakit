@@ -2,6 +2,9 @@
 
 `@katakit/react` provides a browser timeline for inspecting observable deliveries.
 The demos render runtime state with [`useObservableLatest`](#latest-observable-message).
+The observable hooks below are available in this repository but not in the published
+`@katakit/react@0.2.0`; check your installed package version before importing them.
+For that published version, use [React-RxJS bindings](#react-rxjs-bindings) instead.
 
 ## Observable message history
 
