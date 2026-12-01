@@ -79,6 +79,10 @@
     "slug": "contributing",
     "children": [
       {
+        "label": "Documentation voice and structure",
+        "slug": "contributing/documentation-style"
+      },
+      {
         "label": "Architecture of examples",
         "slug": "contributing/example-architecture"
       },

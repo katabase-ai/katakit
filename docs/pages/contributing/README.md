@@ -22,6 +22,7 @@ links to find the instructions for your task:
   cover page placement, navigation, links, and local review. The
   [docs export guide](https://github.com/katabase-ai/katakit/blob/main/docs/EXPORT.md)
   explains generated API coverage, validation, and the portable bundle.
+  [Documentation voice and structure](documentation-style.md) covers writing style by document type.
 - **Review a deployed PR preview:** the [preview guide](https://github.com/katabase-ai/katakit/blob/main/.github/PREVIEWS.md)
   explains docs and gallery previews, what they verify, and maintainer deployment setup.
 - **Prepare a package release:** the [release guide](https://github.com/katabase-ai/katakit/blob/main/.github/RELEASING.md)
