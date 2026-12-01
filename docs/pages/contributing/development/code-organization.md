@@ -1,0 +1,130 @@
+# Code organization
+
+Choose placement by what the code ships and who owns its behavior:
+
+| Location                    | Role and publication intent                                                      | Dependency boundary                                                                                 |
+| --------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `pkgs/<name>/`              | Libraries intended for publication as `@katakit/<name>`, even while unpublished. | Public libraries and registry dependencies at runtime; private build tools may be dev dependencies. |
+| `internal/pkgs/<name>/`     | Private workspace build tools with their own dependency manifests.               | May read repository source and docs; expose build commands rather than application APIs.            |
+| `internal/<purpose>/`       | Plain assets, with no workspace manifest. `internal/site-ui/` is CSS-only.       | Assets stay in their directory; consumers own markup and behavior.                                  |
+| `examples/demos/<name>/`    | Private feature applications in the root workspace.                              | Ordinary library versions and local application files; no private workspace package dependencies.   |
+| `examples/starters/<name>/` | Private, independently installed platform starters outside the root workspace.   | Registry dependencies and local application files; no outside files.                                |
+| `docs/`                     | Authored guides and a private workspace viewer.                                  | Public APIs and plain internal CSS; the exporter owns the portable bundle.                          |
+| `gallery/`                  | Private gallery host and portable gallery modules in the root workspace.         | Composes demo source and internal CSS; standalone copies materialize those inputs.                  |
+
+Root `scripts/` orchestrates repository checks and copying; use a private tool package when a
+build tool needs its own dependencies. Do not turn an asset directory into a package merely to
+share it. Public library source must not import applications, private tools, or internal assets.
+Import other libraries through their public entry points, not relative sibling source paths.
+
+Examples own their code, configuration, permissions, and small local UI. Use registry versions
+in example manifests. Root workspace linking and root-only `workspace:*` overrides keep
+local demo development on the checkout's libraries, including between a library release and
+the follow-up update to example dependency versions. Add new public libraries to these
+root overrides. Independent starters and standalone copies do not inherit the root settings.
+The root build completes public libraries before building consumers, because pnpm's
+recursive ordering can miss local dependency edges when registry pins differ from local versions.
+No example source or asset may be a symlink. A feature demo or starter must not import sibling
+examples or files elsewhere in the repository.
+
+The root `gallery/` host is an explicit composition exception: it imports feature demos' `src/`
+directories and plain internal CSS. Its copy workflow carries those inputs as regular files and
+rewrites the copied imports. When adding another gallery source input, update the gallery's
+own dependencies, the copy inputs in `scripts/copy-example.mjs`, and the corresponding narrow
+allowance in `scripts/check-structure.mjs`, then verify a standalone gallery copy.
+
+## Add or change a library
+
+1. Give it a versioned `@katakit/` name, public publication intent, a real Apache-2.0 `LICENSE`,
+   README, and build/typecheck scripts. Ship built JavaScript and declarations through public
+   `exports`; use a workspace-only `source` condition for development and strip it in
+   `publishConfig.exports`. List distributable files explicitly. Match the existing library
+   manifests and package smoke tests; building in the workspace does not prove a tarball works.
+2. Declare runtime and development dependencies in the owning manifest. Katakit libraries use
+   `workspace:^` peer dependencies for other Katakit libraries, with `workspace:*` development
+   dependencies for local builds and tests. pnpm pack rewrites peer ranges to caret versions.
+   Runtime dependencies on private tooling, applications, or local `file:`/`link:` paths are
+   not publishable. Keep tests controlled and cover observable lifecycle/error behavior rather
+   than duplicating implementation details.
+3. Add public API descriptions beside declarations and follow
+   [documentation package coverage](https://github.com/katabase-ai/katakit/blob/main/docs/EXPORT.md#package-coverage).
+   Run affected standalone copy checks against freshly packed libraries; inspect what the
+   packages contain.
+
+For library-specific instructions, follow the
+[library guidance](https://github.com/katabase-ai/katakit/blob/main/pkgs/AGENTS.md)
+in your checkout.
+
+## Add or change an internal tool
+
+Put a dependency-owning tool under `internal/pkgs/` with `private: true`. Keep its output
+rebuildable and ignored, and preserve documented root commands used by outside consumers.
+For CSS sharing and the exporter, see [Internal tools and shared styles](#internal-tools-and-shared-styles).
+
+## Add or change an example
+
+Include its README, real LICENSE, build script, declared dependencies, platform files, and any
+required runtime assets. Document exact install/run commands, input/model requirements, and
+manual target-platform checks. The Bingo, transcription, and Color Clash demos keep their
+READMEs focused on purpose and link to standalone `AGENTS.md` files for those instructions.
+A starter has its own `pnpm-workspace.yaml` and is run from its own directory; never add it to
+the root workspace. Follow the detailed
+[starter checklist](https://github.com/katabase-ai/katakit/blob/main/examples/starters/README.md)
+and the [copy workflow](https://github.com/katabase-ai/katakit/blob/main/examples/README.md).
+Update the contributor test-package list in `scripts/example-test-packages.mjs` if an example
+requires another Katakit package.
+
+Run the relevant [standalone copy check](scripts-and-commands.md) after changing imports, dependencies,
+configuration, shared CSS, or runtime assets. A passing workspace build can hide a missing
+dependency or file.
+
+## Package imports and TypeScript
+
+Import public APIs through package entry points such as `@katakit/core`, `@katakit/persistence`,
+and `@katakit/transcription/browser`. Default imports resolve to built `dist/` entries. Package
+configs select the workspace-only `source` export condition for typechecking. Persistence tests
+select it too, so editing core does not require an intervening build.
+
+Vite consumers can select workspace source through `resolve.conditions` and, for SSR,
+`ssr.resolve.conditions`. Keep that development choice separate from testing built or packed
+packages. There is no root TypeScript config or workspace source-path alias; each project owns
+its configuration.
+
+Use [React-RxJS](../../reference/react.md#react-rxjs-bindings) for React subscriptions to runtime
+observables. The optional microphone ownership hook is exported from
+`@katakit/transcription/react`; the observable timeline is available from `@katakit/react`.
+
+## Stateful plugins
+
+Official stateful plugins must use core's built-in event log as the source of application state
+and derive that state from its events. Keep recognition utilities independent: they do not need
+to instantiate a plugin runtime or event log. Persistent storage remains an application choice.
+See [Designing event-sourced applications](../../event-sourcing/designing.md) for the broader design.
+
+## Internal tools and shared styles
+
+`internal/pkgs/` contains private workspace build tools. The documentation producer is
+`internal/pkgs/docs-export`; its public command remains `pnpm docs:export` and its portable
+output contract remains in the
+[docs export guide](https://github.com/katabase-ai/katakit/blob/main/docs/EXPORT.md).
+
+`internal/site-ui/` is plain CSS, with no manifest or JavaScript. The docs viewer and gallery
+import it by relative path. `components.css` has control/meter styles without a page reset;
+`styles.css` adds the local viewers' theme and reset. Gallery controls own their native markup
+and behavior; microphone PCM activity belongs to the transcription input and the extension's
+local capture helper. Feature demos and starters continue to own their small local UI copies.
+
+For standalone gallery copies, `examples:copy` materializes the CSS under `styles/` and rewrites
+only the copied imports. Straightforward duplication keeps feature examples directly usable;
+the composed gallery's copy workflow carries its extra inputs. Symlinks require checkout support
+and are not a portable download contract; a shared React package would add a UI dependency to
+examples intended to be modified independently. No global source/CSS synchronization is required.
+
+## Website source consumers
+
+Protozoa's `pkgs/website` imports the portable gallery from `.katakit/source/gallery/shared`
+and follows the exact revision in `katakit-source.json`. Adopt a merged Katakit source SHA to
+pick up the new demo paths in gallery metadata, then build and verify the website. Existing
+pins keep their old layout. Feature-demo source links use `examples/demos/`; gallery-owned
+source links use `gallery/`. `prepareKatakitRuntime.mjs` still builds libraries under `pkgs/`,
+and `prepareDocs.mjs` still invokes `pnpm docs:export`.
