@@ -120,21 +120,11 @@ React applications render runtime observables with [React-RxJS](https://katabase
 - [Transcription](https://katabase.com/docs/reference/transcription) — configure recognition and its resources.
 - [Reference](https://katabase.com/docs/reference) — explore the reusable building blocks and API guidance.
 
-## Development and contributing
+## Contributing
 
-Use Node.js 24+ and pnpm 11.9.0. From the repository root:
-
-```sh
-pnpm install --frozen-lockfile
-pnpm tsc
-pnpm test:ci
-pnpm build
-```
-
-See [Contributing](CONTRIBUTING.md) for ways to help, local setup, and submitting a pull request.
-The [development reference](DEVELOPMENT.md) covers workspace conventions, checks, and previews.
 Try an example, adapt it to something you care about, and share what you build or
 where the pieces get in your way through [GitHub issues](https://github.com/katabase-ai/katakit/issues).
+See [Contributing](CONTRIBUTING.md) for ways to help and how to get started.
 
 ## License
 
