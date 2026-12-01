@@ -30,7 +30,6 @@ const contributingOrder = [
   'development',
   'example-demos.md',
   'gallery.md',
-  'style-guide.md',
 ];
 const clientStarters = [
   { label: 'React', slug: 'starters/react-web' },

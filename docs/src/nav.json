@@ -109,6 +109,10 @@
           {
             "label": "Scripts and Commands",
             "slug": "contributing/development/scripts-and-commands"
+          },
+          {
+            "label": "Style guide",
+            "slug": "contributing/development/style-guide"
           }
         ]
       },
@@ -119,10 +123,6 @@
       {
         "label": "Gallery",
         "slug": "contributing/gallery"
-      },
-      {
-        "label": "Style guide",
-        "slug": "contributing/style-guide"
       }
     ]
   },

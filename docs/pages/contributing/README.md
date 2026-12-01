@@ -10,12 +10,18 @@ to choose a task, set up locally, check your work, and submit a pull request.
 - [How we review PRs](how-we-review-prs.md) — challenge the code and its evidence before merging.
 - [How we document this project](how-we-document-this-project.md) — put lasting knowledge in the right place and keep it current.
 
-## Where to work
+## Work in the repository
 
-- [Development](development/README.md) covers code organization, commands, and agent skills.
+- [Development](development/README.md) covers code organization, commands, agent skills,
+  and documentation style.
+
+## Understand the examples
+
+The gallery brings together demos that also work as independent copies. Start with
+the demos' own boundaries, then see how the gallery composes them:
+
 - [Example demos](example-demos.md) explains independent copies, shared files, and published versions.
 - [Gallery](gallery.md) explains composition and ownership boundaries.
-- [Style guide](style-guide.md) covers the voice and structure of Katakit documentation.
 
 For platform starters, use the
 [starter contributor guide](https://github.com/katabase-ai/katakit/blob/main/examples/starters/README.md).
