@@ -10,6 +10,8 @@ links to find the instructions for your task:
 
 - **Work in the repository:** the [development reference](https://github.com/katabase-ai/katakit/blob/main/DEVELOPMENT.md)
   explains directory structure, dependency boundaries, public imports, and contributor checks.
+- **Understand example architecture:** [Architecture of examples](example-architecture.md)
+  explains standalone copies, gallery composition, release versions, and repeated files.
 - **Add or update a gallery demo:** [Authoring and hosting gallery demos](gallery.md)
   covers catalogue registration, standalone components, gallery-owned adapters, and host publication.
 - **Build a platform starter:** the [starter contributor guide](https://github.com/katabase-ai/katakit/blob/main/examples/starters/README.md)

@@ -41,6 +41,8 @@ directories and plain internal CSS. Its copy workflow carries those inputs as re
 rewrites the copied imports. When adding another gallery source input, update the gallery's
 own dependencies, the copy inputs in `scripts/copy-example.mjs`, and the corresponding narrow
 allowance in `scripts/check-structure.mjs`, then verify a standalone gallery copy.
+See [Architecture of examples](docs/pages/contributing/example-architecture.md) for why demos
+remain standalone, how the gallery composes them, and how copies relate to releases.
 
 ### Add or change a library
 
@@ -164,7 +166,10 @@ For standalone gallery copies, `examples:copy` materializes the CSS under `style
 only the copied imports. Straightforward duplication keeps feature examples directly usable;
 the composed gallery's copy workflow carries its extra inputs. Symlinks require checkout support
 and are not a portable download contract; a shared React package would add a UI dependency to
-examples intended to be modified independently. No global source/CSS synchronization is required.
+examples intended to be modified independently. The three canonical files in
+`scripts/standalone-ui/` are an intentional exception to manual duplication: `demos:ui-sync`
+copies them into the demos and `demos:ui-check` detects drift. See the
+[example maintenance guide](examples/README.md) for the commands.
 
 ## Demos and starters
 

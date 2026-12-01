@@ -79,6 +79,10 @@
     "slug": "contributing",
     "children": [
       {
+        "label": "Architecture of examples",
+        "slug": "contributing/example-architecture"
+      },
+      {
         "label": "Authoring and hosting gallery demos",
         "slug": "contributing/gallery"
       }
