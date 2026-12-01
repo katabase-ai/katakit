@@ -1,28 +1,15 @@
-import { createTranscriber } from './index';
-import { workerEngine } from './workerEngine';
-import { createProviderEngine } from './providerEngine';
-import {
-  defaultTranscriptionModel,
-  transcriptionModels,
-  type TranscriptionModelId,
-} from './catalog';
-import {
-  checkBrowserSupport,
-  defaultTranscriptionAssetsBaseUrl,
-  transcriptionAssetUrl,
-} from './browserRuntime';
-import type { TranscriptionCallbacks, TranscriptionEngine } from './types';
+import { workerEngine } from './worker/engine';
+import { createProviderEngine } from './createProviderEngine';
+import { defaultTranscriptionModel, type TranscriptionModelId } from './catalog';
+import { checkBrowserSupport } from './support';
+import { defaultTranscriptionAssetsBaseUrl, transcriptionAssetUrl } from './assetUrls';
+import type { TranscriptionEngine } from '../lifecycle/types';
 
-export { defaultTranscriptionModel, transcriptionModels, defaultTranscriptionAssetsBaseUrl };
-export type { TranscriptionModelId };
-
-type BrowserEngineOptions = {
+export type BrowserEngineOptions = {
   model?: TranscriptionModelId;
   /** Directory served/copied by transcriptionAssetsPlugin or copyTranscriptionAssets. */
   assetsBaseUrl?: string;
 };
-
-export type BrowserTranscriberOptions = TranscriptionCallbacks & BrowserEngineOptions;
 
 /** Choose the browser execution context and own its packaged recognition worker. */
 export const createBrowserRecognitionEngine = (
@@ -46,6 +33,3 @@ export const createBrowserRecognitionEngine = (
     )(events);
   };
 };
-
-export const createBrowserTranscriber = (options: BrowserTranscriberOptions) =>
-  createTranscriber({ ...options, engine: createBrowserRecognitionEngine(options) });

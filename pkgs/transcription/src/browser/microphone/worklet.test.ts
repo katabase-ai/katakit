@@ -18,7 +18,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 test('registers a prototype process method and flushes partial microphone audio', async () => {
-  await import('./microphone-worklet');
+  await import('./worklet');
   const [name, Processor] = registerProcessor.mock.calls[0]!;
   expect(name).toBe('transcription-microphone-capture');
   expect(typeof Processor.prototype.process).toBe('function');

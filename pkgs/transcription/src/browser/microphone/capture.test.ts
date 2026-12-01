@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { createMicrophoneCapture } from './microphoneCapture';
+import { createMicrophoneCapture } from './capture';
 
 afterEach(() => vi.unstubAllGlobals());
 

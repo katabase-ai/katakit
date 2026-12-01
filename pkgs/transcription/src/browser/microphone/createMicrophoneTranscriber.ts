@@ -1,17 +1,12 @@
-import {
-  createBrowserRecognitionEngine,
-  type BrowserTranscriberOptions,
-} from './browserTranscriber';
-import {
-  checkBrowserSupport,
-  defaultTranscriptionAssetsBaseUrl,
-  transcriptionAssetUrl,
-} from './browserRuntime';
-import { createMicrophoneCapture } from './microphoneCapture';
-import { createTranscriber } from './index';
-import { transcriptionError } from './errors';
-import { defaultTranscriptionModel } from './catalog';
-import type { Transcriber, TranscriptionEngine } from './types';
+import { createBrowserRecognitionEngine } from '../createBrowserEngine';
+import type { BrowserTranscriberOptions } from '../createBrowserTranscriber';
+import { checkBrowserSupport } from '../support';
+import { defaultTranscriptionAssetsBaseUrl, transcriptionAssetUrl } from '../assetUrls';
+import { createMicrophoneCapture } from './capture';
+import { createTranscriber } from '../../lifecycle/createTranscriber';
+import { transcriptionError } from '../../lifecycle/errors';
+import { defaultTranscriptionModel } from '../catalog';
+import type { Transcriber, TranscriptionEngine } from '../../lifecycle/types';
 import type { AudioSource } from '@katakit/transcript-ingestion/types';
 
 export type MicrophoneOptions = BrowserTranscriberOptions & {

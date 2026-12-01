@@ -1,3 +1,3 @@
-import { installTranscriptionWorker } from '../workerRuntime';
+import { installTranscriptionWorker } from '../browser/worker/runtime';
 
 installTranscriptionWorker(self);

@@ -1,10 +1,10 @@
-import { deferred } from './deferred';
-import { createPcmChunks } from './pcmChunks';
-import { TranscriptionError, transcriptionError } from './errors';
-import type { TranscriptionModelId } from './catalog';
-import type { TranscriptionEngine } from './types';
-import type { TranscriptionWorkerRequest, TranscriptionWorkerResponse } from './workerProtocol';
-import { deliverEvidence } from './evidence';
+import { deferred } from '../../internal/deferred';
+import { createPcmChunks } from '../../internal/pcmChunks';
+import { TranscriptionError, transcriptionError } from '../../lifecycle/errors';
+import type { TranscriptionModelId } from '../catalog';
+import type { TranscriptionEngine } from '../../lifecycle/types';
+import type { TranscriptionWorkerRequest, TranscriptionWorkerResponse } from './protocol';
+import { deliverEvidence } from '../../lifecycle/evidence';
 
 type Command = TranscriptionWorkerRequest extends infer Request
   ? Request extends { id: number }

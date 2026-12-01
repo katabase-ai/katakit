@@ -8,7 +8,7 @@ export default defineConfig({
       entry: {
         'transcription-worker': 'src/runtime/transcription-worker.ts',
         'whisper-worker': 'src/runtime/whisper-worker.ts',
-        'microphone-worklet': 'src/runtime/microphone-worklet.ts',
+        'microphone-worklet': 'src/browser/microphone/worklet.ts',
       },
       formats: ['es'],
       fileName: (_format, entry) => `${entry}.js`,

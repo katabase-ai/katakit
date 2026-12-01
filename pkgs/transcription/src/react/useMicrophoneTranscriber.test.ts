@@ -2,14 +2,17 @@
 import { StrictMode } from 'react';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
-import { createMicrophoneTranscriber, type MicrophoneOptions } from './microphone';
 import {
-  useMicrophoneLevel,
-  useMicrophoneTranscriber,
-  useMicrophoneTranscriberCallbacks,
-} from './react';
+  createMicrophoneTranscriber,
+  type MicrophoneOptions,
+} from '../browser/microphone/createMicrophoneTranscriber';
+import { useMicrophoneLevel } from './useMicrophoneLevel';
+import { useMicrophoneTranscriber } from './useMicrophoneTranscriber';
+import { useMicrophoneTranscriberCallbacks } from './useMicrophoneTranscriberCallbacks';
 
-vi.mock('./microphone', () => ({ createMicrophoneTranscriber: vi.fn() }));
+vi.mock('../browser/microphone/createMicrophoneTranscriber', () => ({
+  createMicrophoneTranscriber: vi.fn(),
+}));
 
 afterEach(() => {
   cleanup();

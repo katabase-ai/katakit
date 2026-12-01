@@ -1,5 +1,5 @@
 import { env, pipeline } from '@xenova/transformers';
-import type { WhisperRequest, WhisperResponse } from './whisperProtocol';
+import type { WhisperRequest, WhisperResponse } from './protocol';
 
 type WorkerScope = {
   postMessage: (message: WhisperResponse) => void;

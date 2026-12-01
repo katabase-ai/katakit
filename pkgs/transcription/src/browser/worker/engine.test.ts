@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTranscriber, type TranscriptionState } from './index';
+import { createTranscriber } from '../../lifecycle/createTranscriber';
+import type { TranscriptionState } from '../../lifecycle/types';
 import type { Utterance } from '@katakit/transcript-ingestion';
-import { workerEngine } from './workerEngine';
-import type { TranscriptionWorkerRequest, TranscriptionWorkerResponse } from './workerProtocol';
+import { workerEngine } from './engine';
+import type { TranscriptionWorkerRequest, TranscriptionWorkerResponse } from './protocol';
 
 class FakeWorker {
   onmessage: Worker['onmessage'] = null;

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { installWhisperWorker } from './whisperWorker';
-import type { WhisperResponse } from './whisperProtocol';
+import { installWhisperWorker } from './worker';
+import type { WhisperResponse } from './protocol';
 
 const mocks = vi.hoisted(() => {
   const recognize = vi.fn(async () => ({

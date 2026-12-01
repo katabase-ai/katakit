@@ -3,8 +3,9 @@ import {
   createBrowserTranscriber,
   createMicrophoneTranscriber,
   defaultTranscriptionModel,
-} from './browser';
-import { checkBrowserSupport, transcriptionAssetUrl } from './browserRuntime';
+} from '../browser';
+import { checkBrowserSupport } from './support';
+import { transcriptionAssetUrl } from './assetUrls';
 
 afterEach(() => vi.unstubAllGlobals());
 

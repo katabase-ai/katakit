@@ -1,7 +1,5 @@
 import type { TranscriptionModelId } from './catalog';
-import { TranscriptionError } from './errors';
-
-export const defaultTranscriptionAssetsBaseUrl = '/transcription-assets/';
+import { TranscriptionError } from '../lifecycle/errors';
 
 /** Browser globals are accessed only when an operation starts, so imports are SSR-safe. */
 export const checkBrowserSupport = (model: TranscriptionModelId, microphone = false) => {
@@ -42,15 +40,4 @@ export const checkBrowserSupport = (model: TranscriptionModelId, microphone = fa
       'unsupported-environment',
       'Microphone transcription requires HTTPS or localhost, microphone permission, AudioContext, and AudioWorklet support.'
     );
-};
-
-export const transcriptionAssetUrl = (base: string, file: string) => {
-  const documentUrl =
-    typeof document !== 'undefined' ? document.baseURI : globalThis.location?.href;
-  if (!documentUrl)
-    throw new TranscriptionError(
-      'unsupported-environment',
-      'A browser document or worker URL is required to resolve speech assets.'
-    );
-  return new URL(file, new URL(base.endsWith('/') ? base : `${base}/`, documentUrl)).href;
 };

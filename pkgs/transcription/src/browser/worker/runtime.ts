@@ -1,9 +1,9 @@
-import { createTranscriber } from './index';
-import { createProviderEngine } from './providerEngine';
-import { transcriptionError } from './errors';
-import { evidenceCallbacks } from './evidence';
-import type { Transcriber } from './types';
-import type { TranscriptionWorkerRequest, TranscriptionWorkerResponse } from './workerProtocol';
+import { createTranscriber } from '../../lifecycle/createTranscriber';
+import { createProviderEngine } from '../createProviderEngine';
+import { transcriptionError } from '../../lifecycle/errors';
+import { evidenceCallbacks } from '../../lifecycle/evidence';
+import type { Transcriber } from '../../lifecycle/types';
+import type { TranscriptionWorkerRequest, TranscriptionWorkerResponse } from './protocol';
 
 type WorkerScope = {
   postMessage: (message: TranscriptionWorkerResponse) => void;

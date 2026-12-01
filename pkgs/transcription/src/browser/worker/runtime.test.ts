@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { installTranscriptionWorker } from './workerRuntime';
-import { TranscriptionError } from './errors';
-import type { EngineEvents, EngineSession } from './types';
-import type { TranscriptionWorkerRequest, TranscriptionWorkerResponse } from './workerProtocol';
+import { installTranscriptionWorker } from './runtime';
+import { TranscriptionError } from '../../lifecycle/errors';
+import type { EngineEvents, EngineSession } from '../../lifecycle/types';
+import type { TranscriptionWorkerRequest, TranscriptionWorkerResponse } from './protocol';
 
 const mocks = vi.hoisted(() => ({ engine: vi.fn() }));
-vi.mock('./providerEngine', () => ({ createProviderEngine: mocks.engine }));
+vi.mock('../createProviderEngine', () => ({ createProviderEngine: mocks.engine }));
 beforeEach(() => vi.clearAllMocks());
 
 describe('generic transcription worker runtime', () => {

@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMicrophoneTranscriber } from './microphone';
-import type { TranscriptionState } from './types';
-import type { EngineEvents, EngineSession, Transcriber } from './types';
+import { createMicrophoneTranscriber } from './createMicrophoneTranscriber';
+import type { TranscriptionState } from '../../lifecycle/types';
+import type { EngineEvents, EngineSession, Transcriber } from '../../lifecycle/types';
 
 const mocks = vi.hoisted(() => ({
   createEngine: vi.fn(),
   createCapture: vi.fn(),
 }));
-vi.mock('./browserTranscriber', () => ({ createBrowserRecognitionEngine: mocks.createEngine }));
-vi.mock('./microphoneCapture', () => ({ createMicrophoneCapture: mocks.createCapture }));
+vi.mock('../createBrowserEngine', () => ({ createBrowserRecognitionEngine: mocks.createEngine }));
+vi.mock('./capture', () => ({ createMicrophoneCapture: mocks.createCapture }));
 
 const setup = (onLevel?: (level: number) => void) => {
   const events: string[] = [];

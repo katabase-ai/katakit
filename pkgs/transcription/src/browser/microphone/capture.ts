@@ -1,5 +1,5 @@
-import { deferred } from './deferred';
-import type { MicrophoneCaptureMessage } from './runtime/microphone-worklet';
+import { deferred } from '../../internal/deferred';
+import type { MicrophoneCaptureMessage } from './worklet';
 
 /** One recording owns one microphone and audio graph. Recognition is source-neutral. */
 export const createMicrophoneCapture = (

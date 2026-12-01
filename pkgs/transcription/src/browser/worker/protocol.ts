@@ -1,6 +1,6 @@
-import type { TranscriptionModelId } from './catalog';
-import type { TranscriptionErrorCode } from './errors';
-import type { TranscriptEvidence } from './evidence';
+import type { TranscriptionModelId } from '../catalog';
+import type { TranscriptionErrorCode } from '../../lifecycle/errors';
+import type { TranscriptEvidence } from '../../lifecycle/evidence';
 
 /** Private transport contract. Applications consume Transcriber and its callbacks. */
 export type TranscriptionWorkerRequest =
