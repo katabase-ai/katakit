@@ -44,19 +44,28 @@ test('navigation follows the section order and uses directory READMEs as landing
       slug: 'contributing',
       children: [
         { label: 'How to get started', slug: 'contributing/how-to-get-started' },
-        { label: 'Repository structure and boundaries', slug: 'contributing/repository-structure' },
-        { label: 'Contributor checks', slug: 'contributing/checks' },
-        { label: 'Documentation and delivery', slug: 'contributing/documentation-and-delivery' },
-        { label: 'Authoring and hosting gallery demos', slug: 'contributing/gallery' },
         {
           label: 'How we design features and changes',
           slug: 'contributing/how-we-design-features-and-changes',
         },
+        { label: 'How we review PRs', slug: 'contributing/how-we-review-prs' },
         {
           label: 'How we document this project',
           slug: 'contributing/how-we-document-this-project',
         },
-        { label: 'How we review PRs', slug: 'contributing/how-we-review-prs' },
+        {
+          label: 'Development',
+          slug: 'contributing/development',
+          children: [
+            { label: 'Code organization', slug: 'contributing/development/code-organization' },
+            {
+              label: 'Scripts and Commands',
+              slug: 'contributing/development/scripts-and-commands',
+            },
+          ],
+        },
+        { label: 'Authoring and hosting gallery demos', slug: 'contributing/gallery' },
+        { label: 'Documentation and delivery', slug: 'contributing/documentation-and-delivery' },
       ],
     },
     {

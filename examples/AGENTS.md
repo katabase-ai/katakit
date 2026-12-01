@@ -1,6 +1,6 @@
 # Demos and starters
 
-Follow the [example contract](../docs/pages/contributing/repository-structure.md#add-or-change-an-example),
+Follow the [example contract](../docs/pages/contributing/development/code-organization.md#add-or-change-an-example),
 [copy workflow](README.md), and the selected example's README/scoped instructions.
 Every feature demo follows the [copyable demo standards](demos/AGENTS.md), including
 existing demos; application starters follow their [own guide](starters/README.md).

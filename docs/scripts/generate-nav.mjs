@@ -24,10 +24,12 @@ const conceptOrder = [
 const eventSourcingOrder = ['designing.md', 'implementation-standards.md', 'migration.md'];
 const contributingOrder = [
   'how-to-get-started.md',
-  'repository-structure.md',
-  'checks.md',
-  'documentation-and-delivery.md',
+  'how-we-design-features-and-changes.md',
+  'how-we-review-prs.md',
+  'how-we-document-this-project.md',
+  'development',
   'gallery.md',
+  'documentation-and-delivery.md',
 ];
 const clientStarters = [
   { label: 'React', slug: 'starters/react-web' },

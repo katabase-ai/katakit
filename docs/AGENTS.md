@@ -15,9 +15,10 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   `pages/reference/`. The copied `examples/starters/*/README.md` files own the exact
   install and run commands; docs pages explain how and why to adapt them.
 - The Contributing section in `pages/contributing/` contains a getting-started path,
-  repository-wide development guidance, contributor practices, and the gallery authoring
-  guide. Keep detailed area-specific instructions alongside their code rather than
-  duplicating them in the index.
+  contributor practices, and the `development/` subsection for repository-wide code
+  organization and scripts. The gallery authoring guide remains a separate task guide;
+  keep detailed area-specific instructions alongside their code rather than duplicating
+  them in the index.
 - Describe public symbols beside their source declarations with JSDoc. The
   exporter generates signatures, types, and symbol pages from those declarations;
   edit the source rather than the generated Markdown.
@@ -39,8 +40,8 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   Tutorial follows its explicit learning order; other children are ordered by filename,
   with pages before subsections, except for the explicit Contributing order. Event Sourcing
   follows Tutorial; Contributing sits between Application starters and Reference, with
-  How to get started immediately after the section overview, followed by repository
-  structure, checks, documentation and delivery, then gallery guidance.
+  How to get started immediately after the section overview, then how we design,
+  review, and document, followed by Development. Other contributor guides follow.
   Application starters explicitly orders React, Chrome extension, Electron, and Obsidian directly under
   the section without changing their URLs. The WIP MCP App page is omitted from navigation.
   Reference lists package pages directly under their full `@katakit/*` names, retaining

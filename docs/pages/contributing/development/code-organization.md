@@ -1,4 +1,4 @@
-# Repository structure and boundaries
+# Code organization
 
 Choose placement by what the code ships and who owns its behavior:
 
@@ -74,7 +74,7 @@ and the [copy workflow](https://github.com/katabase-ai/katakit/blob/main/example
 Update the contributor test-package list in `scripts/example-test-packages.mjs` if an example
 requires another Katakit package.
 
-Run the relevant [standalone copy check](checks.md) after changing imports, dependencies,
+Run the relevant [standalone copy check](scripts-and-commands.md) after changing imports, dependencies,
 configuration, shared CSS, or runtime assets. A passing workspace build can hide a missing
 dependency or file.
 
@@ -90,7 +90,7 @@ Vite consumers can select workspace source through `resolve.conditions` and, for
 packages. There is no root TypeScript config or workspace source-path alias; each project owns
 its configuration.
 
-Use [React-RxJS](../reference/react.md#react-rxjs-bindings) for React subscriptions to runtime
+Use [React-RxJS](../../reference/react.md#react-rxjs-bindings) for React subscriptions to runtime
 observables. The optional microphone ownership hook is exported from
 `@katakit/transcription/react`; the observable timeline is available from `@katakit/react`.
 
@@ -99,7 +99,7 @@ observables. The optional microphone ownership hook is exported from
 Official stateful plugins must use core's built-in event log as the source of application state
 and derive that state from its events. Keep recognition utilities independent: they do not need
 to instantiate a plugin runtime or event log. Persistent storage remains an application choice.
-See [Designing event-sourced applications](../event-sourcing/designing.md) for the broader design.
+See [Designing event-sourced applications](../../event-sourcing/designing.md) for the broader design.
 
 ## Internal tools and shared styles
 
