@@ -9,13 +9,16 @@ This page maps the repository's main areas and points to the guidance for each.
 For checkout setup, checks, and pull requests, start with the
 [contributor guide](https://github.com/katabase-ai/katakit/blob/main/CONTRIBUTING.md).
 
-Katakit itself is maintained through its published packages and a few shared parts
-of the repository.
+## Published packages
 
-**Public libraries (`pkgs/`).** Reusable `@katakit/*` packages live here. The
+`pkgs/` contains reusable `@katakit/*` libraries intended for publication. The
 [development reference](https://github.com/katabase-ai/katakit/blob/main/DEVELOPMENT.md)
 covers package placement, public imports, and checks; follow the package's own README
 and contributor instructions for a specific library.
+
+## Shared infrastructure
+
+These repository-wide areas support building, documenting, and presenting Katakit.
 
 **Internal tooling and assets (`internal/`, `scripts/`).** These directories contain
 repository-only build tools, CSS, and maintenance commands. The
@@ -31,6 +34,8 @@ cover page placement, navigation, and checks; the
 **Gallery (`gallery/`).** The gallery composes demo source and supplies shared services.
 [Authoring and hosting gallery demos](gallery.md) covers its catalogue, adapters,
 input ownership, and verification.
+
+## Examples
 
 Many contributions begin with an individual application that people can copy and run.
 
