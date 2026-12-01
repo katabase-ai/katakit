@@ -21,7 +21,7 @@ A document may contain more than one kind of content, but nearly every document 
 
 A navigation page helps a reader choose the next document. Give each destination a short description of **when to use it**, and link to the document that owns the details. Do not reproduce those details in the index.
 
-> **Change a demo:** Start with _Improving example demos_ for standalone copyability, shared files, and verification. For gallery-specific hosting, use _Improving the gallery_.
+> **Change a demo:** Start with _Architecture of examples_ for standalone copyability and shared files. For gallery-specific hosting, use _Authoring and hosting gallery demos_.
 
 `docs/pages/contributing/README.md` is a navigation page. It should not become a second contributor guide.
 

@@ -1,6 +1,6 @@
 # Architecture of examples
 
-We should make demos useful both as projects people can copy and as applications the
+We keep demos useful both as projects people can copy and as applications the
 gallery can display. A demo must carry the files needed to run by itself, while the
 gallery can supply navigation and shared services without becoming a dependency of
 that demo. Keeping those uses separate also makes it possible to review what visitors
