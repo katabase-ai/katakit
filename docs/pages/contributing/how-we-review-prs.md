@@ -10,6 +10,11 @@ To keep PR reviews rigorous and fast, we divide the work into three responsibili
 
 The contributor may also be the human reviewer when they are a maintainer; a second human reviewer is not required for every PR.
 
+Pull requests build docs and gallery previews. Same-repository PRs receive preview
+links in PR comments; fork PRs build without uploading or commenting. See the
+[preview guide](https://github.com/katabase-ai/katakit/blob/main/.github/PREVIEWS.md)
+for what to review and how maintainers set up deployment.
+
 ## What contributors should provide
 
 The contributor makes the change understandable without requiring reviewers to reconstruct it from the diff. The PR description includes:

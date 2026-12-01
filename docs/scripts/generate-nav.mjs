@@ -29,7 +29,6 @@ const contributingOrder = [
   'how-we-document-this-project.md',
   'development',
   'gallery.md',
-  'documentation-and-delivery.md',
 ];
 const clientStarters = [
   { label: 'React', slug: 'starters/react-web' },

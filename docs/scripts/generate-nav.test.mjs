@@ -57,6 +57,7 @@ test('navigation follows the section order and uses directory READMEs as landing
           label: 'Development',
           slug: 'contributing/development',
           children: [
+            { label: 'Agent skills', slug: 'contributing/development/agent-skills' },
             { label: 'Code organization', slug: 'contributing/development/code-organization' },
             {
               label: 'Scripts and Commands',
@@ -65,7 +66,6 @@ test('navigation follows the section order and uses directory READMEs as landing
           ],
         },
         { label: 'Authoring and hosting gallery demos', slug: 'contributing/gallery' },
-        { label: 'Documentation and delivery', slug: 'contributing/documentation-and-delivery' },
       ],
     },
     {

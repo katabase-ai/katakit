@@ -43,6 +43,10 @@ full set. For starter changes, also follow the manual platform checks in the
 [starter contributor guide](https://github.com/katabase-ai/katakit/blob/main/examples/starters/README.md).
 To check one copy, use `pnpm gallery:copy-check`, `pnpm demos:copy-check notes`, or
 `pnpm templates:copy-check react-web`.
+After a package release is live on npm, use `pnpm demos:copy-check --registry` and
+`pnpm templates:copy-check --registry` to verify copies against the published versions;
+the default copy checks use locally packed libraries. See [Agent skills](agent-skills.md)
+for the release and example-update workflows.
 
 CI runs structural checks through lint and separately installs/builds/tests all demo and starter
 copies against freshly packed local libraries. The structural checker examines manifests and
