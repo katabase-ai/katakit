@@ -14,10 +14,10 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   `pages/starters/`, and reusable API behavior, lifecycle, configuration, and examples in
   `pages/reference/`. The copied `examples/starters/*/README.md` files own the exact
   install and run commands; docs pages explain how and why to adapt them.
-- The Contributing section in `pages/contributing/` contains a getting-started path and
-  contributor practices, links to co-located repository guidance, and contains the gallery
-  authoring guide. Keep detailed area-specific instructions alongside their code rather
-  than duplicating them in the index.
+- The Contributing section in `pages/contributing/` contains a getting-started path,
+  repository-wide development guidance, contributor practices, and the gallery authoring
+  guide. Keep detailed area-specific instructions alongside their code rather than
+  duplicating them in the index.
 - Describe public symbols beside their source declarations with JSDoc. The
   exporter generates signatures, types, and symbol pages from those declarations;
   edit the source rather than the generated Markdown.
@@ -36,7 +36,8 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   root and commit `src/nav.json`. Root section order is defined in that script;
   Tutorial follows its explicit learning order; other children are ordered by filename,
   with pages before subsections. Event Sourcing follows Tutorial; Contributing sits
-  between Application starters and Reference, with How to get started first.
+  between Application starters and Reference, with How to get started first, followed by
+  repository structure, checks, documentation and delivery, then gallery guidance.
   Application starters explicitly orders React, Chrome extension, Electron, and Obsidian directly under
   the section without changing their URLs. The WIP MCP App page is omitted from navigation.
   Reference lists package pages directly under their full `@katakit/*` names, retaining

@@ -22,7 +22,13 @@ const conceptOrder = [
   'templates.md',
 ];
 const eventSourcingOrder = ['designing.md', 'implementation-standards.md', 'migration.md'];
-const contributingOrder = ['how-to-get-started.md'];
+const contributingOrder = [
+  'how-to-get-started.md',
+  'repository-structure.md',
+  'checks.md',
+  'documentation-and-delivery.md',
+  'gallery.md',
+];
 const clientStarters = [
   { label: 'React', slug: 'starters/react-web' },
   { label: 'Chrome extension', slug: 'starters/chrome-extension' },

@@ -44,6 +44,9 @@ test('navigation follows the section order and uses directory READMEs as landing
       slug: 'contributing',
       children: [
         { label: 'How to get started', slug: 'contributing/how-to-get-started' },
+        { label: 'Repository structure and boundaries', slug: 'contributing/repository-structure' },
+        { label: 'Contributor checks', slug: 'contributing/checks' },
+        { label: 'Documentation and delivery', slug: 'contributing/documentation-and-delivery' },
         { label: 'Authoring and hosting gallery demos', slug: 'contributing/gallery' },
         {
           label: 'How we design features and changes',

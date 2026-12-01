@@ -11,5 +11,9 @@ to choose a task, set up locally, check your work, and submit a pull request.
 - [How we review PRs](how-we-review-prs.md) — challenge the code and its evidence before merging.
 
 For gallery-specific work, see [Authoring and hosting gallery demos](gallery.md).
+For repository structure, commands, and delivery workflows, see
+[Repository structure and boundaries](repository-structure.md),
+[Contributor checks](checks.md), and [Documentation and delivery](documentation-and-delivery.md).
+
 Detailed area-specific instructions live beside the repository material they describe;
 follow the `AGENTS.md` files and READMEs in the checkout you're changing.

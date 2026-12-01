@@ -6,7 +6,7 @@ the `AGENTS.md` files in the directories you change. These rules apply to mainta
 contributors, and agents. Keep changes within the requested scope; existing deviations
 are migration work, not patterns to repeat.
 
-The [package layout](DEVELOPMENT.md#package-structure) and
+The [package layout](docs/pages/contributing/repository-structure.md) and
 [example copy workflow](examples/README.md) describe the current structure. Use Node.js 24+
 and pnpm 11.9.0. Check `git status` and current main before changing a branch; preserve
 unrelated work.

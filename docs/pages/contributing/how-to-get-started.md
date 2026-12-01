@@ -45,7 +45,7 @@ Keep your first pull request focused on one problem. These are good places to lo
 
 Read the `AGENTS.md` instructions in the area you change; they contain engineering
 conventions for everyone working in that area. The
-[development reference](https://github.com/katabase-ai/katakit/blob/main/DEVELOPMENT.md)
+[repository structure and boundaries](repository-structure.md)
 has details on package layout, imports, and example packaging when you need them.
 For how we design features and document decisions, see the [Contributing overview](README.md).
 
@@ -73,7 +73,7 @@ to check that your example still works outside the workspace.
 For package releases, follow the [release setup and verification](https://github.com/katabase-ai/katakit/blob/main/.github/RELEASING.md).
 
 `pnpm check` runs the full repository checks. See the
-[check reference](https://github.com/katabase-ai/katakit/blob/main/DEVELOPMENT.md#checks)
+[check reference](checks.md)
 for individual commands. If you can't run a relevant check, explain what you tried and
 what remains unverified in your pull request.
 
