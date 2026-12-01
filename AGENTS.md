@@ -21,6 +21,12 @@ unrelated work.
   Use the [event-sourced application skill](.agents/skills/event-sourced-application/SKILL.md)
   for new application design or migration from non-event-sourced state, and the
   [design guide](docs/pages/event-sourcing/designing.md) for shared architectural principles.
+- Define domain events as TypeScript `KatakitEvent<Payload>` types by default; do not
+  require runtime schemas for in-memory events. Validate external commands, model
+  responses, or serialized history at the boundaries that accept them. Keep the
+  information needed to interpret an accepted event later, without copying every input
+  field. Emit events for new information or decisions, not views calculable from existing
+  events. See the [event-modeling examples](docs/pages/event-sourcing/designing.md#choose-facts-that-preserve-meaning).
 - Resource handles, cancellation, retry status, provisional input, and display timing may
   be transient. Explain their owner and lifetime. Replay must not call a model, generate
   replacement IDs, restart timers, or reacquire resources.
