@@ -79,8 +79,38 @@
     "slug": "contributing",
     "children": [
       {
-        "label": "Overview",
-        "slug": "contributing/overview"
+        "label": "How to get started",
+        "slug": "contributing/how-to-get-started"
+      },
+      {
+        "label": "How we design features and changes",
+        "slug": "contributing/how-we-design-features-and-changes"
+      },
+      {
+        "label": "How we review PRs",
+        "slug": "contributing/how-we-review-prs"
+      },
+      {
+        "label": "How we document this project",
+        "slug": "contributing/how-we-document-this-project"
+      },
+      {
+        "label": "Development",
+        "slug": "contributing/development",
+        "children": [
+          {
+            "label": "Agent skills",
+            "slug": "contributing/development/agent-skills"
+          },
+          {
+            "label": "Code organization",
+            "slug": "contributing/development/code-organization"
+          },
+          {
+            "label": "Scripts and Commands",
+            "slug": "contributing/development/scripts-and-commands"
+          }
+        ]
       },
       {
         "label": "Example demos",
@@ -89,18 +119,6 @@
       {
         "label": "Gallery",
         "slug": "contributing/gallery"
-      },
-      {
-        "label": "How we design features and changes",
-        "slug": "contributing/how-we-design-features-and-changes"
-      },
-      {
-        "label": "How we document this project",
-        "slug": "contributing/how-we-document-this-project"
-      },
-      {
-        "label": "How we review PRs",
-        "slug": "contributing/how-we-review-prs"
       },
       {
         "label": "Style guide",

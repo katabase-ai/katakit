@@ -1,16 +1,24 @@
 # Contributing
 
-Start with the [contributor guide](https://github.com/katabase-ai/katakit/blob/main/CONTRIBUTING.md)
-for setup, checks, and pull requests. Then choose the guidance for your work:
+Contribute to Katakit by improving a demo, fixing a bug, building a reusable package,
+or making the documentation clearer. Start with [How to get started](how-to-get-started.md)
+to choose a task, set up locally, check your work, and submit a pull request.
 
-- [Overview](overview.md) maps the parts of the repository and where to work.
-- [Example demos](example-demos.md) explains independently copyable
-  demos, shared files, and published versions.
-- [Gallery](gallery.md) explains the gallery's role and ownership boundaries.
-- [Style guide](style-guide.md) covers the voice and structure of Katakit documentation.
+## How we work
+
 - [How we design features and changes](how-we-design-features-and-changes.md) — agree on the intended behavior and important decisions before building.
-- [How we document this project](how-we-document-this-project.md) — put lasting knowledge in the right place and keep it current.
 - [How we review PRs](how-we-review-prs.md) — challenge the code and its evidence before merging.
+- [How we document this project](how-we-document-this-project.md) — put lasting knowledge in the right place and keep it current.
+
+## Where to work
+
+- [Development](development/README.md) covers code organization, commands, and agent skills.
+- [Example demos](example-demos.md) explains independent copies, shared files, and published versions.
+- [Gallery](gallery.md) explains composition and ownership boundaries.
+- [Style guide](style-guide.md) covers the voice and structure of Katakit documentation.
 
 For platform starters, use the
 [starter contributor guide](https://github.com/katabase-ai/katakit/blob/main/examples/starters/README.md).
+
+Detailed area-specific instructions live beside the repository material they describe;
+follow the `AGENTS.md` files and READMEs in the checkout you're changing.

@@ -22,6 +22,16 @@ const conceptOrder = [
   'templates.md',
 ];
 const eventSourcingOrder = ['designing.md', 'implementation-standards.md', 'migration.md'];
+const contributingOrder = [
+  'how-to-get-started.md',
+  'how-we-design-features-and-changes.md',
+  'how-we-review-prs.md',
+  'how-we-document-this-project.md',
+  'development',
+  'example-demos.md',
+  'gallery.md',
+  'style-guide.md',
+];
 const clientStarters = [
   { label: 'React', slug: 'starters/react-web' },
   { label: 'Chrome extension', slug: 'starters/chrome-extension' },
@@ -56,10 +66,10 @@ export const buildNav = (directory = pages) => {
         return conceptOrder.indexOf(a.name) - conceptOrder.indexOf(b.name);
       if (directory === join(pages, 'event-sourcing'))
         return eventSourcingOrder.indexOf(a.name) - eventSourcingOrder.indexOf(b.name);
-      // The repository map introduces the contributing pages; other pages stay alphabetical.
       if (directory === join(pages, 'contributing')) {
-        if (a.name === 'overview.md') return -1;
-        if (b.name === 'overview.md') return 1;
+        const left = contributingOrder.indexOf(a.name);
+        const right = contributingOrder.indexOf(b.name);
+        if (left !== right) return (left < 0 ? Infinity : left) - (right < 0 ? Infinity : right);
       }
       return (
         Number(a.isDirectory()) - Number(b.isDirectory()) || a.name.localeCompare(b.name, 'en')

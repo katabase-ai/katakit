@@ -14,9 +14,11 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   `pages/starters/`, and reusable API behavior, lifecycle, configuration, and examples in
   `pages/reference/`. The copied `examples/starters/*/README.md` files own the exact
   install and run commands; docs pages explain how and why to adapt them.
-- The Contributing section in `pages/contributing/` links to co-located repository guidance
-  and explains the gallery's role; keep detailed area-specific instructions
-  alongside their code rather than duplicating them in the index.
+- The Contributing section in `pages/contributing/` contains a getting-started path,
+  contributor practices, and the `development/` subsection for repository-wide code
+  organization, scripts, and agent skills. The Example demos and Gallery pages
+  explain their architecture; keep detailed area-specific instructions alongside
+  their code rather than duplicating them in the index.
 - Describe public symbols beside their source declarations with JSDoc. The
   exporter generates signatures, types, and symbol pages from those declarations;
   edit the source rather than the generated Markdown.
@@ -24,7 +26,9 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   authored pages for extended explanations instead of maintaining duplicate prose.
 - Each page needs a level-one title. Directories define page URLs; a section's
   `README.md` is its landing page. Link to other authored pages with relative
-  Markdown paths and heading anchors. Images belong in `public/`.
+  Markdown paths and heading anchors. Repository links to GitHub `main` are for
+  browsing; when making a change, use the corresponding files in your checkout.
+  Images belong in `public/`.
 - Application starter guides follow the [authoring skill and templates](../.agents/skills/application-starter/SKILL.md):
   opening summary, how it works, optional status/limitations, then
   Get started, Platform considerations, Make it yours, and Additional resources.
@@ -34,8 +38,10 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   `pnpm --filter @katakit/docs exec node scripts/generate-nav.mjs` from the repository
   root and commit `src/nav.json`. Root section order is defined in that script;
   Tutorial follows its explicit learning order; other children are ordered by filename,
-  with pages before subsections. Event Sourcing follows Tutorial; Contributing sits
-  between Application starters and Reference, with its Overview page first.
+  with pages before subsections, except for the explicit Contributing order. Event Sourcing
+  follows Tutorial; Contributing sits between Application starters and Reference, with
+  How to get started immediately after the section overview, then contributor practices,
+  Development, Example demos, Gallery, and the Style guide.
   Application starters explicitly orders React, Chrome extension, Electron, and Obsidian directly under
   the section without changing their URLs. The WIP MCP App page is omitted from navigation.
   Reference lists package pages directly under their full `@katakit/*` names, retaining
