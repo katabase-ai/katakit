@@ -4,7 +4,6 @@ import type { TranscriptionSegment } from '@katakit/transcription';
 import { BingoPlugin } from './plugin';
 import { useKatakitInit } from '@katakit/react';
 import { useEffect, useMemo, useState } from 'react';
-import { bind } from '@react-rxjs/core';
 
 const turnSilenceMs = 1400;
 
@@ -63,31 +62,8 @@ export const useBingoKatakit = (squares: string[]) => {
                 .updateProvisionalUtterance({ text, speaker: 'microphone' }),
             flush: katakit.getMethods(TranscriptIngestionPlugin).flush,
             close: katakit.getMethods(TranscriptIngestionPlugin).close,
-            // TODO: all this below is wrong
-            useSquares: bind(
-              katakit.getObservables(BingoPlugin).squares$,
-              katakit.getObservables(BingoPlugin).squares$.get()
-            )[0],
-            useWinningLanes: bind(
-              katakit.getObservables(BingoPlugin).winningLanes$,
-              katakit.getObservables(BingoPlugin).winningLanes$.get()
-            )[0],
-            useMarked: bind(
-              katakit.getObservables(BingoPlugin).marked$,
-              katakit.getObservables(BingoPlugin).marked$.get()
-            )[0],
-            useCollectedConversationTurns: bind(
-              katakit.getObservables(TranscriptIngestionPlugin).collectedConversationTurns$,
-              katakit.getObservables(TranscriptIngestionPlugin).collectedConversationTurns$.get()
-            )[0],
-            usePendingConversationTurn: bind(
-              katakit.getObservables(TranscriptIngestionPlugin).pendingConversationTurn$,
-              katakit.getObservables(TranscriptIngestionPlugin).pendingConversationTurn$.get()
-            )[0],
-            useProvisionalUtterance: bind(
-              katakit.getObservables(TranscriptIngestionPlugin).provisionalUtterance$,
-              katakit.getObservables(TranscriptIngestionPlugin).provisionalUtterance$.get()
-            )[0],
+            board: katakit.getObservables(BingoPlugin),
+            transcript: katakit.getObservables(TranscriptIngestionPlugin),
           } as const)
         : null,
     [katakit]

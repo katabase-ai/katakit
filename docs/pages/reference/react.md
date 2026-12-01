@@ -1,7 +1,51 @@
 # @katakit/react
 
 `@katakit/react` provides a browser timeline for inspecting observable deliveries.
-Applications render their own runtime state with [React-RxJS bindings](#react-rxjs-bindings).
+The demos render runtime state with [`useObservableLatest`](#latest-observable-message).
+
+## Observable message history
+
+Use `useObservable` when a component needs every delivery from a stream:
+
+```tsx
+import { useObservable } from '@katakit/react';
+import type { Observable } from 'rxjs';
+
+function MessageLog({ messages$ }: { messages$: Observable<string> }) {
+  const messages = useObservable(messages$);
+  return <pre>{messages.join('\n')}</pre>;
+}
+```
+
+The array starts empty and grows with each delivery, including duplicates. Earlier
+values appear only if the source replays them. Pass a stable observable: changing
+it releases the old subscription and starts a new history. Completion leaves the
+final array available; unmounting releases the subscription. History has no size limit.
+
+## Latest observable message
+
+Use `useObservableLatest` when a component needs only the current value:
+
+```tsx
+import { useObservableLatest } from '@katakit/react';
+import { BehaviorSubject } from 'rxjs';
+
+const status$ = new BehaviorSubject('Ready');
+
+function Status() {
+  return <p>{useObservableLatest(status$)}</p>;
+}
+```
+
+The observable must emit **synchronously on every subscription**. A seeded
+`BehaviorSubject` or a `ReplaySubject` with a buffered message meets that contract.
+If several messages replay, the hook returns the last one. An emitted `undefined`
+is a valid message; a source that stays silent or completes empty causes an error.
+
+The hook briefly subscribes during the first render (including server rendering)
+to read the value, then subscribes again after mount for live updates. Use a stable
+source that is safe to subscribe to more than once. Switching sources reads the
+replacement immediately; unmounting releases the live subscription.
 
 ## Observable timeline
 
@@ -302,9 +346,6 @@ This cleanup covers React's subscriptions. It does not stop a runtime, release s
 
 For a view that reads several bound streams, create a stable
 `combineLatest([firstState$, secondState$])` from RxJS and pass it to the boundary's `source$`.
-The [Bingo session](https://github.com/katabase-ai/katakit/blob/main/examples/demos/bingo/src/bingo/createBingoSession.ts)
-keeps a stable microphone sink across rounds. Its board and transcript views follow the
-current runtime; a new deal disconnects them from the previous round.
 
 For a source without a synchronous initial emission, [`bind`](https://react-rxjs.org/docs/api/core/bind) accepts a default value, or `Subscribe` can display a `fallback` while waiting. Choose an intentional initial UI. The example above uses a replaying property and needs neither a fabricated default nor custom Suspense handling.
 

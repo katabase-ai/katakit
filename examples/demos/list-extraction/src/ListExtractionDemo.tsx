@@ -1,11 +1,10 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { bind, Subscribe } from '@react-rxjs/core';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useObservableLatest } from '@katakit/react';
 import type { ListExtractionRuntime } from './createListExtractionDemo';
 import { formatTime, presets, type ExtractionConnect, type ListRule } from './extractionModel';
 import { TranscriptTurns } from './TranscriptTurns';
 import './style.css';
 
-type ViewState = ReturnType<ListExtractionRuntime['state$']['get']>;
 type Props = {
   runtime: ListExtractionRuntime;
   connect?: ExtractionConnect;
@@ -123,7 +122,7 @@ const RuleEditor = ({
   );
 };
 
-const ExtractionView = ({
+export const ListExtractionDemo = ({
   runtime,
   connect,
   controls,
@@ -132,9 +131,8 @@ const ExtractionView = ({
   showIntroduction = true,
   connectionHelp,
   renderModelControls = controls => controls,
-  useView,
-}: Props & { useView: () => ViewState }) => {
-  const state = useView();
+}: Props) => {
+  const state = useObservableLatest(runtime.state$);
   const { rules, turns, result, request } = state;
   const busy = request.phase !== 'idle';
   const [selected, setSelected] = useState<string>();
@@ -566,14 +564,5 @@ const ExtractionView = ({
         </div>
       )}
     </section>
-  );
-};
-
-export const ListExtractionDemo = (props: Props) => {
-  const [useView, view$] = useMemo(() => bind(props.runtime.state$), [props.runtime]);
-  return (
-    <Subscribe source$={view$}>
-      <ExtractionView {...props} useView={useView} />
-    </Subscribe>
   );
 };
