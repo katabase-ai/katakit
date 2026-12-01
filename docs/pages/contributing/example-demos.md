@@ -86,12 +86,18 @@ provides the fuller implementation plan; the split and promotion do not exist to
 
 ## Reusing code across demos
 
-Several demos need similar UI, but a person copying just one demo must get
-everything it needs to run and change that application. Sharing code through a
-sibling directory or a symlink would break that independence; a shared UI package
-would add a dependency for small presentation pieces. Instead, we distinguish
-feature-specific code, deliberately identical local files, and gallery-only
-hosting code by who owns them:
+Several demos use similar UI and hosting code. Reusing it can keep the examples
+consistent, but each demo still needs to work when someone copies it alone.
+The reuse approach must satisfy three requirements:
+
+- **Independent copies:** A copied demo contains everything it needs to run and
+  change its own application, without files elsewhere in the checkout.
+- **Clear ownership:** Feature behavior stays with its demo; gallery hosting stays
+  with the gallery, rather than becoming a dependency of a copied demo.
+- **Intentional consistency:** Files meant to be identical can be kept in sync and
+  checked for drift without forcing unrelated demo-specific code to match.
+
+We distinguish between three categories of code to meet those requirements:
 
 - **Demo-specific behavior and UI** stay in the owning demo, including components
   that merely look similar to another demo's. A standalone demo cannot import
@@ -102,6 +108,12 @@ hosting code by who owns them:
 - **Gallery-specific adapters and shared hosting** stay in `gallery/`, which can
   import demos but is not imported by them. A standalone gallery copy carries the
   demo sources and styles it composes as regular files.
+
+Sharing files through sibling directories or symlinks would leave an individual
+copy dependent on the checkout layout. A shared UI package would add a dependency
+for small presentation pieces that people should be able to edit in their copy.
+Local whole-file copies meet the independence requirement, while synchronization
+and drift checks address their maintenance cost.
 
 The [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
 owns the current sync and check commands.
