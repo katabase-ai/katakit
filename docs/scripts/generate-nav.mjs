@@ -56,6 +56,11 @@ export const buildNav = (directory = pages) => {
         return conceptOrder.indexOf(a.name) - conceptOrder.indexOf(b.name);
       if (directory === join(pages, 'event-sourcing'))
         return eventSourcingOrder.indexOf(a.name) - eventSourcingOrder.indexOf(b.name);
+      // The repository map introduces the contributing pages; other pages stay alphabetical.
+      if (directory === join(pages, 'contributing')) {
+        if (a.name === 'overview.md') return -1;
+        if (b.name === 'overview.md') return 1;
+      }
       return (
         Number(a.isDirectory()) - Number(b.isDirectory()) || a.name.localeCompare(b.name, 'en')
       );

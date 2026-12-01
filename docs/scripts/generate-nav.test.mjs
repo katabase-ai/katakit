@@ -43,9 +43,10 @@ test('navigation follows the section order and uses directory READMEs as landing
       label: 'Contributing',
       slug: 'contributing',
       children: [
+        { label: 'Overview', slug: 'contributing/overview' },
         { label: 'Feature demo architecture', slug: 'contributing/example-architecture' },
         { label: 'Authoring and hosting gallery demos', slug: 'contributing/gallery' },
-        { label: 'Documentation voice and structure', slug: 'contributing/style-guide' },
+        { label: 'Style guide', slug: 'contributing/style-guide' },
       ],
     },
     {

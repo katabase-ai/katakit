@@ -1,4 +1,4 @@
-# Documentation voice and structure
+# Style guide
 
 Katakit documentation falls into four broad categories:
 
