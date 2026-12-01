@@ -1,69 +1,64 @@
 # Example demos
 
-We keep feature demos as complete applications that people can copy, run, and
-change without the Katakit checkout. The same applications can appear in the
-gallery, but that does not make the gallery part of a copied demo. This boundary
-shapes how we maintain repeated files and which package versions a visitor can
-use. Application starters serve a different purpose; their
-[contributor guide](https://github.com/katabase-ai/katakit/blob/main/examples/starters/README.md)
-owns their platform-specific rules.
+An example demo is a complete application built to show a Katakit feature in use.
+We keep each demo independently copyable so someone can run it, examine its
+behavior, and adapt it without taking the rest of this repository along. Unlike
+an [application starter](https://github.com/katabase-ai/katakit/blob/main/examples/starters/README.md),
+which provides a small foundation for a platform, a demo demonstrates a particular
+feature through a working application.
 
-## Why a demo stands alone
+## Why demos stand alone
 
-Each demo in `examples/demos/<name>/` owns its feature behavior, local UI, assets,
-setup instructions, and standalone input and model connections. Its manifest names
-registry dependencies, so copying that directory does not require sibling examples
-or private workspace packages. People can adapt the feature without first learning
-how the gallery is assembled.
+Each demo owns its feature behavior, application state, UI, assets, setup, and
+standalone connections to input and models. Its dependencies name published
+package versions rather than private workspace packages. A copy therefore does
+not need files from another demo, the gallery, or the Katakit checkout to work.
+This lets a reader change the application without first understanding how we
+develop or host the collection of examples.
 
-The gallery imports demo source and adapts it to shared hosting; demos never
-import gallery or private website code. The gallery's own standalone copy includes
-the source it composes. This one-way boundary lets a demo work alone and in the
-gallery without making the two experiences identical. The [Gallery guide](gallery.md)
-explains the hosting boundary; [shared gallery contributor guidance](https://github.com/katabase-ai/katakit/blob/main/gallery/shared/AGENTS.md)
-owns the catalogue, adapters, and runtime contracts.
+That independence is a constraint on how we share code. Even when several demos
+look alike, moving their UI into a sibling example would make a single copied
+directory incomplete. The [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
+explains how to copy and check a demo; each demo's own README covers its setup.
 
-## Why package versions matter
+## Why some files are local copies
 
-Today, the demos in `examples/demos/` are both the editable workspace projects and
-the directories visitors copy. Workspace linking lets us test against local
-Katakit libraries, while copied demos install their declared versions from npm.
-A workspace build cannot prove that a visitor can run the same code against the
-published packages. After a package release, we update example dependencies in
-a separate reviewed PR and verify copies against npm. The
-[release guide](https://github.com/katabase-ai/katakit/blob/main/.github/RELEASING.md)
-owns that procedure; the [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
-owns copy and verification commands.
+We keep small shared presentation pieces as ordinary files inside each demo.
+Symlinks would depend on the repository layout, while a shared UI package would
+turn locally editable presentation into another dependency. Local copies preserve
+the freedom to change a demo on its own, at the cost of maintaining intentional
+repetition.
 
-The current layout does not separate edits in progress from public downloads.
+For files meant to remain identical, we currently synchronize whole files from
+repository-owned sources and check for drift. That check does not make every
+similar-looking component shared: feature-specific behavior remains the demo's
+own. The [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
+owns the synchronized files and commands.
+
+## Development and published versions
+
+Today the demo directories serve both as editable projects in our workspace and
+as the source of standalone copies. Workspace linking lets us develop against
+local Katakit libraries, but someone copying a demo installs the package versions
+declared in its manifest. A successful workspace build therefore cannot establish
+that the copy works with the versions available from npm. Standalone copy checks
+exercise the files and dependencies outside the workspace using freshly packed
+local libraries; after a package release, we update example dependencies in a
+reviewed follow-up and verify them against npm. The [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
+owns copy checks; the [release guide](https://github.com/katabase-ai/katakit/blob/main/.github/RELEASING.md)
+owns the release and version-update procedure.
+
 The [proposed copy-maintenance workflow](https://github.com/katabase-ai/katakit/issues/21#issuecomment-7322251430)
-would put editable demos in an internal tree and keep reviewed, independently
-copyable versions under `examples/demos/`. A reviewed promotion would update
-those public directories after any required package versions are available;
-example-only updates would not require a package release.
-**Neither the split nor the promotion tool exists today.**
+would separate demos being edited from reviewed public copies. That split and its
+promotion tooling do not exist today; the current directories remain the source
+people copy.
 
-The website also uses a pinned Katakit source revision. Even if the proposed
-promotion puts a public example on `main`, the website will show the matching
-gallery version only after it adopts that revision. Promotion would not update
-the website automatically.
+## Another host for the same demo
 
-## Why we copy some files
-
-An individual demo cannot depend on a file in a sibling directory: that file would
-be missing when someone copies just the demo. Symlinks depend on the original
-checkout layout. A shared UI package would add a dependency for small UI pieces
-that people should be able to edit inside their copy. We keep those pieces as
-ordinary local files instead.
-
-Intentional copies need not drift. Today, three files under `scripts/standalone-ui/`
-provide the standalone page, capture controls, and styles. The page and styles
-are copied into all six demos; capture controls go to five because Color Clash
-starts capture with its Play button. We maintain those 17 whole-file copies with
-`demos:ui-sync` and detect drift with the read-only `demos:ui-check`. Similarity
-alone does not enroll other demo-owned files in this scheme.
-
-Under the proposed internal/public split, daily file sync would target the
-development demos only. Public copies would retain their previously reviewed
-files until promotion. An explicit list of canonical sources and destinations
-would make that boundary checkable without changing the copyable-file contract.
+The [Gallery](gallery.md) presents these demos together, but it does not become
+part of a copied demo. It imports demo source and supplies gallery-specific
+connections; demos do not import gallery or website code. This one-way
+relationship lets the same application work on its own and in a shared host
+without making either experience responsible for the other's concerns. The
+Gallery page explains how that host composes, publishes, and switches between
+demos.
