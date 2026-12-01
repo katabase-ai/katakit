@@ -60,6 +60,9 @@ Read the `AGENTS.md` instructions in the area you change; they contain engineeri
 conventions for everyone working in that area. The [development reference](DEVELOPMENT.md)
 has details on package layout, imports, and example packaging when you need them.
 
+For how we design features, document decisions, and review pull requests, see our
+[contributor practices](docs/pages/contributing/README.md).
+
 Update relevant docs or examples when behavior changes. Add or update tests that demonstrate
 a bug fix or new behavior, and try visible UI changes in the affected application.
 

@@ -81,6 +81,18 @@
       {
         "label": "Authoring and hosting gallery demos",
         "slug": "contributing/gallery"
+      },
+      {
+        "label": "How we design features and changes",
+        "slug": "contributing/how-we-design-features-and-changes"
+      },
+      {
+        "label": "How we document this project",
+        "slug": "contributing/how-we-document-this-project"
+      },
+      {
+        "label": "How we review PRs",
+        "slug": "contributing/how-we-review-prs"
       }
     ]
   },
