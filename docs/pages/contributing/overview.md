@@ -15,6 +15,9 @@ For checkout setup, checks, and pull requests, start with the
 [development reference](https://github.com/katabase-ai/katakit/blob/main/DEVELOPMENT.md)
 covers package placement, public imports, and checks; follow the package's own README
 and contributor instructions for a specific library.
+Changes to published packages tend to carry the highest stakes: their public APIs
+and behavior affect applications beyond this repository, so they call for especially
+careful design and review.
 
 ## Shared infrastructure
 
