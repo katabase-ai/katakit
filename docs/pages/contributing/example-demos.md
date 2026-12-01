@@ -104,24 +104,27 @@ The reuse approach must satisfy these requirements:
   application.
 - A demo never depends on gallery-specific code.
 
-We distinguish between three categories of code to meet those requirements:
+Some of the obvious ways to share code do not work for independently copyable
+demos. Importing from a sibling demo or using symlinks would make a standalone
+copy depend on the checkout's layout. A shared UI package would add a dependency
+for code the recipient should be able to edit locally.
 
-- **Demo-specific behavior and UI** stay in the owning demo, including components
-  that merely look similar to another demo's. A standalone demo cannot import
-  files from a sibling directory.
-- **Intentionally identical files** live as ordinary local files in each demo.
-  Today, canonical sources under `scripts/standalone-ui/` are copied as whole
-  files—not generated from templates or rewritten in part. A read-only check
+Instead, we copy deliberately shared files into each demo and provide utility
+scripts to check that those copies stay in sync. At present, those scripts operate
+only on whole files: we do not generate them from templates or rewrite parts of
+them.
+
+That leaves us with three types of code:
+
+- **Demo code** stays in the owning demo, including components that merely look
+  similar to another demo's. A standalone demo cannot import files from a sibling
+  directory.
+- **Shared files** live as ordinary local files in each demo. Today, canonical
+  sources under `scripts/standalone-ui/` are copied in full, and a read-only check
   detects drift in those intentional copies.
-- **Gallery-specific adapters and shared hosting** stay in `gallery/`, which can
-  import demos but is not imported by them. A standalone gallery copy carries the
-  demo sources and styles it composes as regular files.
-
-Sharing files through sibling directories or symlinks would leave an individual
-copy dependent on the checkout layout. A shared UI package would add a dependency
-for small presentation pieces that people should be able to edit in their copy.
-Local whole-file copies meet the independence requirement, while synchronization
-and drift checks address their maintenance cost.
+- **Gallery code** stays in `gallery/`, which can import demos but is not imported
+  by them. A standalone gallery copy carries the demo sources and styles it
+  composes as regular files.
 
 The [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
 owns the current sync and check commands.
