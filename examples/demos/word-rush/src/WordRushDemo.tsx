@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { bind, Subscribe } from '@react-rxjs/core';
+import { useObservableLatest } from '@katakit/react';
 import { drawChallenge, findChallenge } from './challenges';
 import type { WordRushConnection } from './wordRushModel';
 import type { createWordRushDemo } from './createWordRushDemo';
@@ -38,18 +38,7 @@ type RoundButton = {
   'aria-disabled'?: boolean;
 };
 
-// A stable factory binding shares state only among consumers of the same visit's runtime.
-const [useWordRushState, wordRushState$] = bind(
-  (runtime: WordRushDemoProps['runtime']) => runtime.state$
-);
-
-export const WordRushDemo = (props: WordRushDemoProps) => (
-  <Subscribe source$={wordRushState$(props.runtime)}>
-    <WordRushView {...props} />
-  </Subscribe>
-);
-
-const WordRushView = ({
+export const WordRushDemo = ({
   runtime,
   listening = false,
   startListening,
@@ -66,7 +55,7 @@ const WordRushView = ({
   renderRoundButton,
   roundControlClassName = 'word-rush-primary',
 }: WordRushDemoProps) => {
-  const state = useWordRushState(runtime);
+  const state = useObservableLatest(runtime.state$);
   const [category, setCategory] = useState('');
   const setup = useRoundSetup({
     runtime,

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Subscribe } from '@react-rxjs/core';
+import { useObservableLatest } from '@katakit/react';
 import type { createTranscriptionDemo } from './createTranscriptionDemo';
 import styles from './transcription.module.css';
 import { TranscriptTimeline } from './TranscriptTimeline';
@@ -20,20 +20,14 @@ type Props = {
 };
 
 /** Instance-owned presentation; the caller supplies capture controls and releases the runtime. */
-export const TranscriptView = (props: Props) => (
-  <Subscribe source$={props.runtime.transcript$}>
-    <TranscriptContent {...props} />
-  </Subscribe>
-);
-
-const TranscriptContent = ({
+export const TranscriptView = ({
   runtime,
   controls,
   introduction,
   afterFirstSpeech,
   showIntroduction = true,
 }: Props) => {
-  const { completedTurns, currentTurn, provisional } = runtime.useTranscript();
+  const { completedTurns, currentTurn, provisional } = useObservableLatest(runtime.state$);
   const turns = currentTurn ? [...completedTurns, currentTurn] : completedTurns;
   return (
     <section

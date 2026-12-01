@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { StrictMode } from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
-import { bind, Subscribe } from '@react-rxjs/core';
-import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
+import { useObservableLatest } from '@katakit/react';
+import { BehaviorSubject, Observable } from 'rxjs';
 import { makeKatakit, property } from '@katakit/core';
 import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
 import { afterEach, expect, test } from 'vitest';
@@ -173,7 +173,7 @@ test('the demo view follows its runtime through updates, remount and replacement
   next.close();
 });
 
-test('bind and Subscribe render property updates and release the UI subscription', () => {
+test('mounted views follow property updates and release their subscriptions', () => {
   const subject = new BehaviorSubject(1);
   const count$ = property(subject.asObservable());
   let activeSubscriptions = 0;
@@ -185,14 +185,11 @@ test('bind and Subscribe render property updates and release the UI subscription
       activeSubscriptions--;
     };
   });
-  const [useCount, countState$] = bind(source$);
-  const CounterView = () => <output>{useCount()}</output>;
+  const CounterView = () => <output>{useObservableLatest(source$)}</output>;
   const view = (
     <StrictMode>
-      <Subscribe source$={countState$}>
-        <CounterView />
-        <CounterView />
-      </Subscribe>
+      <CounterView />
+      <CounterView />
     </StrictMode>
   );
 
@@ -200,7 +197,6 @@ test('bind and Subscribe render property updates and release the UI subscription
   subject.next(2);
   const first = render(view);
   expect(first.getAllByRole('status').map(node => node.textContent)).toEqual(['2', '2']);
-  expect(activeSubscriptions).toBe(1);
   act(() => subject.next(3));
   expect(first.getAllByRole('status').map(node => node.textContent)).toEqual(['3', '3']);
 
@@ -210,23 +206,17 @@ test('bind and Subscribe render property updates and release the UI subscription
   subject.next(4);
   const second = render(view);
   expect(second.getAllByRole('status').map(node => node.textContent)).toEqual(['4', '4']);
-  expect(activeSubscriptions).toBe(1);
   second.unmount();
   expect(activeSubscriptions).toBe(0);
 });
 
-test('one boundary owns multiple bound streams and renders updates from each', () => {
+test('a view follows multiple streams and releases each subscription', () => {
   const transcript$ = new BehaviorSubject('hello');
   const board$ = new BehaviorSubject(0);
-  const [useTranscript, transcriptState$] = bind(transcript$);
-  const [useBoard, boardState$] = bind(board$);
-  const view$ = combineLatest([transcriptState$, boardState$]);
-  const View = () => <output>{`${useTranscript()}: ${useBoard()}`}</output>;
-  const view = render(
-    <Subscribe source$={view$}>
-      <View />
-    </Subscribe>
+  const View = () => (
+    <output>{`${useObservableLatest(transcript$)}: ${useObservableLatest(board$)}`}</output>
   );
+  const view = render(<View />);
 
   expect(view.getByRole('status').textContent).toBe('hello: 0');
   act(() => transcript$.next('latest'));
@@ -244,18 +234,13 @@ test('transcription bindings render empty, pending and completed turns across re
   const methods = kit.start().getMethods(TranscriptIngestionPlugin);
   const { collectedConversationTurns$, pendingConversationTurn$, provisionalUtterance$ } =
     kit.getObservables(TranscriptIngestionPlugin);
-  const [useTurns, turnsState$] = bind(collectedConversationTurns$);
-  const [useCurrent, currentState$] = bind(pendingConversationTurn$);
-  const [useProvisional, provisionalState$] = bind(provisionalUtterance$);
-  const view$ = combineLatest([turnsState$, currentState$, provisionalState$]);
-  const View = () => (
-    <output>{`${useTurns().length}|${useCurrent()?.text ?? '-'}|${useProvisional()?.text ?? '-'}`}</output>
-  );
-  const view = render(
-    <Subscribe source$={view$}>
-      <View />
-    </Subscribe>
-  );
+  const View = () => {
+    const turns = useObservableLatest(collectedConversationTurns$);
+    const current = useObservableLatest(pendingConversationTurn$);
+    const provisional = useObservableLatest(provisionalUtterance$);
+    return <output>{`${turns.length}|${current?.text ?? '-'}|${provisional?.text ?? '-'}`}</output>;
+  };
+  const view = render(<View />);
 
   expect(view.getByRole('status').textContent).toBe('0|-|-');
   act(() => methods.updateProvisionalUtterance({ text: 'Hello', speaker: 'mic' }));
@@ -268,11 +253,7 @@ test('transcription bindings render empty, pending and completed turns across re
   expect(view.getByRole('status').textContent).toBe('1|-|-');
 
   view.unmount();
-  const remounted = render(
-    <Subscribe source$={view$}>
-      <View />
-    </Subscribe>
-  );
+  const remounted = render(<View />);
   expect(remounted.getByRole('status').textContent).toBe('1|-|-');
   remounted.unmount();
   methods.close();

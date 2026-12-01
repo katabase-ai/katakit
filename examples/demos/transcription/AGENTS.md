@@ -69,7 +69,8 @@ follow the adapter's zero/start defaults, and zero-length intervals render as po
 - `src/transcription/transcriptInput.ts` adapts recognition callbacks to transcript ingestion,
   including source IDs, duplicate filtering, and turn boundaries.
 - `src/transcription/createTranscriptionDemo.ts` combines ingestion projections into read-only
-  `state$`, exposes typed history, and creates stable React-RxJS bindings for the visit.
+  `state$` and `timeline$`; it also exposes typed history. The views read these streams with
+  `useObservableLatest`.
 - `src/transcription/projectTranscriptTimeline.ts` projects the same log into recording-scoped
   utterance and turn intervals. `TranscriptTimeline.tsx` renders those with the public
   `KatakitDurationTimeline` component from `@katakit/react`.
@@ -98,8 +99,8 @@ results on Stop. Changing models must not discard existing transcript turns.
 The gallery owns shared capture and a visit lease instead. These hosts stop and drain input,
 flush the final turn, then close the session. `createTranscriptionDemo.close()` cancels the
 ingestion timer, completes its combined view, and ignores late input; it does not flush a
-pending turn or stop the host's microphone. The view's `Subscribe` boundary releases only its
-UI subscription on unmount. Core has no general runtime disposal method; internal log and
+pending turn or stop the host's microphone. Unmounting the view releases only its
+UI subscriptions. Core has no general runtime disposal method; internal log and
 projection objects remain in memory while a caller retains the runtime or history.
 
 ## Event model and replay

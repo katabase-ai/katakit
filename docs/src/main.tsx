@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useState } from 'react';
+import { StrictMode, useEffect, useId, useRef, useState, type ComponentProps } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   createRootRoute,
@@ -228,6 +228,88 @@ const pageHref = (href: string, slug: string) => {
   return `${pathname}${url.search}${url.hash}`;
 };
 
+const CopyableCodeBlock = ({
+  children,
+  label = 'Copy code',
+}: ComponentProps<'pre'> & { label?: string }) => {
+  const ref = useRef<HTMLPreElement>(null);
+  const tooltipId = useId();
+  const [status, setStatus] = useState<'idle' | 'copied' | 'error'>('idle');
+
+  useEffect(() => {
+    if (status !== 'copied') return;
+    const timeout = window.setTimeout(() => setStatus('idle'), 2000);
+    return () => window.clearTimeout(timeout);
+  }, [status]);
+
+  const feedback =
+    status === 'copied'
+      ? 'Copied!'
+      : status === 'error'
+        ? 'Could not copy. Select the text and copy it manually.'
+        : '';
+
+  const copy = async () => {
+    if (!ref.current) return;
+    setStatus('idle');
+    try {
+      await navigator.clipboard.writeText(ref.current.textContent ?? '');
+      setStatus('copied');
+    } catch {
+      setStatus('error');
+    }
+  };
+
+  return (
+    <div className="copyable-code">
+      <div className="copyable-code-controls" data-status={status}>
+        <button
+          type="button"
+          className="copyable-code-button"
+          aria-label={label}
+          aria-describedby={tooltipId}
+          onClick={copy}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            {status === 'copied' ? (
+              <path d="m5 12 4 4L19 6" />
+            ) : status === 'error' ? (
+              <>
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v6m0 4h.01" />
+              </>
+            ) : (
+              <>
+                <rect x="8" y="8" width="12" height="12" rx="2" />
+                <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" />
+              </>
+            )}
+          </svg>
+        </button>
+        <span className="copyable-code-tooltip" id={tooltipId} role="tooltip">
+          {feedback || label}
+        </span>
+        <span className="copyable-code-status" role="status">
+          {feedback}
+        </span>
+      </div>
+      <pre ref={ref}>{children}</pre>
+    </div>
+  );
+};
+
+const PromptCodeBlock = ({ children }: ComponentProps<'pre'>) => (
+  <CopyableCodeBlock label="Copy prompt">{children}</CopyableCodeBlock>
+);
+
 const Page = () => {
   const { _splat: slug = '' } = pageRoute.useParams();
   const source = pages[slug];
@@ -239,11 +321,12 @@ const Page = () => {
       </article>
     );
   return (
-    <article className="prose">
+    <article className="prose" key={slug}>
       <Markdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeSlug]}
         components={{
+          pre: slug === 'getting-started' ? PromptCodeBlock : CopyableCodeBlock,
           a: ({ href = '', ...props }) => <a {...props} href={pageHref(href, slug)} />,
           input: props => <input {...props} aria-hidden="true" tabIndex={-1} />,
         }}

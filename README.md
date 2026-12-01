@@ -17,6 +17,7 @@
 >
 > \- The Katabase team (Abe, Jude, Drew)
 
+[![Join us on Discord](https://img.shields.io/badge/Join_us_on_Discord-5865F2?style=flat&logo=discord&logoColor=white)](https://discord.com/invite/HWt2JU9q)
 ---
 
 Katakit is an open-source TypeScript developer kit for building voice-to-visual UI: interfaces
