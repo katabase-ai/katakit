@@ -1,16 +1,14 @@
 # Example demos
 
-An example demo is a complete application built to show a Katakit feature in use.
-We keep each demo independently copyable so someone can run it, examine its
-behavior, and adapt it without taking the rest of this repository along. Unlike
-an [application starter](https://github.com/katabase-ai/katakit/blob/main/examples/starters/README.md),
-which provides a small foundation for a platform, a demo demonstrates a particular
-feature through a working application.
+Example demos are complete applications that show Katakit features in use. This
+page explains how we make them available, develop and publish them, and reuse
+code between them.
 
 ## Packaging demos for deployment
 
-The same demo can run on its own or inside a gallery that presents it alongside
-other demos:
+We keep each demo independently copyable so someone can run and adapt it without
+taking the rest of this repository along. The same demo can run on its own or
+inside a gallery that presents it alongside other demos:
 
 - **Standalone.** Each demo owns its feature behavior, application state, UI,
   assets, setup, and connections to input and models. A copied directory installs
