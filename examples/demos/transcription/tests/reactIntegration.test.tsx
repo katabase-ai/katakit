@@ -11,7 +11,7 @@ import { TranscriptView } from '../src/transcription/TranscriptView';
 
 afterEach(cleanup);
 
-test('provisional words revise inside the utterance bar and keep selection through finalization', () => {
+test('provisional text is replaced by its own utterance bar, retaining selection and turn grouping', () => {
   const runtime = createTranscriptionDemo();
   const view = render(<TranscriptView runtime={runtime} />);
   const plot = () => view.container.querySelector('[data-katakit-duration-timeline]')!.shadowRoot!;
@@ -19,14 +19,10 @@ test('provisional words revise inside the utterance bar and keep selection throu
   const draft = () => plot().querySelector<HTMLButtonElement>('[data-provisional="true"]')!;
   act(() => runtime.updateProvisional('The mourning train is late', segment));
   expect(draft().closest('[aria-label="Utterances"]')).toBeTruthy();
-  expect([...draft().querySelectorAll('.word')].map(word => word.textContent?.trim())).toEqual([
-    'The',
-    'mourning',
-    'train',
-    'is',
-    'late',
-  ]);
-  expect(plot().querySelectorAll('.interval')).toHaveLength(1);
+  expect(draft().textContent).toBe('The mourning train is late');
+  expect(draft().className).toBe('provisional-text');
+  expect(draft().style.width).toBe('');
+  expect(plot().querySelectorAll('.interval')).toHaveLength(0);
   expect(plot().querySelector('[aria-label="Turns"] .interval')).toBeNull();
   expect(view.queryByRole('region', { name: 'Provisional utterance' })).toBeNull();
   expect(runtime.state$.get().completedTurns).toEqual([]);
@@ -35,7 +31,7 @@ test('provisional words revise inside the utterance bar and keep selection throu
 
   // Earlier words can change and a new hypothesis can be shorter, not just append text.
   act(() => runtime.updateProvisional('The morning train', { ...segment, endMs: 1800 }));
-  expect(draft().textContent).toBe('The morning train ');
+  expect(draft().textContent).toBe('The morning train');
   expect(draft().getAttribute('aria-pressed')).toBe('true');
   expect(draft().getAttribute('aria-label')).toContain('0s–1.8s');
   act(() =>
@@ -59,7 +55,28 @@ test('provisional words revise inside the utterance bar and keep selection throu
   act(() =>
     runtime.updateProvisional('A new draft', { ...segment, id: 'two', startMs: 2100, endMs: 2500 })
   );
-  expect(draft().textContent).toBe('A new draft ');
+  expect(draft().textContent).toBe('A new draft');
+  expect(plot().querySelectorAll('[aria-label="Utterances"] .interval')).toHaveLength(1);
+  expect(runtime.state$.get().currentTurn?.text).toBe('The morning train.');
+  act(() =>
+    runtime.ingestSegment({
+      ...segment,
+      id: 'two',
+      text: 'A new utterance.',
+      startMs: 2100,
+      endMs: 2500,
+    })
+  );
+  expect(draft()).toBeNull();
+  const bars = plot().querySelectorAll('[aria-label="Utterances"] .interval');
+  expect([...bars].map(bar => bar.textContent)).toEqual(['The morning train.', 'A new utterance.']);
+  expect(bars[1]!.getAttribute('aria-label')).toContain('2.1s–2.5s');
+  expect(plot().querySelectorAll('[aria-label="Turns"] .interval')).toHaveLength(1);
+  expect(runtime.state$.get().currentTurn?.text).toBe('The morning train. A new utterance.');
+  act(() =>
+    runtime.updateProvisional('Unfinished', { ...segment, id: 'three', startMs: 2600, endMs: 2600 })
+  );
+  expect(draft().getAttribute('data-point')).toBe('false');
   act(() => runtime.flush());
   expect(draft()).toBeNull();
   expect(runtime.state$.get().completedTurns).toHaveLength(1);
@@ -120,7 +137,7 @@ test('timeline follows new recordings and can inspect an older recording while i
   expect(plot().querySelector('[data-provisional="true"]')).toBeNull();
   fireEvent.change(select, { target: { value: '' } });
   expect(plot().textContent).toContain('Latest continues');
-  expect(plot().querySelector('[data-provisional="true"]')?.textContent).toBe('Live draft ');
+  expect(plot().querySelector('[data-provisional="true"]')?.textContent).toBe('Live draft');
   view.unmount();
   runtime.close();
 });

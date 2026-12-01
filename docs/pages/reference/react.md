@@ -86,10 +86,10 @@ render a point, overlapping hit areas stack, and empty lanes remain visible. Pen
 intervals are labeled Pending, have unfilled dashed outlines, and retain the supplied endpoint: the view never invents
 an audio duration by extending a bar to wall-clock time.
 
-Set `provisional: true` for revisable recognition text. The interval gets a Provisional
-label and dashed outline, with small word fragments inside its supplied audio interval.
-Words have no independent timing or proportional widths. Replace the text and endpoints
-as recognition revises them, retaining the ID through finalization. Provisional takes
+Set `provisional: true` to show revisable plain text at the supplied start, with a
+Provisional lane label. It has no duration bar or word chips. Replace the text and endpoints
+as recognition revises them; clear the flag on finalization to replace the text with a
+duration bar for that interval. Retain its ID to preserve selection. Provisional takes
 precedence over Pending when both flags are set.
 
 Selecting a bar pauses Follow and reveals its text, endpoints, and duration. Stable lane

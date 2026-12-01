@@ -8,8 +8,8 @@ This example demonstrates local microphone capture, model selection, and connect
 recognition callbacks to Katakit transcript ingestion and a React transcript view.
 An audio-time swim lane plot shows utterances grouped into turns, with pending turns
 outlined until they complete.
-Moonshine's live draft appears inside the Utterances lane as revisable word fragments
-within a provisional segment bar, using its supplied audio interval.
+Moonshine's live draft appears as plain text inside the Utterances lane. Finalization
+replaces it with a duration bar for that utterance, using its supplied audio interval.
 
 See [AGENTS.md](AGENTS.md) for setup, code organization, customization, and checks.
 Those instructions are for both people and coding agents.

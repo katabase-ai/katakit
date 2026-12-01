@@ -8,13 +8,21 @@ const status = (interval: DurationTimelineInterval) =>
   interval.provisional ? 'Provisional' : interval.pending ? 'Pending' : '';
 
 // Stack overlapping hit areas too, so zero-duration and very short intervals remain selectable.
-const layoutIntervals = (intervals: readonly DurationTimelineInterval[], px: number) => {
+const layoutIntervals = (
+  intervals: readonly DurationTimelineInterval[],
+  px: number,
+  length: number
+) => {
   const ends: number[] = [];
   const items = intervals
     .toSorted((a, b) => a.startMs - b.startMs)
     .map(interval => {
       const x = interval.startMs * px;
-      const width = Math.max(12, (interval.endMs - interval.startMs) * px);
+      // Drafts occupy text space, not a duration-shaped bar. Reserve the remaining row
+      // so another interval cannot cover the text; final bars use only audio duration.
+      const width = interval.provisional
+        ? Math.max(12, length - pad - x)
+        : Math.max(12, (interval.endMs - interval.startMs) * px);
       let row = ends.findIndex(end => end + 4 <= x);
       if (row === -1) row = ends.length;
       ends[row] = x + width;
@@ -99,7 +107,7 @@ export const DurationTimelinePlot = ({
           </div>
         </div>
         {valid.map((lane, index) => {
-          const { items, height } = layoutIntervals(lane.intervals, px);
+          const { items, height } = layoutIntervals(lane.intervals, px, length);
           return (
             <div className="lane" key={lane.id} data-color={index % 2}>
               <div className="lane-label">
@@ -127,34 +135,30 @@ export const DurationTimelinePlot = ({
                 {items.map(({ interval, x, width: barWidth, row }) => (
                   <button
                     type="button"
-                    className="interval"
+                    className={interval.provisional ? 'provisional-text' : 'interval'}
                     key={interval.id}
                     data-pending={Boolean(interval.pending)}
                     data-provisional={Boolean(interval.provisional)}
-                    data-point={interval.startMs === interval.endMs}
+                    data-point={!interval.provisional && interval.startMs === interval.endMs}
                     aria-pressed={selected?.id === interval.id && selection?.lane === lane.id}
                     aria-label={`${interval.label}${status(interval) ? ` (${status(interval).toLowerCase()})` : ''}: ${interval.text}, ${seconds(interval.startMs)}–${seconds(interval.endMs)}`}
                     title={`${interval.label}${status(interval) ? ` (${status(interval).toLowerCase()})` : ''}: ${interval.text}`}
-                    style={{ left: pad + x, top: 12 + row * 36, width: barWidth }}
+                    style={{
+                      left: pad + x,
+                      top: 12 + row * 36,
+                      width: interval.provisional ? undefined : barWidth,
+                      maxWidth: interval.provisional ? barWidth : undefined,
+                    }}
                     onClick={() => {
                       setSelection({ lane: lane.id, id: interval.id });
                       setFollow(false);
                     }}
                   >
-                    {interval.provisional ? (
-                      <span className="provisional-words">
-                        {interval.text
-                          .trim()
-                          .split(/\s+/u)
-                          .map((word, index) => (
-                            <span className="word" key={index}>
-                              {word}{' '}
-                            </span>
-                          ))}
-                      </span>
-                    ) : (
-                      <span>{interval.pending ? `Pending · ${interval.text}` : interval.text}</span>
-                    )}
+                    <span>
+                      {!interval.provisional && interval.pending
+                        ? `Pending · ${interval.text}`
+                        : interval.text}
+                    </span>
                   </button>
                 ))}
               </div>

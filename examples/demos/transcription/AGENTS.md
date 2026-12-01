@@ -36,11 +36,11 @@ recognition and flushes the current turn. Change models between recordings: the 
 model is disposed before its replacement is created, existing turns remain visible,
 and each recording gets a distinct source ID.
 
-Inside the Utterances lane, Moonshine's provisional utterance appears as word fragments
+Inside the Utterances lane, Moonshine's provisional utterance appears as plain text
 as soon as draft text arrives. Every update replaces the draft, including corrections
-to earlier words or a shorter hypothesis. The chips are provisional, not independently
-finalized utterances. One dashed Provisional bar uses the recognizer's segment endpoints;
-final recognition fills that same bar, preserving selection. Stop clears
+to earlier words or a shorter hypothesis. Draft text has no duration bar or word chips.
+Final recognition replaces it with a separate duration bar for that utterance using the
+recognizer's segment endpoints, preserving selection. Stop clears
 any remaining draft. Rendering adds no delay, timer, or second transcript store. Restored
 history displays its saved draft with the same provisional label.
 
@@ -51,9 +51,9 @@ bar and removes the label. The ingestion timer completes a turn 1,400 ms after t
 finalized utterance delivery, or the host can flush it earlier (for example on Stop).
 Select a bar to inspect its text and interval. Fit, Follow, zoom, and panning use the
 DevTools viewport. The recording selector defaults to the latest recording and lets
-you inspect earlier recordings without changing capture. Draft bars belong to their recording
+you inspect earlier recordings without changing capture. Draft text belongs to its recording
 and are visible only when it is selected. The callback supplies segment times, not word
-timestamps: word fragments inside the bar have no separate timed position or width.
+timestamps: draft text is anchored at the segment start but its width does not represent duration.
 Missing or invalid draft timing stays text-only in the transcript below the timeline.
 The timeline bars use recognizer-supplied intervals, not delivery
 or model-processing durations; Whisper's intervals cover audio chunks. Missing times
@@ -111,7 +111,7 @@ a new visit starts empty. Ingestion's existing event log owns the transcript:
 | --------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | `utteranceAdded`            | Final text, source-scoped ID, and audio times                                   | Pending turn and accepted utterances                        |
 | `conversationTurnAdded`     | Completed turn with its assigned ID, text, and times                            | Completed turns; clears pending text, preserves later draft |
-| `provisionalUtteranceAdded` | Latest draft with optional identity/audio endpoints, or an empty draft on flush | Provisional text and timed bar, cleared by finalized input  |
+| `provisionalUtteranceAdded` | Latest draft with optional identity/audio endpoints, or an empty draft on flush | Provisional text, replaced by its finalized utterance bar   |
 
 These are TypeScript `KatakitEvent` declarations exported by `@katakit/transcript-ingestion`
 as `UtteranceAddedEvent`, `ConversationTurnAddedEvent`, and `ProvisionalUtteranceAddedEvent`
@@ -172,10 +172,10 @@ changes, also check in a browser:
 
 - Start/stop capture, model loading, and denied microphone permission.
 - Speak with Moonshine and verify provisional text, completed turns, and final text on Stop.
-- Verify word fragments appear inside a Provisional utterance bar before final recognition,
-  revise rather than accumulate stale words, and preserve selection when finalized. Stop
+- Verify plain provisional text appears in the Utterances lane before final recognition,
+  revises rather than accumulates stale words, and becomes its own duration bar with selection preserved. Stop
   removes an unfinished draft. Check narrow screens and full text on selection. Whisper
-  has no provisional callbacks, so it has no draft bar.
+  has no provisional callbacks, so it has no draft text.
 - Switch to Whisper between recordings; verify delayed results and retained earlier turns.
 - Check that model switching is disabled while recording or busy, and that microphone
   capture ends when leaving the page.
