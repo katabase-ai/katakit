@@ -13,6 +13,10 @@ you're changing.
   — establish the demo's purpose and make its interaction teach that purpose.
 - [Design or migrate an event-sourced application](https://github.com/katabase-ai/katakit/blob/main/.agents/skills/event-sourced-application/SKILL.md)
   — model events and projections and check replay-safe effects.
+- [Review a PR adversarially](https://github.com/katabase-ai/katakit/blob/main/.agents/skills/adversarial-review/SKILL.md)
+  — assess a change independently, test material claims, and report actionable findings.
+- [Write code standards](https://github.com/katabase-ai/katakit/blob/main/.agents/skills/write-code-standards/SKILL.md)
+  — turn evidence into scoped rules with grounded rationale and self-contained examples.
 - [Prepare a package release](https://github.com/katabase-ai/katakit/blob/main/.agents/skills/release/SKILL.md)
   — propose versions and changelogs, then prepare a release PR after agreement.
 - [Update examples after a release](https://github.com/katabase-ai/katakit/blob/main/.agents/skills/update-examples/SKILL.md)

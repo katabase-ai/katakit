@@ -2,9 +2,11 @@
 
 Re-export the observable timeline from the package's `src/index.ts` barrel.
 
-- Applications use `@react-rxjs/core` for observable subscriptions today; this is an
-  existing third-party binding, not an API exported by `@katakit/react`. Do not add a competing subscription hook.
-  See the [React-RxJS integration guide](../../docs/pages/reference/react.md#react-rxjs-bindings).
+- Preserve and test the package's `useObservable` and `useObservableLatest` hooks for
+  React views. The former accumulates deliveries since subscription; the latter
+  requires a synchronous value on every subscription. Both release their view
+  subscription on unmount, not the runtime or microphone. See the
+  [observable hook reference](../../docs/pages/reference/react.md#observable-message-history).
 - The home for DevTools is this package. Keep their UI components
   internal to DevTools rather than exposing a public design system or duplicating them
   into examples.

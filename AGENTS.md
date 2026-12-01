@@ -21,6 +21,12 @@ unrelated work.
   Use the [event-sourced application skill](.agents/skills/event-sourced-application/SKILL.md)
   for new application design or migration from non-event-sourced state, and the
   [design guide](docs/pages/event-sourcing/designing.md) for shared architectural principles.
+- Define domain events as TypeScript `KatakitEvent<Payload>` types by default; do not
+  require runtime schemas for in-memory events. Validate external commands, model
+  responses, or serialized history at the boundaries that accept them. Keep the
+  information needed to interpret an accepted event later, without copying every input
+  field. Emit events for new information or decisions, not views calculable from existing
+  events. See the [event-modeling examples](docs/pages/event-sourcing/designing.md#choose-facts-that-preserve-meaning).
 - Resource handles, cancellation, retry status, provisional input, and display timing may
   be transient. Explain their owner and lifetime. Replay must not call a model, generate
   replacement IDs, restart timers, or reacquire resources.
@@ -37,8 +43,11 @@ unrelated work.
   aliases or imports into another public package's implementation.
 - Put public API descriptions in source JSDoc; guides belong in `docs/pages/`. Update
   package exports, docs coverage, examples, and affected links together when APIs change.
-- Prefer the documented React-RxJS pattern for runtime observable subscriptions. Keep
-  microphone ownership hooks separate from observable-binding utilities.
+- For React views in this checkout, `@katakit/react` provides `useObservableLatest`
+  for a current value that emits synchronously on every subscription and `useObservable`
+  for deliveries since subscription. React-RxJS remains an alternative; external apps
+  must check their installed package version before using the Katakit hooks. Keep
+  microphone ownership separate from view subscriptions.
 - Identify who stops, drains, cancels, unsubscribes, and releases every resource. The core
   currently has no general stop/dispose API; do not promise cleanup it does not perform.
 - Run the focused behavior checks for changed code and the affected contributor checks.
