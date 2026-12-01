@@ -25,7 +25,9 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   authored pages for extended explanations instead of maintaining duplicate prose.
 - Each page needs a level-one title. Directories define page URLs; a section's
   `README.md` is its landing page. Link to other authored pages with relative
-  Markdown paths and heading anchors. Images belong in `public/`.
+  Markdown paths and heading anchors. Repository links to GitHub `main` are for
+  browsing; when making a change, use the corresponding files in your checkout.
+  Images belong in `public/`.
 - Application starter guides follow the [authoring skill and templates](../.agents/skills/application-starter/SKILL.md):
   opening summary, how it works, optional status/limitations, then
   Get started, Platform considerations, Make it yours, and Additional resources.
@@ -35,9 +37,10 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   `pnpm --filter @katakit/docs exec node scripts/generate-nav.mjs` from the repository
   root and commit `src/nav.json`. Root section order is defined in that script;
   Tutorial follows its explicit learning order; other children are ordered by filename,
-  with pages before subsections. Event Sourcing follows Tutorial; Contributing sits
-  between Application starters and Reference, with How to get started first, followed by
-  repository structure, checks, documentation and delivery, then gallery guidance.
+  with pages before subsections, except for the explicit Contributing order. Event Sourcing
+  follows Tutorial; Contributing sits between Application starters and Reference, with
+  How to get started immediately after the section overview, followed by repository
+  structure, checks, documentation and delivery, then gallery guidance.
   Application starters explicitly orders React, Chrome extension, Electron, and Obsidian directly under
   the section without changing their URLs. The WIP MCP App page is omitted from navigation.
   Reference lists package pages directly under their full `@katakit/*` names, retaining

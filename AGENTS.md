@@ -1,7 +1,7 @@
 # Working in Katakit
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup and contributing, and
-[DEVELOPMENT.md](DEVELOPMENT.md) for public imports and engineering checks, then
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for the contributor entry point and
+[DEVELOPMENT.md](DEVELOPMENT.md) for links to public imports and engineering checks, then
 the `AGENTS.md` files in the directories you change. These rules apply to maintainers,
 contributors, and agents. Keep changes within the requested scope; existing deviations
 are migration work, not patterns to repeat.

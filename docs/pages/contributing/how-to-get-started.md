@@ -43,8 +43,9 @@ Keep your first pull request focused on one problem. These are good places to lo
 | An application starter                | [`examples/starters/`](https://github.com/katabase-ai/katakit/tree/main/examples/starters) and the [starter contributor guide](https://github.com/katabase-ai/katakit/blob/main/examples/starters/README.md) |
 | A reusable package or plugin          | [`pkgs/`](https://github.com/katabase-ai/katakit/tree/main/pkgs) and the [library contributor guidance](https://github.com/katabase-ai/katakit/blob/main/pkgs/AGENTS.md)                                     |
 
-Read the `AGENTS.md` instructions in the area you change; they contain engineering
-conventions for everyone working in that area. The
+These GitHub links open `main`. When working on another revision, use the corresponding
+files in your checkout. Read the `AGENTS.md` instructions in the area you change; they
+contain engineering conventions for everyone working in that area. The
 [repository structure and boundaries](repository-structure.md)
 has details on package layout, imports, and example packaging when you need them.
 For how we design features and document decisions, see the [Contributing overview](README.md).
