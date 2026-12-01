@@ -74,6 +74,18 @@ test('explicit delivery policy waits for final provider utterances and drains at
   session.close();
 });
 
+test('correction to a finalized utterance does not strand its pending turn', () => {
+  vi.useFakeTimers();
+  const session = create();
+  session.callbacks.onUtteranceFinalized(utterance('u', 'Good'));
+  vi.advanceTimersByTime(500);
+  session.callbacks.onUtteranceUpdated(utterance('u', 'Great'));
+  expect(session.views.turns$.get()[0]).toMatchObject({ text: 'Great', status: 'provisional' });
+  vi.advanceTimersByTime(500);
+  expect(session.views.turns$.get()[0]).toMatchObject({ text: 'Great', status: 'final' });
+  session.close();
+});
+
 test('attachment on restored history does not run policy or timers; explicit flush can resume pending units', () => {
   vi.useFakeTimers();
   const live = create();

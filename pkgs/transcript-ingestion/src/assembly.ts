@@ -132,7 +132,8 @@ export const attachTranscriptAssembly = (input: Input, options: TranscriptAssemb
     else if (
       event.type === 'wordAdded' ||
       event.type === 'utteranceAdded' ||
-      event.type === 'utteranceUpdated'
+      (event.type === 'utteranceUpdated' &&
+        input.state$.get().utterances.get(event.utterance.id)?.status !== 'final')
     )
       cancel();
   });
