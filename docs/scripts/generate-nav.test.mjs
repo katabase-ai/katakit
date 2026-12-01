@@ -40,6 +40,7 @@ test('navigation follows the section order and uses directory READMEs as landing
           label: 'How we design features and changes',
           slug: 'contributing/how-we-design-features-and-changes',
         },
+        { label: 'How we review PRs', slug: 'contributing/how-we-review-prs' },
       ],
     },
     {
