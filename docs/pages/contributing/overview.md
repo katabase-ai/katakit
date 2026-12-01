@@ -47,7 +47,7 @@ or changing one of them.
 
 **Feature demos (`examples/demos/`).** These independently runnable applications
 can also appear in the gallery.
-[Example demos](example-architecture.md) explains why they remain
+[Example demos](example-demos.md) explains why they remain
 copyable, how shared files are maintained, and how development relates to published
 versions. The [example copy workflow](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
 has the commands for copying and checking them.

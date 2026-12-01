@@ -3,7 +3,7 @@
 The gallery composes independently runnable feature demos into a shared browsing
 experience. This guide covers changing its catalogue, adapters, and hosting
 behavior. For why demos remain independently copyable and how their source and
-versions are maintained, see [Example demos](example-architecture.md).
+versions are maintained, see [Example demos](example-demos.md).
 
 ## Ownership
 

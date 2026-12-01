@@ -41,7 +41,7 @@ directories and plain internal CSS. Its copy workflow carries those inputs as re
 rewrites the copied imports. When adding another gallery source input, update the gallery's
 own dependencies, the copy inputs in `scripts/copy-example.mjs`, and the corresponding narrow
 allowance in `scripts/check-structure.mjs`, then verify a standalone gallery copy.
-See [Example demos](docs/pages/contributing/example-architecture.md) for why demos
+See [Example demos](docs/pages/contributing/example-demos.md) for why demos
 remain standalone, how the gallery composes them, and how copies relate to releases.
 
 ### Add or change a library

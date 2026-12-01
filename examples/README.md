@@ -7,7 +7,7 @@ The [gallery](../gallery/README.md) is a separate host that composes the demos.
 All feature demos follow the [copyable example standards](demos/AGENTS.md);
 each demo's own guide covers its setup and manual checks.
 For the rationale behind independent demos, gallery composition, versioned releases,
-and deliberately repeated files, see [Example demos](../docs/pages/contributing/example-architecture.md).
+and deliberately repeated files, see [Example demos](../docs/pages/contributing/example-demos.md).
 
 Download just the demo you want and install its dependencies from npm. For example:
 

@@ -4,7 +4,7 @@ Start with the [contributor guide](https://github.com/katabase-ai/katakit/blob/m
 for setup, checks, and pull requests. Then choose the guidance for your work:
 
 - [Overview](overview.md) maps the parts of the repository and where to work.
-- [Example demos](example-architecture.md) explains independently copyable
+- [Example demos](example-demos.md) explains independently copyable
   demos, shared files, and published versions.
 - [Gallery](gallery.md) covers gallery registration,
   adapters, shared services, and verification.
