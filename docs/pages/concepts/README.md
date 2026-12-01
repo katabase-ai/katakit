@@ -16,11 +16,15 @@ to design your own application, review its implementation, or migrate existing m
 5. [Connect an input and a view](templates.md): display the list and choose a platform starter.
 
 Each page extends the same TypeScript example. In a React TypeScript application, install
-the runtime, persistence plugin, and observable bindings:
+the runtime, persistence plugin, and React observable hooks:
 
 ```sh
-pnpm add @katakit/core @katakit/persistence rxjs @react-rxjs/core
+pnpm add @katakit/core @katakit/persistence @katakit/react rxjs react react-dom
 ```
+
+The view step uses `@katakit/react` hooks that are in this repository but not in the
+published `@katakit/react@0.2.0`. Until a release includes them, use the repository
+workspace for that step; installing version 0.2.0 from npm will not run it.
 
 For a complete platform application and an agent-guided setup, use [Quickstart](../getting-started/README.md).
 

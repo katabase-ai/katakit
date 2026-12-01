@@ -56,6 +56,10 @@ Use the smallest arrangement that makes the demo's owners and boundaries clear.
 - Make the owner and lifetime of microphones, model instances, subscriptions, timers, and
   runtimes explicit. Stop, drain, unsubscribe, or close them at the appropriate boundary;
   do not assume core provides a general runtime disposal API.
+- For event-sourced demos, test restoration from the complete recorded history, not only
+  events selected for one projection. Compare content before starting live effects; then
+  start them and assert that restoration adds no events or repeats external work. Test
+  intentional resumption separately, according to the demo's live-work policy.
 
 ## Gallery integration and verification
 
