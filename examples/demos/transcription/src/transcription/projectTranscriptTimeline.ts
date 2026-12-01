@@ -27,7 +27,11 @@ export const projectTranscriptTimeline = (
     recordings.some(recording => recording.provisional)
   ) {
     recordings = recordings.map(recording => {
-      if (!recording.provisional) return recording;
+      if (
+        !recording.provisional ||
+        (event.type === 'utteranceAdded' && recording.provisional.id !== event.id)
+      )
+        return recording;
       const { provisional: _draft, ...rest } = recording;
       return rest;
     });

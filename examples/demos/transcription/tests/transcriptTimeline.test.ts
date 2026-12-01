@@ -4,6 +4,24 @@ import { createTranscriptionDemo } from '../src/transcription/createTranscriptio
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
+test('a late final for an earlier segment preserves the newer timed draft', () => {
+  const demo = createTranscriptionDemo();
+  const first = { sourceId: 'mic', id: 'a', text: 'First', startMs: 0, endMs: 500 };
+  const second = { sourceId: 'mic', id: 'b', text: 'Second', startMs: 600, endMs: 1000 };
+  demo.updateProvisional(first.text, first);
+  demo.updateProvisional(second.text, second);
+  demo.ingestSegment(first);
+  expect(demo.state$.get().provisional).toBe('Second');
+  expect(demo.timeline$.get()[0]!.provisional).toMatchObject({
+    id: JSON.stringify(['mic', 'b']),
+    text: 'Second',
+  });
+  demo.ingestSegment(second);
+  expect(demo.state$.get().provisional).toBeUndefined();
+  expect(demo.timeline$.get()[0]!.provisional).toBeUndefined();
+  demo.close();
+});
+
 test('timed drafts survive earlier turn completion and replay without starting resources', () => {
   const demo = createTranscriptionDemo();
   demo.ingestSegment({ sourceId: 'mic', id: 'a', text: 'First', startMs: 0, endMs: 500 });

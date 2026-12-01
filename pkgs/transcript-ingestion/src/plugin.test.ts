@@ -64,6 +64,21 @@ test('draining and the silence timer cannot complete the same pending turn twice
   expect(state.pendingConversationTurn$.get()).toBeNull();
 });
 
+test('a finalized older segment preserves a distinct identified draft across replay', () => {
+  const live = create();
+  const input = live.start();
+  const draft = { id: 'two', speaker: 'mic', text: 'Second', startMs: 50, endMs: 90 };
+  input.updateProvisionalUtterance(draft);
+  input.ingestUtterance(first);
+  expect(live.state.provisionalUtterance$.get()).toEqual(draft);
+  const replay = create(live.history.getAll());
+  expect(replay.state.provisionalUtterance$.get()).toEqual(draft);
+  input.ingestUtterance({ ...first, id: 'two' });
+  expect(live.state.provisionalUtterance$.get()).toBeNull();
+  input.close();
+  replay.start().close();
+});
+
 test('reconstructs finalized and pending turns before start without rearming the live detector', () => {
   const live = create();
   const input = live.start();

@@ -24,7 +24,7 @@ Multi-speaker turn assembly is not currently supported. A `speaker` label descri
 
 ## Methods
 
-- `updateProvisionalUtterance({ text, speaker, id?, startMs?, endMs? })` records a replacement draft, preserving optional recognizer identity and audio endpoints. Finalized input clears the draft. Completing an earlier turn preserves it; an input owner can explicitly clear it with an empty draft after stopping and draining recognition.
+- `updateProvisionalUtterance({ text, speaker, id?, startMs?, endMs? })` records a replacement draft, preserving optional recognizer identity and audio endpoints. A final for the same speaker and ID clears the draft; a final for another identified segment or completion of an earlier turn preserves it. An unidentified draft clears on any final. An input owner can explicitly clear the draft with an empty update after stopping and draining recognition.
 - `ingestUtterance({ id, text, speaker, startMs, endMs })` records the input as supplied. If a source delivers a final twice, the producer must deduplicate it to avoid recording both.
 - `flush()` completes a pending turn immediately using the same event as the silence timer. Call it after the recognizer delivers its last words. With no pending turn it writes nothing.
 - `close()` cancels the live turn timer without completing a turn. The input owner stops its audio source separately.

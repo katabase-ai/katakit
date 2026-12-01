@@ -66,14 +66,20 @@ export const makeTranscriptIngestionPlugin = ({
             (event): event is ProvisionalUtteranceAddedEvent | UtteranceAddedEvent =>
               event.type === 'provisionalUtteranceAdded' || event.type === 'utteranceAdded'
           ),
-          map(event => {
-            if (event.type === 'provisionalUtteranceAdded') {
-              const { meta: _meta, type: _type, ...provisional } = event;
-              return provisional;
-            }
-            return null;
-          }),
-          startWith(null),
+          evolve(
+            (current, event) => {
+              if (event.type === 'provisionalUtteranceAdded') {
+                const { meta: _meta, type: _type, ...provisional } = event;
+                return provisional;
+              }
+              // A late final for another segment must not erase the newer draft.
+              if (current?.id && (current.id !== event.id || current.speaker !== event.speaker))
+                return current;
+              return null;
+            },
+            null as ProvisionalUtterance | null
+          ),
+          startWith(null as ProvisionalUtterance | null),
           distinctUntilChanged()
         )
       );
