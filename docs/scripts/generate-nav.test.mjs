@@ -63,9 +63,11 @@ test('navigation follows the section order and uses directory READMEs as landing
               label: 'Scripts and Commands',
               slug: 'contributing/development/scripts-and-commands',
             },
+            { label: 'Style guide', slug: 'contributing/development/style-guide' },
           ],
         },
-        { label: 'Authoring and hosting gallery demos', slug: 'contributing/gallery' },
+        { label: 'Example demos', slug: 'contributing/example-demos' },
+        { label: 'Gallery', slug: 'contributing/gallery' },
       ],
     },
     {

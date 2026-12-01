@@ -7,5 +7,8 @@ copies. [Agent skills](agent-skills.md) guide recurring design and delivery work
 that need more than a command. For setup and your first pull request, start with
 [How to get started](../how-to-get-started.md).
 
+The [Style guide](style-guide.md) covers the voice and structure of Katakit
+documentation for people and their agents.
+
 Follow the `AGENTS.md` instructions and README in the area you change for detailed
 requirements and exact local setup.

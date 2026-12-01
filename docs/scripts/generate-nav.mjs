@@ -28,6 +28,7 @@ const contributingOrder = [
   'how-we-review-prs.md',
   'how-we-document-this-project.md',
   'development',
+  'example-demos.md',
   'gallery.md',
 ];
 const clientStarters = [

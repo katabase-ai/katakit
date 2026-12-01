@@ -64,7 +64,7 @@ Use the smallest arrangement that makes the demo's owners and boundaries clear.
 
 ## Gallery integration and verification
 
-- Follow the [gallery authoring contract](../../docs/pages/contributing/gallery.md) for embedded
+- Follow the [shared gallery contributor guidance](../../gallery/shared/AGENTS.md) for embedded
   components. Give reusable views natural application-level inputs. Gallery-only props,
   context wiring, and wrappers belong in gallery adapters, not the copied example.
 - Gallery-specific adapters belong in the gallery and may import examples. Update its

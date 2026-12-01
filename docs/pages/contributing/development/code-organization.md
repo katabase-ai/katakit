@@ -32,6 +32,8 @@ directories and plain internal CSS. Its copy workflow carries those inputs as re
 rewrites the copied imports. When adding another gallery source input, update the gallery's
 own dependencies, the copy inputs in `scripts/copy-example.mjs`, and the corresponding narrow
 allowance in `scripts/check-structure.mjs`, then verify a standalone gallery copy.
+See [Example demos](../example-demos.md) for the rationale behind standalone demos,
+gallery composition, and development versus published copies.
 
 ## Add or change a library
 
@@ -120,7 +122,11 @@ For standalone gallery copies, `examples:copy` materializes the CSS under `style
 only the copied imports. Straightforward duplication keeps feature examples directly usable;
 the composed gallery's copy workflow carries its extra inputs. Symlinks require checkout support
 and are not a portable download contract; a shared React package would add a UI dependency to
-examples intended to be modified independently. No global source/CSS synchronization is required.
+examples intended to be modified independently. The three canonical files under
+`scripts/standalone-ui/` are an intentional exception to manual duplication:
+`pnpm demos:ui-sync` copies them into demos and `pnpm demos:ui-check` detects drift.
+See the [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
+for those commands.
 
 ## Website source consumers
 

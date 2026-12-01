@@ -12,7 +12,7 @@ and why that matters.
 
 This skill organizes the demo's purpose, experience, operations, UI, events, and explanation. The
 [demo standards](../../../examples/demos/AGENTS.md) own engineering and copyability;
-the [gallery authoring guide](../../../docs/pages/contributing/gallery.md) owns gallery
+the [shared gallery guidance](../../../gallery/shared/AGENTS.md) owns gallery
 integration. Use [event-sourced-application](../event-sourced-application/SKILL.md)
 for the event-design and implementation work in this workflow. For a platform
 starter rather than a feature demonstration, use
