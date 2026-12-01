@@ -104,7 +104,7 @@ The reuse approach must satisfy these requirements:
   application.
 - A demo never depends on gallery-specific code.
 
-Some of the obvious ways to share code do not work for independently copyable
+Some common ways to share code do not work for independently copyable
 demos. Importing from a sibling demo or using symlinks would make a standalone
 copy depend on the checkout's layout. A shared UI package would add a dependency
 for code the recipient should be able to edit locally.
