@@ -34,7 +34,8 @@ An explanation helps readers understand how something works or why a design choi
 - **Introduce concepts before relying on them.** Give a brief definition or example where a term first matters. If an earlier page owns the explanation, link to it rather than repeating it.
 - **Make prerequisites discoverable.** Consider what the reader needs to know before this page and where they can learn it. Pages can build on one another; they need not all stand alone.
 - **Develop the point the page is making.** An explanation might introduce a topic, show how parts relate, or make a case for a conclusion. Include concepts and details because they help the reader reach that understanding—not merely because they are related to the subject.
-- **Ground claims in the actual system.** Use a concrete example or point to the implementation when a statement would otherwise depend on the author’s unstated context. Distinguish current behavior from a proposal.
+- **Make unfamiliar claims understandable.** Use an example, a concrete part of the system, or a source when readers need one to follow or assess a claim. Don’t add examples mechanically when the idea is already clear at the page’s level of abstraction.
+- **Show the shape of the problem.** Identify the important dimensions before listing concepts or alternatives. Use the simplest useful categories: combine cases that do not differ in a relevant way, and split them only when the difference matters. Use a list for distinct options, a table to compare shared properties, and nested bullets for a real hierarchy. If you claim to cover all alternatives, make the categories non-overlapping and complete; otherwise state the list’s scope.
 
 ## Reference: what exactly is the contract?
 
