@@ -9,6 +9,8 @@ Katakit documentation falls into four broad categories:
 
 A document may contain more than one kind of content, but nearly every document has a primary category. When writing or reviewing a page, use the structure and voice that fit each section’s purpose.
 
+We write for people and for the agents helping them. Agents will likely do more of the initial reading over time, but both readers need the same clear terminology, explicit prerequisites, and reliable links to the source of a claim. Write so a person can understand the document and an agent can act on it without guessing at missing context.
+
 ## Shared rules
 
 - Name the actor responsible for an action. Prefer “The gallery imports demo source” to “Demo source is imported.”
