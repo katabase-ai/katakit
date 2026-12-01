@@ -36,7 +36,7 @@ cover page placement, navigation, and checks; the
 [style guide](style-guide.md) covers voice and structure.
 
 **Gallery (`gallery/`).** The gallery composes demo source and supplies shared services.
-[Authoring and hosting gallery demos](gallery.md) covers its catalogue, adapters,
+[Gallery](gallery.md) covers its catalogue, adapters,
 input ownership, and verification.
 
 ## Examples
@@ -47,7 +47,7 @@ or changing one of them.
 
 **Feature demos (`examples/demos/`).** These independently runnable applications
 can also appear in the gallery.
-[Feature demo architecture](example-architecture.md) explains why they remain
+[Example demos](example-architecture.md) explains why they remain
 copyable, how shared files are maintained, and how development relates to published
 versions. The [example copy workflow](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
 has the commands for copying and checking them.

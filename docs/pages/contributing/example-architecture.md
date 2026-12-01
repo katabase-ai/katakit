@@ -1,4 +1,4 @@
-# Feature demo architecture
+# Example demos
 
 We keep feature demos as complete applications that people can copy, run, and
 change without the Katakit checkout. The same applications can appear in the
