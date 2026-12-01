@@ -82,7 +82,12 @@ is the source for this planned split and promotion; neither workflow exists toda
 
 ## Reusing code across demos
 
-Standalone copyability determines where shared code can live:
+Several demos need similar UI, but a person copying just one demo must get
+everything it needs to run and change that application. Sharing code through a
+sibling directory or a symlink would break that independence; a shared UI package
+would add a dependency for small presentation pieces. Instead, we distinguish
+feature-specific code, deliberately identical local files, and gallery-only
+hosting code by who owns them:
 
 - **Demo-specific behavior and UI** would stay in the owning demo, including
   components that merely look similar to another demo's. A standalone demo cannot
@@ -99,12 +104,10 @@ Standalone copyability determines where shared code can live:
   can import demos but is not imported by them. The public gallery copy would
   carry the demo sources and styles it composes as regular files.
 
-Ordinary files let someone edit a copied demo without its original checkout.
-Symlinks would depend on that checkout's layout; a shared UI package would add a
-dependency for small presentation pieces. Today the canonical presentation files
-live under `scripts/standalone-ui/`, and the existing sync and check cover only
-their intentional whole-file copies. The proposal would move those sources and
-make destinations explicit, not automatically enroll every similar-looking file,
-rewrite parts of files, or scaffold new demos. The
+Today the canonical presentation files live under `scripts/standalone-ui/`, and
+the existing sync and check cover only their intentional whole-file copies. The
+proposal would move those sources and make destinations explicit, not
+automatically enroll every similar-looking file, rewrite parts of files, or
+scaffold new demos. The
 [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
 owns today's copy-maintenance commands.
