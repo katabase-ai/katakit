@@ -86,8 +86,12 @@ provides the fuller implementation plan; the split and promotion do not exist to
 
 ## Reusing code across demos
 
-Several demos use similar UI and hosting code. Reusing it can keep the examples
-consistent, but each demo still needs to work when someone copies it alone.
+Inside the gallery, demos appear side by side and often use the same kinds of
+components, widgets, and styles. Outside the gallery, each demo must stand alone,
+and the person who copies it must be free to change its code and styling. This
+creates a tension: we need to maintain common code across demos without making
+a copied demo depend on the gallery or files outside its own directory.
+
 The reuse approach must satisfy three requirements:
 
 - **Independent copies:** A copied demo contains everything it needs to run and
@@ -102,9 +106,10 @@ We distinguish between three categories of code to meet those requirements:
 - **Demo-specific behavior and UI** stay in the owning demo, including components
   that merely look similar to another demo's. A standalone demo cannot import
   files from a sibling directory.
-- **Intentionally identical presentation files** live as ordinary local files in
-  each demo. Canonical sources under `scripts/standalone-ui/` are synchronized as
-  whole files, and a read-only check detects drift in those intentional copies.
+- **Intentionally identical files** live as ordinary local files in each demo.
+  Today, canonical sources under `scripts/standalone-ui/` are copied as whole
+  files—not generated from templates or rewritten in part. A read-only check
+  detects drift in those intentional copies.
 - **Gallery-specific adapters and shared hosting** stay in `gallery/`, which can
   import demos but is not imported by them. A standalone gallery copy carries the
   demo sources and styles it composes as regular files.
@@ -129,6 +134,6 @@ outside development demos. We will adapt the existing sync rather than create a
 second mechanism.
 
 The manifest will not automatically enroll similar-looking files. The workflow
-will continue to copy whole files, without rewriting parts of files or scaffolding
-new demos. These changes depend on the proposed development/public split above;
-neither has been implemented yet.
+will preserve whole-file copying, without templating, partial-file rewriting,
+or scaffolding new demos. These changes depend on the proposed development/public
+split above; neither has been implemented yet.
