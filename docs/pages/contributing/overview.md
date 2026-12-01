@@ -41,8 +41,8 @@ input ownership, and verification.
 ## Examples
 
 Examples are applications people can copy and run on their own, either to explore
-a feature or to start building for a platform. Many contributions begin by changing
-one of them.
+a feature or to start building for a platform. Many contributions begin by adding
+or changing one of them.
 
 **Feature demos (`examples/demos/`).** These independently runnable applications
 can also appear in the gallery.
