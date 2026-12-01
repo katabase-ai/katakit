@@ -105,7 +105,7 @@ describe('published packages', () => {
         import { EventLogPlugin, makeKatakit } from '@katakit/core';
         import { makeEventPersistencePlugin } from '@katakit/persistence';
         import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
-        import { KatakitDevTools } from '@katakit/react';
+        import { KatakitDevTools, useObservable } from '@katakit/react';
         const seed = { type: 'started', meta: { seq: 0, timestamp: new Date(0) } };
         const Transcript = makeTranscriptIngestionPlugin();
         const saved = [];
@@ -124,6 +124,7 @@ describe('published packages', () => {
         assert.ok(saved[0].meta.timestamp instanceof Date);
         assert.deepEqual(runtime.getObservables(EventLogPlugin).events$.getAll(), [seed, ...saved]);
         assert.equal(typeof KatakitDevTools, 'function');
+        assert.equal(typeof useObservable, 'function');
       `
     );
     await writeFile(
@@ -132,7 +133,7 @@ describe('published packages', () => {
         import { EventLogPlugin, makeEffect, makeKatakit, makeKatakitPlugin, type Effect, type KatakitEvent } from '@katakit/core';
         import { makeEventPersistencePlugin } from '@katakit/persistence';
         import { makeTranscriptIngestionPlugin, type Utterance } from '@katakit/transcript-ingestion';
-        import { KatakitDevTools } from '@katakit/react';
+        import { KatakitDevTools, useObservable } from '@katakit/react';
         import { of, type Observable } from 'rxjs';
         const component = KatakitDevTools;
         const Transcript = makeTranscriptIngestionPlugin();
@@ -150,6 +151,7 @@ describe('published packages', () => {
         // @ts-expect-error Transcript input needs the complete utterance.
         write({ text: 'incomplete' });
         const events$: Observable<KatakitEvent> = runtime.getObservables(EventLogPlugin).events$;
+        const useEvents = (): readonly KatakitEvent[] => useObservable(events$);
         // @ts-expect-error The public event stream does not permit direct writes.
         events$.next({ text: 'bypass' });
         const shutdown: Promise<void> = runtime.getMethods(PersistencePlugin).kill();

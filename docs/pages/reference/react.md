@@ -3,6 +3,25 @@
 `@katakit/react` provides a browser timeline for inspecting observable deliveries.
 Applications render their own runtime state with [React-RxJS bindings](#react-rxjs-bindings).
 
+## Observable message history
+
+Use `useObservable` when a component needs every delivery from a stream:
+
+```tsx
+import { useObservable } from '@katakit/react';
+import type { Observable } from 'rxjs';
+
+function MessageLog({ messages$ }: { messages$: Observable<string> }) {
+  const messages = useObservable(messages$);
+  return <pre>{messages.join('\n')}</pre>;
+}
+```
+
+The array starts empty and grows with each delivery, including duplicates. Earlier
+values appear only if the source replays them. Pass a stable observable: changing
+it releases the old subscription and starts a new history. Completion leaves the
+final array available; unmounting releases the subscription. History has no size limit.
+
 ## Observable timeline
 
 Gate the component with your bundler’s development flag (shown here for Vite):
