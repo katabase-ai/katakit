@@ -20,9 +20,10 @@ If you're contributing from a fork, use your fork's clone URL instead. If you ca
 create a branch or fork, email [katakit@katabase.com](mailto:katakit@katabase.com)
 so we can help you get started.
 
-To explore the demos, start the gallery from the repository root:
+To explore the demos, build the local libraries and start the gallery from the repository root:
 
 ```sh
+pnpm build:pkgs
 pnpm -F @katakit/gallery dev
 ```
 

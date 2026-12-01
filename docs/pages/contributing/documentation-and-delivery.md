@@ -20,9 +20,10 @@ instructions in the relevant package or application README.
 
 ## Demos and starters
 
-Run the local gallery with:
+After installing dependencies, build the local libraries and run the gallery with:
 
 ```sh
+pnpm build:pkgs
 pnpm -F @katakit/gallery dev
 ```
 
