@@ -27,16 +27,14 @@ A navigation page helps a reader choose the next document. Give each destination
 
 ## Explanation: how does this work, and why?
 
-An explanation develops the reader’s understanding of a design, boundary, or practice. Start with the problem or purpose, then describe the parts and the reasoning that connects them. Use concrete subjects and, where natural, the project’s voice:
+An explanation helps readers understand how something works or why a design choice matters. Each page contributes a bounded part of that understanding, building on concepts introduced there or in earlier pages. Its job is to make the reasoning and implications followable, not to repeat every prerequisite or prescribe a single narrative order.
 
-> We keep each demo independently copyable because someone should be able to run it without the rest of the repository. The gallery imports demo source, but demos do not import the gallery.
-
-An explanation can record a decision or propose one. Make its status unmistakable:
-
-> **Current practice:** We maintain three shared UI files as checked local copies in the demos.  
-> **Proposal:** We should separate editable demos from public copies so development changes do not immediately change what visitors download.
-
-Include alternatives and consequences when the point is to explain a decision. An architecture explanation focused on how the system works today can link to that decision history instead of repeating it.
+- **Give the page a bounded purpose.** Decide what the reader should understand afterward; don’t make every page explain the whole system.
+- **Use the fewest concepts needed for that purpose.** Prefer established terms over new ones. Define a new term only when it helps readers understand something they could not otherwise explain clearly.
+- **Introduce concepts before relying on them.** Give a brief definition or example where a term first matters. If an earlier page owns the explanation, link to it rather than repeating it.
+- **Make prerequisites discoverable.** Consider what the reader needs to know before this page and where they can learn it. Pages can build on one another; they need not all stand alone.
+- **Develop the point the page is making.** An explanation might introduce a topic, show how parts relate, or make a case for a conclusion. Include concepts and details because they help the reader reach that understanding—not merely because they are related to the subject.
+- **Ground claims in the actual system.** Use a concrete example or point to the implementation when a statement would otherwise depend on the author’s unstated context. Distinguish current behavior from a proposal.
 
 ## Reference: what exactly is the contract?
 
