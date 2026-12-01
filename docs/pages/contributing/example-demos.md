@@ -7,19 +7,28 @@ an [application starter](https://github.com/katabase-ai/katakit/blob/main/exampl
 which provides a small foundation for a platform, a demo demonstrates a particular
 feature through a working application.
 
-## Why demos stand alone
+## How demos are run
 
-Each demo owns its feature behavior, application state, UI, assets, setup, and
-standalone connections to input and models. Its dependencies name published
-package versions rather than private workspace packages. A copy therefore does
-not need files from another demo, the gallery, or the Katakit checkout to work.
-This lets a reader change the application without first understanding how we
-develop or host the collection of examples.
+A demo runs either as a standalone application or as part of the gallery. On its
+own, each demo has its feature behavior, application state, UI, assets, setup, and
+connections to input and models. Its dependencies name published package versions
+rather than private workspace packages. A copy therefore does not need files
+from another demo, the gallery, or the Katakit checkout to work. Someone can
+change the application without first understanding how we host the collection of
+examples.
 
 That independence is a constraint on how we share code. Even when several demos
 look alike, moving their UI into a sibling example would make a single copied
 directory incomplete. The [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
 explains how to copy and check a demo; each demo's own README covers its setup.
+
+The [Gallery](gallery.md) presents those same demos together. It imports demo
+source and supplies gallery-specific connections, but it does not become part
+of a copied demo: demos do not import gallery or website code. This one-way
+relationship lets the same application work on its own and in a shared host
+without making either experience responsible for the other's concerns. The
+Gallery page explains how that host composes, publishes, and switches between
+demos.
 
 ## Why some files are local copies
 
@@ -52,13 +61,3 @@ The [proposed copy-maintenance workflow](https://github.com/katabase-ai/katakit/
 would separate demos being edited from reviewed public copies. That split and its
 promotion tooling do not exist today; the current directories remain the source
 people copy.
-
-## Another host for the same demo
-
-The [Gallery](gallery.md) presents these demos together, but it does not become
-part of a copied demo. It imports demo source and supplies gallery-specific
-connections; demos do not import gallery or website code. This one-way
-relationship lets the same application work on its own and in a shared host
-without making either experience responsible for the other's concerns. The
-Gallery page explains how that host composes, publishes, and switches between
-demos.
