@@ -92,14 +92,17 @@ and the person who copies it must be free to change its code and styling. This
 creates a tension: we need to maintain common code across demos without making
 a copied demo depend on the gallery or files outside its own directory.
 
-The reuse approach must satisfy three requirements:
+The reuse approach must satisfy these requirements:
 
-- **Independent copies:** A copied demo contains everything it needs to run and
-  change its own application, without files elsewhere in the checkout.
-- **Clear ownership:** Feature behavior stays with its demo; gallery hosting stays
-  with the gallery, rather than becoming a dependency of a copied demo.
-- **Intentional consistency:** Files meant to be identical can be kept in sync and
-  checked for drift without forcing unrelated demo-specific code to match.
+- A person can copy any demo with `degit`, then install and run it outside the
+  Katakit checkout without files from another demo or the gallery.
+- A person who copies a demo can change its components, widgets, and styles
+  without changing another demo.
+- Files we deliberately share across demos can be kept identical and checked
+  for drift.
+- A demo can be published in the gallery without changing its standalone
+  application.
+- A demo never depends on gallery-specific code.
 
 We distinguish between three categories of code to meet those requirements:
 
