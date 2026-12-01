@@ -39,19 +39,29 @@ An explanation helps readers understand how something works or why a design choi
 
 ## Reference: what exactly is the contract?
 
-Reference material supports lookup. State precise, current facts: paths, APIs, permitted dependencies, invariants, and command behavior. Organize it so a reader can find an answer without following a narrative.
+Reference material supports lookup: paths, APIs, permitted dependencies, invariants, and command behavior. `DEVELOPMENT.md` is primarily reference material.
+
+- **Make answers easy to find.** Organize by what readers look up, not by the history of how a rule arose.
+- **Make content scannable.** Use descriptive headings, bullets, tables, and emphasis to reveal its structure without requiring a full read.
+- **Be precise about the contract.** Distinguish requirements (“must”), recommendations (“should”), and observed behavior (“does”).
+- **State scope and conditions.** Say which version, platform, mode, or context a fact applies to; do not make a conditional rule sound universal.
+- **Keep one authority for each fact.** Link to its owning source or reference rather than maintaining conflicting copies. Keep proposed contracts visibly separate from current reference material.
 
 > `examples/demos/<name>/` contains a demo’s standalone source and assets. A demo must not import files from a sibling example or from `gallery/`.
 
-Use **“must”** for a requirement and **“does”** for observed behavior. Avoid “should” where the reader needs to know whether a rule is mandatory. Keep proposed contracts visibly separate from current reference material; a reader must not mistake an unimplemented directory layout for an available path. `DEVELOPMENT.md` is primarily reference material.
-
 ## Instruction: what do I do?
 
-Instructions help a reader complete a task. State the goal and prerequisites, give actions in a useful order, and say how to verify the result. Address the reader directly; imperatives are appropriate here.
+Instructions help a reader complete a task. Address the reader directly; imperatives are appropriate here. A **tutorial** guides someone through learning; a **how-to** assumes a goal and gets them to a result. Both use instructional voice, but a tutorial explains more along the way.
+
+- **Start with a concrete outcome.** Make clear what the reader will accomplish.
+- **Make prerequisites discoverable.** State what the task assumes and link to the setup or earlier task that establishes it. Include a prerequisite locally when the reader needs it to start safely; do not repeat an entire setup guide.
+- **Give actions in a usable order.** Include commands, locations, and decision points where they affect the result; do not bury necessary steps in explanation.
+- **Show how to verify success.** Say what the reader should observe, distinguishing an automated check from a live platform or model test.
+- **Cover consequential branches.** Explain common failure paths or recovery when omitting them would leave the reader stuck, without cataloguing every edge case.
 
 > Edit the source file in `scripts/standalone-ui/`, run `pnpm demos:ui-sync`, then run `pnpm demos:ui-check`. Verify an independent demo copy if the change affects what someone downloads.
 
-A **tutorial** guides someone through learning; a **how-to** assumes a goal and gets them to a result. Both use instructional voice, but a tutorial explains more along the way. The gallery authoring guide, example maintenance commands, and release procedures contain instructional sections.
+The gallery authoring guide, example maintenance commands, and release procedures contain instructional sections.
 
 ## When types meet
 
