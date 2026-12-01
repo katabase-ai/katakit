@@ -93,25 +93,30 @@ would add a dependency for small presentation pieces. Instead, we distinguish
 feature-specific code, deliberately identical local files, and gallery-only
 hosting code by who owns them:
 
-- **Demo-specific behavior and UI** would stay in the owning demo, including
-  components that merely look similar to another demo's. A standalone demo cannot
-  import files from a sibling directory.
-- **Intentionally identical presentation files** would live as ordinary local
-  files in each demo. One canonical source and an explicit manifest under
-  `internal/example-files/` would name every authorized development-demo copy.
-  A read-only check would detect missing or changed copies; synchronization would
-  update only those destinations, never the public snapshots between promotions.
-  The manifest would reject escaping paths, symlinks, duplicate destinations, and
-  targets outside development demos. We would adapt the existing whole-file sync
-  rather than add another mechanism.
-- **Gallery-specific adapters and shared hosting** would stay in `gallery/`, which
-  can import demos but is not imported by them. The public gallery copy would
-  carry the demo sources and styles it composes as regular files.
+- **Demo-specific behavior and UI** stay in the owning demo, including components
+  that merely look similar to another demo's. A standalone demo cannot import
+  files from a sibling directory.
+- **Intentionally identical presentation files** live as ordinary local files in
+  each demo. Canonical sources under `scripts/standalone-ui/` are synchronized as
+  whole files, and a read-only check detects drift in those intentional copies.
+- **Gallery-specific adapters and shared hosting** stay in `gallery/`, which can
+  import demos but is not imported by them. A standalone gallery copy carries the
+  demo sources and styles it composes as regular files.
 
-Today the canonical presentation files live under `scripts/standalone-ui/`, and
-the existing sync and check cover only their intentional whole-file copies. The
-proposal would move those sources and make destinations explicit, not
-automatically enroll every similar-looking file, rewrite parts of files, or
-scaffold new demos. The
-[example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
-owns today's copy-maintenance commands.
+The [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
+owns the current sync and check commands.
+
+### Proposed changes
+
+We plan to move canonical whole-file sources to `internal/example-files/` and
+give each source an explicit manifest of authorized development-demo destinations.
+The read-only check will detect missing or changed copies; synchronization will
+update only those destinations, never public snapshots between promotions. The
+manifest will reject escaping paths, symlinks, duplicate destinations, and targets
+outside development demos. We will adapt the existing sync rather than create a
+second mechanism.
+
+The manifest will not automatically enroll similar-looking files. The workflow
+will continue to copy whole files, without rewriting parts of files or scaffolding
+new demos. These changes depend on the proposed development/public split above;
+neither has been implemented yet.
