@@ -56,3 +56,5 @@ A **tutorial** guides someone through learning; a **how-to** assumes a goal and 
 ## When types meet
 
 Put each piece of information in the document that best serves its reader. A navigation page links to the guide; an explanation gives the reason for a boundary; a reference states the exact rule; an instruction shows how to work within it. Brief reminders and links are useful. Repeating a full ownership model, command sequence, or decision rationale across several pages makes those pages harder to keep in agreement.
+
+No style guide can specify every writing decision. When these rules do not settle a choice, aim for sound critical thinking, clear technical documentation, and the careful vocabulary of domain-driven design: make assumptions visible, distinguish evidence from proposals, and introduce concepts before building on them.
