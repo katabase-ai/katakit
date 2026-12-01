@@ -7,7 +7,7 @@ an [application starter](https://github.com/katabase-ai/katakit/blob/main/exampl
 which provides a small foundation for a platform, a demo demonstrates a particular
 feature through a working application.
 
-## How demos are run
+## Packaging demos for deployment
 
 The same demo can run on its own or inside a gallery that presents it alongside
 other demos:
