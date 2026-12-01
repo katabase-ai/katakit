@@ -1,3 +1,12 @@
+/**
+ * Admission decides whether incoming transcript evidence can enter the event log.
+ * It validates and copies snapshots, checks references and lifecycle transitions,
+ * ignores identical retransmissions, and rejects conflicting additions or updates
+ * to unknown units. Corrections to finalized units produce a live warning.
+ * The plugin runs these checks before recording live input; replay projects already
+ * accepted events without repeating validation or warnings.
+ */
+
 import type { AudioSegment, TranscriptIngestionInput, Turn, Utterance, Word } from './events';
 import type { TranscriptState } from './projection';
 

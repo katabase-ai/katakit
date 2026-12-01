@@ -1,3 +1,13 @@
+/**
+ * Assembly optionally groups accepted transcript evidence into larger speech units.
+ * Known audio-time gaps between finalized words establish utterance boundaries;
+ * delivery-time inactivity groups finalized utterances into turns. Source or speaker
+ * changes split groups. Processing chunk boundaries do not establish speech boundaries.
+ * Applications explicitly attach this policy and stop/drain input before flush(),
+ * then close() to release its timer and subscription. Grouping decisions become
+ * lifecycle events, so replay restores them without rerunning the policy or timers.
+ */
+
 import { skipReplay } from '@katakit/core';
 import type { Observable } from 'rxjs';
 import type {
