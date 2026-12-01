@@ -5,6 +5,12 @@ or making the documentation clearer. Start with the
 [contributor guide](https://github.com/katabase-ai/katakit/blob/main/CONTRIBUTING.md)
 for local setup, choosing a task, checking your work, and submitting a pull request.
 
+## How we work
+
+- [How we design features and changes](how-we-design-features-and-changes.md) — agree on the intended behavior and important decisions before building.
+- **How we document this project** — put lasting knowledge in the right place and keep it current.
+- **How we review PRs** — challenge the code and its evidence before merging.
+
 Detailed guidance lives alongside the repository material it describes. Use these
 links to find the instructions for your task:
 

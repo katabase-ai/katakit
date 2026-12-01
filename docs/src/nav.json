@@ -63,6 +63,10 @@
       {
         "label": "Authoring and hosting gallery demos",
         "slug": "contributing/gallery"
+      },
+      {
+        "label": "How we design features and changes",
+        "slug": "contributing/how-we-design-features-and-changes"
       }
     ]
   },
