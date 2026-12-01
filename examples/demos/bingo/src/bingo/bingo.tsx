@@ -1,4 +1,5 @@
 import { use, useState, type ReactNode } from 'react';
+import { useObservableLatest } from '@katakit/react';
 import { SelectField } from '../ui/controls';
 import { useBingoKatakit } from './useBingoKatakit';
 import { TranscriptTurns } from '../ui/TranscriptTurns';
@@ -104,12 +105,13 @@ const BingoBody = ({
   showIntroduction?: boolean;
   wordListPicker: ReactNode;
 }) => {
-  const squares = bingoKatakit.useSquares();
-  const marked = bingoKatakit.useMarked();
-  const winningLines = bingoKatakit.useWinningLanes();
-  const completed = bingoKatakit.useCollectedConversationTurns();
-  const current = bingoKatakit.usePendingConversationTurn();
-  const provisional = bingoKatakit.useProvisionalUtterance();
+  const { board, transcript } = bingoKatakit;
+  const squares = useObservableLatest(board.squares$);
+  const marked = useObservableLatest(board.marked$);
+  const winningLines = useObservableLatest(board.winningLanes$);
+  const completed = useObservableLatest(transcript.collectedConversationTurns$);
+  const current = useObservableLatest(transcript.pendingConversationTurn$);
+  const provisional = useObservableLatest(transcript.provisionalUtterance$);
 
   const microphone = use(MicrophoneTranscriberContext);
   if (!microphone) {

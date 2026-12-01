@@ -1,16 +1,12 @@
-import { Subscribe } from '@react-rxjs/core';
+import { useObservableLatest } from '@katakit/react';
 import { createTranscriptionDemo } from '../../examples/demos/transcription/src/transcription/createTranscriptionDemo';
 import { GalleryDemo } from './GalleryDemo';
 import { GalleryCaptureControls } from './GalleryCaptureControls';
 import { GalleryMicrophoneIndicator } from './GalleryMicrophoneIndicator';
 import { useGallerySpeech } from './GallerySpeechProvider';
 
-const TestTranscriptText = ({
-  runtime,
-}: {
-  runtime: ReturnType<typeof createTranscriptionDemo>;
-}) => {
-  const snapshot = runtime.useTranscript();
+const TestTranscript = ({ runtime }: { runtime: ReturnType<typeof createTranscriptionDemo> }) => {
+  const snapshot = useObservableLatest(runtime.state$);
   const text = [
     ...snapshot.completedTurns.map(turn => turn.text),
     snapshot.currentTurn?.text,
@@ -20,12 +16,6 @@ const TestTranscriptText = ({
     .join(' ');
   return <>{text || 'Your words will appear here.'}</>;
 };
-
-const TestTranscript = ({ runtime }: { runtime: ReturnType<typeof createTranscriptionDemo> }) => (
-  <Subscribe source$={runtime.transcript$}>
-    <TestTranscriptText runtime={runtime} />
-  </Subscribe>
-);
 
 const MicrophoneRecovery = () => {
   const session = useGallerySpeech();

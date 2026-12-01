@@ -21,7 +21,7 @@ document COOP `same-origin`, document/worker COEP `require-corp`, and deployed
 The copyable feature owns its rules, extraction schema/prompt, source validation, and view.
 `extractionPlugin.ts` projects durable content from the event log. `createListExtractionDemo.ts`
 owns one visit's cancellable on-demand admission/request and transcript resources.
-`ListExtractionDemo.tsx` binds runtime observables with React-RxJS. `App.tsx` owns standalone
+`ListExtractionDemo.tsx` reads the runtime's `state$` with `useObservableLatest`. `App.tsx` owns standalone
 capture; the gallery adapter lives in the gallery and supplies shared capture/model controls.
 `App.tsx` also mounts the standalone view with its local transport. The standalone page loads `standalone.css`; `style.css` is scoped
 feature styling. Tests live in `tests/`. Do not move global defaults into the reusable view.

@@ -94,15 +94,15 @@ importers:
       '@katakit/core':
         specifier: workspace:*
         version: link:../../../pkgs/core
+      '@katakit/react':
+        specifier: workspace:*
+        version: link:../../../pkgs/react
       '@katakit/transcript-ingestion':
         specifier: workspace:*
         version: link:../../../pkgs/transcript-ingestion
       '@katakit/transcription':
         specifier: workspace:*
         version: link:../../../pkgs/transcription
-      '@react-rxjs/core':
-        specifier: ^0.10.8
-        version: 0.10.8(react@19.3.1)(rxjs@7.8.2)
       react:
         specifier: ^19.0.0
         version: 19.3.1
@@ -113,9 +113,6 @@ importers:
         specifier: ^7.8.2
         version: 7.8.2
     devDependencies:
-      '@katakit/react':
-        specifier: workspace:*
-        version: link:../../../pkgs/react
       '@types/node':
         specifier: 24.13.3
         version: 24.13.3
@@ -189,15 +186,15 @@ importers:
       '@katakit/core':
         specifier: workspace:*
         version: link:../../../pkgs/core
+      '@katakit/react':
+        specifier: workspace:*
+        version: link:../../../pkgs/react
       '@katakit/transcript-ingestion':
         specifier: workspace:*
         version: link:../../../pkgs/transcript-ingestion
       '@katakit/transcription':
         specifier: workspace:*
         version: link:../../../pkgs/transcription
-      '@react-rxjs/core':
-        specifier: ^0.10.8
-        version: 0.10.8(react@19.3.1)(rxjs@7.8.2)
       '@valibot/to-json-schema':
         specifier: 1.7.1
         version: 1.7.1(valibot@1.4.1(typescript@7.0.2))
@@ -302,15 +299,15 @@ importers:
       '@katakit/core':
         specifier: workspace:*
         version: link:../../../pkgs/core
+      '@katakit/react':
+        specifier: workspace:*
+        version: link:../../../pkgs/react
       '@katakit/transcript-ingestion':
         specifier: workspace:*
         version: link:../../../pkgs/transcript-ingestion
       '@katakit/transcription':
         specifier: workspace:*
         version: link:../../../pkgs/transcription
-      '@react-rxjs/core':
-        specifier: ^0.10.8
-        version: 0.10.8(react@19.3.1)(rxjs@7.8.2)
       react:
         specifier: ^19.0.0
         version: 19.3.1
@@ -354,12 +351,12 @@ importers:
       '@katakit/core':
         specifier: workspace:*
         version: link:../../../pkgs/core
+      '@katakit/react':
+        specifier: workspace:*
+        version: link:../../../pkgs/react
       '@katakit/transcription':
         specifier: workspace:*
         version: link:../../../pkgs/transcription
-      '@react-rxjs/core':
-        specifier: ^0.10.8
-        version: 0.10.8(react@19.3.1)(rxjs@7.8.2)
       react:
         specifier: ^19.0.0
         version: 19.3.1
@@ -409,9 +406,6 @@ importers:
       '@katakit/transcription':
         specifier: workspace:*
         version: link:../pkgs/transcription
-      '@react-rxjs/core':
-        specifier: ^0.10.8
-        version: 0.10.8(react@19.3.1)(rxjs@7.8.2)
       '@tanstack/react-router':
         specifier: 1.170.0
         version: 1.170.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1821,12 +1815,6 @@ packages:
   '@quansync/fs@1.1.0':
     resolution: {integrity: sha512-qAPG/t3HqML1TlN7sY/pTbEjzFVAKsMjNNMGheyDosro+kT4iw2KCUoHcVdmliwWjorm4elZbgNQyU2eD97eDg==}
 
-  '@react-rxjs/core@0.10.8':
-    resolution: {integrity: sha512-vCA7dDpJ7whvBJCerCqY5wvrPnIo4EvxYihQNuDy0u0OhN4kYafs2H755sMLeUXBwSihiskd9Z3v8SHpmcEdzQ==}
-    peerDependencies:
-      react: '>=16.8.0'
-      rxjs: '>=7'
-
   '@rolldown/binding-android-arm-eabi@1.2.19':
     resolution: {integrity: sha512-e+Ebe0WT+9tbXmNKPIiC8YrWAHYwug3m6i4p3rZGGulfZri1jtI4HslT+OZnFf/OIHowWF71DTlHwXBP2SiA7A==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -2079,11 +2067,6 @@ packages:
     resolution: {integrity: sha512-ee+c14ggUiM7lg4PtCjSBYU9O9dHp4FFespRnd5yj7SilUBJCL3x3aHlB+sIqbGjcPo3pEyODASnfKJuZ26YBw==}
     cpu: [x64]
     os: [win32]
-
-  '@rx-state/core@0.1.4':
-    resolution: {integrity: sha512-Z+3hjU2xh1HisLxt+W5hlYX/eGSDaXXP+ns82gq/PLZpkXLu0uwcNUh9RLY3Clq4zT+hSsA3vcpIGt6+UAb8rQ==}
-    peerDependencies:
-      rxjs: '>=7'
 
   '@shikijs/engine-oniguruma@3.23.0':
     resolution: {integrity: sha512-1nWINwKXxKKLqPibT5f4pAFLej9oZzQTsby8942OTlsJzOBZ0MWKiwzMsd+jhzu8YPCHAswGnnN1YtQfirL35g==}
@@ -5594,13 +5577,6 @@ snapshots:
     dependencies:
       quansync: 1.0.0
 
-  '@react-rxjs/core@0.10.8(react@19.3.1)(rxjs@7.8.2)':
-    dependencies:
-      '@rx-state/core': 0.1.4(rxjs@7.8.2)
-      react: 19.3.1
-      rxjs: 7.8.2
-      use-sync-external-store: 1.7.0(react@19.3.1)
-
   '@rolldown/binding-android-arm-eabi@1.2.19':
     optional: true
 
@@ -5736,10 +5712,6 @@ snapshots:
 
   '@rollup/rollup-win32-x64-msvc@4.68.2':
     optional: true
-
-  '@rx-state/core@0.1.4(rxjs@7.8.2)':
-    dependencies:
-      rxjs: 7.8.2
 
   '@shikijs/engine-oniguruma@3.23.0':
     dependencies:
