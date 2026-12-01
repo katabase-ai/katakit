@@ -74,18 +74,15 @@ For package releases, follow the [release setup and verification](https://github
 
 `pnpm check` runs the full repository checks. See the
 [check reference](checks.md)
-for individual commands. If you can't run a relevant check, explain what you tried and
-what remains unverified in your pull request.
+for individual commands. If you can't run a relevant check, record what you tried for
+your pull request.
 
 ## Submit a pull request
 
 Commit your changes, push your branch to GitHub, and open a pull request against `main`.
-In the description:
-
-- Explain the problem and what your change does.
-- Link related issues.
-- List the checks you ran and their results.
-- Include screenshots or a short recording for visible UI changes.
+Explain the change and provide the evidence a reviewer needs. See
+[What contributors should provide](how-we-review-prs.md#what-contributors-should-provide)
+for the PR-description expectations, including related decisions, checks, and visible behavior.
 
 You can open a draft pull request if you'd like feedback while you're still working.
 Keep the discussion on the issue or pull request so others can follow along, and push

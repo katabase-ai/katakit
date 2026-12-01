@@ -14,9 +14,9 @@ The contributor may also be the human reviewer when they are a maintainer; a sec
 
 The contributor makes the change understandable without requiring reviewers to reconstruct it from the diff. The PR description includes:
 
-- The problem and what the PR changes, with a link to the issue, ADR, or design document when there is one.
+- The problem and what the PR changes, with links to related issues and to the ADR or design document when there is one.
 - Important choices, including departures from an agreed design.
-- Checks run and what they showed, screenshots or other observable evidence where tests alone cannot establish the behavior, and anything that remains unverified.
+- Checks run and what they showed, screenshots or a short recording for visible UI changes, other observable evidence where tests alone cannot establish the behavior, and anything that remains unverified (including checks you couldn't run).
 
 The description stays focused on this change. The linked design holds the broader discussion; the PR explains what was built and how it was checked.
 
