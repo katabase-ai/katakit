@@ -5,7 +5,12 @@ RxJS, and the Katakit plugin system. React applications can use the optional
 `useMicrophoneTranscriber` hook from `@katakit/transcription/react`. Browser applications can use its microphone helper;
 applications with their own PCM source can use `createBrowserTranscriber` or supply an engine
 to the base `createTranscriber` API. The [transcript ingestion plugin](plugins/transcript-ingestion.md)
-can optionally group final segments into turns.
+can optionally record results and group final segments using its current delivery-time timer.
+
+See [Conversations and transcripts](../concepts/conversations-and-transcripts.md) for words, utterances,
+turns, and speakers, and [Speech recognition](../concepts/speech-recognition.md) for sources,
+adapters, and text finality. The [capability table](#recognizer-capabilities) describes what
+the current adapters expose for each configuration.
 
 ## Browser quick start
 
@@ -56,6 +61,26 @@ await input.start(); // From a user action.
 - `onProvisional(text)` receives mutable interim text where the model supports it. Keep this separate from finalized segments.
 - `onState(state)` reports phase, optional loading progress, and errors. `onLevel(level)` reports microphone activity from 0 to 1.
 - `onStop()` marks the end of a capture session after pending recognition has drained, including when recognition ends with an error.
+
+## Recognizer capabilities
+
+Capabilities depend on the configured recognizer, including its selected model where applicable.
+The table describes what the **current Katakit adapters expose**, not every capability of the
+upstream models. It is based on output contracts, not a recognition-quality benchmark.
+
+| Recognizer configuration                                                                     | Provisional / final text                            | Words and word timing                                | Utterance-boundary evidence                                                                              | Turn boundaries | Speaker attribution |
+| -------------------------------------------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | --------------- | ------------------- |
+| Moonshine Tiny Streaming (`moonshine-tiny`, English)                                         | Both                                                | Not exposed                                          | SDK completed-line signal, emitted as a final segment; its segmentation rule is not specified by Katakit | Not exposed     | Not exposed         |
+| Moonshine Small Streaming (`moonshine-small`, English, default)                              | Both                                                | Not exposed                                          | Same completed-line mapping as Tiny                                                                      | Not exposed     | Not exposed         |
+| Moonshine Medium Streaming (`moonshine-medium`, English)                                     | Both                                                | Not exposed                                          | Same completed-line mapping as Tiny                                                                      | Not exposed     | Not exposed         |
+| Whisper Tiny (`whisper-tiny`, quantized `Xenova/whisper-tiny.en`, 16 kHz, ten-second chunks) | Final only, including a partial audio chunk on stop | Not exposed; result timestamps describe input chunks | Not exposed; a chunk boundary is not an utterance boundary                                               | Not exposed     | Not exposed         |
+
+Moonshine's segment timestamps come from its SDK line start and duration. Neither adapter
+currently exposes separate utterance- or turn-boundary callbacks. “Not exposed” describes the
+Katakit interface; it does not mean an upstream model could never support the capability.
+Any additional provider or configuration needs its own verification before being listed as
+supported. See [provisional vs finalized text](../concepts/speech-recognition.md#provisional-vs-finalized-text)
+for the distinction between committed text and speech boundaries.
 
 ## Lifecycle
 

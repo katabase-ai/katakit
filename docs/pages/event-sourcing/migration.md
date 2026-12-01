@@ -6,7 +6,7 @@ and projections that reconstruct application content. You can preserve user-visi
 while changing the internal state model and the interfaces that consume it.
 
 Read [Designing event-sourced applications](designing.md) for the design
-principles and [Start a runtime](../concepts/runtime.md) for the Katakit APIs. This is an
+principles and [Start a runtime](../tutorial/runtime.md) for the Katakit APIs. This is an
 application architecture migration; upgrading an already event-sourced app's event schemas
 or package versions is a separate task.
 
@@ -79,13 +79,13 @@ inventory can help; it need not discard known integration constraints or user re
 
 Use core's built-in `EventLogPlugin`. Declare the domain events as TypeScript
 `KatakitEvent<Payload>` types, which include core's sequence and timestamp metadata.
-Following the [projection tutorial](../concepts/event-history.md), select those events
+Following the [projection tutorial](../tutorial/event-history.md), select those events
 from the log, then accumulate them with `scan(projectMessages, [])` or `evolve` with an
 explicit initial emission. Expose the result as an observable; it has no independent setter.
 Validate external commands and serialized history at their input boundaries; typed in-memory
 replay does not need a second set of runtime event schemas.
 
-Following [Add a plugin and an effect](../concepts/plugins.md), make `addMessage(text)`:
+Following [Add a plugin and an effect](../tutorial/plugins.md), make `addMessage(text)`:
 
 1. Validate the proposed text and the current session's admission rules.
 2. Assign the message ID once.
@@ -123,7 +123,7 @@ conversion before removing the old data. For the message-list example, compare t
 projection with the original array, then verify that a new addition survives restoration.
 
 Katakit's event log is in memory until the application connects storage. Follow
-[Restore and save history](../concepts/persistence.md) for loading, validating metadata,
+[Restore and save history](../tutorial/persistence.md) for loading, validating metadata,
 and saving new events. If you change event schemas later, separately define which old
 histories the new reader accepts or converts.
 

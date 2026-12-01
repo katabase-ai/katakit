@@ -1,6 +1,8 @@
 # @katakit/transcript-ingestion
 
-The plugin records utterances in core's built-in event log and groups them into conversation turns. The application supplies text and owns its audio source and storage.
+`@katakit/transcript-ingestion` connects recognized or supplied text to Katakit's event-sourced
+application state. The application owns its input sources and storage; recognition is provided
+separately by utilities such as [`@katakit/transcription`](../transcription.md).
 
 ## Example
 
@@ -16,9 +18,31 @@ input.ingestUtterance({ id: 'line-1', speaker: 'mic', text: 'Hello', startMs: 0,
 console.log(kit.getObservables(Transcript).pendingConversationTurn$.get()?.text); // Hello
 ```
 
+## Input and domain concepts
+
+See [Conversations and transcripts](../../concepts/conversations-and-transcripts.md) for words,
+utterances, turns, and speakers, and [Speech recognition](../../concepts/speech-recognition.md)
+for sources, adapters, and text finality.
+
+The plugin records supplied text as `Utterance` and groups it as `ConversationTurn`. It does
+not validate that input is a complete utterance or that a group is one speaker's conversational
+turn. Applications can pass final recognizer segments directly to `ingestUtterance`.
+
+The example's `mic` speaker label is supplied by the application; it does not establish that
+the recognizer identified a particular speaker.
+
+Transcript ingestion adapts supplied evidence into core's event log as `KatakitEvent`s, while
+recognition utilities remain framework-independent. Projections reconstruct the recorded
+transcript without rerunning recognition. The existing event types are listed
+[below](#events-and-observables).
+
 ## Configuration
 
 `turnSilenceMs` defaults to `1400`. Each ingested finalized utterance restarts the timer. When no more arrive within that interval, the plugin records the pending turn with a new ID. The timer measures time between deliveries, not between audio timestamps.
+
+An interval without delivered results does not establish acoustic silence: a recognizer can
+buffer or process audio while speech continues. This timer is application grouping, not
+model-provided turn detection.
 
 Multi-speaker turn assembly is not currently supported. A `speaker` label describes an utterance; changing it does not split the turn, and a completed turn has no speaker label.
 
@@ -32,6 +56,9 @@ Multi-speaker turn assembly is not currently supported. A `speaker` label descri
 ## Events and observables
 
 `TranscriptIngestionEvent` is the union of `utteranceAdded`, `provisionalUtteranceAdded`, and `conversationTurnAdded` recorded events. Like other core events, each has `meta.seq` and `meta.timestamp`.
+
+`meta.timestamp` records when the event was recorded, not when the speech occurred. Supplied
+`startMs` and `endMs` describe audio timing separately, relative to the input's audio timeline.
 
 - `utterances$`, `provisionalUtterances$`, and `conversationTurns$` deliver individual payloads, including replayed ones. Use core's `skipReplay()` for live-only effects.
 - `collectedUtterances$` and `collectedConversationTurns$` expose arrays. Use `.get()` to read the current snapshot.

@@ -50,4 +50,4 @@ Writes run one at a time. Events arriving during a write stay pending for a late
 
 An uncertain acknowledgement can repeat a batch. Katakit provides neither exactly-once storage nor deduplication; an adapter that needs those guarantees must enforce them. A resolved `kill()` does not establish durability after a failed write. Abrupt process termination can also lose pending events.
 
-Follow [Restore and save history](../../concepts/persistence.md) for a reload exercise using these boundaries.
+Follow [Restore and save history](../../tutorial/persistence.md) for a reload exercise using these boundaries.

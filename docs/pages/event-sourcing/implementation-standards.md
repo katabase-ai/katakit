@@ -1,6 +1,6 @@
 # Event-sourcing implementation standards
 
-After the [message-list tutorial](../concepts/README.md), use these standards to review a new
+After the [message-list tutorial](../tutorial/README.md), use these standards to review a new
 event-sourced feature or a migration. The [design guide](designing.md) explains how
 to choose events, projections, sessions, and resource owners; this page says what to
 look for in the implementation.

@@ -8,13 +8,21 @@ test('navigation follows the section order and uses directory READMEs as landing
     { label: 'Quickstart', slug: 'getting-started', children: [] },
     {
       label: 'Tutorial',
+      slug: 'tutorial',
+      children: [
+        { label: 'Start a runtime', slug: 'tutorial/runtime' },
+        { label: 'Derive state from events', slug: 'tutorial/event-history' },
+        { label: 'Add a plugin and an effect', slug: 'tutorial/plugins' },
+        { label: 'Restore and save history', slug: 'tutorial/persistence' },
+        { label: 'Connect an input and a view', slug: 'tutorial/templates' },
+      ],
+    },
+    {
+      label: 'Concepts',
       slug: 'concepts',
       children: [
-        { label: 'Start a runtime', slug: 'concepts/runtime' },
-        { label: 'Derive state from events', slug: 'concepts/event-history' },
-        { label: 'Add a plugin and an effect', slug: 'concepts/plugins' },
-        { label: 'Restore and save history', slug: 'concepts/persistence' },
-        { label: 'Connect an input and a view', slug: 'concepts/templates' },
+        { label: 'Conversations and transcripts', slug: 'concepts/conversations-and-transcripts' },
+        { label: 'Speech recognition', slug: 'concepts/speech-recognition' },
       ],
     },
     {

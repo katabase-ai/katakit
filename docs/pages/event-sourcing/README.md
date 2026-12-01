@@ -1,6 +1,6 @@
 # Event Sourcing
 
-The [Tutorial](../concepts/README.md) builds a message list from recorded events.
+The [Tutorial](../tutorial/README.md) builds a message list from recorded events.
 Use this section to design an application around that model, review its implementation,
 or migrate one that currently keeps mutable content in a store or component state.
 

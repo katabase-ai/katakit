@@ -1,6 +1,6 @@
 # Plugins
 
-A plugin supplies behavior that an application registers in a runtime. Its observables expose values, its methods accept calls, and its effects react to streams. See [Core](../core.md#makekatakitplugin) for the shared contract, or [add a plugin](../../concepts/plugins.md) for a walkthrough.
+A plugin supplies behavior that an application registers in a runtime. Its observables expose values, its methods accept calls, and its effects react to streams. See [Core](../core.md#makekatakitplugin) for the shared contract, or [add a plugin](../../tutorial/plugins.md) for a walkthrough.
 
 Each page below includes setup, configuration, observables, methods, and resource ownership:
 

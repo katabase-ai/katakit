@@ -10,27 +10,41 @@
   },
   {
     "label": "Tutorial",
-    "slug": "concepts",
+    "slug": "tutorial",
     "children": [
       {
         "label": "Start a runtime",
-        "slug": "concepts/runtime"
+        "slug": "tutorial/runtime"
       },
       {
         "label": "Derive state from events",
-        "slug": "concepts/event-history"
+        "slug": "tutorial/event-history"
       },
       {
         "label": "Add a plugin and an effect",
-        "slug": "concepts/plugins"
+        "slug": "tutorial/plugins"
       },
       {
         "label": "Restore and save history",
-        "slug": "concepts/persistence"
+        "slug": "tutorial/persistence"
       },
       {
         "label": "Connect an input and a view",
-        "slug": "concepts/templates"
+        "slug": "tutorial/templates"
+      }
+    ]
+  },
+  {
+    "label": "Concepts",
+    "slug": "concepts",
+    "children": [
+      {
+        "label": "Conversations and transcripts",
+        "slug": "concepts/conversations-and-transcripts"
+      },
+      {
+        "label": "Speech recognition",
+        "slug": "concepts/speech-recognition"
       }
     ]
   },

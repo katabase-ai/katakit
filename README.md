@@ -114,7 +114,7 @@ React applications render runtime observables with [React-RxJS](https://katabase
 ## Documentation
 
 - [Quickstart](https://katabase.com/docs) — build from a starter with your coding agent.
-- [Tutorial](https://katabase.com/docs/concepts) — build an event-driven message list, add a plugin, and save its history.
+- [Tutorial](https://katabase.com/docs/tutorial) — build an event-driven message list, add a plugin, and save its history.
 - [@katakit/react](https://katabase.com/docs/reference/react) — runtime hooks, observable DevTools, and React-RxJS guidance.
 - [Transcription](https://katabase.com/docs/reference/transcription) — configure recognition and its resources.
 - [Reference](https://katabase.com/docs/reference) — explore the reusable building blocks and API guidance.

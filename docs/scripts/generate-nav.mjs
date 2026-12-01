@@ -8,13 +8,14 @@ const output = join(root, 'src', 'nav.json');
 const sectionOrder = [
   'why-katakit.md',
   'getting-started',
+  'tutorial',
   'concepts',
   'event-sourcing',
   'starters',
   'contributing',
   'reference',
 ];
-const conceptOrder = [
+const tutorialOrder = [
   'runtime.md',
   'event-history.md',
   'plugins.md',
@@ -51,9 +52,9 @@ export const buildNav = (directory = pages) => {
         const right = sectionOrder.indexOf(b.name);
         if (left !== right) return (left < 0 ? Infinity : left) - (right < 0 ? Infinity : right);
       }
-      // The tutorial's learning sequence is independent of its existing URL names.
-      if (directory === join(pages, 'concepts'))
-        return conceptOrder.indexOf(a.name) - conceptOrder.indexOf(b.name);
+      // Keep the tutorial's learning sequence rather than alphabetical ordering.
+      if (directory === join(pages, 'tutorial'))
+        return tutorialOrder.indexOf(a.name) - tutorialOrder.indexOf(b.name);
       if (directory === join(pages, 'event-sourcing'))
         return eventSourcingOrder.indexOf(a.name) - eventSourcingOrder.indexOf(b.name);
       return (

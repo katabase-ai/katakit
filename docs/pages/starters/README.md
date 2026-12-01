@@ -25,4 +25,4 @@ React and Electron have live microphone checks. Chrome has live tab and micropho
 
 A **starter** is a minimal application foundation with platform-specific setup, input, and UI. A **demo** shows a particular user-facing capability and may include more application behavior. Starters live in `examples/starters/`; demos live in `examples/demos/`.
 
-For plugin architecture, see [Add a plugin and an effect](../concepts/plugins.md). For a worked input-to-view path, see [Connect an input and a view](../concepts/templates.md). The [contributor checklist](https://github.com/katabase-ai/katakit/blob/main/examples/starters/README.md) explains how to build and verify a new starter.
+For plugin architecture, see [Add a plugin and an effect](../tutorial/plugins.md). For a worked input-to-view path, see [Connect an input and a view](../tutorial/templates.md). The [contributor checklist](https://github.com/katabase-ai/katakit/blob/main/examples/starters/README.md) explains how to build and verify a new starter.

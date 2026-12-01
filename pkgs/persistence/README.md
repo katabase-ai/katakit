@@ -50,7 +50,7 @@ yet provide a general disposal lifecycle.
 
 Persist the complete history in order, including provisional transcript events.
 JSON encodes `meta.timestamp` as a string; validate it and restore a `Date`
-before hydration. See the [browser storage example](../../docs/pages/concepts/persistence.md).
+before hydration. See the [browser storage example](../../docs/pages/tutorial/persistence.md).
 
 ## Development
 
