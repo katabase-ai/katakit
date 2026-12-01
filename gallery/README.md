@@ -3,10 +3,10 @@
 `gallery/` is the repository's gallery host, separate from the feature demos under
 `examples/demos/`. It composes their source and supplies shared host behavior.
 
-For adding or updating demos, follow the
-[gallery authoring guide](../docs/pages/contributing/gallery.md). It defines the single
-catalogue, requirements and tags, standalone component interface, gallery-owned
-adapters, runtime lifecycle, verification, and explicit host publication.
+For why the gallery composes standalone demos, see [Gallery](../docs/pages/contributing/gallery.md).
+For adding or updating demos, follow the [shared gallery contributor guidance](shared/AGENTS.md)
+for catalogue, adapter, and runtime contracts, and the copyable demo standards in
+[examples/demos/AGENTS.md](../examples/demos/AGENTS.md).
 
 ## Prepare an independent copy
 
@@ -21,6 +21,9 @@ pnpm preview
 ```
 
 The gallery copy includes demo sources under `sources/` and shared CSS under `styles/`.
+Run `pnpm gallery:copy-check` from the repository root to verify an independently
+installed gallery copy against locally packed libraries; this does not test live
+microphone or model behavior.
 
 This is the local TanStack Start host for the React demo gallery. It runs without the private
 website, account credentials, or a model-provider key. Install dependencies from the Katakit root:

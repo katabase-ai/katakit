@@ -179,9 +179,9 @@ Run the local gallery with:
 pnpm -F @katakit/gallery dev
 ```
 
-The [gallery authoring guide](docs/pages/contributing/gallery.md) defines catalogue registration,
-component interfaces, shared runtime ownership, and explicit host publication. Examples own
-feature behavior; gallery-only adapters stay in the gallery; consuming hosts select demos
+The [Gallery guide](docs/pages/contributing/gallery.md) explains composition and ownership;
+[shared gallery contributor guidance](gallery/shared/AGENTS.md) defines catalogue and adapter
+contracts. Examples own feature behavior; gallery-only adapters stay in the gallery; consuming hosts select demos
 from a pinned source revision. The [gallery README](gallery/README.md) covers local setup,
 building the host, model connections, and microphone hosting requirements.
 The [starter guides](docs/pages/starters/README.md) help users choose a platform;

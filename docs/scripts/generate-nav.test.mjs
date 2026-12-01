@@ -46,6 +46,15 @@ test('navigation follows the section order and uses directory READMEs as landing
         { label: 'Overview', slug: 'contributing/overview' },
         { label: 'Example demos', slug: 'contributing/example-demos' },
         { label: 'Gallery', slug: 'contributing/gallery' },
+        {
+          label: 'How we design features and changes',
+          slug: 'contributing/how-we-design-features-and-changes',
+        },
+        {
+          label: 'How we document this project',
+          slug: 'contributing/how-we-document-this-project',
+        },
+        { label: 'How we review PRs', slug: 'contributing/how-we-review-prs' },
         { label: 'Style guide', slug: 'contributing/style-guide' },
       ],
     },

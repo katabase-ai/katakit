@@ -15,7 +15,7 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   `pages/reference/`. The copied `examples/starters/*/README.md` files own the exact
   install and run commands; docs pages explain how and why to adapt them.
 - The Contributing section in `pages/contributing/` links to co-located repository guidance
-  and contains the gallery authoring guide; keep detailed area-specific instructions
+  and explains the gallery's role; keep detailed area-specific instructions
   alongside their code rather than duplicating them in the index.
 - Describe public symbols beside their source declarations with JSDoc. The
   exporter generates signatures, types, and symbol pages from those declarations;

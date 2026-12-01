@@ -63,7 +63,7 @@ Instructions help a reader complete a task. Address the reader directly; imperat
 
 > Edit the source file in `scripts/standalone-ui/`, run `pnpm demos:ui-sync`, then run `pnpm demos:ui-check`. Verify an independent demo copy if the change affects what someone downloads.
 
-The gallery authoring guide, example maintenance commands, and release procedures contain instructional sections.
+The gallery contributor guidance, example maintenance commands, and release procedures contain instructional sections.
 
 ## When types meet
 

@@ -36,8 +36,7 @@ cover page placement, navigation, and checks; the
 [style guide](style-guide.md) covers voice and structure.
 
 **Gallery (`gallery/`).** The gallery composes demo source and supplies shared services.
-[Gallery](gallery.md) covers its catalogue, adapters,
-input ownership, and verification.
+[Gallery](gallery.md) explains composition, input ownership, and host publication.
 
 ## Examples
 

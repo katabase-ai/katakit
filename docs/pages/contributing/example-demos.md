@@ -19,9 +19,9 @@ how the gallery is assembled.
 The gallery imports demo source and adapts it to shared hosting; demos never
 import gallery or private website code. The gallery's own standalone copy includes
 the source it composes. This one-way boundary lets a demo work alone and in the
-gallery without making the two experiences identical. The
-[gallery authoring guide](gallery.md) owns its catalogue, adapters, shared input,
-component interface, and runtime lifecycle.
+gallery without making the two experiences identical. The [Gallery guide](gallery.md)
+explains the hosting boundary; [shared gallery contributor guidance](https://github.com/katabase-ai/katakit/blob/main/gallery/shared/AGENTS.md)
+owns the catalogue, adapters, and runtime contracts.
 
 ## Why package versions matter
 
