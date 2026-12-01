@@ -4,22 +4,22 @@ The [message-list plugin](plugins.md) exposes an action and a stream. A text for
 
 ## Display the list
 
-Keep `eventLog.ts` and `messageList.ts`. In your React application's `main.tsx`, start one runtime and bind its projection outside the component:
+Keep `eventLog.ts` and `messageList.ts`. In your React application's `main.tsx`, start one runtime and read its message-list projection in the component:
 
 ```tsx
 import { makeKatakit } from '@katakit/core';
-import { bind, Subscribe } from '@react-rxjs/core';
+import { useObservableLatest } from '@katakit/react';
 import { createRoot } from 'react-dom/client';
 import { MessageListPlugin } from './messageList';
 
 const running = makeKatakit({
   plugins: [MessageListPlugin.configure({})],
 }).start();
-const [useMessages, messages$] = bind(running.getObservables(MessageListPlugin).messages$);
+const { messages$ } = running.getObservables(MessageListPlugin);
 const { addMessage } = running.getMethods(MessageListPlugin);
 
 function MessageList() {
-  const messages = useMessages();
+  const messages = useObservableLatest(messages$);
   return (
     <>
       <button onClick={() => addMessage('Hello from the view')}>Add message</button>
@@ -32,14 +32,10 @@ function MessageList() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(
-  <Subscribe source$={messages$}>
-    <MessageList />
-  </Subscribe>
-);
+createRoot(document.getElementById('root')!).render(<MessageList />);
 ```
 
-Click **Add message** to append one item. The [React-RxJS binding](../reference/react.md#react-rxjs-bindings) keeps the list up to date and releases the view's subscription on unmount. Unmounting does not stop the runtime's effects or property subscriptions.
+Click **Add message** to append one item. Each emission already contains the full list, so [`useObservableLatest`](../reference/react.md#latest-observable-message) renders the current list and releases the view's subscription on unmount. Unmounting does not stop the runtime's effects or property subscriptions.
 
 ## Connect speech
 

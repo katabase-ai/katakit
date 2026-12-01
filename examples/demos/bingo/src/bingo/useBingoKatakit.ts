@@ -6,10 +6,9 @@ import {
 import type { TranscriptCallbacks } from '@katakit/transcription';
 import { BingoPlugin } from './plugin';
 import { useEffect, useState } from 'react';
-import { bind } from '@react-rxjs/core';
 import { map } from 'rxjs';
 
-/** One mounted round owns its runtime, live assembly policy, and observable bindings. */
+/** One mounted round owns its runtime and live assembly policy. */
 export const useBingoKatakit = (squares: string[]) => {
   const [runtime, setRuntime] = useState<ReturnType<typeof createRound> | null>(null);
   useEffect(() => {
@@ -35,7 +34,7 @@ const createRound = (squares: string[]) => {
     { ...views, ingest: input.ingest },
     { wordGapMs: 500, turnDeliveryGapMs: 1400 }
   );
-  const game = katakit.getObservables(BingoPlugin);
+  const board = katakit.getObservables(BingoPlugin);
   let closed = false;
   const accept =
     <T>(callback: (value: T) => unknown) =>
@@ -73,24 +72,18 @@ const createRound = (squares: string[]) => {
       closed = true;
       policy.close();
     },
-    useSquares: bind(game.squares$, game.squares$.get())[0],
-    useWinningLanes: bind(game.winningLanes$, game.winningLanes$.get())[0],
-    useMarked: bind(game.marked$, game.marked$.get())[0],
-    useCollectedConversationTurns: bind(
-      views.turns$.pipe(map(turns => turns.filter(turn => turn.status === 'final').map(display))),
-      []
-    )[0],
-    usePendingConversationTurn: bind(
-      views.turns$.pipe(
+    board,
+    transcript: {
+      collectedConversationTurns$: views.turns$.pipe(
+        map(turns => turns.filter(turn => turn.status === 'final').map(display))
+      ),
+      pendingConversationTurn$: views.turns$.pipe(
         map(turns => {
           const turn = turns.find(turn => turn.status === 'provisional');
           return turn ? display(turn) : undefined;
         })
       ),
-      undefined
-    )[0],
-    useProvisionalUtterance: bind(
-      views.utterances$.pipe(
+      provisionalUtterance$: views.utterances$.pipe(
         map(units => ({
           text: units
             .filter(unit => unit.status === 'provisional')
@@ -98,7 +91,6 @@ const createRound = (squares: string[]) => {
             .join(' '),
         }))
       ),
-      { text: '' }
-    )[0],
+    },
   };
 };
