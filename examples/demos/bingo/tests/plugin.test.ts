@@ -95,3 +95,18 @@ test('requires an opening deal, allows marking the center, and rejects a second 
   expect(() => bingo.startGame(squares)).toThrow('Start a new runtime');
   expect(history.getAll().map(e => e.type)).toEqual(['gameStarted', 'squareManuallyChanged']);
 });
+
+test('a previously marked square does not prevent later speech matches', async () => {
+  vi.useFakeTimers();
+  const { bingo, input, board, history } = startRound();
+  bingo.changeSquare(0, true);
+  input.finalizeTurn({ id: 'turn', content: { kind: 'text', text: 'phrase 0, phrase 1' } });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(board.marked$.get()).toMatchObject({ 0: true, 1: true });
+  expect(
+    history
+      .getAll()
+      .filter(e => e.type === 'squareSpoken')
+      .map(e => e.index)
+  ).toEqual([1]);
+});

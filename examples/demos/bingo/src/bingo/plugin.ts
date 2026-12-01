@@ -115,20 +115,19 @@ export const BingoPlugin = makeKatakitPlugin({
   effects: ({ options, getObservables, getMethods, observables: { squares$, marked$ } }) => [
     makeEffect({
       on: getObservables(options.TranscriptIngestionPlugin).events$.pipe(
-        filter(event => event.type === 'turnFinalized'),
-        map(event =>
-          getObservables(options.TranscriptIngestionPlugin)
-            .turns$.get()
-            .find(turn => turn.id === event.turn.id)!
-        )
+        filter(event => event.type === 'turnFinalized')
       ),
-      handler: conversationTurn => {
+      handler: event => {
+        const conversationTurn = getObservables(options.TranscriptIngestionPlugin)
+          .turns$.get()
+          .find(turn => turn.id === event.turn.id);
+        if (!conversationTurn) return;
         const squares = squares$.get();
         const marked = marked$.get();
         if (!squares || !marked) return;
 
         for (const [index, square] of squares.entries()) {
-          if (marked[index]) return;
+          if (marked[index]) continue;
 
           if (matchPhrase(square, conversationTurn.text)) {
             getMethods(EventLogPlugin).emitEvent({ type: 'squareSpoken', index } satisfies Omit<
