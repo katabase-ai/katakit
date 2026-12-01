@@ -17,9 +17,7 @@ from another demo, the gallery, or the Katakit checkout to work. Someone can
 change the application without first understanding how we host the collection of
 examples.
 
-That independence is a constraint on how we share code. Even when several demos
-look alike, moving their UI into a sibling example would make a single copied
-directory incomplete. The [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
+The [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
 explains how to copy and check a demo; each demo's own README covers its setup.
 
 The [Gallery](gallery.md) presents those same demos together. It imports demo
@@ -29,20 +27,6 @@ relationship lets the same application work on its own and in a shared host
 without making either experience responsible for the other's concerns. The
 Gallery page explains how that host composes, publishes, and switches between
 demos.
-
-## Why some files are local copies
-
-We keep small shared presentation pieces as ordinary files inside each demo.
-Symlinks would depend on the repository layout, while a shared UI package would
-turn locally editable presentation into another dependency. Local copies preserve
-the freedom to change a demo on its own, at the cost of maintaining intentional
-repetition.
-
-For files meant to remain identical, we currently synchronize whole files from
-repository-owned sources and check for drift. That check does not make every
-similar-looking component shared: feature-specific behavior remains the demo's
-own. The [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
-owns the synchronized files and commands.
 
 ## Development and published versions
 
@@ -61,3 +45,19 @@ The [proposed copy-maintenance workflow](https://github.com/katabase-ai/katakit/
 would separate demos being edited from reviewed public copies. That split and its
 promotion tooling do not exist today; the current directories remain the source
 people copy.
+
+## Reusing code across demos
+
+Standalone copyability constrains how demos share code. Even when several demos
+look alike, moving their UI into a sibling example would make a single copied
+directory incomplete. We keep small shared presentation pieces as ordinary files
+inside each demo. Symlinks would depend on the repository layout, while a shared
+UI package would turn locally editable presentation into another dependency.
+Local copies preserve the freedom to change a demo on its own, at the cost of
+maintaining intentional repetition.
+
+For files meant to remain identical, we currently synchronize whole files from
+repository-owned sources and check for drift. That check does not make every
+similar-looking component shared: feature-specific behavior remains the demo's
+own. The [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
+owns the synchronized files and commands.
