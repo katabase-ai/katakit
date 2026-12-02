@@ -29,7 +29,8 @@ Start listening and grant microphone permission. Moonshine Small streaming recog
 downloads its model on first use. Audio stays in the browser. The board and transcript
 are held in memory and reset on reload.
 
-Choose a word list to start a new round. Finalized speech feeds transcript ingestion
+Choose a word list to start a new round; changing lists stops and drains active
+microphone capture before dealing the new card. Finalized speech feeds transcript ingestion
 and Bingo matching; provisional recognition appears in italics without marking squares.
 Click a square to mark or unmark it, including to correct recognition mistakes.
 

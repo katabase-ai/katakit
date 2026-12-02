@@ -30,10 +30,6 @@ host contract, prompt, schema, and wire sizing.
 `src/ui/TranscriptTurns.tsx` renders numbered turns from transcript streams; its own
 `transcript-turns.css` styles the widget. The feature's `style.css` owns the surrounding
 notes/transcript layout.
-The older `TranscriptPreview.tsx` and its tested `createTranscriptPreview.ts` utility remain
-local but are not used by `NotesDemo.tsx`. Their twenty-second display timer is not the
-lifetime of the numbered transcript currently shown. Keep display timing outside the event
-log if the preview is used again.
 `App.tsx` also mounts the standalone view with its local transport. `NotesDemo.tsx` imports the feature CSS. Tests live in
 `tests/`. The feature CSS stays scoped so embedding does not import standalone defaults.
 `App.tsx` imports the standalone-only theme and renders the local page header

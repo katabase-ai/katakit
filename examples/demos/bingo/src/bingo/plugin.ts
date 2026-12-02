@@ -121,7 +121,7 @@ export const BingoPlugin = makeKatakitPlugin({
         if (!squares || !marked) return;
 
         for (const [index, square] of squares.entries()) {
-          if (marked[index]) return;
+          if (marked[index]) continue;
 
           if (matchPhrase(square, conversationTurn.text)) {
             getMethods(EventLogPlugin).emitEvent({ type: 'squareSpoken', index } satisfies Omit<

@@ -4,13 +4,13 @@ import { join, resolve } from 'node:path';
 
 const repository = fileURLToPath(new URL('../', import.meta.url));
 const demos = ['bingo', 'transcription', 'color-clash', 'notes', 'list-extraction', 'word-rush'];
-const files = ['StandaloneDemo.tsx', 'CaptureControls.tsx', 'standalone.css'];
+const files = ['DemoPageWrapper.tsx', 'AudioCaptureControls.tsx', 'standalone.css'];
 export const syncStandaloneUi = (root = repository, check = false) => {
   const differences = [];
   for (const name of demos) {
     for (const file of files) {
       // Color Clash's only capture action is Play inside the game; it needs no generic control.
-      if (name === 'color-clash' && file === 'CaptureControls.tsx') continue;
+      if (name === 'color-clash' && file === 'AudioCaptureControls.tsx') continue;
       const source = readFileSync(join(root, 'scripts/standalone-ui', file));
       const relativePath = `examples/demos/${name}/src/${file === 'standalone.css' ? '' : 'ui/'}${file}`;
       const target = join(root, relativePath);
