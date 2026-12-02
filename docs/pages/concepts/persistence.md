@@ -43,7 +43,7 @@ Reload once. The first read now contains `Saved message`; the second contains it
 
 The application reads the same records it wrote. JSON stores each `meta.timestamp` as a string, so the loader restores it to a `Date` before passing the history to Katakit.
 
-The persistence plugin normally writes batches every five seconds. This example stops the runtime after its final event to queue the last write and stop the timer. In an interactive application, drain capture and other event producers before this call. A browser closing abruptly can lose events that have not reached storage.
+The persistence plugin writes batches every five seconds by default. Calling `running.stop()` queues the final write and stops the timer. In an interactive application, drain capture and other event producers before stopping the runtime. A browser closing abruptly can lose events that have not reached storage.
 
 Write errors are logged. Runtime stop does not wait for storage acknowledgement. The [persistence reference](../reference/plugins/persistence.md) explains acknowledgements and retries.
 

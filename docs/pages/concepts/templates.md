@@ -35,7 +35,7 @@ function MessageList() {
 createRoot(document.getElementById('root')!).render(<MessageList />);
 ```
 
-Click **Add message** to append one item. Each emission already contains the full list, so [`useObservableLatest`](../reference/react.md#latest-observable-message) renders the current list and releases the view's subscription on unmount. This example starts Katakit outside React; its owner calls `running.stop()` when the application session ends.
+Click **Add message** to append one item. Each emission already contains the full list, so [`useObservableLatest`](../reference/react.md#latest-observable-message) renders the current list and releases the view's subscription on unmount. Because `main.tsx` starts Katakit outside React, the application calls `running.stop()` when its session ends.
 
 ## Connect speech
 
@@ -52,6 +52,6 @@ The [Starters catalog](../starters/README.md) provides the permissions, model as
 3. Where Stop drains recognition while the session stays open for more input.
 4. Where the host releases capture, workers, and view subscriptions and stops the running Katakit instance.
 
-Start with [React web](../starters/react-web.md), [Electron](../starters/electron.md), [Chrome extension](../starters/chrome-extension.md), or [Obsidian](../starters/obsidian.md). Each guide records its actual verification limits. The [MCP App](../starters/mcp-app.md) remains WIP. React Native has no dedicated starter yet.
+Start with [React web](../starters/react-web.md), [Electron](../starters/electron.md), [Chrome extension](../starters/chrome-extension.md), or [Obsidian](../starters/obsidian.md). Each guide describes the platform checks. The [MCP App](../starters/mcp-app.md) is experimental.
 
 You now have the complete path from an input method to a recorded event and an observable view. Use [Reference](../reference/README.md) when changing a plugin's configuration, storage behavior, or resource ownership.

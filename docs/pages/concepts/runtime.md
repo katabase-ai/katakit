@@ -32,7 +32,7 @@ An **observable** is a stream of values you can subscribe to. Here, `events$` em
 
 ## Before and after start
 
-You can read observables before starting the runtime. `start()` calls plugin start hooks, enables method lookup, and subscribes plugin effects, which you'll add later. Use the returned `running` value to call methods. Call `running.stop()` once when the session ends; Katakit runs the plugin cleanups for you.
+You can read observables before starting the runtime. `start()` calls plugin start hooks, enables method lookup, and subscribes plugin effects. Use the returned `running` value to call methods. Call `running.stop()` once when the session ends; Katakit runs the plugin cleanups for you.
 
 `emitEvent` adds a sequence number and timestamp to the message and publishes it synchronously. TypeScript checks the message shape when you write the application.
 

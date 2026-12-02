@@ -7,5 +7,5 @@ Recognition, raw audio, permissions, model loading, and diarization adapters sta
   and retransmission deduplication belong to the producer.
 - Derive provisional, pending and completed views from core's built-in log. Replay must
   not start a silence timer or generate new turn IDs.
-- Turn grouping currently uses delivery-time silence, not speaker labels or audio gaps.
+- Turn grouping uses delivery-time silence, not speaker labels or audio gaps.
   The host drains its audio sources; runtime stop cancels the timer and finalizes a pending turn.
