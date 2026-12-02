@@ -1,10 +1,5 @@
 # Transcription utilities
 
-**A universal adapter for local streaming models.** Connect speech, sound, and other inputs to
-your app through one consistent interface. This is the direction for the adapter; the released
-package currently supports Moonshine and Whisper speech recognition, not general sound analysis
-or other input adapters.
-
 `@katakit/transcription` supplies framework-independent speech recognition, browser microphone
 capture, and the WASM/worker assets needed to run Moonshine and Whisper. It has no React,
 RxJS, or plugin-system dependency. Applications own their UI and consume plain callbacks.
@@ -218,14 +213,14 @@ host integration. Ordinary browser applications use the convenience entry points
 
 ## Application settings
 
-| Setting                      | Support boundary                                                                                                                               |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| React browser app            | Use the browser helper; React owns only the UI.                                                                                                |
-| Non-React browser app        | Identical helper and asset setup.                                                                                                              |
-| Browser extension            | Existing demo feeds PCM to the browser helper; capture and permissions remain extension-owned.                                                 |
-| Electron renderer            | Candidate for browser helpers when runtime APIs, permissions, and asset/isolation requirements are satisfied; no verified Electron recipe yet. |
-| Electron main process / Node | The base orchestrator works with an injected compatible engine; no built-in Node model adapter or microphone implementation.                   |
-| Obsidian desktop/mobile      | No verified recipe. Embedded runtime capabilities, packaging, microphone access, and Moonshine isolation must be validated for each host.      |
+| Setting                      | Support boundary                                                                                                                                                 |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| React browser app            | Use the browser helper; React owns only the UI.                                                                                                                  |
+| Non-React browser app        | Identical helper and asset setup.                                                                                                                                |
+| Browser extension            | Existing demo feeds PCM to the browser helper; capture and permissions remain extension-owned.                                                                   |
+| Electron renderer            | The [Electron starter](../../examples/starters/electron/README.md) runs browser recognition in the renderer and configures the app origin and media permissions. |
+| Electron main process / Node | The base orchestrator works with an injected compatible engine; no built-in Node model adapter or microphone implementation.                                     |
+| Obsidian desktop/mobile      | No verified recipe. Embedded runtime capabilities, packaging, microphone access, and Moonshine isolation must be validated for each host.                        |
 
 The package does not infer support from a UI framework or desktop application name.
 Browser helpers check runtime capabilities. Moving code into a standalone package does
@@ -234,7 +229,7 @@ not bypass host security policies or supply missing runtime APIs.
 Chromium smoke checks cover Moonshine Tiny and Whisper Tiny loading, synthetic microphone
 capture, audio levels, stopping, and disposal. Whisper also runs without cross-origin
 isolation. These checks exercise runtime setup and lifecycle, rather than speech accuracy.
-Electron and Obsidian have not been exercised.
+For native-host verification, see the [Electron](../../examples/starters/electron/README.md#verification) and [Obsidian](../../examples/starters/obsidian/README.md) starter guides.
 
 ## Connect to the transcript ingestion plugin
 
@@ -245,12 +240,20 @@ recognition callbacks to the plugin's utterance methods:
 const input = createMicrophoneTranscriber({
   model: 'moonshine-small',
   onProvisional: text => methods.updateProvisionalUtterance({ text, speaker: 'microphone' }),
-  onFinal: segment => methods.ingestUtterance({ ...segment, speaker: 'microphone' }),
-  onStop: methods.flush,
+  onFinal: segment =>
+    methods.ingestUtterance({
+      id: JSON.stringify([segment.sourceId, segment.id]),
+      speaker: segment.sourceId,
+      text: segment.text,
+      startMs: segment.startMs ?? 0,
+      endMs: segment.endMs ?? segment.startMs ?? 0,
+    }),
 });
 ```
 
-Here `methods` comes from the application's transcript-ingestion runtime. See the
+Get the ingestion methods with `running.getMethods(Transcript)`. `await input.stop()` drains
+recognition without ending the transcript session. At session end, release the input
+and call `running.stop()`; ingestion finalizes any pending turn in its cleanup. See the
 [transcript ingestion plugin](../transcript-ingestion/README.md) for constructing it and
 reading conversation turns. A different application can send callbacks to its own state,
 UI, or storage.

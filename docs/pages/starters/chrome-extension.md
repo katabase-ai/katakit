@@ -26,7 +26,7 @@ Do not add manifest COOP/COEP: Chrome blocks this offscreen tab-capture path whe
 
 ### Data and input lifetime
 
-Audio is discarded after local recognition; model weights download from the provider. The background process retains at most 200 finalized segments in `storage.session` so the panel can reconstruct recent turns during the browser session; older segments are dropped. **Clear transcript** clears saved segments and displayed turns. Closing the panel may leave capture running: Stop is owned by the offscreen capture lifecycle, not by panel visibility. Preserve stop/drain/track cleanup when changing the message flow.
+Audio is discarded after local recognition; model weights download from the provider. The background process retains at most 200 finalized segments in `storage.session`. Reopening the panel feeds those segments into a new Katakit runtime. It restores the words, but not the original pauses between deliveries, so turn boundaries can differ. **Clear transcript** clears saved segments and displayed turns. Closing the panel stops its runtime; the offscreen document can keep capturing until the user stops recording.
 
 ## Make it yours
 

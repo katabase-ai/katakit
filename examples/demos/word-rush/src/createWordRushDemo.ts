@@ -303,6 +303,7 @@ export const createWordRushDemo = (existingEvents: KatakitEvent[] = []) => {
       closed = true;
       subscription.unsubscribe();
       state$.complete();
+      kit.stop();
     },
   };
 };

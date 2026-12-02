@@ -76,7 +76,8 @@ The round starts only after microphone and judge setup succeed. Cancel setup mus
 the clock starts only with an accepted round. Stop/expiry ends capture, drains final recognition,
 and seals input with `flush`; pending judging can then finish. Unmount aborts requests, cancels
 the clock, releases capture, and closes the runtime. A changed connection aborts active work
-without silently resuming an old round. Do not assume core has a general stop/dispose API.
+without silently resuming an old round. Sealing a round's input is a game action;
+ending a Katakit instance uses the running instance's `stop()`.
 
 The gallery adapter leases the shared microphone, provides host inference and standard controls,
 and keeps its catalogue/requirements in `gallery/`. To embed the game, pass the host's runtime,

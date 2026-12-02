@@ -25,15 +25,15 @@ const PersistencePlugin = makeEventPersistencePlugin({
 });
 const running = makeKatakit({
   existingEvents,
-  plugins: [MessageListPlugin.configure({}), PersistencePlugin.configure({})],
+  plugins: [PersistencePlugin.configure({}), MessageListPlugin.configure({})],
 }).start();
 
 const { messages$ } = running.getObservables(MessageListPlugin);
 console.log(messages$.get()); // First visit: []
 running.getMethods(MessageListPlugin).addMessage('Saved message');
 
-// This finite example has no more event producers. Flush and stop its storage timer.
-await running.getMethods(PersistencePlugin).kill();
+// No more messages: persistence queues its final write during runtime shutdown.
+running.stop();
 console.log(messages$.get()); // First visit: ['Saved message']
 ```
 
@@ -43,9 +43,9 @@ Reload once. The first read now contains `Saved message`; the second contains it
 
 The application reads the same records it wrote. JSON stores each `meta.timestamp` as a string, so the loader restores it to a `Date` before passing the history to Katakit.
 
-The persistence plugin normally writes batches every five seconds. This example calls `kill()` after its final event to request an immediate flush and stop the timer. In an interactive application, stop capture and other event producers before this call. A browser closing abruptly can lose events that have not reached storage.
+The persistence plugin writes batches every five seconds by default. Calling `running.stop()` queues the final write and stops the timer. In an interactive application, drain capture and other event producers before stopping the runtime. A browser closing abruptly can lose events that have not reached storage.
 
-Write errors are logged, and failed batches can be retried. A resolved `kill()` does not prove a failed write became durable. The [persistence reference](../reference/plugins/persistence.md) explains acknowledgements, repeated batches, and the remaining subscription after `kill()`.
+Write errors are logged. Runtime stop does not wait for storage acknowledgement. The [persistence reference](../reference/plugins/persistence.md) explains acknowledgements and retries.
 
 To repeat the first-visit check, remove only the `katakit-message-tutorial-v2` key in your browser's storage inspector.
 

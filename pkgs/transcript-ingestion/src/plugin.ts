@@ -1,4 +1,4 @@
-import { EventLogPlugin, evolve, makeKatakitPlugin, property } from '@katakit/core';
+import { EventLogPlugin, evolve, makeKatakitPlugin, property, START } from '@katakit/core';
 import { distinctUntilChanged, filter, map, scan, startWith } from 'rxjs';
 import {
   ConversationTurn,
@@ -107,7 +107,7 @@ export const makeTranscriptIngestionPlugin = ({
               if (acc) {
                 return {
                   ...acc,
-                  endMs: last.endMs,
+                  endMs: Math.max(acc.endMs, last.endMs),
                   text: acc.text + ' ' + last.text,
                 } satisfies PendingConversationTurn;
               } else if (utterances.length === 1) {
@@ -147,7 +147,7 @@ export const makeTranscriptIngestionPlugin = ({
         if (timer) clearTimeout(timer);
         timer = null;
       };
-      /** Complete the pending turn after silence or once the input source has drained. */
+      /** Complete the pending turn on delivery silence or runtime shutdown. */
       const flush = () => {
         cancelTimer();
         const pendingTurn = pendingConversationTurn$.get();
@@ -176,9 +176,10 @@ export const makeTranscriptIngestionPlugin = ({
           cancelTimer();
           timer = setTimeout(flush, turnSilenceMs);
         },
-        flush,
-        /** Stop the plugin's timer; the host must stop its audio source separately. */
-        close: cancelTimer,
+        [START]: () => () => {
+          flush();
+          cancelTimer();
+        },
       };
     },
   });

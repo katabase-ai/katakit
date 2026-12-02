@@ -2,7 +2,7 @@
 
 The [Obsidian starter](https://github.com/katabase-ai/katakit/tree/main/examples/starters/obsidian) is a desktop plugin that records a short microphone clip and transcribes it locally with Whisper Tiny English after **Stop**. Recognized text enters Katakit and appears as a completed conversation turn in a plugin view.
 
-`src/speech.ts` owns microphone permission, MediaRecorder capture, decoding, 16 kHz resampling, and single-thread inference. `src/session.ts` assembles Katakit and flushes recognized text into a turn. `src/main.ts` creates the Obsidian view, connects its controls and subscriptions, and releases resources when the view closes.
+`src/speech.ts` owns microphone permission, MediaRecorder capture, decoding, 16 kHz resampling, and single-thread inference. `src/session.ts` feeds recognized text to transcript ingestion, which completes the turn after silence or on runtime stop. `src/main.ts` creates the Obsidian view, connects its controls and subscriptions, and releases resources when the view closes.
 
 ### Status and limitations
 
@@ -27,7 +27,7 @@ Audio and turns remain in memory and are not written to vault notes. Model downl
 - **Change the input:** adapt `src/speech.ts`; a completed clip becomes finalized text before `src/session.ts` ingests it. Keep capture errors and track cleanup explicit.
 - **Change application behavior:** configure plugins in `src/session.ts`; derive application content from events rather than another writable store.
 - **Change the interface:** adapt the `ItemView` in `src/main.ts`, retaining close-time disposal and subscription cleanup.
-- **Add persistence:** choose an explicit vault-writing or other storage workflow. The starter does not currently save notes; define the destination, retention, and restore behavior before adding that capability.
+- **Add persistence:** the starter keeps turns in memory. To save notes, choose a vault destination and define how to retain and restore them.
 
 ## Additional resources
 

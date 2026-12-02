@@ -17,6 +17,7 @@ export const createNotesDemo = ({ initialEvents = [] }: { initialEvents?: unknow
   const { currentTurn$, provisional$ } = input;
   const { state$: notesState$, markdown$ } = kit.getObservables(notesPlugin);
   const closed = new Subject<void>();
+  let stopped = false;
   const state$ = property(
     combineLatest([currentTurn$, provisional$, notesState$, markdown$]).pipe(
       map(([current, provisional, notes, markdown]) => ({
@@ -43,7 +44,9 @@ export const createNotesDemo = ({ initialEvents = [] }: { initialEvents?: unknow
     },
     events$: kit.getObservables(EventLogPlugin).events$,
     close: () => {
-      notes.close();
+      if (stopped) return;
+      stopped = true;
+      kit.stop();
       turns.unsubscribe();
       input.close();
       closed.next();
