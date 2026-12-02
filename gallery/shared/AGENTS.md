@@ -81,8 +81,16 @@ source checkout. They do not own application bootstraps, routing, or private ser
   transcription and inference; key and model are visible together, endpoint overrides under Advanced.
   Configured indicates a selection, not a successful model/provider check. Do not add simulated signup
   actions, unsupported operations, or disabled demo navigation. `#gallery-operation-pages`
-- Testing/listening stays in Welcome or each demo using `GalleryCaptureControls`. Keep inference
-  admission, verification, and errors inside the demo. Host-reported allowance lives in the shared footer;
-  retain it across demo visits, clear it when the inference source is invalidated, and never invent missing usage.
+- Testing/listening stays in Welcome or each demo using `GalleryCaptureControls`. Route every
+  consent-bearing primary action through it, including Welcome setup and custom game adapters'
+  Play/Start actions (use its controlled `action` prop); do not bypass it with a plain button.
+  It presents the host Terms notice when given a Terms URL and remembers the first eligible
+  click in `GalleryConsentProvider`; reporting that click to the host requires `onAccept`.
+  The callback is best-effort, not proof of host receipt. Secondary Cancel/Stop actions do not
+  accept consent. See the
+  [Gallery guide](../../docs/pages/contributing/gallery.md#adding-and-verifying-a-demo).
+  Keep inference admission, verification, and errors inside the demo. Host-reported allowance
+  lives in the shared footer; retain it across demo visits, clear it when the inference source
+  is invalidated, and never invent missing usage.
   Account identity/actions come from the host; do not simulate authentication. Navigating to setup is ordinary route
   exit: stop/drain the outgoing demo; retain the loaded model and saved settings. `#gallery-runtime-handoff`
