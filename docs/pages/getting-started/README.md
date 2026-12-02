@@ -2,7 +2,7 @@
 
 Give your coding agent an idea and a Katakit starter. The [React web starter](../starters/react-web.md) is a good first choice: it turns microphone speech into visible conversation turns, with recognition running locally in the browser.
 
-Katakit is open source. Browse or clone the [source repository](https://github.com/katabase-ai/katakit) without signing in. Use Node.js 24+ and pnpm 11.9.0. Choose a starter that matches your Katakit packages; see the [starter catalog](../starters/README.md#from-copy-to-your-application) for this branch and npm `0.2.0`.
+Katakit is open source. Browse or clone the [source repository](https://github.com/katabase-ai/katakit) without signing in. Use Node.js 24+ and pnpm 11.9.0. Choose your platform from the [starter catalog](../starters/README.md#from-copy-to-your-application) and follow its README.
 
 ## Give this to your coding agent
 
@@ -18,10 +18,8 @@ My project directory is [absolute path to a new or existing project].
    https://github.com/katabase-ai/katakit over public HTTPS.
    Read its AGENTS.md, CONTRIBUTING.md, and examples/README.md.
 3. Read docs/pages/starters/README.md, the selected platform guide, and
-   examples/starters/<platform>/README.md. Follow that README's current
-   prerequisites and commands. Check whether its Katakit dependencies
-   are published. If the network or dependencies are unavailable, pause
-   setup and explain what is needed to continue.
+   examples/starters/<platform>/README.md. Follow the starter's
+   prerequisites and commands.
 4. For a new app, copy the complete starter into the new directory.
    For an existing app, inspect it first and propose the smallest
    integration that preserves its current behavior and my local edits.

@@ -243,7 +243,7 @@ const input = createMicrophoneTranscriber({
 });
 ```
 
-Here `methods` comes from `running.getMethods(Transcript)`. `await input.stop()` drains
+Get the ingestion methods with `running.getMethods(Transcript)`. `await input.stop()` drains
 recognition without ending the transcript session. At session end, release the input
 and call `running.stop()`; ingestion finalizes any pending turn in its cleanup. See the
 [transcript ingestion plugin](../transcript-ingestion/README.md) for constructing it and

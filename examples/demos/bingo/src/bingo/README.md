@@ -15,7 +15,7 @@ Register the transcript plugin followed by `BingoPlugin.configure({ TranscriptIn
 `getMethods(BingoPlugin).startGame(squares)` on the empty running kit. To replay,
 pass the recorded events as `existingEvents` and read
 `kit.getObservables(BingoPlugin).marked$.get()` **without** starting the kit or
-matching text again. With no opening event this returns `null`.
+matching text again. `marked$.get()` returns `null` until the opening event.
 `useBingoKatakit` uses `useKatakitInit` to own the running instance for a round.
 
 `wordLists` provides meeting phrases, animals, US states, world capitals,
