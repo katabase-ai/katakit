@@ -108,16 +108,17 @@ describe('published packages', () => {
         import { KatakitDevTools, useObservable, useObservableLatest } from '@katakit/react';
         const seed = { type: 'started', meta: { seq: 0, timestamp: new Date(0) } };
         const Transcript = makeTranscriptIngestionPlugin();
-        const saved = [];
+        const appended = Promise.withResolvers();
         const PersistencePlugin = makeEventPersistencePlugin({
-          appendEvents: events => { saved.push(...events); },
+          appendEvents: events => appended.resolve(events),
         });
         const runtime = makeKatakit({
           existingEvents: [seed],
-          plugins: [Transcript.configure({}), PersistencePlugin.configure({})],
+          plugins: [PersistencePlugin.configure({}), Transcript.configure({})],
         }).start();
         runtime.getMethods(Transcript).updateProvisionalUtterance({ speaker: 'mic', text: 'hello' });
-        await runtime.getMethods(PersistencePlugin).kill();
+        runtime.stop();
+        const saved = await appended.promise;
         assert.equal(saved.length, 1);
         assert.equal(saved[0].type, 'provisionalUtteranceAdded');
         assert.equal(saved[0].meta.seq, 1);
@@ -146,7 +147,7 @@ describe('published packages', () => {
           },
         });
         const runtime = makeKatakit({
-          plugins: [Transcript.configure({}), PersistencePlugin.configure({})],
+          plugins: [PersistencePlugin.configure({}), Transcript.configure({})],
         }).start();
         const write = (e: Utterance) => runtime.getMethods(Transcript).ingestUtterance(e);
         // @ts-expect-error Transcript input needs the complete utterance.
@@ -156,7 +157,7 @@ describe('published packages', () => {
         const useLatestEvent = (): KatakitEvent => useObservableLatest(events$);
         // @ts-expect-error The public event stream does not permit direct writes.
         events$.next({ text: 'bypass' });
-        const shutdown: Promise<void> = runtime.getMethods(PersistencePlugin).kill();
+        const shutdown: void = runtime.stop();
         makeEffect({
           on: events$, backpressure: 'none',
           handler: event => {

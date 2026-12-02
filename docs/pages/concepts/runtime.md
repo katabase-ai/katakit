@@ -25,13 +25,14 @@ const running = runtime.start();
 const message = { type: 'message', text: 'Hello' } satisfies Omit<MessageEvent, 'meta'>;
 running.getMethods(EventLogPlugin).emitEvent(message);
 console.log(events$.getAll()[0]?.meta.seq); // 0
+running.stop();
 ```
 
 An **observable** is a stream of values you can subscribe to. Here, `events$` emits recorded events in order. Its `$` suffix identifies it as a stream. The event-log plugin also gives it `getAll()` to read the recorded history.
 
 ## Before and after start
 
-You can read observables before starting the runtime. `start()` enables method lookup and subscribes plugin effects, which you'll add later. Use the returned `running` value to call methods. Start each runtime once.
+You can read observables before starting the runtime. `start()` calls plugin start hooks, enables method lookup, and subscribes plugin effects. Use the returned `running` value to call methods. Call `running.stop()` once when the session ends; Katakit runs the plugin cleanups for you.
 
 `emitEvent` adds a sequence number and timestamp to the message and publishes it synchronously. TypeScript checks the message shape when you write the application.
 

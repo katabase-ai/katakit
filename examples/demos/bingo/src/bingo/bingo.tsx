@@ -148,8 +148,6 @@ const BingoBody = ({
   useMicrophoneTranscriberCallbacks(microphone, {
     onUtterance: bingoKatakit.ingestUtterance,
     onProvisionalUtterance: bingoKatakit.updateProvisionalUtterance,
-    onFlush: bingoKatakit.flush,
-    onClose: bingoKatakit.close,
   });
 
   if (!squares || !marked) return null;

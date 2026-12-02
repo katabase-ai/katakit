@@ -101,15 +101,6 @@ export const BingoPlugin = makeKatakitPlugin({
         if (!current) throw new Error('Missing opening bingo card.');
         if (current[index] !== marked) emitEvent({ type: 'squareManuallyChanged', index, marked });
       },
-      /** Live recognition records each matched square once; replay only consumes its index. */
-      // hearTurn: (text: string) => {
-      //   const state = state$.get();
-      //   if (!state) throw new Error("Missing opening bingo card.");
-      // state.squares.forEach((phrase, index) => {
-      //   if (index !== 12 && !state.spoken[index] && matchPhrase(phrase, text))
-      //     emit({ type: "squareSpoken", index });
-      // });
-      // },
     };
   },
   effects: ({ options, getObservables, getMethods, observables: { squares$, marked$ } }) => [

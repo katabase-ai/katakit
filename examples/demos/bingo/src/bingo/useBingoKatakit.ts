@@ -14,18 +14,13 @@ export const useBingoKatakit = (squares: string[]) => {
   const [TranscriptIngestionPlugin] = useState(() =>
     makeTranscriptIngestionPlugin({ turnSilenceMs })
   );
-  const katakit = useKatakitInit(
-    () =>
-      makeKatakit({
-        plugins: [
-          TranscriptIngestionPlugin.configure({}),
-          BingoPlugin.configure({ TranscriptIngestionPlugin }),
-        ],
-      }),
-    katakit => {
-      katakit.getMethods(TranscriptIngestionPlugin).flush();
-      katakit.getMethods(TranscriptIngestionPlugin).close();
-    }
+  const katakit = useKatakitInit(() =>
+    makeKatakit({
+      plugins: [
+        TranscriptIngestionPlugin.configure({}),
+        BingoPlugin.configure({ TranscriptIngestionPlugin }),
+      ],
+    })
   );
 
   useEffect(() => {
@@ -60,8 +55,6 @@ export const useBingoKatakit = (squares: string[]) => {
               katakit
                 .getMethods(TranscriptIngestionPlugin)
                 .updateProvisionalUtterance({ text, speaker: 'microphone' }),
-            flush: katakit.getMethods(TranscriptIngestionPlugin).flush,
-            close: katakit.getMethods(TranscriptIngestionPlugin).close,
             board: katakit.getObservables(BingoPlugin),
             transcript: katakit.getObservables(TranscriptIngestionPlugin),
           } as const)

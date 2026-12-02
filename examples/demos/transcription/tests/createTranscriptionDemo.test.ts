@@ -39,50 +39,48 @@ test('restores completed, pending and provisional content without IDs, timers or
   vi.advanceTimersByTime(10_000);
   expect(replay.state$.get()).toEqual(expected);
   expect(replay.events$.getAll()).toEqual(saved);
-  replay.close();
-  expect(replay.events$.getAll()).toEqual(saved);
   expect(uuid).not.toHaveBeenCalled();
   expect(timer).not.toHaveBeenCalled();
+  replay.close();
+  expect(uuid).toHaveBeenCalledOnce();
+  expect(replay.events$.getAll().slice(saved.length)).toMatchObject([
+    { type: 'conversationTurnAdded', text: 'Still here' },
+  ]);
 });
 
-test('restores deduplication and source boundaries before accepting new live input', () => {
+test('restores deduplication while allowing distinct recordings to reuse segment IDs', () => {
   const live = createTranscriptionDemo();
   live.ingestSegment(segment);
+  const saved = live.events$.getAll();
   live.close();
-  const replay = createTranscriptionDemo({ initialEvents: live.events$.getAll() });
+  const replay = createTranscriptionDemo({ initialEvents: saved });
   replay.ingestSegment(segment);
   expect(replay.events$.getAll()).toHaveLength(1);
   expect(vi.getTimerCount()).toBe(0);
 
   // A new recording may reuse recognizer-local IDs and audio timestamps.
   replay.ingestSegment({ ...segment, sourceId: 'recording-two', text: 'New recording' });
-  expect(replay.state$.get().completedTurns).toMatchObject([{ text: 'Hello' }]);
-  expect(replay.state$.get().currentTurn?.text).toBe('New recording');
-  replay.flush();
-  replay.flush();
-  vi.advanceTimersByTime(2000);
-  expect(replay.state$.get().completedTurns.map(turn => turn.text)).toEqual([
-    'Hello',
-    'New recording',
-  ]);
-  expect(replay.events$.getAll().map(event => event.type)).toEqual([
-    'utteranceAdded',
-    'conversationTurnAdded',
-    'utteranceAdded',
-    'conversationTurnAdded',
+  expect(replay.state$.get().currentTurn?.text).toBe('Hello New recording');
+  vi.advanceTimersByTime(1400);
+  expect(replay.events$.getAll()).toMatchObject([
+    { type: 'utteranceAdded', speaker: 'recording-one' },
+    { type: 'utteranceAdded', speaker: 'recording-two' },
+    { type: 'conversationTurnAdded', text: 'Hello New recording' },
   ]);
   replay.close();
 });
 
-test('splits a resumed pending turn at an audio gap without replaying a silence timer', () => {
+test('a resumed turn waits for delivery silence regardless of the audio timestamp gap', () => {
   const first = createTranscriptionDemo();
   first.ingestSegment(segment);
+  const saved = first.events$.getAll();
   first.close();
-  const resumed = createTranscriptionDemo({ initialEvents: first.events$.getAll() });
+  const resumed = createTranscriptionDemo({ initialEvents: saved });
   resumed.ingestSegment({ ...segment, id: 'later', text: 'Later', startMs: 2000, endMs: 2100 });
-  expect(resumed.state$.get().completedTurns).toMatchObject([{ text: 'Hello' }]);
-  expect(resumed.state$.get().currentTurn?.text).toBe('Later');
-  resumed.flush();
+  expect(resumed.state$.get().completedTurns).toEqual([]);
+  expect(resumed.state$.get().currentTurn?.text).toBe('Hello Later');
+  vi.advanceTimersByTime(1400);
+  expect(resumed.state$.get().completedTurns).toMatchObject([{ text: 'Hello Later' }]);
   resumed.close();
 });
 
@@ -92,18 +90,17 @@ test.each([
 ])('keeps live and resumed histories restorable when audio time moves backwards: %j', times => {
   const first = createTranscriptionDemo();
   first.ingestSegment(segment);
+  const saved = first.events$.getAll();
   first.close();
-  const resumed = createTranscriptionDemo({ initialEvents: first.events$.getAll() });
+  const resumed = createTranscriptionDemo({ initialEvents: saved });
   const live = createTranscriptionDemo();
   live.ingestSegment(segment);
 
   for (const demo of [live, resumed]) {
     demo.ingestSegment({ ...segment, ...times, id: 'earlier', text: 'Earlier audio' });
-    demo.flush();
     demo.close();
-    expect(demo.state$.get().completedTurns.map(turn => turn.text)).toEqual([
-      'Hello',
-      'Earlier audio',
+    expect(demo.state$.get().completedTurns).toMatchObject([
+      { text: 'Hello Earlier audio', startMs: 10, endMs: 100 },
     ]);
     const replay = createTranscriptionDemo({
       initialEvents: demo.events$.getAll(),
@@ -113,15 +110,18 @@ test.each([
   }
 });
 
-test('close cancels pending work, completes the view, and ignores every late input', () => {
+test('close finalizes the pending turn once, completes the view, and ignores late input', () => {
   const demo = createTranscriptionDemo();
   const complete = vi.fn();
   demo.state$.subscribe({ complete });
   demo.ingestSegment(segment);
   expect(vi.getTimerCount()).toBe(1);
+  demo.close();
   const state = demo.state$.get();
   const history = demo.events$.getAll();
-  demo.close();
+  expect(state.completedTurns).toMatchObject([{ text: 'Hello' }]);
+  expect(state.currentTurn).toBeNull();
+  expect(history.map(event => event.type)).toEqual(['utteranceAdded', 'conversationTurnAdded']);
   demo.close();
   demo.ingestSegment({ ...segment, id: 'late' });
   demo.updateProvisional('late draft');
@@ -142,13 +142,14 @@ test('close cancels pending work, completes the view, and ignores every late inp
   next.close();
 });
 
-test('drain and flush finalize the last input and clear drafts before closing', () => {
+test('capture drain clears drafts; runtime close finalizes the last input', () => {
   const demo = createTranscriptionDemo();
   demo.updateProvisional('draft');
   demo.flush();
   expect(demo.state$.get().provisional).toBe('');
   demo.ingestSegment(segment);
   demo.flush();
+  expect(demo.state$.get().currentTurn?.text).toBe('Hello');
   demo.close();
   expect(demo.state$.get().completedTurns).toMatchObject([{ text: 'Hello' }]);
   expect(demo.state$.get().currentTurn).toBeNull();

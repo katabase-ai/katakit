@@ -10,7 +10,7 @@ The starter captures microphone audio, not system audio, and does not persist tr
 
 ## Get started
 
-Follow the [starter README](https://github.com/katabase-ai/katakit/blob/main/examples/starters/electron/README.md#copy-and-run) for exact copy, install, check, and launch commands. No separate development server is needed. Choose **Record microphone**, grant microphone access, and wait for the first model download. Speak, then choose **Stop recording** to finish the last turn.
+Follow the [starter README](https://github.com/katabase-ai/katakit/blob/main/examples/starters/electron/README.md#copy-and-run) for exact copy, install, check, and launch commands. No separate development server is needed. Choose **Record microphone**, grant microphone access, and wait for the first model download. Speak, then choose **Stop recording** to drain the recognizer. Final words remain visible while the silence timer completes the turn.
 
 ## Platform considerations
 
@@ -26,7 +26,7 @@ Audio and text stay on the device; dependency installation and first model downl
 
 ## Make it yours
 
-- **Change the input:** replace the recognizer wiring in `src/main.ts`, preserving provisional/final separation and Stop/flush behavior.
+- **Change the input:** replace the recognizer wiring in `src/main.ts`. Keep provisional and final text separate, and stop the running Katakit instance when the window session ends.
 - **Change application behavior:** assemble plugins in `src/kit.ts` and derive application content from events.
 - **Change the interface:** adapt the renderer in `src/main.ts`; keep privileged desktop operations behind a deliberately designed main/renderer boundary.
 - **Add persistence:** introduce an explicit storage owner and restoration path using [event-log persistence](../reference/plugins/persistence.md). Decide where data is stored and how it is cleared before adding filesystem access.

@@ -53,7 +53,7 @@ the page to stop and dispose of the standalone microphone owner.
   `events$.getAll()` returns the accepted typed history (including metadata);
   supply it as `initialEvents` for in-memory replay. No serialized history is
   accepted by this demo. Replay does not draw targets, start capture, or arm a
-  clock. `close()` unsubscribes from the game projection and clears subscribers; it does not
+  clock. The visit's `close()` releases game subscriptions and stops Katakit; it does not
   dispose capture. The standalone hook owns capture disposal on unmount; gallery
   lease release stops and drains capture before closing the runtime. The view
   unsubscribes from the runtime on unmount. `src/color-clash/style.css` styles only

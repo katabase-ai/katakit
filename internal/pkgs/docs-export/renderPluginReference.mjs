@@ -27,23 +27,32 @@ export const renderPluginReference = ({ checker, symbol, source, markdown }) => 
     throw new Error(`${symbol.name}: expected one factory options object`);
   const options = checker.getTypeOfSymbolAtLocation(parameters[0], source);
   const format = type => checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation);
-  const fields = (type, empty) => {
-    const properties = checker.getPropertiesOfType(type);
+  const fields = (type, empty, select = () => true) => {
+    const properties = checker.getPropertiesOfType(type).filter(select);
     if (!properties.length) return empty;
     return properties
       .map(property => {
         const optional = property.flags & ts.SymbolFlags.Optional ? '?' : '';
         const type = checker.getTypeOfSymbolAtLocation(property, source);
         const description = ts.displayPartsToString(property.getDocumentationComment(checker));
-        return `### ${property.name}\n\n\`\`\`ts\n${property.name}${optional}: ${format(type)}\n\`\`\`${description ? `\n\n${description}` : ''}`;
+        const name = checker.symbolToString(property);
+        return `### ${name}\n\n\`\`\`ts\n${name}${optional}: ${format(type)}\n\`\`\`${description ? `\n\n${description}` : ''}`;
       })
       .join('\n\n');
   };
+  const isStart = property => checker.symbolToString(property) === '[START]';
+  const lifecycle = fields(types[2], '', isStart);
+  const methods = fields(types[2], '', property => !isStart(property));
   const sections = [
     `## Factory options\n\nPass these fields to \`${symbol.name}(options)\`.\n\n${fields(options, 'No factory option fields.')}`,
     `## Configuration\n\nPass these fields to \`Plugin.configure(options)\` before registration.\n\n${fields(types[0], 'No configuration fields; pass `{}` to `configure`.')}`,
     `## Observables\n\nRead these through \`runtime.getObservables(Plugin)\`.\n\n${fields(types[1], 'This plugin exposes no observables.')}`,
-    `## Methods\n\nAfter \`runtime.start()\`, call these through \`running.getMethods(Plugin)\`.\n\n${fields(types[2], 'This plugin exposes no methods.')}`,
+    `## Methods\n\n${methods ? `Call these through \`running.getMethods(Plugin)\`.\n\n${methods}` : 'This plugin exposes no application-facing methods.'}`,
+    ...(lifecycle
+      ? [
+          `## Runtime lifecycle\n\nKatakit calls this hook on start and invokes its cleanup on stop. Application code stops the running instance once.\n\n${lifecycle}`,
+        ]
+      : []),
   ].join('\n\n');
 
   const processor = remark().use(remarkGfm);

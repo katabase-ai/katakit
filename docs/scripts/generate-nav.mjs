@@ -107,7 +107,7 @@ export const buildNav = (directory = pages) => {
     });
     return [
       ...clients,
-      // Keep the WIP MCP App page addressable, but omit it from navigation for now.
+      // The experimental MCP App has a direct URL but no navigation entry.
       ...items.filter(
         item =>
           item.slug !== 'starters/mcp-app' &&

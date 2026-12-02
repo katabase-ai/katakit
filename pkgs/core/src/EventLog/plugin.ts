@@ -3,6 +3,7 @@ import { makeKatakitPlugin } from '../plugin';
 import { eager, type WithEager } from '../utils/reactive/eager';
 import { KatakitEvent } from './event';
 import { property } from '../utils/reactive/property';
+import { START } from '../lifecycle';
 
 /**
  * The runtime's built-in event log. Read its replayable history before start,
@@ -55,6 +56,9 @@ export const EventLogPlugin = makeKatakitPlugin({
           timestamp: new Date(),
         },
       });
+    },
+    [START]: () => () => {
+      (observables.events$ as WithEager<ReplaySubject<KatakitEvent>>).complete();
     },
   }),
 });

@@ -68,7 +68,7 @@ Model weights download on first use; recognition processes audio locally.
 
 ## React ownership
 
-`useMicrophoneTranscriber({ createSink })` owns capture and the object receiving its results for a component's lifetime. Supply a stable factory returning `ingestSegment`, optional `updateProvisional` and `flush`, and `close`. On unmount the hook drains capture before closing that object. It exposes `sink`, `state`, `level`, `listening`, `busy`, and `toggle`.
+`useMicrophoneTranscriber({ model })` owns capture for a component's lifetime. It returns `state`, `listening`, `busy`, `toggle`, and an event emitter. Pass the result to `useMicrophoneTranscriberCallbacks` for final segments (`onUtterance`), provisional text, and capture lifecycle notifications, or to `useMicrophoneLevel` for a meter. `onFlush` means recognition has drained, not that the Katakit runtime has stopped. The hook releases its transcriber on unmount; the application owns the runtime receiving its results.
 
 This manages capture resources. Use [React-RxJS](react.md#react-rxjs-bindings) separately for subscriptions to runtime observables. The [React starter](../starters/react-web.md) shows a complete application.
 

@@ -32,7 +32,7 @@ ten-second audio chunks, so text appears later and has no live preview.
 
 The first use of each model downloads assets from its provider. Audio stays in the
 browser. Transcripts are held in memory and cleared on reload. Stop drains pending
-recognition and flushes the current turn. Change models between recordings: the old
+recognition. Final words remain visible while the silence timer finishes the turn. Change models between recordings: the old
 model is disposed before its replacement is created, existing turns remain visible,
 and each recording gets a distinct source ID.
 
@@ -65,16 +65,14 @@ through public package entry points. Keep controls local so a copied application
 change its appearance without adopting a shared UI package.
 
 Transcript content derives from transcript ingestion's logged events. Keep provisional
-speech separate from finalized input, preserve source/segment IDs, and flush final
-results on Stop. Changing models must not discard existing transcript turns.
+speech separate from finalized input, preserve source/segment IDs, and drain final
+recognition results on Stop. Changing models must not discard existing transcript turns.
 
 `src/transcription/transcription.tsx` owns the microphone/model switcher and transcript runtime.
 The gallery owns shared capture and a visit lease instead. These hosts stop and drain input,
-flush the final turn, then close the session. `createTranscriptionDemo.close()` cancels the
-ingestion timer, completes its combined view, and ignores late input; it does not flush a
-pending turn or stop the host's microphone. Unmounting the view releases only its
-UI subscription on unmount. Core has no general runtime disposal method; internal log and
-projection objects remain in memory while a caller retains the runtime or history.
+then close the session when the visit ends. `createTranscriptionDemo.close()` stops the
+runtime, finalizes any pending turn, completes the view, and ignores late input.
+Unmounting the view releases its UI subscription; the host owns microphone shutdown.
 
 ## Event model and replay
 
@@ -94,24 +92,21 @@ second event model, writable transcript mirror, or runtime event schemas.
 
 `transcriptInput.ts` trims final text, ignores blank input, and deduplicates the pair of
 recording `sourceId` and recognizer-local segment `id`. The encoded pair is the utterance ID;
-`speaker` retains the source ID, not a detected person. A new source or audio gap greater than
-1,400 ms flushes the previous turn. Otherwise delivery-time silence or an explicit `flush()`
-completes it. Missing start time defaults to zero; missing end time defaults to the start.
-If the next segment ends before the pending turn's start, the adapter flushes first to preserve
-valid turn ranges after missing timestamps or a clock reset. IDs and finite, nonnegative,
-ordered audio times are checked before admission.
+`speaker` retains the source ID on each utterance. Turns finish after 1,400 ms without
+a delivery or at runtime stop. Segments from different recordings or audio timestamps can
+share a turn. Missing start time defaults to zero; missing end time defaults to the start.
+The turn keeps the first start and greatest end timestamp. The adapter checks segment IDs
+and finite, nonnegative, ordered audio times before admission.
 
-History is typed and in memory, with no persistence or JSON import format. The previous UI
-did not save transcripts, so there is no legacy snapshot to migrate. To restore a session:
+History is typed and held in memory. To restore a session from its recorded events:
 
 ```ts
 import { createTranscriptionDemo } from './src/transcription/createTranscriptionDemo';
 
 const live = createTranscriptionDemo();
 live.ingestSegment({ sourceId: 'recording-1', id: 'segment-1', text: 'Hello.' });
-live.flush();
-const saved = live.events$.getAll(); // TranscriptIngestionEvent[], including Date metadata
 live.close();
+const saved = live.events$.getAll(); // TranscriptIngestionEvent[], including Date metadata
 
 const restored = createTranscriptionDemo({ initialEvents: saved });
 console.log(restored.state$.get().completedTurns[0]?.text); // Hello.
@@ -125,7 +120,7 @@ boundary before passing typed events to the runtime.
 
 Replay reconstructs source deduplication, completed turns, pending text, and the last draft
 without generating turn IDs, restarting timers, or acquiring a recognizer. Pending text stays
-pending until live input or `flush()` advances it. Closing a restored instance adds no events.
+pending until live input advances it or closing the restored runtime finalizes it.
 A restored draft describes recognition at capture time, not whether a microphone is now running.
 
 See [Designing event-sourced applications](https://github.com/katabase-ai/katakit/blob/main/docs/pages/event-sourcing/designing.md)

@@ -2,9 +2,19 @@
 
 `@katakit/react` provides a browser timeline for inspecting observable deliveries.
 The demos render runtime state with [`useObservableLatest`](#latest-observable-message).
-The observable hooks below are available in this repository but not in the published
-`@katakit/react@0.2.0`; check your installed package version before importing them.
-For that published version, use [React-RxJS bindings](#react-rxjs-bindings) instead.
+
+## Runtime ownership
+
+`useKatakit(kit)` starts a component-owned Katakit instance in a React effect;
+`useKatakitInit(() => makeKatakit(config))` also creates the instance. The hooks
+return `null` until startup and pass the running instance's `stop` to React as
+the effect cleanup. A component using either hook should not stop the same
+instance a second time. Katakit, rather than React, determines the order of
+[plugin cleanups](core.md#ownership-and-shutdown).
+
+Use a stable instance for the mount. `useKatakit` guards against a second
+start; it does not create a replacement runtime after React Strict Mode's
+development-only setup/cleanup cycle.
 
 ## Observable message history
 
@@ -98,191 +108,10 @@ The package ships its compiled UnoCSS theme inside an isolated shadow root.
 The panel loads Inter for interface text and JetBrains Mono for code and values
 from Google Fonts. If the provider is unavailable, it uses system fallbacks.
 
-## Developer workbench
-
-**Workbench availability — November 17, 2026:** [PR #27](https://github.com/katabase-ai/katakit/pull/27)
-implemented the workbench and merged into the tracing branch. Its parent
-[PR #38](https://github.com/katabase-ai/katakit/pull/38) has not merged into `main`.
-The richer workbench examples in this section require that branch's Core and React
-packages. They are separate from the observable timeline above.
-
-The workbench starts collapsed below the application. Capture continues while it is collapsed
-or showing another view. It provides:
-
-- **Activity:** method calls, effect handlers, and observable emissions in searchable timeline
-  tracks. Calls show running, returned, or failed outcomes. **Follow live** controls whether the
-  view follows new records; capture continues when it is off.
-- **Details:** a selected record's timing, outcome, error type, and recorded parent/child spans.
-  Relationships use trace and span IDs. An emission observed within an active span is not proof
-  of a complete causal relationship.
-- **State & capabilities:** current observable values, copy controls, and waiting/live/complete/failed
-  status. Declared methods and effects appear before their first invocation. Effect metadata
-  includes its name or index and backpressure policy, not inferred trigger conditions.
-- **Transcript & input:** an optional view of conversation turns and provisional text. It can
-  submit a finalized text segment or finalize the current turn through the application's real
-  ingestion methods. Optional microphone controls call the application's existing capture owner.
-
-### Capture setup
-
-The workbench uses one stable capture store per runtime. Observable inspection works through
-subscriptions; method and effect timelines additionally need an OpenTelemetry SDK connected to
-the store's `spanProcessor`.
-
-In a development-only setup module, configure capture before starting the runtime:
-
-```ts
-// developerCapture.ts
-import { context, trace } from '@opentelemetry/api';
-import { StackContextManager, TracerProvider } from '@opentelemetry/sdk-trace';
-import { createDevToolsStore } from '@katakit/react/dev-tools';
-
-export const store = createDevToolsStore({ capacity: 500, scopeName: 'example-runtime' });
-const provider = new TracerProvider({ spanProcessors: [store.spanProcessor] });
-context.setGlobalContextManager(new StackContextManager().enable());
-trace.setGlobalTracerProvider(provider);
-```
-
-This setup assumes the host has no existing SDK. If it has one, add the processor to that
-provider instead of registering another global provider. The processor needs both `onStart`
-and `onEnd` to show running and finished calls. Match the store's optional scope filter when
-creating the runtime:
-
-```ts
-import { trace } from '@opentelemetry/api';
-import { makeKatakit } from '@katakit/core';
-
-const running = makeKatakit({
-  plugins: [/* your configured plugins */],
-  tracer: trace.getTracer('example-runtime'),
-}).start();
-```
-
-`StackContextManager` preserves synchronous context. Calls after native `await` need a
-host-supported async context manager or explicit context handling. Sampling and dropped spans
-limit the recorded timeline. The branch's [tracing guide][tracing-guide] describes those limits.
-
-### Render in development
-
-Load `developerCapture.ts` behind the bundler's compile-time development flag before starting
-the runtime. Gate component and CSS loading too; `DevTools` does not detect the build mode.
-For Vite, the workbench component can be loaded lazily:
-
-```tsx
-import { lazy, Suspense } from 'react';
-import type { AliveKatakit } from '@katakit/core';
-
-const Workbench = import.meta.env.DEV
-  ? lazy(async () => {
-      const [{ DevTools }, { store }] = await Promise.all([
-        import('@katakit/react/dev-tools'),
-        import('./developerCapture'),
-        import('@katakit/react/dev-tools.css'),
-      ]);
-      return {
-        default: ({ runtime }: { runtime: AliveKatakit }) => (
-          <DevTools runtime={runtime} store={store} />
-        ),
-      };
-    })
-  : null;
-
-export const DeveloperPanel = ({ runtime }: { runtime: AliveKatakit }) =>
-  Workbench ? (
-    <Suspense fallback={null}>
-      <Workbench runtime={runtime} />
-    </Suspense>
-  ) : null;
-```
-
-Render `DeveloperPanel` beside the application with its existing started runtime. The package
-ships compiled, scoped CSS; the host does not need Tailwind or UnoCSS. React 19 and React DOM 19
-are required even when the application uses the DOM mounting API below.
-
-### Transcript and microphone controls
-
-Pass an existing configured transcript-ingestion plugin's observables and methods to `DevTools`:
-
-```tsx
-<DevTools
-  runtime={running}
-  store={store}
-  transcript={{
-    observables: running.getObservables(TranscriptPlugin),
-    methods: running.getMethods(TranscriptPlugin),
-  }}
-/>
-```
-
-The optional `transcript.input` object accepts `status`, `recording`, `onToggle`, and optional
-`disabled` and `level` (0–1). Its callback operates the application's existing microphone.
-Submitting a segment runs normal turn grouping and downstream effects. Clearing inspection
-history does not clear transcript turns or stop capture.
-
-### DOM mounting and popout
-
-A host without a React component tree can mount the same workbench into an existing DOM element:
-
-```ts
-import { mountDevTools } from '@katakit/react/dev-tools/mount';
-import '@katakit/react/dev-tools.css';
-
-// `running` and `store` are the host-owned runtime and capture store configured above.
-const workbench = mountDevTools(container, { runtime: running, store });
-
-// From a user gesture:
-popoutButton.addEventListener('click', () => workbench.popOut());
-dockButton.addEventListener('click', () => workbench.dock());
-
-// When the host view closes:
-workbench.unmount();
-```
-
-`mountDevTools` creates its own React root and preserves existing container children. One mount
-is allowed per container. Call `unmount()` during the host's view teardown; removing the DOM
-element alone does not release inspection subscriptions. The handle also provides:
-
-- `update({ transcript, popout })`: update bindings or window options while keeping the runtime
-  and store fixed. Omitted options remain unchanged; `transcript: undefined` removes that view.
-- `popOut()`: open or focus a same-origin, script-accessible child window. Returns `false` when
-  disabled, blocked, or unavailable. Call it synchronously from a user gesture.
-- `dock()`: return the workbench to its original container. Repeated calls are safe.
-- `unmount()`: release the owned React root and inspection subscriptions and close its popout.
-  Repeated calls are safe; the host's runtime, microphone, SDK, and store history remain intact.
-
-The **Pop out workbench** and **Dock workbench** buttons provide the same behavior in React.
-The existing panel moves between documents with its selected view, filters, and input drafts.
-Closing the child window docks it again. The host's styles are copied into the child window;
-import the compiled CSS in the host. A blocked popup leaves the inline panel usable.
-
-Both APIs accept `popout: false` to hide the controls. For host-owned window creation, supply
-`popout.openWindow`, a synchronous callback that receives the source `Window` and returns a new
-blank `Window` or `null`. A native window reachable only through IPC cannot be used by this API. Electron and
-Obsidian hosts need the runtime in the same JavaScript context as the mounted panel; see the
-branch's [Electron and Obsidian examples][workbench-guide].
-
-### Capture ownership and retention
-
-Mounting `DevTools` connects the store to the runtime's exposed observables. Unmounting removes
-those subscribers. Keep one mounted workbench per store and use shared/replaying streams when
-an additional subscriber must not rerun a cold producer. SDK span capture lasts as long as the
-host keeps the processor installed, including before the panel mounts. Earlier emissions cannot
-be recovered retrospectively.
-
-The default history retains 500 invocation/emission records in memory. Eviction removes the
-oldest records and reports an omitted count. **Clear captured history** clears those records
-and that count; current values and application state remain intact. Pending spans that were
-cleared or evicted do not return when they finish.
-
-The store sends nothing over the network and provides no durable storage or replay. The host
-owns exporters, provider shutdown, and microphone cleanup. Observable values and transcript text
-are visible locally. Invocation arguments, results, transcript payloads, and exception messages
-are not copied into spans.
-
 ## React-RxJS bindings
 
 [React-RxJS](https://react-rxjs.org/docs/getting-started) is an alternative to the
-`@katakit/react` hooks above. It also works with published versions that do not yet
-include those hooks. Install `@react-rxjs/core`, `rxjs`, `react`, and `react-dom` in the
+Katakit observable hooks. Install `@react-rxjs/core`, `rxjs`, `react`, and `react-dom` in the
 application alongside its Katakit packages.
 
 `@react-rxjs/core` supplies the `bind` and `Subscribe` APIs used below; it is an external
@@ -355,9 +184,10 @@ For a source without a synchronous initial emission, [`bind`](https://react-rxjs
 ## Connect microphone input
 
 For component-owned capture, `useMicrophoneTranscriber` from `@katakit/transcription/react`
-owns a microphone transcriber and the sink receiving its results. Pass a stable `createSink`
-factory. The hook drains capture before closing that sink on unmount, and exposes recording
-state, audio level, and a toggle for user actions. See the [transcription guide](transcription.md)
+owns the microphone transcriber. Pass its return value to `useMicrophoneTranscriberCallbacks`
+to receive final segments and provisional text, or to `useMicrophoneLevel` for a meter.
+The microphone hook releases capture and the model on unmount; it does not own Katakit.
+See the [transcription guide](transcription.md)
 and [package example](https://github.com/katabase-ai/katakit/blob/main/pkgs/transcription/README.md#react).
 
 This hook manages microphone ownership; `@katakit/react` hooks or React-RxJS manage
@@ -365,6 +195,3 @@ view subscriptions to runtime observables.
 The [React web starter](../starters/react-web.md) shows the complete input-to-view setup.
 Use `@katakit/transcription/react` for optional microphone ownership regardless of
 the view subscription binding.
-
-[workbench-guide]: https://github.com/katabase-ai/katakit/blob/2db9d56534c719f5aaf17698a6756e30cf183cde/docs/pages/reference/developer-tools.md
-[tracing-guide]: https://github.com/katabase-ai/katakit/blob/2db9d56534c719f5aaf17698a6756e30cf183cde/docs/pages/reference/tracing.md

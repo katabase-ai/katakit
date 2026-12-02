@@ -24,8 +24,10 @@ const create = () => {
   return runtime;
 };
 const turn = (runtime: ListExtractionRuntime, text = 'I will email Sam tomorrow.') => {
+  vi.useFakeTimers();
   runtime.ingestSegment({ id: crypto.randomUUID(), sourceId: 'mic', text });
-  runtime.flush();
+  vi.advanceTimersByTime(1400);
+  vi.useRealTimers();
 };
 const connection = (
   requestCompletion: ExtractionConnection['requestCompletion']

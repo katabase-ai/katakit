@@ -1,7 +1,7 @@
 import { makeKatakit, skipReplay } from '@katakit/core';
 import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
 import type { TranscriptionSegment } from '@katakit/transcription';
-import { map } from 'rxjs';
+import { filter, map } from 'rxjs';
 
 export type SourceSegment = TranscriptionSegment & { speaker?: string };
 // Ingestion takes numeric audio offsets. Keep missing offsets distinct from a genuine 00:00.
@@ -18,22 +18,16 @@ export const createTranscriptInput = () => {
   const input = kit.getMethods(transcript);
   const views = kit.getObservables(transcript);
   const seen = new Set<string>();
-  let previous: SourceSegment | undefined;
   let closed = false;
-  const flush = () => {
-    if (closed) return;
-    input.flush();
-    if (views.provisionalUtterance$.get()?.text)
-      input.updateProvisionalUtterance({ speaker: 'input', text: '' });
-  };
+
   return {
     turns$: views.conversationTurns$.pipe(
       skipReplay(),
+      filter(() => !closed),
       map(turn => ({
         ...turn,
         ...sourceTimes(turn),
-        sourceId: previous!.sourceId,
-        speaker: previous!.speaker,
+        sourceId: 'transcript',
       }))
     ),
     currentTurn$: views.pendingConversationTurn$.pipe(
@@ -45,16 +39,7 @@ export const createTranscriptInput = () => {
       const id = JSON.stringify([segment.sourceId, segment.id]);
       if (closed || !text || seen.has(id)) return;
       seen.add(id);
-      if (
-        previous &&
-        (previous.sourceId !== segment.sourceId ||
-          previous.speaker !== segment.speaker ||
-          (segment.startMs !== undefined &&
-            previous.endMs !== undefined &&
-            segment.startMs - previous.endMs > turnSilenceMs))
-      )
-        input.flush();
-      previous = segment;
+
       input.ingestUtterance({
         id,
         speaker: segment.speaker ?? segment.sourceId,
@@ -64,12 +49,12 @@ export const createTranscriptInput = () => {
       });
     },
     updateProvisional: (text: string) => {
-      if (!closed) input.updateProvisionalUtterance({ text: text.trim(), speaker: 'input' });
+      input.updateProvisionalUtterance({ text: text.trim(), speaker: 'input' });
     },
-    flush,
     close: () => {
+      if (closed) return;
       closed = true;
-      input.close();
+      kit.stop();
     },
   };
 };

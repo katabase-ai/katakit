@@ -17,7 +17,7 @@
 >
 > \- The Katabase team (Abe, Jude, Drew)
 
-[![Join us on Discord](https://img.shields.io/badge/Join_us_on_Discord-5865F2?style=flat&logo=discord&logoColor=white)](https://discord.com/invite/HWt2JU9q)
+[![Join us on Discord](https://img.shields.io/badge/Join_us_on_Discord-5865F2?style=flat&logo=discord&logoColor=white)](https://discord.gg/GGYkXGZeTf)
 ---
 
 Katakit is an open-source TypeScript developer kit for building voice-to-visual UI: interfaces
@@ -72,14 +72,15 @@ emitEvent({ type: 'message', text: 'Let’s map the next steps.' });
 console.log(events$.getAll().length); // 1
 
 subscription.unsubscribe();
+kit.stop();
 ```
 
 The subscription logs `Let’s map the next steps.`; the recorded message includes its sequence number and timestamp.
 New subscribers receive recorded events before subsequent live events. Plugins can derive
 application state from this history; saving it across visits requires a storage connection.
 
-For live speech, connect the transcription utility's `onFinal`, `onProvisional`, and `onStop`
-callbacks to the ingestion methods. The [React web starter](https://katabase.com/docs/starters/react-web)
+For live speech, connect `onFinal` and `onProvisional` to the ingestion methods. The
+host owns the recognizer and drains it before stopping Katakit. The [React web starter](https://katabase.com/docs/starters/react-web)
 includes recognition, model assets, microphone controls, UI, and cleanup. The
 [conversation bingo demo](https://katabase.com/gallery/bingo) adds a custom plugin that turns recognized
 phrases into changes on a game board.
