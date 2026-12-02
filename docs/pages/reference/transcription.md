@@ -58,6 +58,32 @@ await input.start(); // From a user action.
 - `onState(state)` reports phase, optional loading progress, and errors. `onLevel(level)` reports microphone activity from 0 to 1.
 - `onStop()` marks the end of a capture session after pending recognition has drained, including when recognition ends with an error. It is **not** a turn callback; failure or disposal can end a session without detecting a turn.
 
+### Project words from finalized utterances
+
+`projectUtteranceWords(utterances, locale)` derives text-only words from finalized
+`TranscriptionSegment` values. The locale is a BCP 47 language tag, such as `en` or
+`ja`; the utility uses `Intl.Segmenter` word segmentation and omits whitespace and
+punctuation. It returns words in input order with each word's `sourceId`, `utteranceId`,
+and zero-based `index` within its utterance:
+
+```ts
+import { projectUtteranceWords } from '@katakit/transcription';
+
+const words = projectUtteranceWords(
+  [{ id: 'line-1', sourceId: 'recording', text: 'Hello, world!', startMs: 0, endMs: 1200 }],
+  'en'
+);
+// words: [{ sourceId: 'recording', utteranceId: 'line-1', index: 0, text: 'Hello' },
+//         { sourceId: 'recording', utteranceId: 'line-1', index: 1, text: 'world' }]
+```
+
+The utility does not infer word-level audio timestamps, speakers, transcript chunks,
+or turns from utterance text or block-level timing. Pass accepted, finalized utterances
+in the desired order; it does not deduplicate or reconcile competing recognizers. The
+same segmentation implementation and locale produce repeatable results, but runtimes
+with different `Intl.Segmenter` data may segment differently. Pin a segmentation
+implementation before relying on identical replay across different runtimes.
+
 ## Lifecycle
 
 Construction does not request microphone permission or download a model. `load()` optionally preloads the model. `start({ sourceId? })` loads as needed and starts a session; call it from a user action. If omitted, the source ID is generated for that session.
