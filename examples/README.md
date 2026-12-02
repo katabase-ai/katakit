@@ -10,6 +10,12 @@ each demo's own guide covers its setup and manual checks.
 For the rationale behind independent demos, gallery composition, versioned releases,
 and deliberately repeated files, see [Example demos](../docs/pages/contributing/example-demos.md).
 
+**Edit `internal/examples/demos/<name>/` for normal demo development, not
+`examples/demos/<name>/`.** The latter is the public copy that people download.
+Only edit it directly for an exceptional public hotfix; carry that fix back to the
+editable demo so the next promotion does not overwrite it. Preview and review
+changes before copying an editable demo into the public tree (see below).
+
 Download just the demo you want and install its dependencies from npm. For example:
 
 ```sh

@@ -71,9 +71,6 @@ gallery/                   one host, selecting development or public demos
   automatically. Public source links and copy commands will point to the promoted
   snapshots at the revision the website adopts.
 
-The [copy-maintenance proposal](https://github.com/katabase-ai/katakit/issues/21#issuecomment-7322251430)
-describes additional release-time checks and provenance that remain unimplemented.
-
 ## Reusing code across demos
 
 Inside the gallery, demos appear side by side and often use the same kinds of
