@@ -22,7 +22,7 @@ export const createTranscriptInput = () => {
   let closed = false;
   const flush = () => {
     if (closed) return;
-    input.flush();
+    if (views.pendingConversationTurn$.get()) input.flush();
     if (views.provisionalUtterance$.get()?.text)
       input.updateProvisionalUtterance({ speaker: 'input', text: '' });
   };
@@ -47,6 +47,7 @@ export const createTranscriptInput = () => {
       if (closed || !text || seen.has(id)) return;
       seen.add(id);
       if (
+        views.pendingConversationTurn$.get() &&
         previous &&
         (previous.sourceId !== segment.sourceId ||
           previous.speaker !== segment.speaker ||

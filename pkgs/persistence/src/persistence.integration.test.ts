@@ -62,7 +62,7 @@ const createCounter = ({
     total$,
     emitEvent: runtime.getMethods(EventLogPlugin).emitEvent,
     events$: runtime.getObservables(EventLogPlugin).events$,
-    kill: runtime.getMethods(PersistencePlugin).kill,
+    stop: runtime.stop,
   };
 };
 
@@ -91,7 +91,8 @@ test('restarting from persisted history reconstructs exactly the live derived st
   first.emitEvent({ type: 'provisionalUtteranceAdded', speaker: 'mic', text: 'draft' });
   first.emitEvent({ type: 'add', amount: 3 });
   expect(first.total$.get()).toBe(8);
-  await first.kill();
+  first.stop();
+  await vi.advanceTimersByTimeAsync(0);
   expect(append).toHaveBeenCalledExactlyOnceWith(first.events$.getAll().slice(2));
   expect(durable.map(event => event.meta.seq)).toEqual([0, 1, 2, 3, 4, 5]);
 
@@ -100,7 +101,7 @@ test('restarting from persisted history reconstructs exactly the live derived st
   expect(second.events$.getAll()).toEqual(first.events$.getAll());
   expect(second.total$.getAll()).toEqual(first.total$.getAll());
   await vi.advanceTimersByTimeAsync(40);
-  await second.kill();
+  second.stop();
   expect(append).toHaveBeenCalledOnce();
 });
 
@@ -120,13 +121,13 @@ test('recovery preserves replay semantics when a failed batch precedes a newer s
   expect(durable).toEqual([]);
   first.emitEvent({ type: 'add', amount: 3 });
   await vi.advanceTimersByTimeAsync(20);
-  await first.kill();
+  first.stop();
   expect(durable).toEqual(first.events$.getAll());
 
   const recovered = createCounter({ initialEvents: [...durable], appendEvents: append });
   expect(recovered.total$.get()).toBe(13);
   expect(recovered.total$.get()).toBe(first.total$.get());
-  await recovered.kill();
+  recovered.stop();
 });
 
 test('independent runtimes do not share derived state or persistence batches', async () => {
@@ -146,7 +147,9 @@ test('independent runtimes do not share derived state or persistence batches', a
   });
   first.emitEvent({ type: 'add', amount: 2 });
   second.emitEvent({ type: 'add', amount: 5 });
-  await Promise.all([first.kill(), second.kill()]);
+  first.stop();
+  second.stop();
+  await vi.advanceTimersByTimeAsync(0);
   expect(first.total$.get()).toBe(3);
   expect(second.total$.get()).toBe(15);
   expect(firstSaved).toEqual(first.events$.getAll().slice(1));
@@ -166,16 +169,16 @@ test.skip('state-triggered events persist in the same order used to derive live 
   try {
     first.emitEvent({ type: 'set', value: 1 });
     expect(first.total$.get()).toBe(3);
-    await first.kill();
+    first.stop();
+    await vi.advanceTimersByTimeAsync(0);
     const recovered = createCounter({ initialEvents: [...durable], appendEvents });
     try {
       expect(durable).toEqual(first.events$.getAll());
       expect(recovered.total$.get()).toBe(first.total$.get());
     } finally {
-      await recovered.kill();
+      recovered.stop();
     }
   } finally {
     subscription.unsubscribe();
-    await first.kill();
   }
 });

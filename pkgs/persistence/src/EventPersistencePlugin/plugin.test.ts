@@ -33,7 +33,7 @@ const createPersistence = ({
     emitEvent: (value: number) =>
       runtime.getMethods(EventLogPlugin).emitEvent({ type: 'reading', value }),
     batches: () => append.mock.calls.map(([events]) => events.map(e => e.value)),
-    kill: runtime.getMethods(PersistencePlugin).kill,
+    stop: runtime.stop,
     methods: runtime.getMethods(PersistencePlugin),
     runtime,
     PersistencePlugin,
@@ -73,7 +73,8 @@ describe('persistence initialization and batching', () => {
     expect(fixture.append).not.toHaveBeenCalled();
 
     fixture.emitEvent(3);
-    await fixture.kill();
+    fixture.stop();
+    await vi.advanceTimersByTimeAsync(0);
     const history = fixture.events$.getAll();
     expect(history).toEqual([
       recorded(1, 0),
@@ -101,13 +102,13 @@ describe('persistence initialization and batching', () => {
     fixture.emitEvent(3);
     await vi.advanceTimersByTimeAsync(interval);
     expect(fixture.batches()).toEqual([[1, 1, 2], [3]]);
-    await fixture.kill();
+    fixture.stop();
   });
 
   test('empty intervals and empty shutdowns never call the adapter', async () => {
     const fixture = createPersistence();
     await vi.advanceTimersByTimeAsync(20000);
-    await fixture.kill();
+    fixture.stop();
     expect(fixture.append).not.toHaveBeenCalled();
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -117,7 +118,8 @@ describe('persistence initialization and batching', () => {
     expect(fixture.runtime.getMethods(fixture.PersistencePlugin)).toBe(fixture.methods);
     expect(vi.getTimerCount()).toBe(1);
     fixture.emitEvent(1);
-    await fixture.kill();
+    fixture.stop();
+    await vi.advanceTimersByTimeAsync(0);
     expect(fixture.batches()).toEqual([[1]]);
   });
 });
@@ -147,7 +149,7 @@ describe('persistence serialization and recovery', () => {
       expect(maximumActive).toBe(1);
       firstWrite.resolve();
       await vi.advanceTimersByTimeAsync(0);
-      await fixture.kill();
+      fixture.stop();
       expect(fixture.batches()).toEqual([[1], [2, 3]]);
       expect(maximumActive).toBe(1);
     } finally {
@@ -179,7 +181,7 @@ describe('persistence serialization and recovery', () => {
       expect(fixture.batches()).toEqual([[1], [1, 2]]);
       expect(fixture.append.mock.calls[1]![0]).toEqual(fixture.events$.getAll());
       await vi.advanceTimersByTimeAsync(20);
-      await fixture.kill();
+      fixture.stop();
       expect(fixture.append).toHaveBeenCalledTimes(2);
     } finally {
       firstWrite.resolve();
@@ -204,7 +206,7 @@ describe('persistence serialization and recovery', () => {
       await vi.advanceTimersByTimeAsync(20);
       expect(report).toHaveBeenCalledExactlyOnceWith('Failed to flush events:', failure);
       await vi.advanceTimersByTimeAsync(20);
-      await fixture.kill();
+      fixture.stop();
       expect(fixture.batches()).toEqual([[0], [0]]);
     }
   );
@@ -218,11 +220,13 @@ describe('persistence serialization and recovery', () => {
     first.getMethods(EventLogPlugin).emitEvent({ type: 'first' });
     second.getMethods(EventLogPlugin).emitEvent({ type: 'second' });
 
-    await first.getMethods(PersistencePlugin).kill();
+    first.stop();
+    await vi.advanceTimersByTimeAsync(0);
     expect(append).toHaveBeenCalledExactlyOnceWith(
       first.getObservables(EventLogPlugin).events$.getAll()
     );
-    await second.getMethods(PersistencePlugin).kill();
+    second.stop();
+    await vi.advanceTimersByTimeAsync(0);
     expect(append).toHaveBeenCalledTimes(2);
     expect(append).toHaveBeenLastCalledWith(second.getObservables(EventLogPlugin).events$.getAll());
   });
@@ -243,7 +247,7 @@ describe('persistence serialization and recovery', () => {
     fixture.emitEvent(3);
     await vi.advanceTimersByTimeAsync(20);
     await vi.advanceTimersByTimeAsync(20);
-    await fixture.kill();
+    fixture.stop();
     expect(fixture.batches()).toEqual([[1], [1, 2], [1, 2, 3], [1, 2, 3]]);
     expect(report).toHaveBeenCalledTimes(3);
   });
@@ -253,11 +257,12 @@ describe('persistence shutdown safety', () => {
   test('shutdown flushes immediately without waiting for the periodic timer', async () => {
     const fixture = createPersistence();
     fixture.emitEvent(1);
-    await fixture.kill();
+    fixture.stop();
+    await vi.advanceTimersByTimeAsync(0);
     expect(fixture.batches()).toEqual([[1]]);
     expect(vi.getTimerCount()).toBe(0);
     await vi.advanceTimersByTimeAsync(20000);
-    await fixture.kill();
+    expect(() => fixture.stop()).toThrow('Katakit is already stopped');
     expect(fixture.append).toHaveBeenCalledOnce();
   });
 
@@ -275,7 +280,7 @@ describe('persistence shutdown safety', () => {
       fixture.emitEvent(2);
       let settled = false;
       const shutdown = (async () => {
-        await fixture.kill();
+        await fixture.stop();
         settled = true;
       })();
       await vi.advanceTimersByTimeAsync(0);
@@ -295,9 +300,9 @@ describe('persistence shutdown safety', () => {
       appendEvents: async () => write.promise,
     });
     fixture.emitEvent(1);
-    const first = fixture.kill();
-    const second = fixture.kill();
     try {
+      const first = fixture.stop();
+      const second = fixture.stop();
       await vi.advanceTimersByTimeAsync(0);
       expect(fixture.batches()).toEqual([[1]]);
       write.resolve();
@@ -320,11 +325,10 @@ describe('persistence shutdown safety', () => {
       },
     });
     fixture.emitEvent(1);
-    await expect(fixture.kill()).rejects.toBe(failure);
+    await expect(fixture.stop()).rejects.toBe(failure);
   });
 
-  // TODO: Re-enable when shutdown unsubscribes from live events.
-  test.skip('shutdown releases its event subscription as well as its timer', async () => {
+  test('shutdown releases its event subscription as well as its timer', () => {
     const PersistencePlugin = makeEventPersistencePlugin({
       appendEvents: () => {},
     });
@@ -335,7 +339,7 @@ describe('persistence shutdown safety', () => {
     const runtime = kit.start();
     expect(subscribe).toHaveBeenCalledOnce();
     const subscription = subscribe.mock.results[0]?.value;
-    await runtime.getMethods(PersistencePlugin).kill();
+    runtime.stop();
     expect(subscription?.closed).toBe(true);
     expect(vi.getTimerCount()).toBe(0);
   });

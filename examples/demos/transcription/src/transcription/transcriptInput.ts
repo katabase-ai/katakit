@@ -29,7 +29,7 @@ export const createTranscriptInput = (initialEvents: readonly TranscriptIngestio
   let closed = false;
   const flush = () => {
     if (closed) return;
-    input.flush();
+    if (views.pendingConversationTurn$.get()) input.flush();
     if (views.provisionalUtterance$.get()?.text)
       input.updateProvisionalUtterance({ speaker: 'input', text: '' });
   };
@@ -51,10 +51,11 @@ export const createTranscriptInput = (initialEvents: readonly TranscriptIngestio
       const pending = views.pendingConversationTurn$.get();
       // A reset clock or missing timestamps must not produce an end before the turn's start.
       if (
-        (pending && endMs < pending.startMs) ||
-        (previous &&
-          (previous.speaker !== segment.sourceId ||
-            (segment.startMs !== undefined && segment.startMs - previous.endMs > turnSilenceMs)))
+        pending &&
+        (endMs < pending.startMs ||
+          (previous &&
+            (previous.speaker !== segment.sourceId ||
+              (segment.startMs !== undefined && segment.startMs - previous.endMs > turnSilenceMs))))
       )
         input.flush();
       input.ingestUtterance({
@@ -73,7 +74,7 @@ export const createTranscriptInput = (initialEvents: readonly TranscriptIngestio
     close: () => {
       if (closed) return;
       closed = true;
-      input.close();
+      kit.stop();
     },
   };
 };

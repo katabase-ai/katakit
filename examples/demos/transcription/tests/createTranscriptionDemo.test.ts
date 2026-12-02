@@ -48,8 +48,9 @@ test('restores completed, pending and provisional content without IDs, timers or
 test('restores deduplication and source boundaries before accepting new live input', () => {
   const live = createTranscriptionDemo();
   live.ingestSegment(segment);
+  const saved = live.events$.getAll();
   live.close();
-  const replay = createTranscriptionDemo({ initialEvents: live.events$.getAll() });
+  const replay = createTranscriptionDemo({ initialEvents: saved });
   replay.ingestSegment(segment);
   expect(replay.events$.getAll()).toHaveLength(1);
   expect(vi.getTimerCount()).toBe(0);
@@ -77,8 +78,9 @@ test('restores deduplication and source boundaries before accepting new live inp
 test('splits a resumed pending turn at an audio gap without replaying a silence timer', () => {
   const first = createTranscriptionDemo();
   first.ingestSegment(segment);
+  const saved = first.events$.getAll();
   first.close();
-  const resumed = createTranscriptionDemo({ initialEvents: first.events$.getAll() });
+  const resumed = createTranscriptionDemo({ initialEvents: saved });
   resumed.ingestSegment({ ...segment, id: 'later', text: 'Later', startMs: 2000, endMs: 2100 });
   expect(resumed.state$.get().completedTurns).toMatchObject([{ text: 'Hello' }]);
   expect(resumed.state$.get().currentTurn?.text).toBe('Later');
@@ -92,8 +94,9 @@ test.each([
 ])('keeps live and resumed histories restorable when audio time moves backwards: %j', times => {
   const first = createTranscriptionDemo();
   first.ingestSegment(segment);
+  const saved = first.events$.getAll();
   first.close();
-  const resumed = createTranscriptionDemo({ initialEvents: first.events$.getAll() });
+  const resumed = createTranscriptionDemo({ initialEvents: saved });
   const live = createTranscriptionDemo();
   live.ingestSegment(segment);
 

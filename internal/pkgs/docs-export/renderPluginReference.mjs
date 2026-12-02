@@ -35,7 +35,8 @@ export const renderPluginReference = ({ checker, symbol, source, markdown }) => 
         const optional = property.flags & ts.SymbolFlags.Optional ? '?' : '';
         const type = checker.getTypeOfSymbolAtLocation(property, source);
         const description = ts.displayPartsToString(property.getDocumentationComment(checker));
-        return `### ${property.name}\n\n\`\`\`ts\n${property.name}${optional}: ${format(type)}\n\`\`\`${description ? `\n\n${description}` : ''}`;
+        const name = checker.symbolToString(property);
+        return `### ${name}\n\n\`\`\`ts\n${name}${optional}: ${format(type)}\n\`\`\`${description ? `\n\n${description}` : ''}`;
       })
       .join('\n\n');
   };
@@ -43,7 +44,7 @@ export const renderPluginReference = ({ checker, symbol, source, markdown }) => 
     `## Factory options\n\nPass these fields to \`${symbol.name}(options)\`.\n\n${fields(options, 'No factory option fields.')}`,
     `## Configuration\n\nPass these fields to \`Plugin.configure(options)\` before registration.\n\n${fields(types[0], 'No configuration fields; pass `{}` to `configure`.')}`,
     `## Observables\n\nRead these through \`runtime.getObservables(Plugin)\`.\n\n${fields(types[1], 'This plugin exposes no observables.')}`,
-    `## Methods\n\nAfter \`runtime.start()\`, call these through \`running.getMethods(Plugin)\`.\n\n${fields(types[2], 'This plugin exposes no methods.')}`,
+    `## Methods\n\nAfter \`runtime.start()\`, call plugin methods through \`running.getMethods(Plugin)\`. The runtime calls the optional \`[START]\` hook itself and runs its returned cleanup on stop.\n\n${fields(types[2], 'This plugin exposes no methods.')}`,
   ].join('\n\n');
 
   const processor = remark().use(remarkGfm);

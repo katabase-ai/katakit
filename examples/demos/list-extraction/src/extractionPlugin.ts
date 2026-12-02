@@ -1,5 +1,5 @@
-import { EventLogPlugin, makeKatakitPlugin, property, START } from '@katakit/core';
-import { map, scan, shareReplay, startWith, Subject, takeUntil } from 'rxjs';
+import { EventLogPlugin, makeKatakitPlugin, property } from '@katakit/core';
+import { map, scan, shareReplay, startWith } from 'rxjs';
 import * as v from 'valibot';
 import {
   defaultRules,
@@ -68,7 +68,7 @@ export const makeExtractionPlugin = () =>
   makeKatakitPlugin({
     type: 'ListExtraction',
     configure: (_options: {}) => ({}),
-    observables: ({ options, getObservables }) => {
+    observables: ({ getObservables }) => {
       const initial: ExtractionContent = { rules: v.parse(RulesSchema, defaultRules), turns: [] };
       const content$ = property(
         getObservables(EventLogPlugin).events$.pipe(

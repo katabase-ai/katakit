@@ -33,8 +33,10 @@ const setup = (
     runtime,
     state: { get: () => runtime.state$.get().notes },
     turn: (text: string, id: string = crypto.randomUUID()) => {
+      vi.useFakeTimers();
       input.ingestSegment({ sourceId: 'test', id, text });
-      input.flush();
+      vi.advanceTimersByTime(1400);
+      vi.useRealTimers();
     },
     close: runtime.close,
   };

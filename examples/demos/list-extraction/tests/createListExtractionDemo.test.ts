@@ -1,4 +1,4 @@
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import {
   createListExtractionDemo,
   type ListExtractionRuntime,
@@ -23,7 +23,7 @@ const turn = (runtime: ListExtractionRuntime, text = 'I will email Sam tomorrow.
     startMs: 4000,
     endMs: 9000,
   });
-  runtime.flush();
+  vi.advanceTimersByTime(1400);
 };
 const response = (runtime: ListExtractionRuntime, text = 'Email Sam') => ({
   choices: [
@@ -59,6 +59,7 @@ const connection = (
   maxOutputTokens: 2048,
   requestCompletion,
 });
+beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
   runtimes.splice(0).forEach(r => r.close());
   vi.useRealTimers();
@@ -287,7 +288,6 @@ test('reviewing an item cancels a pending replacement; concurrent extraction is 
 });
 
 test('visit close completes content and transient projections and cancels ingestion timers', () => {
-  vi.useFakeTimers();
   const runtime = create();
   const complete = vi.fn();
   runtime.state$.subscribe({ complete });
