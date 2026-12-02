@@ -2,6 +2,7 @@ import { startEffects } from './effect';
 import { GetMethods, MethodsObj } from './methods';
 import { GetObservables } from './observables';
 import { ConfiguredKatakitPlugin } from './plugin';
+import { assert } from './utils/assert';
 
 export const START = Symbol('KATAKIT_START');
 
@@ -19,7 +20,12 @@ export const startPlugins = (
 
   startEffects({ plugins, getObservables, getMethods });
 
+  let stopped = false;
+
   return () => {
+    assert(!stopped, 'Katakit is already stopped');
+    stopped = true;
+
     // IMPORTANT: run cleanups in reverse order to properly teardown dependencies
     for (const cleanup of cleanups.toReversed()) {
       cleanup?.();

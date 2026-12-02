@@ -1,4 +1,4 @@
-import { EventLogPlugin, evolve, makeKatakitPlugin, property } from '@katakit/core';
+import { EventLogPlugin, evolve, makeKatakitPlugin, property, START } from '@katakit/core';
 import { distinctUntilChanged, filter, map, scan, startWith } from 'rxjs';
 import {
   ConversationTurn,
@@ -176,9 +176,10 @@ export const makeTranscriptIngestionPlugin = ({
           cancelTimer();
           timer = setTimeout(flush, turnSilenceMs);
         },
-        flush,
-        /** Stop the plugin's timer; the host must stop its audio source separately. */
-        close: cancelTimer,
+        [START]: () => () => {
+          flush();
+          cancelTimer();
+        },
       };
     },
   });

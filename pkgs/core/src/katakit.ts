@@ -39,6 +39,7 @@ export const makeKatakit = <TConfiguredKatakitPlugins extends ConfiguredKatakitP
     EventLogPlugin.configure({ existingEvents }),
     ...userPlugins,
   ] as ConfiguredKatakitPlugin<any, any>[];
+
   assertNoDuplicatePlugins(plugins);
 
   const getObservables = makeGetObservables({ plugins });
