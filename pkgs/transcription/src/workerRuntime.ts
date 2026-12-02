@@ -37,6 +37,7 @@ export const installTranscriptionWorker = (scope: WorkerScope) => {
             },
             onProvisional: text => scope.postMessage({ type: 'provisional', text }),
             onFinal: segment => scope.postMessage({ type: 'final', segment }),
+            onTurn: turn => scope.postMessage({ type: 'turn', turn }),
           });
           await transcriber.load();
         } else if (!failed) {

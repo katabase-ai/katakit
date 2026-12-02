@@ -1,6 +1,6 @@
 # Transcription architecture (design draft)
 
-This document is a proposed architecture, **not an implemented API**. It builds on
+This document describes a proposed end-to-end architecture, **not an implemented ingestion API**. It builds on
 [Conversations and transcripts](../concepts/conversations-and-transcripts.md) and
 [Speech recognition](../concepts/speech-recognition.md), brought forward from the
 [closed transcription PR #149](https://github.com/katabase-ai/katakit/pull/149). It records the outcome of the December 1 discussion
@@ -10,8 +10,10 @@ questions that need model evidence or an explicit decision before implementation
 The intended reader is someone designing a recognizer adapter, a transcript-owning
 Katakit application, or a demo that shows when its input becomes usable. The current
 package APIs are described in [transcription](../reference/transcription.md) and
-[transcript ingestion](../reference/plugins/transcript-ingestion.md); neither implements
-all the capabilities considered here.
+[transcript ingestion](../reference/plugins/transcript-ingestion.md). Transcription now
+exposes additive `onUtterance` and `onTurn` callback slots alongside required `onFinal`,
+but the shipped Moonshine and Whisper adapters emit utterances only. The ingestion
+plugin still owns its delivery-time turn timer; it does not ingest these new callbacks.
 
 ## Goal and boundary
 
@@ -95,13 +97,17 @@ multi-speaker turn model.
 ## Concrete cases that test the design
 
 - **Moonshine streaming:** the current adapter reports provisional line text and
-  completed SDK lines with line start/duration. A completed line is recognized
+  completed SDK lines with line start/duration through `onUtterance` and `onFinal`.
+  A completed line is recognized
   text, not a native conversation endpoint. A live endpoint policy needs separate
   evidence or must be explicitly described as a heuristic.
 - **Whisper chunked:** the current adapter reports final text per roughly ten-second
-  PCM chunk, plus a partial tail on stop. Its timestamps mark the input block, not
+  PCM chunk, plus a partial tail on stop, through `onUtterance` and `onFinal`.
+  Its timestamps mark the input block, not
   aligned words. A block can cut a phrase or contain more than one turn. Callback
   arrival delays are not evidence of silence inside the block.
+  Neither shipped adapter currently emits `onTurn`; the callback represents a
+  supported boundary for a future or custom engine, not an endpoint guarantee.
 - **A provider with native word alignment and endpointing:** preserve the provider's
   word timing and endpoint decisions as distinct evidence if they cannot be derived
   from selected utterances. Test how corrections to text/timing are identified and
@@ -134,7 +140,7 @@ demo, and documentation changes reviewable separately. A first implementation
 should not silently reinterpret existing `utteranceAdded` or
 `conversationTurnAdded` histories under a new event meaning.
 
-## Decisions needed before an API or migration PR
+## Decisions needed before ingestion or migration work
 
 1. **How are speaker-specific transcript chunks formed when an utterance spans
    speakers or turns?** The domain terminology is now settled: utterance means a
@@ -169,7 +175,6 @@ should not silently reinterpret existing `utteranceAdded` or
    removing that behavior. Do not make the plugin appear thin merely by moving
    the same delivery timer into a generic adapter without improving its semantics.
 
-Resolve these questions in the architecture review, then implement a small vertical
-slice and test it against both streaming and chunked input before updating gallery
-demos. The document is deliberately not an API signature or a promise that all
-models support words, turn endings, or diarization.
+Resolve these questions before connecting callback output to ingestion or updating
+gallery demos. The additive Transcription callback increment does not promise that
+all models support words, turn endings, or diarization.

@@ -147,6 +147,13 @@ session. Whisper timestamps describe audio chunk boundaries, not word alignment.
 Provisional text is mutable recognition output and is never a finalized segment.
 Switch models by stopping and disposing the old owner before constructing a replacement.
 
+The optional `onUtterance` callback receives the same finalized result immediately before
+the required legacy `onFinal` callback. An utterance is the model's output unit: a completed
+Moonshine line or a Whisper audio block, not necessarily a speaker-specific chunk or a turn.
+The optional `onTurn({ sourceId, endMs? })` is for a model- or adapter-detected turn end;
+neither shipped adapter emits it. A custom engine can emit `EngineEvents.onTurn` when it has
+boundary evidence. `onStop` only confirms the session has drained, not a turn boundary.
+
 ## Lifecycle and errors
 
 Both microphone and PCM utilities share `load()`, `start({ sourceId? })`, `stop()`, and
@@ -197,8 +204,8 @@ buffer ownership. It returns after accepting the samples, and inference may comp
 
 The base `createTranscriber({ engine, ...callbacks })` accepts a `TranscriptionEngine` factory.
 An engine loads a recognizer and returns `start(sourceId)`, `write(audio, sampleRate)`,
-`stop()`, and `close()` methods. It reports progress, provisional text, final segments, and
-errors through `EngineEvents`. The `moonshine` factory from `@katakit/transcription/moonshine`
+`stop()`, and `close()` methods. It reports progress, provisional text, final segments,
+evidenced turns (when supported), and errors through `EngineEvents`. The `moonshine` factory from `@katakit/transcription/moonshine`
 accepts `{ model, loadSdk }`; `whisper` from `@katakit/transcription/whisper` accepts a compatible
 `{ createWorker }` transport. These advanced entry points support custom asset loading and
 host integration. Ordinary browser applications use the convenience entry points instead.
