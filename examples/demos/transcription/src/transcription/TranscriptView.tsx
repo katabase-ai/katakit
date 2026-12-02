@@ -1,13 +1,8 @@
 import type { ReactNode } from 'react';
 import { useObservableLatest } from '@katakit/react';
 import type { createTranscriptionDemo } from './createTranscriptionDemo';
+import { TranscriptTurns } from '../ui/TranscriptTurns';
 import styles from './transcription.module.css';
-
-const formatTime = (ms?: number) => {
-  if (ms === undefined) return undefined;
-  const seconds = Math.max(0, Math.floor(ms / 1000));
-  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
-};
 
 type Props = {
   runtime: ReturnType<typeof createTranscriptionDemo>;
@@ -53,32 +48,21 @@ export const TranscriptView = ({
           <span>{completedTurns.length} completed turns</span>
         </div>
 
-        {!turns.length && !provisional ? (
-          <div className={styles.emptyState}>
-            <p>Your conversation will appear here.</p>
-            <span>Speak naturally; short transcript fragments will be grouped into turns.</span>
-          </div>
-        ) : (
-          <div aria-live="polite" aria-relevant="additions text">
-            {turns.map((turn, index) => (
-              <article className={styles.turn} key={'id' in turn ? String(turn.id) : 'pending'}>
-                <span className={styles.turnIndex}>{String(index + 1).padStart(2, '0')}</span>
-                <div>
-                  <p>{turn.text}</p>
-                  {turn === currentTurn && <span className={styles.working}>Turn in progress</span>}
-                </div>
-                <time>{formatTime(turn.startMs)}</time>
-              </article>
-            ))}
-            {provisional && (
-              <div className={`${styles.turn} ${styles.interim}`}>
-                <span className={styles.turnIndex}>··</span>
-                <p>{provisional}</p>
-                <span className={styles.working}>Listening</span>
-              </div>
-            )}
-          </div>
-        )}
+        <TranscriptTurns
+          completed={completedTurns}
+          current={currentTurn ?? undefined}
+          provisional={provisional}
+          order="oldest-first"
+          layout="full"
+          currentLabel="Turn in progress"
+          provisionalLabel="Listening"
+          emptyState={
+            <div className={styles.emptyState}>
+              <p>Your conversation will appear here.</p>
+              <span>Speak naturally; short transcript fragments will be grouped into turns.</span>
+            </div>
+          }
+        />
       </section>
       {(turns.length > 0 || Boolean(provisional)) && afterFirstSpeech}
     </section>

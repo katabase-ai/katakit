@@ -42,7 +42,9 @@ and each recording gets a distinct source ID.
   transcription component. The app entry mounts the page on load.
 - `src/transcription/transcription.tsx` owns the standalone runtime, microphone,
   model selection, and controls. Gallery hosts use the view and runtime modules directly.
-- `src/transcription/TranscriptView.tsx` displays completed, pending, and provisional transcript text.
+- `src/transcription/TranscriptView.tsx` subscribes to runtime state and owns the page framing.
+  It passes plain props to the locally copied `src/ui/TranscriptTurns.tsx` renderer, whose
+  canonical source and CSS live in `scripts/standalone-ui/`.
 - `src/transcription/transcriptInput.ts` adapts recognition callbacks to transcript ingestion,
   including source IDs, duplicate filtering, and turn boundaries.
 - `src/transcription/createTranscriptionDemo.ts` combines ingestion projections into read-only

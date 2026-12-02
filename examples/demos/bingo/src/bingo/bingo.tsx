@@ -2,7 +2,7 @@ import { use, useState, type ReactNode } from 'react';
 import { useObservableLatest } from '@katakit/react';
 import { SelectField } from '../ui/controls';
 import { useBingoKatakit } from './useBingoKatakit';
-import { TranscriptTurns } from '../ui/TranscriptTurns';
+import { TranscriptColumn } from '../ui/TranscriptColumn';
 import './style.css';
 import {
   MicrophoneTranscriberContext,
@@ -180,7 +180,7 @@ const BingoBody = ({
         </section>
         <aside className="bingo-controls" aria-label="Bingo transcript and controls">
           {controls}
-          <TranscriptTurns
+          <TranscriptColumn
             completed={completed}
             current={current ?? undefined}
             provisional={provisional?.text}
