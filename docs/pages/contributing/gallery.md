@@ -87,8 +87,8 @@ renderAction={action => <button onClick={action.onClick}>{action.label}</button>
 ## Publication and verification
 
 Adding a demo to Katakit's gallery catalogue makes it eligible for selection; it
-does **not** publish it on the Protozoa website. Protozoa must adopt a pinned Katakit
-source revision and explicitly select the demo for its website. Source links and
+does **not** publish it on a consuming website. That host must adopt a pinned Katakit
+source revision and explicitly select the demo for publication. Source links and
 copy commands should refer to the same revision visitors are using, rather than
 silently offering a different version. Gallery changes can be adopted without a
 new library release, but hosts still need to verify the revision they adopt.
