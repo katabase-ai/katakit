@@ -8,7 +8,7 @@ import { useGallerySpeech } from './GallerySpeechProvider';
 
 type Microphone = NonNullable<ContextType<typeof MicrophoneTranscriberContext>>;
 
-// One emitter per gallery visit. Capture stays with the gallery across word list changes.
+// One emitter per gallery visit. The gallery stops and drains capture before changing cards.
 const createBingoInput = () => {
   const emitter: Microphone['emitter'] = mitt();
   return {
@@ -42,7 +42,14 @@ const BingoView = ({
         },
       }}
     >
-      <Bingo {...props} />
+      <Bingo
+        {...props}
+        onWordListChange={async () => {
+          const phase = owner.getSnapshot().input.phase;
+          if (['loading', 'starting'].includes(phase)) await owner.cancel();
+          else if (phase === 'running') await owner.stop();
+        }}
+      />
     </MicrophoneTranscriberContext>
   );
 };
