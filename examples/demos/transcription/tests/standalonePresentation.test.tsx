@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
-import { CaptureControls } from '../src/ui/CaptureControls';
+import { AudioCaptureControls } from '../src/ui/AudioCaptureControls';
 import { StandaloneCapture, DemoPageWrapper } from '../src/ui/DemoPageWrapper';
 
 afterEach(cleanup);
@@ -10,14 +10,14 @@ test('capture feedback reflects setup, listening and failures without owning inp
   let toggles = 0;
   const onToggle = () => toggles++;
   const view = render(
-    <CaptureControls input={{ phase: 'idle' }} active={false} onToggle={onToggle} />
+    <AudioCaptureControls input={{ phase: 'idle' }} active={false} onToggle={onToggle} />
   );
   fireEvent.click(view.getByRole('button', { name: 'Start listening' }));
   expect(toggles).toBe(1);
   expect(view.getByRole('status').textContent).toBe('Microphone off');
 
   view.rerender(
-    <CaptureControls
+    <AudioCaptureControls
       input={{ phase: 'loading', progress: 0.5 }}
       active={false}
       busy
@@ -27,12 +27,12 @@ test('capture feedback reflects setup, listening and failures without owning inp
   expect(view.getByRole('button', { name: 'Preparing…' }).hasAttribute('disabled')).toBe(true);
   expect(view.getByRole('status').textContent).toContain('50%');
 
-  view.rerender(<CaptureControls input={{ phase: 'running' }} active onToggle={onToggle} />);
+  view.rerender(<AudioCaptureControls input={{ phase: 'running' }} active onToggle={onToggle} />);
   expect(view.getByRole('button', { name: 'Pause listening' })).toBeTruthy();
   expect(view.getByRole('img', { name: 'Microphone listening' })).toBeTruthy();
 
   view.rerender(
-    <CaptureControls
+    <AudioCaptureControls
       input={{
         phase: 'error',
         error: {

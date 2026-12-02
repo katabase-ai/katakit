@@ -42,7 +42,7 @@ export const MicrophoneIndicator = ({ active, level = 0 }: { active: boolean; le
 };
 
 /** Presentation only: the standalone host remains responsible for capture and cleanup. */
-export const CaptureControls = ({
+export const AudioCaptureControls = ({
   input,
   active,
   level,

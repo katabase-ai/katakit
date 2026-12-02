@@ -10,19 +10,19 @@ test('copies whole local files and catches missing or changed copies without edi
   try {
     const canonical = join(root, 'scripts/standalone-ui');
     mkdirSync(canonical, { recursive: true });
-    for (const file of ['DemoPageWrapper.tsx', 'CaptureControls.tsx', 'standalone.css'])
+    for (const file of ['DemoPageWrapper.tsx', 'AudioCaptureControls.tsx', 'standalone.css'])
       writeFileSync(join(canonical, file), `local ${file}`);
     assert.equal(syncStandaloneUi(root, true).length, 17);
     assert.equal(syncStandaloneUi(root).length, 17);
     assert.deepEqual(syncStandaloneUi(root, true), []);
-    const target = join(root, 'examples/demos/bingo/src/ui/CaptureControls.tsx');
+    const target = join(root, 'examples/demos/bingo/src/ui/AudioCaptureControls.tsx');
     writeFileSync(target, 'edited copy');
     assert.deepEqual(syncStandaloneUi(root, true), [
-      'examples/demos/bingo/src/ui/CaptureControls.tsx',
+      'examples/demos/bingo/src/ui/AudioCaptureControls.tsx',
     ]);
     assert.equal(readFileSync(target, 'utf8'), 'edited copy');
     assert.equal(syncStandaloneUi(root).length, 1);
-    assert.equal(readFileSync(target, 'utf8'), 'local CaptureControls.tsx');
+    assert.equal(readFileSync(target, 'utf8'), 'local AudioCaptureControls.tsx');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

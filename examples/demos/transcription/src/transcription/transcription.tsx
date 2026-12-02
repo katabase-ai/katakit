@@ -1,7 +1,7 @@
 import styles from './transcription.module.css';
 import { useEffect, useRef, useState } from 'react';
 import { Notice, SelectField } from '../ui/controls';
-import { CaptureControls } from '../ui/CaptureControls';
+import { AudioCaptureControls } from '../ui/AudioCaptureControls';
 import { DemoPageWrapper } from '../ui/DemoPageWrapper';
 import { createMicrophoneTranscriber } from '@katakit/transcription/browser';
 import type { TranscriptionState } from '@katakit/transcription';
@@ -97,7 +97,7 @@ export const Transcription = () => {
       title="Transcription"
       description="Your browser turns microphone audio into text on this device."
       controls={
-        <CaptureControls
+        <AudioCaptureControls
           input={input}
           active={recording}
           level={audioLevel}
@@ -113,7 +113,7 @@ export const Transcription = () => {
               localhost or an HTTPS host configured with COOP/COEP headers.
             </Notice>
           )}
-        </CaptureControls>
+        </AudioCaptureControls>
       }
     >
       <TranscriptView

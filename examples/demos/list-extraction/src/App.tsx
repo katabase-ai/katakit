@@ -8,7 +8,7 @@ import {
 } from '@katakit/transcription/react';
 import { createListExtractionDemo } from './createListExtractionDemo';
 import { ListExtractionDemo } from './ListExtractionDemo';
-import { CaptureControls } from './ui/CaptureControls';
+import { AudioCaptureControls } from './ui/AudioCaptureControls';
 import { DemoPageWrapper } from './ui/DemoPageWrapper';
 import './standalone.css';
 
@@ -39,7 +39,7 @@ const App = ({ connect }: Pick<ComponentProps<typeof ListExtractionDemo>, 'conne
       title="List extraction"
       description="Tell it what to keep. Speak freely and collect selective lists."
       controls={
-        <CaptureControls
+        <AudioCaptureControls
           input={microphone.state}
           active={microphone.listening}
           level={level}
