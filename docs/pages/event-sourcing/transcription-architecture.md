@@ -127,18 +127,20 @@ Projections must rebuild the same accepted transcript and turn IDs from the same
 recorded history. Replay must not call a model, regenerate IDs, restart endpoint
 timers, reacquire audio, or create replacement facts. A live adapter owns its timer
 from activation through close; an application stops capture, drains final results,
-accepts any final boundary, then releases adapter and runtime-owned resources. Core
-does not currently have a general stop/dispose API.
+accepts any final boundary, then releases the adapter and calls `running.stop()`
+once to finalize plugin-owned transcript content and release runtime-owned
+resources. Plugin-owned cleanup runs in reverse registration order.
 
 The present ingestion plugin uses a **delivery-time silence timer** and creates a
-turn on timeout or `flush()`. Several demos and starters rely on that behavior.
-The present transcription demo additionally flushes on source changes and gaps
-between reported audio offsets. Those are implementation facts, not proof of
-acoustic endpointing. A package change must inventory those consumers, preserve
-existing histories or provide an explicit migration policy, and keep package,
-demo, and documentation changes reviewable separately. A first implementation
-should not silently reinterpret existing `utteranceAdded` or
-`conversationTurnAdded` histories under a new event meaning.
+turn on timeout or runtime shutdown via `running.stop()`. Several demos and starters
+rely on that behavior. The present transcription demo clears provisional text when
+recognition drains; it does not treat source changes or audio-offset gaps as turn
+boundaries. That is an implementation fact, not proof of acoustic endpointing.
+A package change must inventory those consumers, preserve existing histories or
+provide an explicit migration policy, and keep package, demo, and documentation
+changes reviewable separately. A first implementation should not silently
+reinterpret existing `utteranceAdded` or `conversationTurnAdded` histories under
+a new event meaning.
 
 ## Decisions needed before ingestion or migration work
 
@@ -170,8 +172,8 @@ should not silently reinterpret existing `utteranceAdded` or
    source-relative audio offsets, add a recorded wall-clock origin only when
    measured and needed, and distinguish event-recording time from audio time.
 5. **How does the existing plugin contract transition?** Other consumers depend
-   on its timer and `flush()`. **Recommendation:** specify a bounded compatibility
-   period and migrate named consumers with replay and shutdown tests before
+   on its timer and shutdown finalization. **Recommendation:** specify a bounded
+   compatibility period and migrate named consumers with replay and shutdown tests before
    removing that behavior. Do not make the plugin appear thin merely by moving
    the same delivery timer into a generic adapter without improving its semantics.
 
