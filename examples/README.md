@@ -1,6 +1,7 @@
 # Examples
 
-[Demos](demos/) show complete features; [starters](starters/README.md)
+[Demos](demos/) are public copies of complete features; editable demos live in
+[`internal/examples/demos/`](../internal/examples/demos/). [Starters](starters/README.md)
 provide a small application for a particular platform. Each example owns its setup instructions.
 Demos participate in the root workspace; starters are independent pnpm projects.
 The [gallery](../gallery/README.md) is a separate host that composes the demos.
@@ -41,11 +42,20 @@ Run `pnpm examples:copy-check` from an installed checkout to build and pack the 
 then install, build, and test all examples and the gallery against those packages in temporary directories.
 Real microphone/model and platform behavior still need the manual checks described in each example's guide.
 
-The standalone page and theme are maintained as identical local files in all six demos;
-the microphone presentation is copied into the five demos that use it. From this checkout,
-edit `scripts/standalone-ui/` and run
-`pnpm demos:ui-sync`; `pnpm demos:ui-check` detects drift and runs within `pnpm check`.
+The standalone page and theme are maintained as identical local files in the six editable
+demos; the microphone presentation is copied into the five that use it. Edit
+`scripts/standalone-ui/` and run `pnpm demos:ui-sync`; `pnpm demos:ui-check` detects
+development-copy drift and runs within `pnpm check`. Public copies do not change on sync.
 Copies contain ordinary files and need neither these scripts nor the gallery to run.
+
+To review the difference for a public demo, run `pnpm demos:promote <name>`. Once
+development changes are committed, `pnpm demos:promote <name> --write` copies that
+demo to `examples/demos/`; review and commit the resulting public diff separately.
+This small file-copy tool does **not** check that pinned packages are on npm. The
+current public baseline needs a compatible package release before registry copy
+checks can pass (for example, published `@katakit/react@0.2.0` lacks the observable
+hooks used by the transcription demo). Do not treat the workspace build as proof
+that the public copy runs against npm.
 
 ## Maintaining conversation bingo
 
@@ -56,7 +66,7 @@ From an installed checkout, build the libraries with `pnpm build:pkgs`, then run
 `pnpm -F @katakit/demo-bingo dev`. Prepare an independent copy with
 `pnpm examples:copy demos/bingo <destination>` and follow its `AGENTS.md`.
 
-Browser tests live in `examples/demos/bingo/tests/`. The demo owns its Bingo behavior
+Browser tests live in `internal/examples/demos/bingo/tests/`. The demo owns its Bingo behavior
 and presentation; there is no extension copy to synchronize.
 
 Verify browser-demo changes with `pnpm demos:copy-check bingo` and changes to

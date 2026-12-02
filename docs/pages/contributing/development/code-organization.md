@@ -2,15 +2,16 @@
 
 Choose placement by what the code ships and who owns its behavior:
 
-| Location                    | Role and publication intent                                                      | Dependency boundary                                                                                 |
-| --------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `pkgs/<name>/`              | Libraries intended for publication as `@katakit/<name>`, even while unpublished. | Public libraries and registry dependencies at runtime; private build tools may be dev dependencies. |
-| `internal/pkgs/<name>/`     | Private workspace build tools with their own dependency manifests.               | May read repository source and docs; expose build commands rather than application APIs.            |
-| `internal/<purpose>/`       | Plain assets, with no workspace manifest. `internal/site-ui/` is CSS-only.       | Assets stay in their directory; consumers own markup and behavior.                                  |
-| `examples/demos/<name>/`    | Private feature applications in the root workspace.                              | Ordinary library versions and local application files; no private workspace package dependencies.   |
-| `examples/starters/<name>/` | Private, independently installed platform starters outside the root workspace.   | Registry dependencies and local application files; no outside files.                                |
-| `docs/`                     | Authored guides and a private workspace viewer.                                  | Public APIs and plain internal CSS; the exporter owns the portable bundle.                          |
-| `gallery/`                  | Private gallery host and portable gallery modules in the root workspace.         | Composes demo source and internal CSS; standalone copies materialize those inputs.                  |
+| Location                          | Role and publication intent                                                      | Dependency boundary                                                                                 |
+| --------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `pkgs/<name>/`                    | Libraries intended for publication as `@katakit/<name>`, even while unpublished. | Public libraries and registry dependencies at runtime; private build tools may be dev dependencies. |
+| `internal/pkgs/<name>/`           | Private workspace build tools with their own dependency manifests.               | May read repository source and docs; expose build commands rather than application APIs.            |
+| `internal/<purpose>/`             | Plain assets, with no workspace manifest. `internal/site-ui/` is CSS-only.       | Assets stay in their directory; consumers own markup and behavior.                                  |
+| `internal/examples/demos/<name>/` | Editable feature applications in the root workspace.                             | Local library links and local application files; no sibling or gallery imports.                     |
+| `examples/demos/<name>/`          | Private workspace packages holding independently copyable public snapshots.      | Ordinary library versions and local application files; no private workspace package dependencies.   |
+| `examples/starters/<name>/`       | Private, independently installed platform starters outside the root workspace.   | Registry dependencies and local application files; no outside files.                                |
+| `docs/`                           | Authored guides and a private workspace viewer.                                  | Public APIs and plain internal CSS; the exporter owns the portable bundle.                          |
+| `gallery/`                        | Private gallery host and portable gallery modules in the root workspace.         | Composes demo source and internal CSS; standalone copies materialize those inputs.                  |
 
 Root `scripts/` orchestrates repository checks and copying; use a private tool package when a
 build tool needs its own dependencies. Do not turn an asset directory into a package merely to
@@ -27,8 +28,10 @@ recursive ordering can miss local dependency edges when registry pins differ fro
 No example source or asset may be a symlink. A feature demo or starter must not import sibling
 examples or files elsewhere in the repository.
 
-The root `gallery/` host is an explicit composition exception: it imports feature demos' `src/`
-directories and plain internal CSS. Its copy workflow carries those inputs as regular files and
+The root `gallery/` host is an explicit composition exception: its development server uses
+editable demos, while normal builds use public copies. It imports public demo `src/`
+directories and plain internal CSS; development-only resolution redirects these imports to
+the internal demos. Its copy workflow carries public inputs as regular files and
 rewrites the copied imports. When adding another gallery source input, update the gallery's
 own dependencies, the copy inputs in `scripts/copy-example.mjs`, and the corresponding narrow
 allowance in `scripts/check-structure.mjs`, then verify a standalone gallery copy.
@@ -124,7 +127,7 @@ the composed gallery's copy workflow carries its extra inputs. Symlinks require 
 and are not a portable download contract; a shared React package would add a UI dependency to
 examples intended to be modified independently. The three canonical files under
 `scripts/standalone-ui/` are an intentional exception to manual duplication:
-`pnpm demos:ui-sync` copies them into demos and `pnpm demos:ui-check` detects drift.
+`pnpm demos:ui-sync` copies them into development demos and `pnpm demos:ui-check` detects drift.
 See the [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
 for those commands.
 

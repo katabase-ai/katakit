@@ -30,11 +30,11 @@ version of a demo each host uses is a separate question.
 
 ### Current state
 
-Today `examples/demos/` holds both the demos we edit in the workspace and the
-directories people copy. Workspace linking uses local Katakit libraries, but a
-copied demo installs the package versions declared in its manifest from npm.
-A workspace build therefore cannot prove that the copy works with those
-published versions.
+`internal/examples/demos/` holds editable demos; `examples/demos/` holds public
+copies. Both are private workspace packages with distinct names. Workspace linking
+uses local Katakit libraries, but a copied demo installs the versions declared in
+its manifest from npm. A workspace build cannot prove that the copy works with
+those published versions.
 
 Standalone copy checks use freshly packed local libraries outside the workspace.
 After a package release, we update example dependencies in a reviewed follow-up
@@ -42,47 +42,37 @@ and verify against npm. The [example maintenance guide](https://github.com/katab
 owns the copy checks; the [release guide](https://github.com/katabase-ai/katakit/blob/main/.github/RELEASING.md)
 owns package publication and version updates.
 
-### Proposed state
+### Split directories and promotion
 
-We plan to separate the demos being edited from reviewed public copies. The
-following layout is a proposal, not the current repository structure:
+The demo directories are now separate:
 
 ```text
 internal/
   examples/demos/<name>/   editable development authority
-  example-files/           canonical sources and copy manifest
 examples/
   demos/<name>/            reviewed, independently copyable public snapshot
   starters/                unchanged; no second starter tree
 gallery/                   one host, selecting development or public demos
 ```
 
-- **Development:** Maintainers will edit and test internal demos against local
-  packages without changing the copies visitors download. The two demo trees
-  need not match between promotions.
-- **Promotion:** A separate, reviewed operation will copy complete demos from an
-  explicit committed source revision, using per-package versions confirmed on
-  npm. Example-only changes will not require a library release; changes that
-  require new packages will wait until those versions are published.
-- **Review and provenance:** Promotion will preview added, removed, and overwritten
-  files and dependency changes. It will refuse unexpected public-only edits;
-  fixes made to public copies must first return to the development authority.
-  It will record the source revision, versions, and a reproducible file inventory
-  outside the copied demos.
-- **Public copies:** The promoted directories will remain runnable on their own,
-  without secrets, installed dependencies, caches, or build output. Repeating a
-  promotion with the same inputs will make no change. We will install, build, and
-  check public copies against npm outside the workspace. Promotion is distinct
-  from the existing command for copying an example to a user's directory.
-- **Gallery and website:** Local gallery development will use development demos;
-  the normal public gallery build will use promoted copies. Both selections and
-  an independent gallery copy will need verification. A website will still choose
+- **Development:** Maintainers edit internal demos against local packages without
+  changing the copies visitors download. The two trees need not match.
+- **Copying:** `pnpm demos:promote <name>` previews additions, updates and removals;
+  `--write` copies a committed development demo into its public directory. Review
+  and commit the resulting public diff separately. The tool excludes credentials
+  and generated output and preserves the public copy's distinct private package name.
+- **Release gate remains future work:** The copy tool does not verify npm versions
+  or record source-revision and version provenance. The initial public copies still
+  use APIs absent from published `@katakit/react@0.2.0`; do not claim that they are
+  npm-verified until compatible packages are released and clean copies pass.
+- **Gallery and website:** Local gallery development uses development demos;
+  normal builds and standalone gallery copies use public copies. A website still chooses
   demos from a pinned Katakit revision, so promotion will not update it
   automatically. Public source links and copy commands will point to the promoted
   snapshots at the revision the website adopts.
 
 The [copy-maintenance proposal](https://github.com/katabase-ai/katakit/issues/21#issuecomment-7322251430)
-provides the fuller implementation plan; the split and promotion do not exist today.
+describes additional release-time checks and provenance that remain unimplemented.
 
 ## Reusing code across demos
 
@@ -119,9 +109,9 @@ That leaves us with three types of code:
 - **Demo code** stays in the owning demo, including components that merely look
   similar to another demo's. A standalone demo cannot import files from a sibling
   directory.
-- **Shared files** live as ordinary local files in each demo. Today, canonical
-  sources under `scripts/standalone-ui/` are copied in full, and a read-only check
-  detects drift in those intentional copies.
+- **Shared files** live as ordinary local files in each demo. Canonical sources
+  under `scripts/standalone-ui/` are copied into development demos, with a read-only
+  drift check. Public copies change only through promotion.
 - **Gallery code** stays in `gallery/`, which can import demos but is not imported
   by them. A standalone gallery copy carries the demo sources and styles it
   composes as regular files.
@@ -141,5 +131,5 @@ second mechanism.
 
 The manifest will not automatically enroll similar-looking files. The workflow
 will preserve whole-file copying, without templating, partial-file rewriting,
-or scaffolding new demos. These changes depend on the proposed development/public
-split above; neither has been implemented yet.
+or scaffolding new demos. The directory split is implemented; manifest-driven
+sync is not.

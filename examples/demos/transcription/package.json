@@ -1,5 +1,5 @@
 {
-  "name": "@katakit/demo-transcription",
+  "name": "@katakit/public-demo-transcription",
   "private": true,
   "type": "module",
   "scripts": {
