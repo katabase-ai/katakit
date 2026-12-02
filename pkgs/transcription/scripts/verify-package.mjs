@@ -18,7 +18,7 @@ try {
   await mkdir(directory, { recursive: true });
   run('tar', ['-xf', join(fixture, archive), '-C', directory, '--strip-components=1']);
   const manifest = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8'));
-  assert.deepEqual(manifest.dependencies ?? {}, {});
+  assert.deepEqual(manifest.dependencies ?? {}, source.dependencies ?? {});
   for (const entry of Object.values(manifest.exports))
     if (typeof entry === 'object') assert.ok(!('source' in entry));
   await writeFile(join(fixture, 'package.json'), '{"type":"module"}');
@@ -26,7 +26,7 @@ try {
     join(fixture, 'smoke.mjs'),
     `
 import assert from 'node:assert/strict';
-import { createTranscriber } from '@katakit/transcription';
+import { createTranscriber, projectUtteranceWords } from '@katakit/transcription';
 import { createMicrophoneTranscriber, createBrowserTranscriber } from '@katakit/transcription/browser';
 import { moonshine } from '@katakit/transcription/moonshine';
 import { whisper } from '@katakit/transcription/whisper';
@@ -38,6 +38,7 @@ const input = createTranscriber({
 });
 await input.start(); await input.stop(); await input.dispose();
 assert.equal(results[0].text, 'done');
+assert.deepEqual(projectUtteranceWords(results, 'en'), [{sourceId:'test',utteranceId:'1',index:0,text:'done'}]);
 for (const factory of [createMicrophoneTranscriber, createBrowserTranscriber, moonshine, whisper]) assert.equal(typeof factory, 'function');
 await copyTranscriptionAssets('./public/transcription-assets');
 `
@@ -45,9 +46,10 @@ await copyTranscriptionAssets('./public/transcription-assets');
   for (const args of [[], ['--conditions=source']]) run(process.execPath, [...args, 'smoke.mjs']);
   const require = createRequire(import.meta.url);
   const tsc = join(dirname(require.resolve('typescript/package.json')), 'bin/tsc');
-  const headless = `import { createTranscriber, type TranscriptionEngine } from '@katakit/transcription';
+  const headless = `import { createTranscriber, projectUtteranceWords, type TranscriptionEngine, type TranscriptionWord } from '@katakit/transcription';
 const engine: TranscriptionEngine = async events => ({start(sourceId) {}, write(audio, rate) {}, stop() {}, close() {}});
 const speech = createTranscriber({engine,onFinal: segment => { const text: string = segment.text; }});
+const words: TranscriptionWord[] = projectUtteranceWords([{id:'1',sourceId:'node',text:'Hello!'}], 'en');
 await speech.start({sourceId:'node'}); await speech.dispose();`;
   const browser = `import { createMicrophoneTranscriber } from '@katakit/transcription/browser';
 import { moonshine } from '@katakit/transcription/moonshine';

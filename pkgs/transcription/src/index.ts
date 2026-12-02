@@ -10,6 +10,8 @@ import type {
 import { TranscriptionError, transcriptionError } from './errors';
 export { TranscriptionError } from './errors';
 export type { TranscriptionErrorCode } from './errors';
+export { projectUtteranceWords } from './words';
+export type { TranscriptionWord } from './words';
 
 export type {
   TranscriptionSegment,

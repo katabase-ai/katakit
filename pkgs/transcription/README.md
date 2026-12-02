@@ -154,6 +154,12 @@ The optional `onTurn({ sourceId, endMs? })` is for a model- or adapter-detected 
 neither shipped adapter emits it. A custom engine can emit `EngineEvents.onTurn` when it has
 boundary evidence. `onStop` only confirms the session has drained, not a turn boundary.
 
+Use `projectUtteranceWords(utterances, locale)` from the base entry point for
+text-only word segmentation of finalized utterances. It returns words with source
+and utterance identity but does not assign word timestamps, speakers, or turns;
+see the [transcription reference](../../docs/pages/reference/transcription.md#project-words-from-finalized-utterances)
+for the contract and an example.
+
 ## Lifecycle and errors
 
 Both microphone and PCM utilities share `load()`, `start({ sourceId? })`, `stop()`, and
