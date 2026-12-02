@@ -72,14 +72,19 @@ emitEvent({ type: 'message', text: 'Let’s map the next steps.' });
 console.log(events$.getAll().length); // 1
 
 subscription.unsubscribe();
+kit.stop();
 ```
 
 The subscription logs `Let’s map the next steps.`; the recorded message includes its sequence number and timestamp.
 New subscribers receive recorded events before subsequent live events. Plugins can derive
 application state from this history; saving it across visits requires a storage connection.
 
-For live speech, connect the transcription utility's `onFinal`, `onProvisional`, and `onStop`
-callbacks to the ingestion methods. The [React web starter](https://katabase.com/docs/starters/react-web)
+On this branch, plugins can define `[START]()` to set up work and return a cleanup.
+The host stops the running instance once; Katakit invokes the cleanups in reverse
+registration order. See [plugin lifecycle](docs/pages/reference/core.md#ownership-and-shutdown).
+
+For live speech, connect `onFinal` and `onProvisional` to the ingestion methods. The
+host owns the recognizer and drains it before stopping Katakit. The [React web starter](https://katabase.com/docs/starters/react-web)
 includes recognition, model assets, microphone controls, UI, and cleanup. The
 [conversation bingo demo](https://katabase.com/gallery/bingo) adds a custom plugin that turns recognized
 phrases into changes on a game board.

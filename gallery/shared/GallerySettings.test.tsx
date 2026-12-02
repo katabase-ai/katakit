@@ -141,8 +141,7 @@ const View = ({
   </GallerySpeechProvider>
 );
 const turn = (runtime: ReturnType<typeof createNotesDemo>, text: string) => {
-  runtime.ingestSegment({ id: crypto.randomUUID(), sourceId: 'test', text });
-  runtime.flush();
+  runtime.notes.recordTurn({ id: crypto.randomUUID(), sourceId: 'test', text });
 };
 const hostConnection = (
   requestCompletion: NotesConnection['requestCompletion']

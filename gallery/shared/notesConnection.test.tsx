@@ -21,8 +21,7 @@ const connection = (requestCompletion: NotesConnection['requestCompletion']): No
   requestCompletion,
 });
 const turn = (runtime: ReturnType<typeof createNotesDemo>, text: string) => {
-  runtime.ingestSegment({ id: crypto.randomUUID(), sourceId: 'microphone', text });
-  runtime.flush();
+  runtime.notes.recordTurn({ id: crypto.randomUUID(), sourceId: 'microphone', text });
 };
 afterEach(cleanup);
 

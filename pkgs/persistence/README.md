@@ -40,13 +40,11 @@ Stop producers before shutting down, then stop the timer and request a final
 serialized flush:
 
 ```ts
-await runtime.getMethods(PersistencePlugin).kill();
+runtime.stop();
 ```
 
-The current implementation logs storage failures, including a failed final
-flush; successful `kill()` completion is not proof that every event is durable.
-It also retains the event subscription after stopping the timer. Core does not
-yet provide a general disposal lifecycle.
+Stop the runtime once. `stop()` returns without waiting for the queued write.
+The storage adapter owns acknowledgement; final write failures are logged.
 
 Persist the complete history in order, including provisional transcript events.
 JSON encodes `meta.timestamp` as a string; validate it and restore a `Date`

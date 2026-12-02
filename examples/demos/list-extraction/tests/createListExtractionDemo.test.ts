@@ -1,4 +1,4 @@
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import {
   createListExtractionDemo,
   type ListExtractionRuntime,
@@ -23,7 +23,7 @@ const turn = (runtime: ListExtractionRuntime, text = 'I will email Sam tomorrow.
     startMs: 4000,
     endMs: 9000,
   });
-  runtime.flush();
+  vi.advanceTimersByTime(1400);
 };
 const response = (runtime: ListExtractionRuntime, text = 'Email Sam') => ({
   choices: [
@@ -59,20 +59,36 @@ const connection = (
   maxOutputTokens: 2048,
   requestCompletion,
 });
+beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
   runtimes.splice(0).forEach(r => r.close());
   vi.useRealTimers();
 });
 
-test('dictation stays local; explicit extraction flushes final input and makes exactly one request', async () => {
+test('closing a visit completes its streams without recording discarded partial input', () => {
+  const runtime = create();
+  const state = runtime.state$.subscribe();
+  const history = runtime.events$.subscribe();
+  runtime.ingestSegment({ id: 'one', sourceId: 'mic', text: 'Unfinished turn' });
+  runtime.close();
+  expect(state.closed).toBe(true);
+  expect(history.closed).toBe(true);
+  expect(runtime.events$.getAll()).toEqual([]);
+});
+
+test('extraction waits for the pending turn, then makes one request with the latest words', async () => {
   const runtime = create();
   const request = vi.fn(async () => response(runtime));
   const connect = vi.fn(async () => connection(request));
-  runtime.ingestSegment({ id: 'one', sourceId: 'mic', text: 'I will email Sam tomorrow.' });
-  expect(request).not.toHaveBeenCalled();
+  turn(runtime);
+  runtime.ingestSegment({ id: 'next', sourceId: 'mic', text: 'Include the budget.' });
+  await runtime.extract(connect);
+  expect(connect).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1400);
   await runtime.extract(connect);
   expect(connect).toHaveBeenCalledOnce();
   expect(request).toHaveBeenCalledOnce();
+  expect(runtime.state$.get().result!.turnIds).toEqual(runtime.state$.get().turns.map(t => t.id));
   expect(runtime.state$.get().result!.items[0]!.text).toBe('Email Sam');
   turn(runtime, 'Another thought.');
   expect(request).toHaveBeenCalledOnce();
@@ -276,7 +292,6 @@ test('reviewing an item cancels a pending replacement; concurrent extraction is 
 });
 
 test('visit close completes content and transient projections and cancels ingestion timers', () => {
-  vi.useFakeTimers();
   const runtime = create();
   const complete = vi.fn();
   runtime.state$.subscribe({ complete });

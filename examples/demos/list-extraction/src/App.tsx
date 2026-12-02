@@ -21,16 +21,12 @@ const App = ({ connect }: Pick<ComponentProps<typeof ListExtractionDemo>, 'conne
   useEffect(() => {
     const demo = createListExtractionDemo();
     setRuntime(demo);
-    return () => {
-      demo.flush();
-      demo.close();
-    };
+    return demo.close;
   }, []);
 
   useMicrophoneTranscriberCallbacks(microphone, {
     onUtterance: runtime?.ingestSegment,
     onProvisionalUtterance: runtime?.updateProvisional,
-    onFlush: runtime?.flush,
   });
 
   if (!runtime) return <p role="status">Preparing dictation…</p>;
