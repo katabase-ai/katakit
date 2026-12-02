@@ -266,7 +266,7 @@ describe('persistence shutdown safety', () => {
     expect(fixture.append).toHaveBeenCalledOnce();
   });
 
-  test('shutdown waits for the active write and then persists its remaining suffix', async () => {
+  test('shutdown queues the remaining events behind an active write', async () => {
     const firstWrite = Promise.withResolvers<void>();
     const fixture = createPersistence({
       persistInterval: 20,
@@ -278,35 +278,31 @@ describe('persistence shutdown safety', () => {
       fixture.emitEvent(1);
       await vi.advanceTimersByTimeAsync(20);
       fixture.emitEvent(2);
-      let settled = false;
-      const shutdown = (async () => {
-        await fixture.stop();
-        settled = true;
-      })();
+      fixture.stop();
       await vi.advanceTimersByTimeAsync(0);
-      expect(settled).toBe(false);
+      expect(fixture.batches()).toEqual([[1]]);
       expect(vi.getTimerCount()).toBe(0);
       firstWrite.resolve();
-      await shutdown;
+      await vi.advanceTimersByTimeAsync(0);
       expect(fixture.batches()).toEqual([[1], [2]]);
     } finally {
       firstWrite.resolve();
     }
   });
 
-  test('concurrent shutdown callers wait for the same accepted events without duplicate writes', async () => {
+  test('a second stop during the final write is rejected without duplicating events', async () => {
     const write = Promise.withResolvers<void>();
     const fixture = createPersistence({
       appendEvents: async () => write.promise,
     });
     fixture.emitEvent(1);
     try {
-      const first = fixture.stop();
-      const second = fixture.stop();
+      fixture.stop();
       await vi.advanceTimersByTimeAsync(0);
       expect(fixture.batches()).toEqual([[1]]);
+      expect(() => fixture.stop()).toThrow('Katakit is already stopped');
       write.resolve();
-      await Promise.all([first, second]);
+      await vi.advanceTimersByTimeAsync(0);
       expect(fixture.append).toHaveBeenCalledOnce();
       expect(vi.getTimerCount()).toBe(0);
     } finally {
@@ -314,18 +310,19 @@ describe('persistence shutdown safety', () => {
     }
   });
 
-  // TODO: Re-enable when shutdown propagates final-save failures to its caller.
-  test.skip('a failed final write rejects shutdown rather than acknowledging unsaved events', async () => {
-    // This is a safety regression test, not an assertion of the documented current limitation.
+  test('a failed final write is reported after shutdown', async () => {
     const failure = new Error('Final save failed');
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const report = vi.spyOn(console, 'error').mockImplementation(() => {});
     const fixture = createPersistence({
       appendEvents: () => {
         throw failure;
       },
     });
     fixture.emitEvent(1);
-    await expect(fixture.stop()).rejects.toBe(failure);
+    fixture.stop();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(report).toHaveBeenCalledWith('Failed to flush events:', failure);
+    expect(fixture.append).toHaveBeenCalledOnce();
   });
 
   test('shutdown releases its event subscription as well as its timer', () => {

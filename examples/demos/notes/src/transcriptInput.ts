@@ -18,11 +18,9 @@ export const createTranscriptInput = () => {
   const input = kit.getMethods(transcript);
   const views = kit.getObservables(transcript);
   const seen = new Set<string>();
-  let previous: SourceSegment | undefined;
   let closed = false;
   const flush = () => {
     if (closed) return;
-    if (views.pendingConversationTurn$.get()) input.flush();
     if (views.provisionalUtterance$.get()?.text)
       input.updateProvisionalUtterance({ speaker: 'input', text: '' });
   };
@@ -33,8 +31,7 @@ export const createTranscriptInput = () => {
       map(turn => ({
         ...turn,
         ...sourceTimes(turn),
-        sourceId: previous!.sourceId,
-        speaker: previous!.speaker,
+        sourceId: 'transcript',
       }))
     ),
     currentTurn$: views.pendingConversationTurn$.pipe(
@@ -46,17 +43,6 @@ export const createTranscriptInput = () => {
       const id = JSON.stringify([segment.sourceId, segment.id]);
       if (closed || !text || seen.has(id)) return;
       seen.add(id);
-      if (
-        views.pendingConversationTurn$.get() &&
-        previous &&
-        (previous.sourceId !== segment.sourceId ||
-          previous.speaker !== segment.speaker ||
-          (segment.startMs !== undefined &&
-            previous.endMs !== undefined &&
-            segment.startMs - previous.endMs > turnSilenceMs))
-      )
-        input.flush();
-      previous = segment;
       input.ingestUtterance({
         id,
         speaker: segment.speaker ?? segment.sourceId,

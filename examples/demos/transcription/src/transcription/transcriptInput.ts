@@ -29,7 +29,6 @@ export const createTranscriptInput = (initialEvents: readonly TranscriptIngestio
   let closed = false;
   const flush = () => {
     if (closed) return;
-    if (views.pendingConversationTurn$.get()) input.flush();
     if (views.provisionalUtterance$.get()?.text)
       input.updateProvisionalUtterance({ speaker: 'input', text: '' });
   };
@@ -47,17 +46,6 @@ export const createTranscriptInput = (initialEvents: readonly TranscriptIngestio
       const endMs = segment.endMs ?? startMs;
       if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || startMs < 0 || endMs < startMs)
         throw new Error('Transcript audio timestamps must be finite, nonnegative, and ordered.');
-      const previous = views.collectedUtterances$.get().at(-1);
-      const pending = views.pendingConversationTurn$.get();
-      // A reset clock or missing timestamps must not produce an end before the turn's start.
-      if (
-        pending &&
-        (endMs < pending.startMs ||
-          (previous &&
-            (previous.speaker !== segment.sourceId ||
-              (segment.startMs !== undefined && segment.startMs - previous.endMs > turnSilenceMs))))
-      )
-        input.flush();
       input.ingestUtterance({
         id,
         speaker: segment.sourceId,

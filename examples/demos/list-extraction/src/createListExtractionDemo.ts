@@ -150,7 +150,7 @@ export const createListExtractionDemo = ({
       if (closed || active || request$.get().error?.policy.terminal) return;
 
       const { rules, turns } = content$.get();
-      if (!turns.length) return;
+      if (!turns.length || state$.get().current) return;
       const controller = new AbortController();
       active = controller;
       const valid = () => !closed && active === controller && !controller.signal.aborted;

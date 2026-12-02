@@ -18,7 +18,6 @@ export const createTranscriptInput = () => {
   const input = kit.getMethods(transcript);
   const views = kit.getObservables(transcript);
   const seen = new Set<string>();
-  let previous: SourceSegment | undefined;
   let closed = false;
 
   return {
@@ -28,8 +27,7 @@ export const createTranscriptInput = () => {
       map(turn => ({
         ...turn,
         ...sourceTimes(turn),
-        sourceId: previous!.sourceId,
-        speaker: previous!.speaker,
+        sourceId: 'transcript',
       }))
     ),
     currentTurn$: views.pendingConversationTurn$.pipe(
@@ -42,7 +40,6 @@ export const createTranscriptInput = () => {
       if (closed || !text || seen.has(id)) return;
       seen.add(id);
 
-      previous = segment;
       input.ingestUtterance({
         id,
         speaker: segment.speaker ?? segment.sourceId,

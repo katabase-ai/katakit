@@ -76,15 +76,19 @@ test('closing a visit completes its streams without recording discarded partial 
   expect(runtime.events$.getAll()).toEqual([]);
 });
 
-test('dictation stays local; explicit extraction flushes final input and makes exactly one request', async () => {
+test('extraction waits for the pending turn, then makes one request with the latest words', async () => {
   const runtime = create();
   const request = vi.fn(async () => response(runtime));
   const connect = vi.fn(async () => connection(request));
-  runtime.ingestSegment({ id: 'one', sourceId: 'mic', text: 'I will email Sam tomorrow.' });
-  expect(request).not.toHaveBeenCalled();
+  turn(runtime);
+  runtime.ingestSegment({ id: 'next', sourceId: 'mic', text: 'Include the budget.' });
+  await runtime.extract(connect);
+  expect(connect).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1400);
   await runtime.extract(connect);
   expect(connect).toHaveBeenCalledOnce();
   expect(request).toHaveBeenCalledOnce();
+  expect(runtime.state$.get().result!.turnIds).toEqual(runtime.state$.get().turns.map(t => t.id));
   expect(runtime.state$.get().result!.items[0]!.text).toBe('Email Sam');
   turn(runtime, 'Another thought.');
   expect(request).toHaveBeenCalledOnce();

@@ -107,7 +107,7 @@ export const makeTranscriptIngestionPlugin = ({
               if (acc) {
                 return {
                   ...acc,
-                  endMs: last.endMs,
+                  endMs: Math.max(acc.endMs, last.endMs),
                   text: acc.text + ' ' + last.text,
                 } satisfies PendingConversationTurn;
               } else if (utterances.length === 1) {
