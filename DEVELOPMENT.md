@@ -11,7 +11,6 @@ choosing a task, local setup, and submitting a pull request. For more detailed g
 - [Agent skills](docs/pages/contributing/development/agent-skills.md) links to
   reusable procedures for designing demos, building starters, and delivering releases.
 
-Use the guidance in your checkout when working on a branch: published docs and GitHub
-links to `main` may describe a newer or older revision. Follow the repository's
+Follow the repository's
 [engineering standards](AGENTS.md), the `AGENTS.md` files in directories you change,
 and the relevant package or example README for exact local commands.

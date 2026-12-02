@@ -52,6 +52,6 @@ The [Starters catalog](../starters/README.md) provides the permissions, model as
 3. Where Stop drains recognition while the session stays open for more input.
 4. Where the host releases capture, workers, and view subscriptions and stops the running Katakit instance.
 
-Start with [React web](../starters/react-web.md), [Electron](../starters/electron.md), [Chrome extension](../starters/chrome-extension.md), or [Obsidian](../starters/obsidian.md). Each guide records its actual verification limits. The [MCP App](../starters/mcp-app.md) remains WIP. React Native has no dedicated starter yet.
+Start with [React web](../starters/react-web.md), [Electron](../starters/electron.md), [Chrome extension](../starters/chrome-extension.md), or [Obsidian](../starters/obsidian.md). Each guide describes the platform checks. The [MCP App](../starters/mcp-app.md) is experimental.
 
 You now have the complete path from an input method to a recorded event and an observable view. Use [Reference](../reference/README.md) when changing a plugin's configuration, storage behavior, or resource ownership.

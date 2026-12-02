@@ -27,7 +27,7 @@ Audio and turns remain in memory and are not written to vault notes. Model downl
 - **Change the input:** adapt `src/speech.ts`; a completed clip becomes finalized text before `src/session.ts` ingests it. Keep capture errors and track cleanup explicit.
 - **Change application behavior:** configure plugins in `src/session.ts`; derive application content from events rather than another writable store.
 - **Change the interface:** adapt the `ItemView` in `src/main.ts`, retaining close-time disposal and subscription cleanup.
-- **Add persistence:** choose an explicit vault-writing or other storage workflow. The starter does not currently save notes; define the destination, retention, and restore behavior before adding that capability.
+- **Add persistence:** the starter keeps turns in memory. To save notes, choose a vault destination and define how to retain and restore them.
 
 ## Additional resources
 

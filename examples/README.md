@@ -42,7 +42,7 @@ then install, build, and test all examples and the gallery against those package
 Real microphone/model and platform behavior still need the manual checks described in each example's guide.
 
 The standalone page and theme are maintained as identical local files in all six demos;
-the microphone presentation is copied into the five demos that use it. From this checkout,
+the microphone presentation is copied into the five demos that use it. From the repository root,
 edit `scripts/standalone-ui/` and run
 `pnpm demos:ui-sync`; `pnpm demos:ui-check` detects drift and runs within `pnpm check`.
 Copies contain ordinary files and need neither these scripts nor the gallery to run.

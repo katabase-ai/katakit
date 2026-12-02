@@ -20,7 +20,7 @@ UI framework, and the speech-recognition utilities can also be used independentl
 
 That separation matters when you want to try a different source of input, change how an interaction behaves, or build for another form factor. It leaves room to experiment without treating one prototype as the finished product.
 
-## What’s here today
+## What Katakit provides
 
 We're sharing an early collection of patterns and examples. The repository includes the
 [core runtime](reference/core.md), [plugins](reference/plugins/README.md) for event history,
@@ -29,7 +29,7 @@ Demos show local transcription, conversation bingo, and structured notes; notes 
 uses a host-supplied model connection. [Copyable platform starters](starters/README.md) show
 smaller application integrations and record their current verification.
 
-Start with [Quickstart](getting-started/README.md) to build from a starter with your coding agent, or follow the [Tutorial](concepts/README.md) to learn the runtime step by step. Use [Reference](reference/README.md) to look up each building block. The kit does not yet solve every problem of live collaboration, model choice, or evaluation.
+Start with [Quickstart](getting-started/README.md) to build from a starter with your coding agent, or follow the [Tutorial](concepts/README.md) to learn the runtime step by step. Use [Reference](reference/README.md) to look up each building block.
 
 ## Build with us
 
