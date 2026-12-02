@@ -1,5 +1,11 @@
 # Copyable feature examples
 
+These directories are **public snapshots, not the normal editing location**. Make
+feature and bug changes in `../../internal/examples/demos/<name>/`, then use the
+promotion workflow in [the examples guide](../README.md) to review a separate
+public update. Edit a public demo directly only for an exceptional hotfix, and
+port that fix back to its editable counterpart before the next promotion.
+
 Each feature-demo directory owns its application/plugin code, UI, styling, manifest,
 configuration, assets, and run instructions. These standards apply to every feature demo,
 including existing examples. Follow the selected demo's README and local `AGENTS.md` for

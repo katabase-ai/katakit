@@ -1,4 +1,10 @@
-# Copyable feature examples
+# Editable feature demos
+
+These are the development authority for the public snapshots under
+`../../../examples/demos/`. Edit and test feature changes here; promote reviewed,
+committed changes to the public copies separately. The public snapshots remain
+independently copyable, and an exceptional public hotfix must be brought back here
+before the next promotion.
 
 Each feature-demo directory owns its application/plugin code, UI, styling, manifest,
 configuration, assets, and run instructions. These standards apply to every feature demo,

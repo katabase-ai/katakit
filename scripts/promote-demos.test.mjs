@@ -39,3 +39,37 @@ test('rejects unsafe names and symlinks without touching the public copy', t => 
   assert.throws(() => promoteDemo(root, 'bingo', true), /symlink/);
   assert.equal(readFileSync(join(root, 'examples/demos/bingo/src/app.ts'), 'utf8'), 'old');
 });
+
+test('creates a new public snapshot and excludes generated vendor files', t => {
+  const { root, put } = setup(t);
+  rmSync(join(root, 'examples/demos/bingo'), { recursive: true });
+  put('internal/examples/demos/bingo/vendor/model.bin', 'generated');
+  assert.deepEqual(promoteDemo(root, 'bingo'), ['add package.json', 'add src/app.ts']);
+  assert.deepEqual(promoteDemo(root, 'bingo', true), ['add package.json', 'add src/app.ts']);
+  assert.equal(
+    readFileSync(join(root, 'examples/demos/bingo/package.json'), 'utf8'),
+    '{\n  "name": "@katakit/public-demo-bingo"\n}\n'
+  );
+  assert.deepEqual(promoteDemo(root, 'bingo'), []);
+});
+
+test('excludes generated vendor files', t => {
+  const { root, put } = setup(t);
+  put('internal/examples/demos/bingo/vendor/model.bin', 'generated');
+  assert.deepEqual(promoteDemo(root, 'bingo'), ['remove src/obsolete.ts', 'update src/app.ts']);
+});
+
+test('rejects a symlinked public file before overwriting any file', t => {
+  const { root } = setup(t);
+  rmSync(join(root, 'examples/demos/bingo/src/app.ts'));
+  symlinkSync('obsolete.ts', join(root, 'examples/demos/bingo/src/app.ts'));
+  assert.throws(() => promoteDemo(root, 'bingo', true), /symlink/);
+  assert.equal(readFileSync(join(root, 'examples/demos/bingo/src/obsolete.ts'), 'utf8'), 'remove');
+});
+
+test('rejects symlinks even inside excluded generated output', t => {
+  const { root } = setup(t);
+  mkdirSync(join(root, 'examples/demos/bingo/dist'));
+  symlinkSync('src', join(root, 'examples/demos/bingo/dist/linked'));
+  assert.deepEqual(promoteDemo(root, 'bingo'), ['remove src/obsolete.ts', 'update src/app.ts']);
+});
