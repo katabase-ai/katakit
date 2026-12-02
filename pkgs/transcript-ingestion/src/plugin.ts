@@ -147,7 +147,7 @@ export const makeTranscriptIngestionPlugin = ({
         if (timer) clearTimeout(timer);
         timer = null;
       };
-      /** Complete the pending turn after silence or once the input source has drained. */
+      /** Complete the pending turn on delivery silence or runtime shutdown. */
       const flush = () => {
         cancelTimer();
         const pendingTurn = pendingConversationTurn$.get();

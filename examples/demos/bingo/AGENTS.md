@@ -62,10 +62,9 @@ Game content comes from logged events. Keep provisional text and microphone acti
 separate from durable game content. A new round gets a new runtime; replay must not
 start recognition or draw replacement squares.
 
-The standalone microphone hook owns capture. `useBingoKatakit` owns transcript ingestion
-for the round and explicitly flushes/closes it on cleanup; callback subscriptions belong
-to their mounted components. Preserve that ownership when moving code. Do not assume
-Katakit core provides a general runtime disposal method.
+The standalone microphone hook owns capture. `useBingoKatakit` uses `useKatakitInit` to
+start the round's runtime and stop it on effect cleanup. Transcript ingestion finalizes
+pending input through its own `[START]` cleanup. Components own their callback subscriptions.
 
 ## Event model
 

@@ -35,6 +35,10 @@ test('real plugin contracts expose inferred members, optional inputs and empty c
   assert.match(persistence, /persistInterval\?: number \| undefined/);
   assert.match(persistence, /No configuration fields; pass `\{\}` to `configure`/);
   assert.match(persistence, /This plugin exposes no observables/);
+  assert.match(
+    persistence,
+    /## Methods\n\nThis plugin exposes no application-facing methods\.\n\n## Runtime lifecycle/
+  );
   assert.match(persistence, /\[START\]: \(\) => \(\) => Promise<void>/);
   assert.doesNotMatch(persistence, /\.\.\./);
 

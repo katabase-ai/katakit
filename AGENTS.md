@@ -48,8 +48,10 @@ unrelated work.
   for deliveries since subscription. React-RxJS remains an alternative; external apps
   must check their installed package version before using the Katakit hooks. Keep
   microphone ownership separate from view subscriptions.
-- Identify who stops, drains, cancels, unsubscribes, and releases every resource. The core
-  currently has no general stop/dispose API; do not promise cleanup it does not perform.
+- Put plugin-owned setup in `methods[START]` and return its cleanup. The runtime owner
+  drains host inputs and calls `running.stop()` once; do not require callers to shut down
+  individual plugins. Register dependencies first so reverse-order cleanup leaves them
+  available to consumers. See [ownership and shutdown](docs/pages/reference/core.md#ownership-and-shutdown).
 - Run the focused behavior checks for changed code and the affected contributor checks.
   Verify copyability and published-package behavior outside the workspace where relevant.
   Report commands, outcomes, skipped checks, and limits of mocked or build-only evidence.

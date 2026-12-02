@@ -8,12 +8,9 @@ test('a saved segment and its queued delivery produce one turn; a new source can
     session.onFinal(segment);
     session.onFinal(segment);
     session.onFinal({ ...segment, sourceId: 'next-tab', text: 'Another tab.' });
-    session.onStop();
-    expect(session.turns$.get().map(turn => turn.text)).toEqual([
-      'Hello from the tab.',
-      'Another tab.',
-    ]);
+    expect(session.pending$.get()?.text).toBe('Hello from the tab. Another tab.');
   } finally {
     session.close();
   }
+  expect(session.turns$.get().map(turn => turn.text)).toEqual(['Hello from the tab. Another tab.']);
 });

@@ -11,13 +11,12 @@ A click records `squareManuallyChanged({ index, marked })`. A manual mark wins
 over speech, including when someone later says a phrase the player unmarked.
 Wins and counts are calculated; they are not additional events.
 
-Register `BingoPlugin.configure({})` with `makeKatakit` and call
+Register the transcript plugin followed by `BingoPlugin.configure({ TranscriptIngestionPlugin })` and call
 `getMethods(BingoPlugin).startGame(squares)` on the empty running kit. To replay,
 pass the recorded events as `existingEvents` and read
-`kit.getObservables(BingoPlugin).state$.get()` **without** starting the kit or
-matching text again. With no opening event this returns `undefined`.
-`createBingoSession()` owns the active runtime for the demo. Its `restart(squares)`
-switches to a new log and transcript without stopping the host's microphone.
+`kit.getObservables(BingoPlugin).marked$.get()` **without** starting the kit or
+matching text again. With no opening event this returns `null`.
+`useBingoKatakit` uses `useKatakitInit` to own the running instance for a round.
 
 `wordLists` provides meeting phrases, animals, US states, world capitals,
 tricky-to-pronounce words, corporate jargon, and AI technical jargon. Each
@@ -51,4 +50,5 @@ replaces Malabo for Equatorial Guinea. Jakarta remains Indonesia's capital
 The chosen English spellings are for card play; uncommon names and alternate
 transliterations may not be recognized by Moonshine. Hosts allow manual corrections.
 
-When the host finishes draining input, call the session's `flush()` and `close()`.
+The microphone owner drains recognition. The React runtime hook stops Katakit on
+effect cleanup; Bingo does not call lifecycle methods on the transcript plugin.

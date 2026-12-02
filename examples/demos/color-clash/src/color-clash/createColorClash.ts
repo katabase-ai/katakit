@@ -161,6 +161,7 @@ export const createColorClash = ({
       livePhase = 'idle';
       subscription.unsubscribe();
       listeners = [];
+      kit.stop();
     },
   };
 };

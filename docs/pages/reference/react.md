@@ -6,6 +6,19 @@ The observable hooks below are available in this repository but not in the publi
 `@katakit/react@0.2.0`; check your installed package version before importing them.
 For that published version, use [React-RxJS bindings](#react-rxjs-bindings) instead.
 
+## Runtime ownership
+
+`useKatakit(kit)` starts a component-owned Katakit instance in a React effect;
+`useKatakitInit(() => makeKatakit(config))` also creates the instance. The hooks
+return `null` until startup and pass the running instance's `stop` to React as
+the effect cleanup. A component using either hook should not stop the same
+instance a second time. Katakit, rather than React, determines the order of
+[plugin cleanups](core.md#ownership-and-shutdown).
+
+Use a stable instance for the mount. The current hooks guard against a second
+start; they do not create a replacement runtime after React Strict Mode's
+development-only setup/cleanup cycle.
+
 ## Observable message history
 
 Use `useObservable` when a component needs every delivery from a stream:
@@ -355,9 +368,10 @@ For a source without a synchronous initial emission, [`bind`](https://react-rxjs
 ## Connect microphone input
 
 For component-owned capture, `useMicrophoneTranscriber` from `@katakit/transcription/react`
-owns a microphone transcriber and the sink receiving its results. Pass a stable `createSink`
-factory. The hook drains capture before closing that sink on unmount, and exposes recording
-state, audio level, and a toggle for user actions. See the [transcription guide](transcription.md)
+owns the microphone transcriber. Pass its return value to `useMicrophoneTranscriberCallbacks`
+to receive final segments and provisional text, or to `useMicrophoneLevel` for a meter.
+The microphone hook releases capture and the model on unmount; it does not own Katakit.
+See the [transcription guide](transcription.md)
 and [package example](https://github.com/katabase-ai/katakit/blob/main/pkgs/transcription/README.md#react).
 
 This hook manages microphone ownership; `@katakit/react` hooks or React-RxJS manage

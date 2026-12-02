@@ -32,7 +32,7 @@ const { messages$ } = running.getObservables(MessageListPlugin);
 console.log(messages$.get()); // First visit: []
 running.getMethods(MessageListPlugin).addMessage('Saved message');
 
-// This finite example has no more event producers. Flush and stop its storage timer.
+// No more messages: persistence queues its final write during runtime shutdown.
 running.stop();
 console.log(messages$.get()); // First visit: ['Saved message']
 ```

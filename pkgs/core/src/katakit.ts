@@ -13,6 +13,7 @@ export type KatakitConfig<TConfiguredKatakitPlugins extends ConfiguredKatakitPlu
 };
 
 export type Katakit = {
+  /** Run plugin start hooks, then subscribe effects. Each instance can start only once. */
   start: () => AliveKatakit;
   getObservables: GetObservables;
 };
@@ -20,6 +21,7 @@ export type Katakit = {
 export type AliveKatakit = {
   getObservables: GetObservables;
   getMethods: GetMethods;
+  /** Invoke plugin cleanups in reverse registration order. Call once, after draining host inputs. */
   stop: () => void;
 };
 
