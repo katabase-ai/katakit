@@ -10,7 +10,7 @@ test('copies whole local files and catches missing or changed copies without edi
   try {
     const canonical = join(root, 'scripts/standalone-ui');
     mkdirSync(canonical, { recursive: true });
-    for (const file of ['StandaloneDemo.tsx', 'CaptureControls.tsx', 'standalone.css'])
+    for (const file of ['DemoPageWrapper.tsx', 'CaptureControls.tsx', 'standalone.css'])
       writeFileSync(join(canonical, file), `local ${file}`);
     assert.equal(syncStandaloneUi(root, true).length, 17);
     assert.equal(syncStandaloneUi(root).length, 17);

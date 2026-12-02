@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 
 const repository = fileURLToPath(new URL('../', import.meta.url));
 const demos = ['bingo', 'transcription', 'color-clash', 'notes', 'list-extraction', 'word-rush'];
-const files = ['StandaloneDemo.tsx', 'CaptureControls.tsx', 'standalone.css'];
+const files = ['DemoPageWrapper.tsx', 'CaptureControls.tsx', 'standalone.css'];
 export const syncStandaloneUi = (root = repository, check = false) => {
   const differences = [];
   for (const name of demos) {

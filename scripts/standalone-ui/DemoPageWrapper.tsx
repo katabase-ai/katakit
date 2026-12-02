@@ -10,7 +10,7 @@ export const StandaloneCapture = ({ children }: { children: ReactNode }) => {
 };
 
 /** Page framing only. The copied app supplies its own input, connection and feature view. */
-export const StandaloneDemo = ({
+export const DemoPageWrapper = ({
   title,
   description,
   controls,

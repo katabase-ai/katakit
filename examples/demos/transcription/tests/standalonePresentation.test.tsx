@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
 import { CaptureControls } from '../src/ui/CaptureControls';
-import { StandaloneCapture, StandaloneDemo } from '../src/ui/StandaloneDemo';
+import { StandaloneCapture, DemoPageWrapper } from '../src/ui/DemoPageWrapper';
 
 afterEach(cleanup);
 
@@ -51,14 +51,14 @@ test('capture feedback reflects setup, listening and failures without owning inp
 
 test('a game-owned action can render under the standalone title', () => {
   const view = render(
-    <StandaloneDemo title="Game" description="Speak to play.">
+    <DemoPageWrapper title="Game" description="Speak to play.">
       <section>
         <StandaloneCapture>
           <button type="button">Play</button>
         </StandaloneCapture>
         <p>Game board</p>
       </section>
-    </StandaloneDemo>
+    </DemoPageWrapper>
   );
   expect(view.getByRole('banner').querySelector('button')?.textContent).toBe('Play');
   expect(view.getByText('Game board')).toBeTruthy();
