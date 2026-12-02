@@ -127,8 +127,7 @@ share a turn. Missing start time defaults to zero; missing end time defaults to 
 The turn keeps the first start and greatest end timestamp. The adapter checks segment IDs
 and finite, nonnegative, ordered audio times before admission.
 
-History is typed and in memory, with no persistence or JSON import format. The previous UI
-did not save transcripts, so there is no legacy snapshot to migrate. To restore a session:
+History is typed and held in memory. To restore a session from its recorded events:
 
 ```ts
 import { createTranscriptionDemo } from './src/transcription/createTranscriptionDemo';

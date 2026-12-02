@@ -8,6 +8,8 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
 
 ## Editing
 
+- Document Katakit's public API as implemented on `main`. Teach how to use it directly;
+  leave release history and publishing status out of API references, tutorials, and READMEs.
 - Write introductions and task instructions in `pages/getting-started/`, guided
   conceptual walkthroughs in `pages/concepts/`, event-sourcing design, implementation
   standards, and migration in `pages/event-sourcing/`, platform walkthroughs in

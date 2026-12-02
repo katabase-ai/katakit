@@ -59,8 +59,8 @@ quote mode, item corrections/removal/undo, Markdown copying, and a labeled offli
 Capture and setup changes never start model work. Its numbered Transcript column matches the
 other speech demos, and **Use my own dictation** exits the sample without starting capture.
 The header's **Run locally** panel copies its standalone example. See [the copyable example](../examples/demos/list-extraction/README.md).
-Its sources are included in the gallery copy workflow. Hosts with explicit demo selections must
-add the named entry when adopting this revision.
+Its sources are included in the gallery copy workflow. Hosts that select demos explicitly
+can include List Extraction in their selection.
 
 The [Word rush game](../examples/demos/word-rush/README.md) uses the shared microphone with a sticky
 note board, 200 challenges, and 30s, 1min (default), 2min, or unlimited rounds.
@@ -173,8 +173,7 @@ a **Get the code** control beside the data-handling badge: a **View the source c
 command that copies the example directory and starts it, and a prompt that asks a coding agent to do the same. For demos with the
 `remoteModel` capability its panel says the copy needs your own model API key. Pass `sourceRevision`
 with the Katakit commit the host's demos come from, so the source link and local copy match the demo
-the visitor used; without it they use the default branch. Hosts should remove their separate source
-link for these demos when adopting this revision. Copying reports `runLocallyCopied` with which
+the visitor used. The panel supplies the source link. Copying reports `runLocallyCopied` with which
 text was copied. Color Clash lives inside the gallery and has no control.
 
 The reference host passes the build-time `VITE_GALLERY_SOURCE_REVISION` setting through this prop.
@@ -312,8 +311,8 @@ microphone. Failed downloads remain visible and retryable.
 
 The runtime owner calls `running.stop()` once. Katakit runs plugin cleanups in reverse
 registration order; gallery adapters do not call teardown methods on individual plugins.
-The host still owns the microphone and the subscriptions it created. Standalone entry
-points own local capture using the same views; they do not import this gallery.
+The gallery host owns the microphone and its subscriptions. Standalone demos use the
+same views with their own capture and do not import the gallery.
 
 A host that measures usage passes `onEvent` to `GallerySpeechProvider`; see
 `shared/galleryEvents.ts` for the events. The speech owner reports model changes, model-download

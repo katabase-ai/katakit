@@ -20,7 +20,7 @@ console.log(kit.getObservables(Transcript).pendingConversationTurn$.get()?.text)
 
 `turnSilenceMs` defaults to `1400`. Each ingested finalized utterance restarts the timer. When no more arrive within that interval, the plugin records the pending turn with a new ID. The timer measures time between deliveries, not between audio timestamps.
 
-Multi-speaker turn assembly is not currently supported. A `speaker` label describes an utterance; changing it does not split the turn, and a completed turn has no speaker label.
+A `speaker` label describes an utterance. Changing the label does not split the turn, and a completed turn has no speaker label.
 
 ## Methods
 

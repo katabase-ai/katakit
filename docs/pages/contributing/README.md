@@ -20,7 +20,7 @@ to choose a task, set up locally, check your work, and submit a pull request.
 The gallery brings together demos that also work as independent copies. Start with
 the demos' own boundaries, then see how the gallery composes them:
 
-- [Example demos](example-demos.md) explains independent copies, shared files, and published versions.
+- [Example demos](example-demos.md) explains how to check standalone copies and share files across demos.
 - [Gallery](gallery.md) explains composition and ownership boundaries.
 
 For platform starters, use the
