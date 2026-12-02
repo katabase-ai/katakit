@@ -54,7 +54,7 @@ const createCounter = ({
   });
   const kit = makeKatakit({
     existingEvents: initialEvents,
-    plugins: [CounterPlugin.configure({}), PersistencePlugin.configure({})],
+    plugins: [PersistencePlugin.configure({}), CounterPlugin.configure({})],
   });
   const total$ = kit.getObservables(CounterPlugin).total$;
   const runtime = kit.start();

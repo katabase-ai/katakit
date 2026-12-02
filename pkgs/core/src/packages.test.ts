@@ -114,7 +114,7 @@ describe('published packages', () => {
         });
         const runtime = makeKatakit({
           existingEvents: [seed],
-          plugins: [Transcript.configure({}), PersistencePlugin.configure({})],
+          plugins: [PersistencePlugin.configure({}), Transcript.configure({})],
         }).start();
         runtime.getMethods(Transcript).updateProvisionalUtterance({ speaker: 'mic', text: 'hello' });
         await runtime.getMethods(PersistencePlugin).kill();
@@ -146,7 +146,7 @@ describe('published packages', () => {
           },
         });
         const runtime = makeKatakit({
-          plugins: [Transcript.configure({}), PersistencePlugin.configure({})],
+          plugins: [PersistencePlugin.configure({}), Transcript.configure({})],
         }).start();
         const write = (e: Utterance) => runtime.getMethods(Transcript).ingestUtterance(e);
         // @ts-expect-error Transcript input needs the complete utterance.

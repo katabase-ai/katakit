@@ -1,31 +1,23 @@
 import { AliveKatakit, Katakit } from '@katakit/core';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
-export const useKatakit = (katakit: Katakit, cleanup?: (katakit: AliveKatakit) => void) => {
+export const useKatakit = (katakit: Katakit) => {
   const [alive, setAlive] = useState<AliveKatakit | null>(null);
 
-  const aliveRef = useRef<boolean>(false);
-
   useEffect(() => {
-    if (aliveRef.current) return;
+    if (alive) return;
 
     const aliveKatakit = katakit.start();
-    aliveRef.current = true;
 
     setAlive(aliveKatakit);
 
-    return () => {
-      cleanup?.(aliveKatakit);
-    };
+    return aliveKatakit.stop;
   }, [katakit]);
 
   return alive;
 };
 
-export const useKatakitInit = (
-  katakitFn: () => Katakit,
-  cleanup?: (katakit: AliveKatakit) => void
-) => {
+export const useKatakitInit = (katakitFn: () => Katakit) => {
   const [katakit] = useState(katakitFn);
-  return useKatakit(katakit, cleanup);
+  return useKatakit(katakit);
 };

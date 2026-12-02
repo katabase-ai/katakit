@@ -64,6 +64,17 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+test('closing a visit completes its streams without recording discarded partial input', () => {
+  const runtime = create();
+  const state = runtime.state$.subscribe();
+  const history = runtime.events$.subscribe();
+  runtime.ingestSegment({ id: 'one', sourceId: 'mic', text: 'Unfinished turn' });
+  runtime.close();
+  expect(state.closed).toBe(true);
+  expect(history.closed).toBe(true);
+  expect(runtime.events$.getAll()).toEqual([]);
+});
+
 test('dictation stays local; explicit extraction flushes final input and makes exactly one request', async () => {
   const runtime = create();
   const request = vi.fn(async () => response(runtime));

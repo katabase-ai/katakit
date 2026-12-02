@@ -25,7 +25,7 @@ const PersistencePlugin = makeEventPersistencePlugin({
 });
 const running = makeKatakit({
   existingEvents,
-  plugins: [MessageListPlugin.configure({}), PersistencePlugin.configure({})],
+  plugins: [PersistencePlugin.configure({}), MessageListPlugin.configure({})],
 }).start();
 
 const { messages$ } = running.getObservables(MessageListPlugin);

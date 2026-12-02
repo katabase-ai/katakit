@@ -95,7 +95,7 @@ describe('structured notes', () => {
     const pending = Promise.withResolvers<unknown>();
     const request = vi.fn<NotesConnection['requestCompletion']>().mockReturnValue(pending.promise);
     const demo = setup(request);
-    demo.turn('Keep the captured turn.');
+    demo.methods.recordTurn({ id: 'one', sourceId: 'test', text: 'Keep the captured turn.' });
     await expect.poll(() => request.mock.calls.length).toBe(1);
     demo.close();
     const before = demo.runtime.events$.getAll();
@@ -205,11 +205,12 @@ describe('structured notes', () => {
       .fn<NotesConnection['requestCompletion']>()
       .mockRejectedValue(new NotesRequestError('Busy', { retryAfterMs: 5_000, retryLimit: 1 }));
     const demo = setup(request);
-    demo.turn('A useful idea');
+    demo.methods.recordTurn({ id: 'one', sourceId: 'test', text: 'A useful idea' });
     await vi.advanceTimersByTimeAsync(0);
     expect(demo.state.get().status).toBe('waiting');
 
-    demo.methods[action]();
+    if (action === 'clear') demo.methods.clear();
+    else demo.close();
     expect(request.mock.calls[0]![0].signal.aborted).toBe(true);
     expect(vi.getTimerCount()).toBe(0);
     await vi.advanceTimersByTimeAsync(10_000);

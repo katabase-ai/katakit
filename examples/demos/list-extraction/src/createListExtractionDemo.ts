@@ -99,7 +99,6 @@ export const createListExtractionDemo = ({
       if (active && text.trim()) cancel();
       inputs.value.updateProvisional(text);
     },
-    flush: () => inputs.value.flush(),
     cancel,
     setRules: (next: ListRule[]) => {
       if (closed) return;
@@ -149,7 +148,7 @@ export const createListExtractionDemo = ({
     },
     extract: async (connect: ExtractionConnect) => {
       if (closed || active || request$.get().error?.policy.terminal) return;
-      inputs.value.flush();
+
       const { rules, turns } = content$.get();
       if (!turns.length) return;
       const controller = new AbortController();
@@ -200,7 +199,7 @@ export const createListExtractionDemo = ({
       inputs.value.close();
       turns.unsubscribe();
       inputs.complete();
-      logged.close();
+      kit.stop();
       closed$.next();
       closed$.complete();
       requests.complete();

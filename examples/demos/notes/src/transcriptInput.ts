@@ -69,8 +69,9 @@ export const createTranscriptInput = () => {
     },
     flush,
     close: () => {
+      if (closed) return;
       closed = true;
-      input.close();
+      kit.stop();
     },
   };
 };
