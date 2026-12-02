@@ -84,8 +84,10 @@ source checkout. They do not own application bootstraps, routing, or private ser
 - Testing/listening stays in Welcome or each demo using `GalleryCaptureControls`. Route every
   consent-bearing primary action through it, including Welcome setup and custom game adapters'
   Play/Start actions (use its controlled `action` prop); do not bypass it with a plain button.
-  It presents the host Terms notice and records the first eligible click when the host supplies
-  Terms and consent context; secondary Cancel/Stop actions do not accept consent. See the
+  It presents the host Terms notice when given a Terms URL and remembers the first eligible
+  click in `GalleryConsentProvider`; reporting that click to the host requires `onAccept`.
+  The callback is best-effort, not proof of host receipt. Secondary Cancel/Stop actions do not
+  accept consent. See the
   [Gallery guide](../../docs/pages/contributing/gallery.md#adding-and-verifying-a-demo).
   Keep inference admission, verification, and errors inside the demo. Host-reported allowance
   lives in the shared footer; retain it across demo visits, clear it when the inference source

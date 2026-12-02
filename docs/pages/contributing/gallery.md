@@ -59,15 +59,19 @@ and [gallery README](https://github.com/katabase-ai/katakit/blob/main/gallery/RE
    pass Play/Start actions through its controlled `action` prop. A plain game button
    that calls the capture owner directly skips the Terms notice and the first-click
    acceptance callback. Keep Cancel/Stop actions secondary rather than treating them
-   as consent. The host supplies the Terms URL and mounts `GalleryConsentProvider`
-   above its routes to receive the first noticed click; without those inputs, the
-   control does not show a Terms notice or report acceptance.
+   as consent. The host supplies `termsUrl` to `Gallery` (or `GalleryTermsContext`
+   for an embed) and mounts `GalleryConsentProvider` above its routes and embeds
+   with an `onAccept` callback. Without a Terms URL there is no notice or acceptance;
+   without `onAccept` the provider remembers the click but does not report it to the
+   host. Set `acceptanceKey` when a new policy revision must show a fresh notice.
 3. Verify Welcome and each added live demo's first eligible primary click with host
    Terms and consent context: the notice is visible before the click, the click reaches
-   the host acceptance callback, and the action still runs. Check the custom game's
+   the host `onAccept` callback, and the action still runs. Check the custom game's
    Play/Start path as well as the ordinary speech-control path. Confirm secondary
    actions do not accept consent. Test the standalone demo and the gallery copy
    separately; builds alone cannot verify live microphone or host receipt storage.
+   The callback is best-effort and does not wait for storage: verify delivery and
+   retries in the consuming host rather than treating the local accepted flag as a receipt.
 
 For a game that supplies its Play action to a gallery-owned adapter, the action must
 pass through the shared control (illustrative adapter code):
