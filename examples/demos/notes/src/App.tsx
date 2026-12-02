@@ -9,7 +9,7 @@ import {
 import { createNotesDemo } from './createNotesDemo';
 import { NotesDemo } from './NotesDemo';
 import { CaptureControls } from './ui/CaptureControls';
-import { StandaloneDemo } from './ui/StandaloneDemo';
+import { DemoPageWrapper } from './ui/DemoPageWrapper';
 import './standalone.css';
 
 /** Standalone capture stays here; the gallery supplies its own shared input owner. */
@@ -35,7 +35,7 @@ const App = ({ connect }: Pick<ComponentProps<typeof NotesDemo>, 'connect'>) => 
 
   if (!runtime) return <p role="status">Preparing demo…</p>;
   return (
-    <StandaloneDemo
+    <DemoPageWrapper
       title="Structured notes"
       description="Talk through a plan. Notes take shape as you finish each thought."
       controls={
@@ -54,7 +54,7 @@ const App = ({ connect }: Pick<ComponentProps<typeof NotesDemo>, 'connect'>) => 
         listening={microphone.listening}
         showIntroduction={false}
       />
-    </StandaloneDemo>
+    </DemoPageWrapper>
   );
 };
 

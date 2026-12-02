@@ -7,7 +7,7 @@ import {
   useMicrophoneTranscriber,
 } from '@katakit/transcription/react';
 import { CaptureControls } from './ui/CaptureControls';
-import { StandaloneDemo } from './ui/StandaloneDemo';
+import { DemoPageWrapper } from './ui/DemoPageWrapper';
 import { Bingo as BingoView } from './bingo/bingo';
 
 /** The copied example owns its input and runtime without importing any gallery code. */
@@ -18,7 +18,7 @@ const BrowserBingoDemo = () => {
 
   return (
     <MicrophoneTranscriberContext value={microphone}>
-      <StandaloneDemo
+      <DemoPageWrapper
         title="Bingo"
         description="Say it in the conversation. See it on the card. Five in a row wins!"
         controls={
@@ -32,7 +32,7 @@ const BrowserBingoDemo = () => {
         }
       >
         <BingoView showIntroduction={false} />
-      </StandaloneDemo>
+      </DemoPageWrapper>
     </MicrophoneTranscriberContext>
   );
 };

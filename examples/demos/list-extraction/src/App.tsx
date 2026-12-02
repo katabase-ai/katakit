@@ -9,7 +9,7 @@ import {
 import { createListExtractionDemo } from './createListExtractionDemo';
 import { ListExtractionDemo } from './ListExtractionDemo';
 import { CaptureControls } from './ui/CaptureControls';
-import { StandaloneDemo } from './ui/StandaloneDemo';
+import { DemoPageWrapper } from './ui/DemoPageWrapper';
 import './standalone.css';
 
 /** Standalone input ownership; gallery embeds supply their own shared capture controls. */
@@ -35,7 +35,7 @@ const App = ({ connect }: Pick<ComponentProps<typeof ListExtractionDemo>, 'conne
 
   if (!runtime) return <p role="status">Preparing dictation…</p>;
   return (
-    <StandaloneDemo
+    <DemoPageWrapper
       title="List extraction"
       description="Tell it what to keep. Speak freely and collect selective lists."
       controls={
@@ -55,7 +55,7 @@ const App = ({ connect }: Pick<ComponentProps<typeof ListExtractionDemo>, 'conne
         captureBusy={microphone.busy}
         showIntroduction={false}
       />
-    </StandaloneDemo>
+    </DemoPageWrapper>
   );
 };
 

@@ -2,7 +2,7 @@ import styles from './transcription.module.css';
 import { useEffect, useRef, useState } from 'react';
 import { Notice, SelectField } from '../ui/controls';
 import { CaptureControls } from '../ui/CaptureControls';
-import { StandaloneDemo } from '../ui/StandaloneDemo';
+import { DemoPageWrapper } from '../ui/DemoPageWrapper';
 import { createMicrophoneTranscriber } from '@katakit/transcription/browser';
 import type { TranscriptionState } from '@katakit/transcription';
 import { defaultModel, models, type ModelId } from './models';
@@ -93,7 +93,7 @@ export const Transcription = () => {
     window.isSecureContext && typeof navigator.mediaDevices?.getUserMedia === 'function';
   if (!runtime) return <p role="status">Preparing transcript…</p>;
   return (
-    <StandaloneDemo
+    <DemoPageWrapper
       title="Transcription"
       description="Your browser turns microphone audio into text on this device."
       controls={
@@ -138,6 +138,6 @@ export const Transcription = () => {
           </div>
         }
       />
-    </StandaloneDemo>
+    </DemoPageWrapper>
   );
 };
