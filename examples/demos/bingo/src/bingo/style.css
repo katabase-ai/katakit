@@ -63,7 +63,7 @@
 .bingo-square[data-long='true'] { font-size: clamp(0.58rem, 1vw, 0.74rem); line-height: 1.1; }
 
 .bingo-controls { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.bingo-controls > :is(.transcript-preview, .transcript-turns) { flex: 1; }
+.bingo-controls > .transcript-turns { flex: 1; }
 /* A native field keeps word-list selection familiar and keyboard accessible. */
 .bingo-word-list-picker { display: flex; align-items: center; gap: var(--space-xs); margin-left: auto; max-width: 100%; }
 .bingo-word-list-picker .site-field { position: relative; min-width: 0; }
@@ -84,54 +84,6 @@
 .bingo-audio-level { margin-top: var(--space-md); }
 .bingo-error { color: var(--color-error) !important; }
 .bingo-controls p[role='status'], .bingo-controls p[role='alert'] { margin-top: var(--space-md); font-size: var(--text-sm); }
-
-/* The transcript column. The structured-notes and bingo examples each carry these rules. */
-.transcript-preview {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  color: var(--color-muted, color-mix(in srgb, currentColor 70%, transparent));
-}
-/* The heading sits above its rule, the same shape as a section heading beside it. */
-.transcript-preview h2 {
-  margin: 0 0 1rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--color-rule, color-mix(in srgb, currentColor 18%, transparent));
-  color: var(--color-ink, inherit);
-  font-size: var(--text-lg, 1.25rem);
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: normal;
-}
-/* Lines fill the column to its end and are cut off there; their content never sizes the column. */
-.transcript-preview-lines {
-  display: grid;
-  align-content: start;
-  flex: 1 1 0;
-  min-height: 6rem;
-  overflow: hidden;
-  font-size: 0.875rem;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.transcript-preview-lines p {
-  margin: 0 0 0.375rem;
-}
-/* Older lines are quieter by position, not by animation: animated lines were painted at stale
-   positions when a new line pushed them down. */
-.transcript-preview-lines p:nth-child(2) {
-  opacity: 0.75;
-}
-.transcript-preview-lines p:nth-child(3) {
-  opacity: 0.55;
-}
-.transcript-preview-lines p:nth-child(n + 4) {
-  opacity: 0.4;
-}
-.transcript-preview-lines p[data-provisional='true'] {
-  font-style: italic;
-}
 
 @container (max-width: 720px) {
   .bingo-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); }
