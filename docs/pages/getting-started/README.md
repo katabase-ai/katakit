@@ -2,7 +2,7 @@
 
 Give your coding agent an idea and a Katakit starter. The [React web starter](../starters/react-web.md) is a good first choice: it turns microphone speech into visible conversation turns, with recognition running locally in the browser.
 
-Katakit is open source. Browse or clone the [source repository](https://github.com/katabase-ai/katakit) without signing in. The starters install published Katakit `0.1.0` packages from npm. Use Node.js 24+ and pnpm 11.9.0.
+Katakit is open source. Browse or clone the [source repository](https://github.com/katabase-ai/katakit) without signing in. Use Node.js 24+ and pnpm 11.9.0. Choose a starter that matches your Katakit packages; see the [starter catalog](../starters/README.md#from-copy-to-your-application) for this branch and npm `0.2.0`.
 
 ## Give this to your coding agent
 

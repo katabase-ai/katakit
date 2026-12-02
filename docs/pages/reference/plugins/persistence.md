@@ -20,12 +20,12 @@ const running = makeKatakit({
 }).start();
 
 running.getMethods(EventLogPlugin).emitEvent({ type: 'message', text: 'Hello' });
-await running.getMethods(PersistencePlugin).kill();
+running.stop();
 ```
 
 ## makeEventPersistencePlugin
 
-`makeEventPersistencePlugin({ appendEvents, persistInterval? })` creates a factory of type `EventPersistence`. Configure it with `{}` and register it. It subscribes to the runtime's built-in log.
+`makeEventPersistencePlugin({ appendEvents, persistInterval? })` creates a factory of type `EventPersistence`. Configure it with `{}` and register it first among the supplied plugins. It subscribes to the runtime's built-in log.
 
 - `appendEvents(events)`: an ordered batch writer returning `void` or `Promise<void>`. Resolve only after the whole batch is durable.
 - `persistInterval`: milliseconds between flush requests; defaults to `5000`.
@@ -38,16 +38,14 @@ Persist the whole ordered log, including provisional transcript events. Core use
 
 ## Observables and methods
 
-The plugin exposes no observables. `getMethods(PersistencePlugin).kill(): Promise<void>` stops its timer and queues a final serialized flush.
-
-Stop event producers before calling `kill()`. It does not stop the event-log subscription, dispose the runtime, or reject when the append callback fails. New events arriving afterward can remain pending with no timer to flush them.
+The plugin has no application-facing methods or observables. Drain event producers, then call `running.stop()` once. It stops the timer and queues a final flush behind any active write. Its return does not acknowledge the write.
 
 ## Writes, retries, and shutdown
 
 The plugin declares no effects; its methods initialization creates the event subscription and timer when the runtime starts. It skips the history replayed during subscription, so loaded events are not appended again.
 
-Writes run one at a time. Events arriving during a write stay pending for a later batch. If a write fails, its batch returns to the front of the pending events and the error is logged. A later timer tick can retry it. If the final flush fails after `kill()` has stopped the timer, there is no automatic later tick.
+Writes run one at a time. Events arriving during a write stay pending for a later batch. If a write fails, its batch returns to the front of the pending events and the error is logged. A later timer tick can retry it. After shutdown there is no automatic later tick.
 
-An uncertain acknowledgement can repeat a batch. Katakit provides neither exactly-once storage nor deduplication; an adapter that needs those guarantees must enforce them. A resolved `kill()` does not establish durability after a failed write. Abrupt process termination can also lose pending events.
+An uncertain acknowledgement can repeat a batch. Katakit provides neither exactly-once storage nor deduplication; an adapter that needs those guarantees must enforce them. Abrupt process termination can lose pending events.
 
 Follow [Restore and save history](../../concepts/persistence.md) for a reload exercise using these boundaries.

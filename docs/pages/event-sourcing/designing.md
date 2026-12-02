@@ -49,17 +49,99 @@ derives `squares$`, `marked$`, and `winningLanes$`. A winning line needs no sepa
 when it is entirely calculable from the marks. Record an award or notification separately
 if the product must remember that an external action actually happened.
 
-Declare events as TypeScript `KatakitEvent<Payload>` types, as Bingo does. That type includes
-core's sequence and timestamp metadata. When reusing a plugin, reuse its exported event types
-and projections too: transcript ingestion already defines `UtteranceAddedEvent`,
-`ConversationTurnAddedEvent`, and `ProvisionalUtteranceAddedEvent` this way. Runtime schemas
-are not the event model. Validate external commands or model responses at their input boundary;
-add storage decoding only when the application actually accepts a serialized history.
+### Define typed events by default; validate at real boundaries
 
-Separate event types are a judgment call. A single event with an explicit origin field can
-also preserve provenance. Choose the representation that expresses the allowed behavior
-clearly; avoid optional fields that permit contradictory combinations. Capture provenance
-that the application needs or can reasonably use, rather than every available input detail.
+TypeScript event definitions make the facts an application accepts explicit, including
+core's sequence and timestamp metadata supplied by `KatakitEvent`. When reusing a
+plugin, reuse its exported event types and projections too. An in-memory event does
+not need a runtime schema merely to have a type. Add runtime validation when data crosses a boundary
+that needs it, for example, an external command, a model response, or a serialized
+history being restored.
+
+Suppose an application accepts a speech match for a numbered item:
+
+```ts
+// Do: define the accepted fact as a typed event.
+type ItemSpokenEvent = KatakitEvent<{
+  type: 'itemSpoken';
+  index: number;
+}>;
+```
+
+```ts
+// Don't: make a validation schema the default way to define every event.
+const ItemSpokenSchema = v.object({
+  type: v.literal('itemSpoken'),
+  index: v.number(),
+});
+type ItemSpokenEvent = v.InferOutput<typeof ItemSpokenSchema>;
+```
+
+The second example does not prohibit Valibot. If an untrusted command or stored event
+must be decoded, a schema belongs at that boundary; it should not be required for
+every in-memory event.
+
+### Keep information needed to interpret an accepted event
+
+An event must contain enough information for the application to understand the
+accepted input when it reads the history later. Leaving out a supplied identity or
+speaker can make it impossible to distinguish utterances or determine who spoke.
+Include information that matters to the application, not every field available
+from the source.
+
+Suppose a finalized utterance arrives with an ID, speaker, text, and audio timestamps:
+
+```ts
+// Do: retain the supplied identity and speaker along with the content.
+emitEvent({
+  type: 'utteranceAdded',
+  id: utterance.id,
+  speaker: utterance.speaker,
+  text: utterance.text,
+  startMs: utterance.startMs,
+  endMs: utterance.endMs,
+});
+```
+
+```ts
+// Don't: design a text-only event when identity and speaker matter.
+emitEvent({
+  type: 'utteranceAdded',
+  text: utterance.text,
+});
+```
+
+The second example illustrates an inadequate event design; it would not type-check
+against Katakit's current transcript-ingestion contract.
+
+### Emit events for new information, not calculable projections
+
+An event should reflect information the application accepted or a decision it made
+that cannot be reconstructed from events it already has. A calculated view belongs
+in a projection instead. This avoids storing two representations that can disagree.
+
+Suppose the application decides that a conversation turn has ended:
+
+```ts
+// Do: emit the completed turn, then calculate the count from turn events.
+emitEvent({ type: 'conversationTurnAdded', id, text, startMs, endMs });
+
+const turnCount = events.filter(event => event.type === 'conversationTurnAdded').length;
+```
+
+```ts
+// Don't: also emit an event just to store the calculated count.
+emitEvent({ type: 'turnCountChanged', count: turnCount });
+```
+
+A completed turn is new information: the application made an endpointing decision.
+Its count is calculable from completed-turn events. If the application separately
+awarded something when a count was reached, that award could be a distinct event.
+
+Separate event types are a judgment call. A single event with a field identifying what
+caused the change can also preserve that information. Choose the representation that
+expresses the allowed behavior clearly; avoid optional fields that permit contradictory
+combinations.
 
 Granular events describe meaningful changes, not individual assignments. Sometimes a whole
 accepted result is the appropriate fact: the structured notes demo records the validated
@@ -138,16 +220,12 @@ coalesces pending triggers and does not cancel the active handler. It is suitabl
 only because pending turns remain recorded and the cursor advances after accepted output;
 it would lose work if the discarded trigger were the only copy of an input.
 
-For shutdown, specify an order appropriate to the application: stop new input, drain accepted
-input where required, flush pending turns, finish or cancel external work, end owned streams,
-and release resources. For session replacement, ensure old producers and late results cannot
-write to the replacement session.
-
-Core has [no general stop/dispose API](../reference/core.md#ownership-and-shutdown). Ingestion's `close()`
-cancels its timer; the input owner must call `flush()` separately to finalize pending input.
-It does not stop every plugin, microphone, or request. Removing a
-UI subscription does not release the runtime's eager subscriptions either. State exactly
-which owner stops each resource rather than promising automatic cleanup.
+At session end, stop new input, drain accepted recognition results, then stop the running
+Katakit instance. A plugin returns its cleanup from `[START]`: ingestion finalizes pending
+text and cancels its timer; a plugin that owns a request can abort it and reject late
+results. The host releases its own capture and view subscriptions. On session replacement,
+prevent callbacks from the old session from writing into the new one. See
+[ownership and shutdown](../reference/core.md#ownership-and-shutdown) for cleanup order.
 
 ## Verify the design
 

@@ -5,8 +5,8 @@ import { createMicrophoneTranscriber } from '@katakit/transcription/browser';
 import type { TranscriptionState } from '@katakit/transcription';
 import { WordRushDemo } from './WordRushDemo';
 import { createWordRushDemo } from './createWordRushDemo';
-import { MicrophoneIndicator } from './ui/CaptureControls';
-import { StandaloneDemo, StandaloneCapture } from './ui/StandaloneDemo';
+import { MicrophoneIndicator } from './ui/AudioCaptureControls';
+import { DemoPageWrapper, StandaloneCapture } from './ui/DemoPageWrapper';
 import './standalone.css';
 
 type Capture = {
@@ -100,7 +100,7 @@ const App = ({ connect }: Pick<ComponentProps<typeof WordRushDemo>, 'connect'>) 
   const isListening = useCallback(() => owner.current?.phase === 'running', []);
   if (!runtime) return <p role="status">Preparing game…</p>;
   return (
-    <StandaloneDemo
+    <DemoPageWrapper
       title="Word rush"
       description="Race the clock and collect spoken answers on a shared sticky-note board."
     >
@@ -128,7 +128,7 @@ const App = ({ connect }: Pick<ComponentProps<typeof WordRushDemo>, 'connect'>) 
           </StandaloneCapture>
         )}
       />
-    </StandaloneDemo>
+    </DemoPageWrapper>
   );
 };
 

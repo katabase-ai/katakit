@@ -12,7 +12,7 @@ import type { GalleryEvent } from './galleryEvents';
 export type GalleryInputSink = {
   ingestSegment: MicrophoneOptions['onFinal'];
   updateProvisional: NonNullable<MicrophoneOptions['onProvisional']>;
-  flush: () => void;
+  flush?: () => void;
   close: () => void;
 };
 
@@ -181,7 +181,7 @@ export const createGallerySpeech = ({
         }
       },
       onStop: () => {
-        if (helper === current) capture?.sink.flush();
+        if (helper === current) capture?.sink.flush?.();
       },
     });
     helper = current;
@@ -209,7 +209,7 @@ export const createGallerySpeech = ({
     try {
       await helper?.stop();
     } finally {
-      capture?.sink.flush();
+      capture?.sink.flush?.();
       capture = undefined;
       update({ level: 0 });
     }

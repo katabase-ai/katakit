@@ -5,13 +5,17 @@ import { useObservableLatest } from '@katakit/react';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { makeKatakit, property } from '@katakit/core';
 import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { createTranscriptionDemo } from '../src/transcription/createTranscriptionDemo';
 import { TranscriptView } from '../src/transcription/TranscriptView';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 test('provisional text is replaced by its own utterance bar, retaining selection and turn grouping', () => {
+  vi.useFakeTimers();
   const runtime = createTranscriptionDemo();
   const view = render(<TranscriptView runtime={runtime} />);
   const plot = () => view.container.querySelector('[data-katakit-duration-timeline]')!.shadowRoot!;
@@ -79,6 +83,7 @@ test('provisional text is replaced by its own utterance bar, retaining selection
   expect(draft().getAttribute('data-point')).toBe('false');
   act(() => runtime.flush());
   expect(draft()).toBeNull();
+  act(() => vi.advanceTimersByTime(1400));
   expect(runtime.state$.get().completedTurns).toHaveLength(1);
   act(() => runtime.updateProvisional('  \n ', { ...segment, id: 'three' }));
   expect(draft()).toBeNull();
@@ -87,6 +92,7 @@ test('provisional text is replaced by its own utterance bar, retaining selection
 });
 
 test('timeline follows new recordings and can inspect an older recording while input continues', () => {
+  vi.useFakeTimers();
   const runtime = createTranscriptionDemo();
   const view = render(<TranscriptView runtime={runtime} />);
   const plot = () => view.container.querySelector('[data-katakit-duration-timeline]')!.shadowRoot!;
@@ -103,7 +109,7 @@ test('timeline follows new recordings and can inspect an older recording while i
   const pending = plot().querySelector<HTMLButtonElement>('[data-pending="true"]')!;
   fireEvent.click(pending);
   expect(plot().textContent).toContain('Turn 1 · Pending');
-  act(() => runtime.flush());
+  act(() => vi.advanceTimersByTime(1400));
   expect(plot().textContent).not.toContain('Turn 1 · Pending');
   expect(plot().querySelector('[aria-pressed="true"].interval')).toBeTruthy();
 
@@ -143,9 +149,10 @@ test('timeline follows new recordings and can inspect an older recording while i
 });
 
 test('the demo view follows its runtime through updates, remount and replacement', () => {
+  vi.useFakeTimers();
   const first = createTranscriptionDemo();
   first.ingestSegment({ id: 'one', sourceId: 'first', text: 'First visit' });
-  first.flush();
+  vi.advanceTimersByTime(1400);
   const view = render(
     <StrictMode>
       <TranscriptView runtime={first} />
@@ -231,7 +238,8 @@ test('a view follows multiple streams and releases each subscription', () => {
 test('transcription bindings render empty, pending and completed turns across remounts', () => {
   const TranscriptIngestionPlugin = makeTranscriptIngestionPlugin();
   const kit = makeKatakit({ plugins: [TranscriptIngestionPlugin.configure({})] });
-  const methods = kit.start().getMethods(TranscriptIngestionPlugin);
+  const runtime = kit.start();
+  const methods = runtime.getMethods(TranscriptIngestionPlugin);
   const { collectedConversationTurns$, pendingConversationTurn$, provisionalUtterance$ } =
     kit.getObservables(TranscriptIngestionPlugin);
   const View = () => {
@@ -249,12 +257,11 @@ test('transcription bindings render empty, pending and completed turns across re
     methods.ingestUtterance({ id: '1', speaker: 'mic', text: 'Hello.', startMs: 0, endMs: 100 })
   );
   expect(view.getByRole('status').textContent).toBe('0|Hello.|-');
-  act(() => methods.flush());
+  act(() => runtime.stop());
   expect(view.getByRole('status').textContent).toBe('1|-|-');
 
   view.unmount();
   const remounted = render(<View />);
   expect(remounted.getByRole('status').textContent).toBe('1|-|-');
   remounted.unmount();
-  methods.close();
 });

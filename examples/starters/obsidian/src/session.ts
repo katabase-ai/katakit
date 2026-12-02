@@ -4,8 +4,8 @@ import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
 /** One in-memory Katakit instance per view. No microphone or vault persistence. */
 export const createTextSession = () => {
   const transcription = makeTranscriptIngestionPlugin();
-  const kit = makeKatakit({ plugins: [transcription.configure({})] });
-  const methods = kit.start().getMethods(transcription);
+  const kit = makeKatakit({ plugins: [transcription.configure({})] }).start();
+  const methods = kit.getMethods(transcription);
   const { collectedConversationTurns$ } = kit.getObservables(transcription);
   let nextId = 0;
 
@@ -20,8 +20,7 @@ export const createTextSession = () => {
         startMs: 0,
         endMs: durationMs,
       });
-      methods.flush();
     },
-    close: () => methods.close(),
+    close: kit.stop,
   };
 };

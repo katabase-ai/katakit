@@ -1,5 +1,5 @@
-import { EventLogPlugin, makeKatakit, property, skipReplay } from '@katakit/core';
-import { combineLatest, map, merge, shareReplay, Subject, takeUntil } from 'rxjs';
+import { EventLogPlugin, makeKatakit, property } from '@katakit/core';
+import { combineLatest, map, shareReplay, Subject, takeUntil } from 'rxjs';
 import { readNotesEvent } from './notesEvents';
 import { createTranscriptInput } from './transcriptInput';
 import { makeNotesPlugin } from './notesPlugin';
@@ -15,14 +15,9 @@ export const createNotesDemo = ({ initialEvents = [] }: { initialEvents?: unknow
   const notes = kit.getMethods(notesPlugin);
   const turns = input.turns$.subscribe(notes.recordTurn);
   const { currentTurn$, provisional$ } = input;
-  const transcriptEvents$ = merge(
-    input.views.provisionalUtterances$.pipe(
-      map(({ text }) => ({ type: 'provisional' as const, text }))
-    ),
-    input.views.utterances$.pipe(map(({ text }) => ({ type: 'final' as const, text })))
-  ).pipe(skipReplay());
   const { state$: notesState$, markdown$ } = kit.getObservables(notesPlugin);
   const closed = new Subject<void>();
+  let stopped = false;
   const state$ = property(
     combineLatest([currentTurn$, provisional$, notesState$, markdown$]).pipe(
       map(([current, provisional, notes, markdown]) => ({
@@ -42,7 +37,6 @@ export const createNotesDemo = ({ initialEvents = [] }: { initialEvents?: unknow
     flush: input.flush,
     notes,
     state$,
-    transcriptEvents$,
     transcript: {
       conversationTurns$: notesState$.pipe(map(state => state.turns)),
       currentTurn$,
@@ -50,7 +44,9 @@ export const createNotesDemo = ({ initialEvents = [] }: { initialEvents?: unknow
     },
     events$: kit.getObservables(EventLogPlugin).events$,
     close: () => {
-      notes.close();
+      if (stopped) return;
+      stopped = true;
+      kit.stop();
       turns.unsubscribe();
       input.close();
       closed.next();

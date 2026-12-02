@@ -36,7 +36,7 @@ console.log(running.getObservables(MessageCountPlugin).count$.get()); // 1
 
 `makeKatakit({ plugins })` accepts **configured** plugins and returns `getObservables(plugin)` and `start()`. Observable collections are created on first lookup and cached within that runtime. Reading them does not construct methods or subscribe effects.
 
-`start()` may be called once. It initializes each registered plugin's methods and effects, subscribes the effects, and returns `getObservables(plugin)` and `getMethods(plugin)`. Starting again throws. Method collections are also cached per runtime.
+`start()` initializes plugin methods and calls their optional `[START]()` hooks in registration order. After all hooks have run, it subscribes the effects. The running instance exposes `getObservables(plugin)`, `getMethods(plugin)`, and `stop()`. A runtime can start only once, even after it has stopped. Method collections are cached per runtime.
 
 Both lookup functions match by plugin `type`. Missing types throw on lookup; duplicate types throw on runtime construction. Core registers the event log automatically.
 
@@ -103,8 +103,36 @@ An **observable** is a stream of values. A **projection** accumulates events int
 
 ## Ownership and shutdown
 
+This lifecycle is available in this checkout. The published `@katakit/core@0.2.0` does not export `START` or return `stop()` from `start()`.
+
 Each runtime caches its own observable and method collections. Configuration values come from `configure`, which runs before registration. If a configuration contains a subject or another mutable resource, reusing that configured value shares the resource. Configure resource-owning plugins separately for independent application instances.
 
-Core has no general stop or dispose method. Applications must stop input producers and release the resources their plugins or adapters own. The persistence plugin's `kill()` stops its timer and requests a final flush; transcript ingestion's `close()` only cancels its timer. The input owner must call ingestion's `flush()` separately after draining input to finalize a pending turn. Neither cleanup method stops other plugins.
+**Do:** put setup and cleanup together. For example, this plugin reports the number of events once a minute while the runtime is live:
+
+```ts
+import { EventLogPlugin, makeKatakit, makeKatakitPlugin, START } from '@katakit/core';
+
+const LogMonitor = makeKatakitPlugin({
+  type: 'LogMonitor',
+  configure: (options: {}) => options,
+  methods: ({ getObservables }) => ({
+    [START]() {
+      const { eventCount$ } = getObservables(EventLogPlugin);
+      const timer = setInterval(() => console.log(eventCount$.get()), 60_000);
+      return () => clearInterval(timer);
+    },
+  }),
+});
+
+const running = makeKatakit({ plugins: [LogMonitor.configure({})] }).start();
+// When the application session ends:
+running.stop();
+```
+
+**Don't:** expose a `close`, `flush`, or `stop` method just so the host can tear down a plugin. For example, `running.getMethods(LogMonitor).close()` would make every host responsible for that timer. The runtime calls `[START]` and the function it returns; application code calls neither. A plugin that has nothing to clean up can omit the return, and a plugin with no lifecycle work can omit the hook.
+
+**Ordering:** if the supplied plugins are `[Persistence, Transcript]`, their hooks run in that order, after the built-in event log's hook. On `running.stop()`, Transcript finalizes its pending turn, Persistence queues the final write, then the log completes. Put dependencies before their consumers; register persistence first among the supplied plugins so it sees events recorded during cleanup. `stop()` is synchronous: it invokes cleanups in reverse order but does not wait for asynchronous writes. A second stop throws.
+
+The host still owns resources it creates outside Katakit. For example, stopping a microphone recording drains recognition and can leave the runtime available for another recording. At the end of the session, drain the input before stopping Katakit so plugins can process the last words.
 
 Unsubscribing a view releases that subscription. It does not release subscriptions made by `property`, `optionalProperty`, `eager`, or runtime effects. A long-lived application must explicitly bound the source streams and external work it owns.

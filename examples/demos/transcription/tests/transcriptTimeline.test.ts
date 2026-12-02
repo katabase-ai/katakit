@@ -46,13 +46,13 @@ test('timed drafts survive earlier turn completion and replay without starting r
   replay.close();
 });
 
-test('drafts separate recording clocks, flush old turns, and clear on Stop even without finals', () => {
+test('drafts separate recording clocks without ending a delivery-time turn, and clear on Stop', () => {
   const demo = createTranscriptionDemo();
   demo.ingestSegment({ sourceId: 'first', id: 'a', text: 'First', startMs: 1000, endMs: 2000 });
   const segment = { sourceId: 'second', id: 'a', text: 'Draft', startMs: 0, endMs: 500 };
   demo.updateProvisional(segment.text, segment);
   expect(demo.timeline$.get().map(recording => recording.sourceId)).toEqual(['first', 'second']);
-  expect(demo.timeline$.get()[0]!.turns[0]!.pending).toBeUndefined();
+  expect(demo.timeline$.get()[0]!.turns[0]!.pending).toBe(true);
   const recordingId = demo.timeline$.get()[1]!.id;
   demo.ingestSegment(segment);
   expect(demo.timeline$.get()[1]!.id).toBe(recordingId);
@@ -61,6 +61,9 @@ test('drafts separate recording clocks, flush old turns, and clear on Stop even 
   demo.flush();
   expect(demo.timeline$.get().every(recording => !recording.provisional)).toBe(true);
   demo.close();
+  expect(
+    demo.timeline$.get().every(recording => recording.turns.every(turn => !turn.pending))
+  ).toBe(true);
 });
 
 test('missing or invalid draft timing stays text-only and clears any previous timed draft', () => {
@@ -116,14 +119,14 @@ test('audio clocks stay separate across recordings and replay reconstructs the s
   demo.ingestSegment({ sourceId: 'first', id: 'a', text: 'First', startMs: 1000, endMs: 2000 });
   demo.ingestSegment({ sourceId: 'second', id: 'a', text: 'Second', startMs: 0, endMs: 500 });
   expect(demo.timeline$.get().map(recording => recording.sourceId)).toEqual(['first', 'second']);
-  expect(demo.timeline$.get()[0]!.turns[0]!.pending).toBeUndefined();
+  expect(demo.timeline$.get()[0]!.turns[0]!.pending).toBe(true);
   expect(demo.timeline$.get()[1]!.turns[0]!.pending).toBe(true);
   const expected = demo.timeline$.get();
   const events = demo.events$.getAll();
-  demo.close();
   const replay = createTranscriptionDemo({ initialEvents: events });
   expect(replay.timeline$.get()).toEqual(expected);
-  expect(vi.getTimerCount()).toBe(0);
+  // Restoring the second runtime does not rearm a timer; only the live runtime owns one.
+  expect(vi.getTimerCount()).toBe(1);
   vi.advanceTimersByTime(5000);
   expect(replay.timeline$.get()).toEqual(expected);
   expect(replay.events$.getAll()).toEqual(events);
@@ -131,25 +134,32 @@ test('audio clocks stay separate across recordings and replay reconstructs the s
   replay.timeline$.subscribe({ complete });
   replay.close();
   expect(complete).toHaveBeenCalledOnce();
+  demo.close();
+  expect(demo.timeline$.get().map(recording => recording.turns[0]?.pending)).toEqual([
+    undefined,
+    undefined,
+  ]);
+  expect(demo.state$.get().completedTurns[0]?.text).toBe('First Second');
 });
 
-test('Stop keeps completed intervals and later input starts another turn', () => {
+test('a silence boundary keeps completed intervals and later input starts another turn', () => {
   const demo = createTranscriptionDemo();
   demo.ingestSegment({ sourceId: 'one', id: 'a', text: 'First', startMs: 100, endMs: 200 });
-  demo.flush();
+  vi.advanceTimersByTime(1400);
   demo.ingestSegment({ sourceId: 'one', id: 'b', text: 'Second', startMs: 300, endMs: 400 });
   expect(demo.timeline$.get()[0]!.turns.map(turn => Boolean(turn.pending))).toEqual([false, true]);
-  demo.flush();
+  vi.advanceTimersByTime(1400);
   expect(demo.timeline$.get()[0]!.turns.map(turn => Boolean(turn.pending))).toEqual([false, false]);
   demo.close();
 });
 
-test('a backwards clock is separated and zero-length input remains a point', () => {
+test('overlapping backwards input retains one pending turn and a zero-length point', () => {
   const demo = createTranscriptionDemo();
   demo.ingestSegment({ sourceId: 'one', id: 'a', text: 'First', startMs: 1000, endMs: 2000 });
   demo.ingestSegment({ sourceId: 'one', id: 'b', text: 'Reset', startMs: 0, endMs: 0 });
-  expect(demo.timeline$.get()).toHaveLength(2);
-  expect(demo.timeline$.get()[1]!.utterances[0]).toMatchObject({ startMs: 0, endMs: 0 });
+  expect(demo.timeline$.get()).toHaveLength(1);
+  expect(demo.timeline$.get()[0]!.utterances[1]).toMatchObject({ startMs: 0, endMs: 0 });
+  expect(demo.timeline$.get()[0]!.turns[0]!.endMs).toBe(2000);
   demo.close();
 });
 
@@ -165,8 +175,7 @@ test('overlapping timestamps do not split a turn that ingestion still considers 
   expect(demo.timeline$.get()).toHaveLength(1);
   expect(demo.timeline$.get()[0]!.turns).toHaveLength(1);
   expect(demo.timeline$.get()[0]!.turns[0]).toMatchObject(demo.state$.get().currentTurn!);
-  demo.flush();
+  demo.close();
   expect(demo.timeline$.get()[0]!.turns[0]!.text).toBe('a b c');
   expect(demo.timeline$.get()[0]!.turns[0]!.pending).toBeUndefined();
-  demo.close();
 });

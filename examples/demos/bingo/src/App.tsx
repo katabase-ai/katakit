@@ -6,8 +6,8 @@ import {
   useMicrophoneLevel,
   useMicrophoneTranscriber,
 } from '@katakit/transcription/react';
-import { CaptureControls } from './ui/CaptureControls';
-import { StandaloneDemo } from './ui/StandaloneDemo';
+import { AudioCaptureControls } from './ui/AudioCaptureControls';
+import { DemoPageWrapper } from './ui/DemoPageWrapper';
 import { Bingo as BingoView } from './bingo/bingo';
 
 /** The copied example owns its input and runtime without importing any gallery code. */
@@ -18,11 +18,11 @@ const BrowserBingoDemo = () => {
 
   return (
     <MicrophoneTranscriberContext value={microphone}>
-      <StandaloneDemo
+      <DemoPageWrapper
         title="Bingo"
         description="Say it in the conversation. See it on the card. Five in a row wins!"
         controls={
-          <CaptureControls
+          <AudioCaptureControls
             input={microphone.state}
             active={microphone.listening}
             level={microphoneLevel}
@@ -31,8 +31,13 @@ const BrowserBingoDemo = () => {
           />
         }
       >
-        <BingoView showIntroduction={false} />
-      </StandaloneDemo>
+        <BingoView
+          showIntroduction={false}
+          onWordListChange={async () => {
+            if (microphone.listening) await microphone.toggle();
+          }}
+        />
+      </DemoPageWrapper>
     </MicrophoneTranscriberContext>
   );
 };

@@ -54,12 +54,17 @@ Use the smallest arrangement that makes the demo's owners and boundaries clear.
   Agents designing a new event-sourced demo or migrating one must use the
   [event-sourced application workflow](../../.agents/skills/event-sourced-application/SKILL.md).
 - Make the owner and lifetime of microphones, model instances, subscriptions, timers, and
-  runtimes explicit. Stop, drain, unsubscribe, or close them at the appropriate boundary;
-  do not assume core provides a general runtime disposal API.
+  runtimes explicit. Drain host inputs before stopping the runtime. Plugins return their
+  cleanup from `[START]`; views release their own subscriptions.
+- For event-sourced demos, test restoration from the complete recorded history, not only
+  events selected for one projection. Compare content before starting live effects and
+  assert that replay itself adds no events or repeats external work. Then start live
+  effects and assert they do not repeat completed work. Test intentional resumption
+  separately, according to the demo's live-work policy.
 
 ## Gallery integration and verification
 
-- Follow the [gallery authoring contract](../../docs/pages/contributing/gallery.md) for embedded
+- Follow the [shared gallery contributor guidance](../../gallery/shared/AGENTS.md) for embedded
   components. Give reusable views natural application-level inputs. Gallery-only props,
   context wiring, and wrappers belong in gallery adapters, not the copied example.
 - Gallery-specific adapters belong in the gallery and may import examples. Update its

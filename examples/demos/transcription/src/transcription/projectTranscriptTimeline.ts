@@ -65,19 +65,14 @@ export const projectTranscriptTimeline = (
     return [...recordings.slice(0, -1), { ...last, provisional }];
   }
   if (event.type === 'conversationTurnAdded') {
-    const pending = last?.turns.at(-1);
-    if (!last || !pending?.pending) return recordings;
-    return [
-      ...recordings.slice(0, -1),
-      {
-        ...last,
-        turns: [
-          ...last.turns.slice(0, -1),
-          // Retain the first utterance's identity so an inspected pending turn stays selected.
-          { id: pending.id, text: event.text, startMs: event.startMs, endMs: event.endMs },
-        ],
-      },
-    ];
+    // One ingestion turn may span recording clocks. Finalize each recording's own
+    // plotted portion; the aggregate event endpoints cannot be drawn on every clock.
+    return recordings.map(recording => {
+      const pending = recording.turns.at(-1);
+      if (!pending?.pending) return recording;
+      const { pending: _pending, ...completed } = pending;
+      return { ...recording, turns: [...recording.turns.slice(0, -1), completed] };
+    });
   }
 
   const interval: Interval = {
@@ -108,7 +103,11 @@ export const projectTranscriptTimeline = (
   const turns = pending?.pending
     ? [
         ...last.turns.slice(0, -1),
-        { ...pending, text: `${pending.text} ${event.text}`, endMs: event.endMs },
+        {
+          ...pending,
+          text: `${pending.text} ${event.text}`,
+          endMs: Math.max(pending.endMs, event.endMs),
+        },
       ]
     : [...last.turns, { ...interval, pending: true }];
   return [

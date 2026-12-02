@@ -3,7 +3,8 @@
 These modules run in the local gallery and can be consumed by another website from a pinned
 source checkout. They do not own application bootstraps, routing, or private services.
 
-- Follow the [gallery authoring contract](../../docs/pages/contributing/gallery.md).
+- Follow the [Gallery guide](../../docs/pages/contributing/gallery.md) for composition and
+  ownership boundaries; the detailed authoring contract is below.
   `galleryDemoDetails.ts` declares React demo metadata and lazy loaders once;
   `galleryDemos.tsx` derives components generically, without per-demo branches.
   Use one `requiredCapabilities` declaration for requirement/data-handling consumers and
@@ -41,9 +42,9 @@ source checkout. They do not own application bootstraps, routing, or private ser
 - `createGallerySpeech` wraps the delivered microphone transcriber. Keep a single active sink
   through awaited stop/drain, then close its runtime before creating the next. Keep only the model
   across navigation. Hiding the tab stops capture; root teardown disposes it. `#gallery-input-lifecycle`
-- Instantiate demos only from a granted lease. Each demo owns its transcript plugin, projections,
-  and explicit subscriptions; Bingo deliberately uses no core effects and completes its state
-  through its close method. Do not assume a generic core disposal API exists. `#gallery-runtime-cleanup`
+- Instantiate demos only from a granted lease. Keep host capture and view subscriptions
+  under their respective owners; stop Katakit through its running instance. Plugin-owned
+  cleanup belongs in `[START]`, not in the gallery adapter. `#gallery-runtime-cleanup`
 
 - `galleryModel.tsx` owns the host model contract for `remoteModel` demos. `Gallery` takes one
   `connectModel`; a demo's gallery adapter reads it through `useGalleryModel` and converts host

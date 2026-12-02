@@ -232,12 +232,20 @@ recognition callbacks to the plugin's utterance methods:
 const input = createMicrophoneTranscriber({
   model: 'moonshine-small',
   onProvisional: text => methods.updateProvisionalUtterance({ text, speaker: 'microphone' }),
-  onFinal: segment => methods.ingestUtterance({ ...segment, speaker: 'microphone' }),
-  onStop: methods.flush,
+  onFinal: segment =>
+    methods.ingestUtterance({
+      id: JSON.stringify([segment.sourceId, segment.id]),
+      speaker: segment.sourceId,
+      text: segment.text,
+      startMs: segment.startMs ?? 0,
+      endMs: segment.endMs ?? segment.startMs ?? 0,
+    }),
 });
 ```
 
-Here `methods` comes from the application's transcript-ingestion runtime. See the
+Here `methods` comes from `running.getMethods(Transcript)`. `await input.stop()` drains
+recognition without ending the transcript session. At session end, release the input
+and call `running.stop()`; ingestion finalizes any pending turn in its cleanup. See the
 [transcript ingestion plugin](../transcript-ingestion/README.md) for constructing it and
 reading conversation turns. A different application can send callbacks to its own state,
 UI, or storage.

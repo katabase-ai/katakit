@@ -8,7 +8,10 @@ const create = (existingEvents: KatakitEvent[] = []) => {
   return {
     state: kit.getObservables(transcript),
     history: kit.getObservables(EventLogPlugin).events$,
-    start: () => kit.start().getMethods(transcript),
+    start: () => {
+      const runtime = kit.start();
+      return { input: runtime.getMethods(transcript), stop: runtime.stop };
+    },
   };
 };
 
@@ -22,7 +25,7 @@ afterEach(() => {
 
 test('final input clears its draft but completing an earlier turn preserves the next draft', () => {
   const { state, start, history } = create();
-  const input = start();
+  const { input, stop } = start();
   expect(state.pendingConversationTurn$.get()).toBeNull();
   expect(state.provisionalUtterance$.get()).toBeNull();
   input.updateProvisionalUtterance({ speaker: 'mic', text: 'Go' });
@@ -47,15 +50,14 @@ test('final input clears its draft but completing an earlier turn preserves the 
     'provisionalUtteranceAdded',
     'conversationTurnAdded',
   ]);
-  input.close();
+  stop();
 });
 
 test('draining and the silence timer cannot complete the same pending turn twice', () => {
   const { start, state, history } = create();
-  const input = start();
+  const { input, stop } = start();
   input.ingestUtterance(first);
-  input.flush();
-  input.flush();
+  stop();
   vi.advanceTimersByTime(2000);
   expect(history.getAll().map(event => event.type)).toEqual([
     'utteranceAdded',
@@ -66,7 +68,7 @@ test('draining and the silence timer cannot complete the same pending turn twice
 
 test('a finalized older segment preserves a distinct identified draft across replay', () => {
   const live = create();
-  const input = live.start();
+  const { input, stop } = live.start();
   const draft = { id: 'two', speaker: 'mic', text: 'Second', startMs: 50, endMs: 90 };
   input.updateProvisionalUtterance(draft);
   input.ingestUtterance(first);
@@ -75,17 +77,16 @@ test('a finalized older segment preserves a distinct identified draft across rep
   expect(replay.state.provisionalUtterance$.get()).toEqual(draft);
   input.ingestUtterance({ ...first, id: 'two' });
   expect(live.state.provisionalUtterance$.get()).toBeNull();
-  input.close();
-  replay.start().close();
+  stop();
+  replay.start().stop();
 });
 
 test('reconstructs finalized and pending turns before start without rearming the live detector', () => {
   const live = create();
-  const input = live.start();
+  const { input, stop } = live.start();
   input.ingestUtterance(first);
   vi.advanceTimersByTime(1000);
   input.ingestUtterance({ ...first, id: 'two', text: 'Later' });
-  input.close();
   const saved = live.history.getAll();
   const replay = create(saved);
   expect(replay.state.collectedUtterances$.get()).toEqual(live.state.collectedUtterances$.get());
@@ -95,7 +96,9 @@ test('reconstructs finalized and pending turns before start without rearming the
   expect(replay.state.pendingConversationTurn$.get()).toEqual(
     live.state.pendingConversationTurn$.get()
   );
-  replay.start();
+  stop();
+  const restored = replay.start();
   vi.advanceTimersByTime(2000);
   expect(replay.history.getAll()).toEqual(saved);
+  restored.stop();
 });

@@ -1,30 +1,30 @@
 # Contributing
 
 Contribute to Katakit by improving a demo, fixing a bug, building a reusable package,
-or making the documentation clearer. Start with the
-[contributor guide](https://github.com/katabase-ai/katakit/blob/main/CONTRIBUTING.md)
-for local setup, choosing a task, checking your work, and submitting a pull request.
+or making the documentation clearer. Start with [How to get started](how-to-get-started.md)
+to choose a task, set up locally, check your work, and submit a pull request.
 
-Detailed guidance lives alongside the repository material it describes. Use these
-links to find the instructions for your task:
+## How we work
 
-- **Work in the repository:** the [development reference](https://github.com/katabase-ai/katakit/blob/main/DEVELOPMENT.md)
-  explains directory structure, dependency boundaries, public imports, and contributor checks.
-- **Add or update a gallery demo:** [Authoring and hosting gallery demos](gallery.md)
-  covers catalogue registration, standalone components, gallery-owned adapters, and host publication.
-- **Build a platform starter:** the [starter contributor guide](https://github.com/katabase-ai/katakit/blob/main/examples/starters/README.md)
-  covers self-contained directories, README requirements, and target-platform verification.
-- **Copy and verify an example:** the [example copy workflow](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
-  explains independent copies and checks outside the workspace.
-- **Edit documentation:** the [docs editing instructions](https://github.com/katabase-ai/katakit/blob/main/docs/AGENTS.md)
-  cover page placement, navigation, links, and local review. The
-  [docs export guide](https://github.com/katabase-ai/katakit/blob/main/docs/EXPORT.md)
-  explains generated API coverage, validation, and the portable bundle.
-- **Review a deployed PR preview:** the [preview guide](https://github.com/katabase-ai/katakit/blob/main/.github/PREVIEWS.md)
-  explains docs and gallery previews, what they verify, and maintainer deployment setup.
-- **Prepare a package release:** the [release guide](https://github.com/katabase-ai/katakit/blob/main/.github/RELEASING.md)
-  covers release PRs, publication, recovery, and subsequent example updates.
+- [How we design features and changes](how-we-design-features-and-changes.md) — agree on the intended behavior and important decisions before building.
+- [How we review PRs](how-we-review-prs.md) — challenge the code and its evidence before merging.
+- [How we document this project](how-we-document-this-project.md) — put lasting knowledge in the right place and keep it current.
 
-Repository links open the guidance on `main`. When working on another revision,
-follow the instructions in that checkout, including the `AGENTS.md` files in the
-directories you change. Individual example READMEs contain their exact install and run commands.
+## Work in the repository
+
+- [Development](development/README.md) covers code organization, commands, agent skills,
+  and documentation style.
+
+## Understand the examples
+
+The gallery brings together demos that also work as independent copies. Start with
+the demos' own boundaries, then see how the gallery composes them:
+
+- [Example demos](example-demos.md) explains independent copies, shared files, and published versions.
+- [Gallery](gallery.md) explains composition and ownership boundaries.
+
+For platform starters, use the
+[starter contributor guide](https://github.com/katabase-ai/katakit/blob/main/examples/starters/README.md).
+
+Detailed area-specific instructions live beside the repository material they describe;
+follow the `AGENTS.md` files and READMEs in the checkout you're changing.

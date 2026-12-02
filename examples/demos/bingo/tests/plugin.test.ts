@@ -60,8 +60,7 @@ test('only a completed turn marks matching squares; Bingo events alone replay th
   });
   await vi.advanceTimersByTimeAsync(0);
   expect(board.marked$.get()).toMatchObject({ 0: false, 1: false });
-  input.flush();
-  await vi.advanceTimersByTimeAsync(0);
+  await vi.advanceTimersByTimeAsync(1400);
   expect(board.marked$.get()).toMatchObject({ 0: true, 1: true });
   expect(
     history
@@ -69,6 +68,23 @@ test('only a completed turn marks matching squares; Bingo events alone replay th
       .filter(e => e.type === 'squareSpoken')
       .map(e => e.index)
   ).toEqual([0, 1]);
+  checkReplay();
+
+  input.ingestUtterance({
+    id: 'c',
+    speaker: 'mic',
+    text: 'phrase 5, phrase 6',
+    startMs: 300,
+    endMs: 500,
+  });
+  await vi.advanceTimersByTimeAsync(1400);
+  expect(board.marked$.get()).toMatchObject({ 0: true, 1: true, 5: true, 6: true });
+  expect(
+    history
+      .getAll()
+      .filter(e => e.type === 'squareSpoken')
+      .map(e => e.index)
+  ).toEqual([0, 1, 5, 6]);
   checkReplay();
 
   for (const i of [2, 3, 4]) bingo.changeSquare(i, true);

@@ -42,7 +42,33 @@ test('navigation follows the section order and uses directory READMEs as landing
     {
       label: 'Contributing',
       slug: 'contributing',
-      children: [{ label: 'Authoring and hosting gallery demos', slug: 'contributing/gallery' }],
+      children: [
+        { label: 'How to get started', slug: 'contributing/how-to-get-started' },
+        {
+          label: 'How we design features and changes',
+          slug: 'contributing/how-we-design-features-and-changes',
+        },
+        { label: 'How we review PRs', slug: 'contributing/how-we-review-prs' },
+        {
+          label: 'How we document this project',
+          slug: 'contributing/how-we-document-this-project',
+        },
+        {
+          label: 'Development',
+          slug: 'contributing/development',
+          children: [
+            { label: 'Agent skills', slug: 'contributing/development/agent-skills' },
+            { label: 'Code organization', slug: 'contributing/development/code-organization' },
+            {
+              label: 'Scripts and Commands',
+              slug: 'contributing/development/scripts-and-commands',
+            },
+            { label: 'Style guide', slug: 'contributing/development/style-guide' },
+          ],
+        },
+        { label: 'Example demos', slug: 'contributing/example-demos' },
+        { label: 'Gallery', slug: 'contributing/gallery' },
+      ],
     },
     {
       label: 'Reference',

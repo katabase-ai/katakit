@@ -23,7 +23,7 @@ test('rejects an existing dangling symlink instead of following or replacing it'
   const temp = mkdtempSync(join(tmpdir(), 'katakit-copy-destination-'));
   try {
     const target = join(temp, 'copy');
-    symlinkSync(join(temp, 'missing'), target);
+    symlinkSync(join(temp, 'missing'), target, process.platform === 'win32' ? 'junction' : 'dir');
     const result = copy(target);
     assert.equal(result.status, 1);
     assert.match(result.stderr, /Destination already exists/);
@@ -36,7 +36,7 @@ test('rejects an existing dangling symlink instead of following or replacing it'
 test('rejects a destination routed into the checkout through a symlinked parent', () => {
   const temp = mkdtempSync(join(tmpdir(), 'katakit-copy-destination-'));
   try {
-    symlinkSync(root, join(temp, 'checkout'));
+    symlinkSync(root, join(temp, 'checkout'), process.platform === 'win32' ? 'junction' : 'dir');
     const target = join(temp, 'checkout', `copy-probe-${process.pid}`);
     const result = copy(target);
     assert.equal(result.status, 1);

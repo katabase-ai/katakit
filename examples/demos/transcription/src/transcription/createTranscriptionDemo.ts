@@ -18,7 +18,7 @@ import { projectTranscriptTimeline, type TranscriptRecording } from './projectTr
  * The input adapter owns ingestion's event log and turn timer. This factory combines its
  * completed, pending, and provisional projections into state$.
  * Callers feed recognition callbacks through the returned methods and stop/drain capture
- * before flushing and closing the session. Restoring typed history starts neither capture
+ * before closing the session, which stops Katakit. Restoring typed history starts neither capture
  * nor a turn timer.
  */
 export const createTranscriptionDemo = ({

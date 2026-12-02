@@ -1,4 +1,4 @@
-import { EventLogPlugin, makeEffect, makeKatakitPlugin, property } from '@katakit/core';
+import { EventLogPlugin, makeEffect, makeKatakitPlugin, property, START } from '@katakit/core';
 import type { TranscriptionSegment } from '@katakit/transcription';
 import * as v from 'valibot';
 import { delay } from 'es-toolkit';
@@ -135,8 +135,7 @@ export const makeNotesPlugin = () =>
           emitEvent({ type: 'notesCleared', cursor: content$.get().turns.length });
           options.request.next(keepPaused ? { status: 'paused', failure } : { status: 'idle' });
         },
-        close: () => {
-          if (closed) return;
+        [START]: () => () => {
           closed = true;
           controller?.abort();
           options.closed.next();

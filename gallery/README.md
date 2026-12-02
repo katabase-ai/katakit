@@ -3,10 +3,10 @@
 `gallery/` is the repository's gallery host, separate from the feature demos under
 `examples/demos/`. It composes their source and supplies shared host behavior.
 
-For adding or updating demos, follow the
-[gallery authoring guide](../docs/pages/contributing/gallery.md). It defines the single
-catalogue, requirements and tags, standalone component interface, gallery-owned
-adapters, runtime lifecycle, verification, and explicit host publication.
+For why the gallery composes standalone demos, see [Gallery](../docs/pages/contributing/gallery.md).
+For adding or updating demos, follow the [shared gallery contributor guidance](shared/AGENTS.md)
+for catalogue, adapter, and runtime contracts, and the copyable demo standards in
+[examples/demos/AGENTS.md](../examples/demos/AGENTS.md).
 
 ## Prepare an independent copy
 
@@ -21,6 +21,9 @@ pnpm preview
 ```
 
 The gallery copy includes demo sources under `sources/` and shared CSS under `styles/`.
+Run `pnpm gallery:copy-check` from the repository root to verify an independently
+installed gallery copy against locally packed libraries; this does not test live
+microphone or model behavior.
 
 This is the local TanStack Start host for the React demo gallery. It runs without the private
 website, account credentials, or a model-provider key. Install dependencies from the Katakit root:
@@ -301,18 +304,16 @@ A demo's own controls stay inside the demo. Get the code and the
 data-handling badge sit at the header's top right, level with the top of the title.
 Models load only after a visitor action. Standalone controls
 remain independent. Navigation retains the loaded model but stops capture.
-Each view acquires a runtime lease. Release keeps the outgoing sink attached through stop/drain and
-flush, closes its runtime, then permits the next factory to run. The next demo starts idle with no
+Each view acquires a runtime lease. Release keeps the outgoing sink attached until recognition
+has drained, closes the demo session, then permits the next factory to run. The next demo starts idle with no
 previous transcript. Hiding the tab stops capture; root teardown disposes the helper. A pending
 start is cancelled through utility disposal so navigation during loading cannot later prompt for a
 microphone. Failed downloads remain visible and retryable.
 
-Core has no universal runtime teardown API. Transcription and Bingo start no asynchronous core
-effects: they own explicit subscriptions, complete their projections, and close transcript timers.
-Bingo uses its synchronous transcript bridge and state-completion method. Their focused tests verify
-separate histories, final-result ordering, timer cleanup, model retention/replacement, cancelled
-attachments, load retry, and Strict Mode cleanup. Standalone entry points own local capture using
-the same instance-owned views; they do not import this gallery.
+The runtime owner calls `running.stop()` once. Katakit runs plugin cleanups in reverse
+registration order; gallery adapters do not call teardown methods on individual plugins.
+The host still owns the microphone and the subscriptions it created. Standalone entry
+points own local capture using the same views; they do not import this gallery.
 
 A host that measures usage passes `onEvent` to `GallerySpeechProvider`; see
 `shared/galleryEvents.ts` for the events. The speech owner reports model changes, model-download

@@ -2,6 +2,22 @@
 
 `@katakit/react` provides a browser timeline for inspecting observable deliveries.
 The demos render runtime state with [`useObservableLatest`](#latest-observable-message).
+The observable hooks below are available in this repository but not in the published
+`@katakit/react@0.2.0`; check your installed package version before importing them.
+For that published version, use [React-RxJS bindings](#react-rxjs-bindings) instead.
+
+## Runtime ownership
+
+`useKatakit(kit)` starts a component-owned Katakit instance in a React effect;
+`useKatakitInit(() => makeKatakit(config))` also creates the instance. The hooks
+return `null` until startup and pass the running instance's `stop` to React as
+the effect cleanup. A component using either hook should not stop the same
+instance a second time. Katakit, rather than React, determines the order of
+[plugin cleanups](core.md#ownership-and-shutdown).
+
+Use a stable instance for the mount. The current hooks guard against a second
+start; they do not create a replacement runtime after React Strict Mode's
+development-only setup/cleanup cycle.
 
 ## Observable message history
 
@@ -329,11 +345,14 @@ are not copied into spans.
 
 ## React-RxJS bindings
 
-Use [React-RxJS](https://react-rxjs.org/docs/getting-started) to render runtime observables. Install `@react-rxjs/core`, `rxjs`, `react`, and `react-dom` in the application alongside its Katakit packages.
+[React-RxJS](https://react-rxjs.org/docs/getting-started) is an alternative to the
+`@katakit/react` hooks above. It also works with published versions that do not yet
+include those hooks. Install `@react-rxjs/core`, `rxjs`, `react`, and `react-dom` in the
+application alongside its Katakit packages.
 
 `@react-rxjs/core` supplies the `bind` and `Subscribe` APIs used below; it is an external
-library, not a subpath or feature of `@katakit/react`. Applications do not need to install
-`@katakit/react` for observable bindings.
+library, not a subpath or feature of `@katakit/react`. Applications using this
+alternative do not need `@katakit/react` for view subscriptions.
 
 Create the runtime and its bindings outside rendering. Call `bind(source$)` once per stable observable to obtain a hook and a shared stream. Place a `Subscribe` boundary around the components that call that hook, passing the **bound stream** as `source$`.
 
@@ -385,10 +404,7 @@ root.render(
 
 `shareReplay` supplies the current count to new subscribers. The hook renders that value
 and updates when `increment()` records another event; calling `count$.get()` alone in a component
-would not subscribe it to changes. The
-[transcription view](https://github.com/katabase-ai/katakit/blob/main/examples/demos/transcription/src/transcription/TranscriptView.tsx)
-renders conversation state from a runtime owned by its host. `currentTurn$` and `provisional$`
-initially emit `undefined` until there is an unfinished turn or provisional text.
+would not subscribe it to changes.
 
 ### Subscription ownership
 
@@ -404,15 +420,17 @@ For a source without a synchronous initial emission, [`bind`](https://react-rxjs
 ## Connect microphone input
 
 For component-owned capture, `useMicrophoneTranscriber` from `@katakit/transcription/react`
-owns a microphone transcriber and the sink receiving its results. Pass a stable `createSink`
-factory. The hook drains capture before closing that sink on unmount, and exposes recording
-state, audio level, and a toggle for user actions. See the [transcription guide](transcription.md)
+owns the microphone transcriber. Pass its return value to `useMicrophoneTranscriberCallbacks`
+to receive final segments and provisional text, or to `useMicrophoneLevel` for a meter.
+The microphone hook releases capture and the model on unmount; it does not own Katakit.
+See the [transcription guide](transcription.md)
 and [package example](https://github.com/katabase-ai/katakit/blob/main/pkgs/transcription/README.md#react).
 
-This hook manages microphone ownership; React-RxJS manages subscriptions to runtime observables.
+This hook manages microphone ownership; `@katakit/react` hooks or React-RxJS manage
+view subscriptions to runtime observables.
 The [React web starter](../starters/react-web.md) shows the complete input-to-view setup.
-Use `@react-rxjs/core` for subscriptions and `@katakit/transcription/react` for optional
-microphone ownership. Neither requires `@katakit/react`.
+Use `@katakit/transcription/react` for optional microphone ownership regardless of
+the view subscription binding.
 
 [workbench-guide]: https://github.com/katabase-ai/katakit/blob/2db9d56534c719f5aaf17698a6756e30cf183cde/docs/pages/reference/developer-tools.md
 [tracing-guide]: https://github.com/katabase-ai/katakit/blob/2db9d56534c719f5aaf17698a6756e30cf183cde/docs/pages/reference/tracing.md

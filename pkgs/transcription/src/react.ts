@@ -23,12 +23,9 @@ type MicrophoneEvents = {
 };
 
 /**
- * Own one microphone transcriber and the sink it writes to for a component's lifetime.
- * Unmount stops capture, waits for pending results, releases the model, and only then
- * closes the sink, so the last words are never written to a closed sink.
- *
- * Pass a stable `createSink`. A new function, or a new `model`, ends the session and
- * starts another with a fresh sink.
+ * Own one microphone transcriber for a mounted component. A model change or unmount
+ * releases the transcriber. Subscribe with `useMicrophoneTranscriberCallbacks`;
+ * the owner of the receiving Katakit runtime controls its lifetime separately.
  */
 export const useMicrophoneTranscriber = ({
   model,

@@ -8,8 +8,8 @@ import {
 } from '@katakit/transcription/react';
 import { createNotesDemo } from './createNotesDemo';
 import { NotesDemo } from './NotesDemo';
-import { CaptureControls } from './ui/CaptureControls';
-import { StandaloneDemo } from './ui/StandaloneDemo';
+import { AudioCaptureControls } from './ui/AudioCaptureControls';
+import { DemoPageWrapper } from './ui/DemoPageWrapper';
 import './standalone.css';
 
 /** Standalone capture stays here; the gallery supplies its own shared input owner. */
@@ -35,11 +35,11 @@ const App = ({ connect }: Pick<ComponentProps<typeof NotesDemo>, 'connect'>) => 
 
   if (!runtime) return <p role="status">Preparing demo…</p>;
   return (
-    <StandaloneDemo
+    <DemoPageWrapper
       title="Structured notes"
       description="Talk through a plan. Notes take shape as you finish each thought."
       controls={
-        <CaptureControls
+        <AudioCaptureControls
           input={microphone.state}
           active={microphone.listening}
           level={level}
@@ -54,7 +54,7 @@ const App = ({ connect }: Pick<ComponentProps<typeof NotesDemo>, 'connect'>) => 
         listening={microphone.listening}
         showIntroduction={false}
       />
-    </StandaloneDemo>
+    </DemoPageWrapper>
   );
 };
 
