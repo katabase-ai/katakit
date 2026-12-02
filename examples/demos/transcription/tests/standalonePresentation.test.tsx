@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
 import { CaptureControls } from '../src/ui/CaptureControls';
-import { StandaloneCapture, DemoPageWrapper } from '../src/ui/DemoPageWrapper';
+import { DemoPageWrapper } from '../src/ui/DemoPageWrapper';
 
 afterEach(cleanup);
 
@@ -49,18 +49,19 @@ test('capture feedback reflects setup, listening and failures without owning inp
   expect(view.getByRole('alert').textContent).toBe('Permission denied');
 });
 
-test('a game-owned action can render under the standalone title', () => {
+test('the host can render its action under the standalone title', () => {
   const view = render(
-    <DemoPageWrapper title="Game" description="Speak to play.">
+    <DemoPageWrapper
+      title="Game"
+      description="Speak to play."
+      controls={<button type="button">Play</button>}
+    >
       <section>
-        <StandaloneCapture>
-          <button type="button">Play</button>
-        </StandaloneCapture>
         <p>Game board</p>
       </section>
     </DemoPageWrapper>
   );
   expect(view.getByRole('banner').querySelector('button')?.textContent).toBe('Play');
   expect(view.getByText('Game board')).toBeTruthy();
-  act(() => view.unmount());
+  view.unmount();
 });

@@ -3,10 +3,11 @@ import { WordRushRequestError, type WordRushConnection } from './wordRushModel';
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { createMicrophoneTranscriber } from '@katakit/transcription/browser';
 import type { TranscriptionState } from '@katakit/transcription';
-import { WordRushDemo } from './WordRushDemo';
+import { WordRushHostedView } from './WordRushDemo';
 import { createWordRushDemo } from './createWordRushDemo';
 import { MicrophoneIndicator } from './ui/CaptureControls';
-import { DemoPageWrapper, StandaloneCapture } from './ui/DemoPageWrapper';
+import { DemoPageWrapper } from './ui/DemoPageWrapper';
+import { useWordRushRound } from './useWordRushRound';
 import './standalone.css';
 
 type Capture = {
@@ -17,7 +18,7 @@ type Capture = {
 };
 
 /** Standalone capture is owned here; the gallery provides its single shared microphone. */
-const App = ({ connect }: Pick<ComponentProps<typeof WordRushDemo>, 'connect'>) => {
+const App = ({ connect }: Pick<ComponentProps<typeof WordRushHostedView>, 'connect'>) => {
   const [runtime, setRuntime] = useState<Capture['runtime']>();
   const [input, setInput] = useState<TranscriptionState>({ phase: 'idle' });
   const [level, setLevel] = useState(0);
@@ -100,33 +101,78 @@ const App = ({ connect }: Pick<ComponentProps<typeof WordRushDemo>, 'connect'>) 
   const isListening = useCallback(() => owner.current?.phase === 'running', []);
   if (!runtime) return <p role="status">Preparing game…</p>;
   return (
+    <StandaloneWordRush
+      runtime={runtime}
+      input={input}
+      level={level}
+      startListening={startListening}
+      isListening={isListening}
+      stopListening={stopListening}
+      connect={connect}
+    />
+  );
+};
+
+const StandaloneWordRush = ({
+  runtime,
+  input,
+  level,
+  startListening,
+  isListening,
+  stopListening,
+  connect,
+}: {
+  runtime: ReturnType<typeof createWordRushDemo>;
+  input: TranscriptionState;
+  level: number;
+  startListening: (signal: AbortSignal) => Promise<boolean>;
+  isListening: () => boolean;
+  stopListening: () => Promise<void>;
+  connect?: ComponentProps<typeof WordRushHostedView>['connect'];
+}) => {
+  const setupMessage =
+    input.phase === 'loading'
+      ? `Downloading speech model…${input.progress === undefined ? '' : ` ${Math.round(input.progress * 100)}%`}`
+      : 'Allow microphone access in your browser.';
+  const round = useWordRushRound({
+    runtime,
+    listening: input.phase === 'running',
+    startListening,
+    isListening,
+    stopListening,
+    connect,
+    setupMessage,
+  });
+  return (
     <DemoPageWrapper
       title="Word rush"
       description="Race the clock and collect spoken answers on a shared sticky-note board."
+      controls={
+        <div className="standalone-capture">
+          <MicrophoneIndicator active={input.phase === 'running'} level={level} />
+          <button
+            type="button"
+            className="standalone-capture-button"
+            aria-disabled={round.action['aria-disabled']}
+            disabled={round.action.disabled}
+            onClick={round.action.onClick}
+          >
+            {round.action.label}
+          </button>
+          {round.status && (
+            <span className="word-rush-setup-status" role="status">
+              {round.status}
+            </span>
+          )}
+        </div>
+      }
     >
-      <WordRushDemo
+      <WordRushHostedView
         runtime={runtime}
+        round={round}
         showIntroduction={false}
-        listening={input.phase === 'running'}
-        startListening={startListening}
-        isListening={isListening}
-        stopListening={stopListening}
         connect={connect}
-        setupMessage={
-          input.phase === 'loading'
-            ? `Downloading speech model…${input.progress === undefined ? '' : ` ${Math.round(input.progress * 100)}%`}`
-            : 'Allow microphone access in your browser.'
-        }
         controls={input.error && <p role="alert">{input.error.message}</p>}
-        roundControlClassName="standalone-capture-button"
-        renderRoundControls={controls => (
-          <StandaloneCapture>
-            <div className="standalone-capture">
-              <MicrophoneIndicator active={input.phase === 'running'} level={level} />
-              {controls}
-            </div>
-          </StandaloneCapture>
-        )}
       />
     </DemoPageWrapper>
   );

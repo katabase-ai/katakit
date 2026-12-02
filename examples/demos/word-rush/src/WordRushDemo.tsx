@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useObservableLatest } from '@katakit/react';
-import { drawChallenge, findChallenge } from './challenges';
+import type { ReactNode } from 'react';
+import { findChallenge } from './challenges';
 import type { WordRushConnection } from './wordRushModel';
 import type { createWordRushDemo } from './createWordRushDemo';
 import { Button } from './ui/controls';
 import { WordRushSettings } from './WordRushSettings';
-import { useRoundSetup } from './useRoundSetup';
+import { useWordRushRound, type RoundAction, type WordRushRound } from './useWordRushRound';
 import './style.css';
 
 const timeLabel = (seconds: number) =>
@@ -25,27 +24,15 @@ type WordRushDemoProps = {
   showIntroduction?: boolean;
   renderModelControls?: (controls: ReactNode) => ReactNode;
   renderRoundControls?: (controls: ReactNode) => ReactNode;
-  renderRoundButton?: (button: RoundButton) => ReactNode;
+  renderRoundButton?: (button: RoundAction & { className?: string }) => ReactNode;
   roundControlClassName?: string;
 };
 
-type RoundButton = {
-  label: string;
-  onClick: () => void;
-  disabled: boolean;
-  secondary: boolean;
-  className?: string;
-  'aria-disabled'?: boolean;
-};
+type WordRushViewProps = WordRushDemoProps & { round: WordRushRound; hideRoundControls?: boolean };
 
-export const WordRushDemo = ({
+/** Shared game layout; hosts may supply a round owner to place its action in their own header. */
+const WordRushView = ({
   runtime,
-  listening = false,
-  startListening,
-  isListening,
-  stopListening,
-  setupMessage,
-  captureDisabled = false,
   connect,
   controls,
   connectionHelp,
@@ -54,77 +41,17 @@ export const WordRushDemo = ({
   renderRoundControls,
   renderRoundButton,
   roundControlClassName = 'word-rush-primary',
-}: WordRushDemoProps) => {
-  const state = useObservableLatest(runtime.state$);
-  const [category, setCategory] = useState('');
-  const setup = useRoundSetup({
-    runtime,
-    connect,
-    listening,
-    startListening,
-    isListening,
-    stopListening,
-  });
-  const stopping = useRef('');
+  round,
+  hideRoundControls = false,
+}: WordRushViewProps) => {
+  const { state, category, setCategory, prepareRound, action, status, setupError, setupStep } =
+    round;
   const challenge = findChallenge(state.challengeId);
-  const active = state.phase === 'running' || state.phase === 'finishing';
   const revealed = state.phase !== 'idle';
-  const locked = active || !!setup.step;
-
-  useEffect(() => {
-    if (state.phase !== 'finishing' || stopping.current === state.roundId) return;
-    stopping.current = state.roundId;
-    void (async () => {
-      try {
-        await stopListening?.();
-      } catch {
-        /* The input host owns microphone error reporting. */
-      } finally {
-        if (runtime.state$.value.roundId === state.roundId) runtime.flush();
-      }
-    })();
-  }, [state.phase, state.roundId, runtime, stopListening]);
-
-  const prepareRound = (categoryId = category, seconds = state.seconds) => {
-    runtime.configure({ challengeId: drawChallenge(categoryId, state.challengeId).id, seconds });
-  };
-  const startRound = () =>
-    setup.start(() => {
-      if (state.phase === 'finished') prepareRound();
-    });
-  const failure = setup.error ?? state.failure;
-  const roundButton: RoundButton = {
-    label:
-      state.phase === 'finishing'
-        ? 'Finishing…'
-        : active
-          ? 'End round'
-          : setup.step === 'cancelling'
-            ? 'Cancelling…'
-            : setup.step
-              ? 'Cancel setup'
-              : state.phase === 'finished'
-                ? 'Next round'
-                : 'Start round',
-    className: roundControlClassName,
-    secondary: active || !!setup.step,
-    'aria-disabled': state.phase === 'finishing' || setup.step === 'cancelling' || undefined,
-    disabled:
-      (state.phase === 'finished' && state.busy) ||
-      (!active &&
-        !setup.step &&
-        (captureDisabled ||
-          (!startListening && !listening) ||
-          (!connect && !state.connected) ||
-          !!(state.failure?.policy.terminal && !state.failure.policy.restart))),
-    onClick: () => {
-      if (state.phase === 'finishing' || setup.step === 'cancelling') return;
-      if (active) runtime.finish();
-      else if (setup.step) setup.cancel();
-      else startRound();
-    },
-  };
-  const roundControls = (
+  const locked = state.phase === 'running' || state.phase === 'finishing' || !!setupStep;
+  const failure = setupError ?? state.failure;
+  const roundButton = { ...action, className: roundControlClassName };
+  const roundControls = !hideRoundControls && (
     <>
       {renderRoundButton ? (
         renderRoundButton(roundButton)
@@ -138,13 +65,9 @@ export const WordRushDemo = ({
           {roundButton.label}
         </Button>
       )}
-      {setup.step && (
+      {status && (
         <span className="word-rush-setup-status" role="status">
-          {setup.step === 'judge'
-            ? 'Connecting judge…'
-            : setup.step === 'cancelling'
-              ? 'Cancelling setup…'
-              : (setupMessage ?? 'Preparing microphone…')}
+          {status}
         </span>
       )}
     </>
@@ -213,11 +136,12 @@ export const WordRushDemo = ({
                 <span>{state.notes.length === 1 ? 'answer' : 'answers'}</span>
               </div>
             </div>
-            {renderRoundControls ? (
-              renderRoundControls(roundControls)
-            ) : (
-              <div className="word-rush-round-controls">{roundControls}</div>
-            )}
+            {!hideRoundControls &&
+              (renderRoundControls ? (
+                renderRoundControls(roundControls)
+              ) : (
+                <div className="word-rush-round-controls">{roundControls}</div>
+              ))}
           </section>
 
           <div className="word-rush-board-heading">
@@ -313,3 +237,16 @@ export const WordRushDemo = ({
     </section>
   );
 };
+
+/** A self-contained view keeps the default in-game control for embedded hosts. */
+const LocalWordRushDemo = (props: WordRushDemoProps) => {
+  const round = useWordRushRound(props);
+  return <WordRushView {...props} round={round} />;
+};
+
+export const WordRushDemo = LocalWordRushDemo;
+
+/** The standalone host renders the action in its own page header, without a portal. */
+export const WordRushHostedView = (props: WordRushDemoProps & { round: WordRushRound }) => (
+  <WordRushView {...props} hideRoundControls />
+);
