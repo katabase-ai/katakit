@@ -6,7 +6,7 @@ import {
   useMicrophoneLevel,
   useMicrophoneTranscriber,
 } from '@katakit/transcription/react';
-import { CaptureControls } from './ui/CaptureControls';
+import { AudioCaptureControls } from './ui/AudioCaptureControls';
 import { DemoPageWrapper } from './ui/DemoPageWrapper';
 import { Bingo as BingoView } from './bingo/bingo';
 
@@ -22,7 +22,7 @@ const BrowserBingoDemo = () => {
         title="Bingo"
         description="Say it in the conversation. See it on the card. Five in a row wins!"
         controls={
-          <CaptureControls
+          <AudioCaptureControls
             input={microphone.state}
             active={microphone.listening}
             level={microphoneLevel}

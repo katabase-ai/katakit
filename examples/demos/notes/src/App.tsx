@@ -8,7 +8,7 @@ import {
 } from '@katakit/transcription/react';
 import { createNotesDemo } from './createNotesDemo';
 import { NotesDemo } from './NotesDemo';
-import { CaptureControls } from './ui/CaptureControls';
+import { AudioCaptureControls } from './ui/AudioCaptureControls';
 import { DemoPageWrapper } from './ui/DemoPageWrapper';
 import './standalone.css';
 
@@ -39,7 +39,7 @@ const App = ({ connect }: Pick<ComponentProps<typeof NotesDemo>, 'connect'>) => 
       title="Structured notes"
       description="Talk through a plan. Notes take shape as you finish each thought."
       controls={
-        <CaptureControls
+        <AudioCaptureControls
           input={microphone.state}
           active={microphone.listening}
           level={level}
