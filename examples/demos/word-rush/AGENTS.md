@@ -32,8 +32,12 @@ requests microphone access. Audio stays on the device; finalized text goes to th
 ## Organization and ownership
 
 `src/App.tsx` mounts the standalone host, provides its transport, and owns capture and cleanup.
-`src/WordRushDemo.tsx` renders the game and settings; `src/useRoundSetup.ts` owns cancellable
-setup. `src/events.ts` defines the typed facts; `src/wordRushPlugin.ts`
+`src/WordRushDemo.tsx` renders the game and settings; `src/useWordRushRound.ts` owns the
+round action, settings selection, setup status, and stop/drain on finish.
+`src/useRoundSetup.ts` owns cancellable setup. The standalone host uses the round action in
+`DemoPageWrapper.controls` beside its microphone indicator; it does not portal content out
+of the game view. Embedded hosts can still render the default action inside `WordRushDemo`.
+`src/events.ts` defines the typed facts; `src/wordRushPlugin.ts`
 projects board content and records accepted commands. `src/createWordRushDemo.ts` owns one
 visit's runtime, request queue, and round clock.
 `src/wordRushModel.ts` owns the extraction/judging contract; `src/challenges.json` holds 200
