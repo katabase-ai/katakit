@@ -58,8 +58,10 @@ export const TranscriptTurns = ({
   const draft = provisional && (
     <article className="transcript-entry" data-interim="true">
       <span className="transcript-entry-index">··</span>
-      <p>{provisional}</p>
-      {provisionalLabel && <span className="transcript-entry-status">{provisionalLabel}</span>}
+      <div className="transcript-entry-body">
+        <p>{provisional}</p>
+        {provisionalLabel && <span className="transcript-entry-status">{provisionalLabel}</span>}
+      </div>
     </article>
   );
 

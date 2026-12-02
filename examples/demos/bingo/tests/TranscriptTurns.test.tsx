@@ -35,6 +35,9 @@ test('the full view reads oldest first and labels pending and provisional speech
   expect(html.indexOf('Still speaking')).toBeLessThan(html.indexOf('Next words'));
   expect(html).toContain('Turn in progress');
   expect(html).toContain('Listening');
+  expect(html).toMatch(
+    /<div class="transcript-entry-body"><p>Next words<\/p><span class="transcript-entry-status">Listening<\/span><\/div>/
+  );
   expect(html).toContain('02</span>');
   expect(completed).toEqual([{ id: 'first', text: 'First', startMs: 1000 }]);
 });
