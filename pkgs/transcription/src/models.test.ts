@@ -278,6 +278,54 @@ describe('shared transcription model', () => {
     expect(delivered).toEqual(['turn:undefined', 'final:last', 'turn:1000', 'stop']);
   });
 
+  it('does not drop the required final callback when the optional utterance observer fails', async () => {
+    let sink!: import('./types').EngineEvents;
+    const onFinal = vi.fn();
+    const model = createTranscriber({
+      engine: async events => {
+        sink = events;
+        return { start() {}, write() {}, stop() {}, close() {} };
+      },
+      onUtterance: () => {
+        throw new Error('utterance consumer failed');
+      },
+      onFinal,
+    });
+    await model.start();
+    const segment = { sourceId: 'input', id: 'first', text: 'Hello.' };
+    expect(() => sink.onFinal(segment)).toThrow('utterance consumer failed');
+    expect(onFinal).toHaveBeenCalledOnce();
+    expect(onFinal).toHaveBeenCalledWith(segment);
+    await model.dispose();
+  });
+
+  it('delivers a worker final before reporting an optional utterance observer failure', async () => {
+    const worker = new FakeWorker();
+    const onFinal = vi.fn();
+    const model = createTranscriber({
+      engine: whisper({ createWorker: worker.asWorker }),
+      onUtterance: () => {
+        throw new Error('utterance consumer failed');
+      },
+      onFinal,
+    });
+    await model.start({ sourceId: 'input' });
+    model.write(new Float32Array(160_000), 16_000);
+    const stop = model.stop();
+    await vi.waitFor(() => expect(worker.requests.at(-1)?.type).toBe('transcribe'));
+    worker.send({ type: 'transcript', id: 0, text: 'Hello.' });
+    await expect(stop).rejects.toThrow('utterance consumer failed');
+    expect(onFinal).toHaveBeenCalledOnce();
+    expect(onFinal).toHaveBeenCalledWith({
+      sourceId: 'input',
+      id: '0',
+      text: 'Hello.',
+      startMs: 0,
+      endMs: 10_000,
+    });
+    await model.dispose();
+  });
+
   it('suppresses turn and utterance callbacks from a failed engine', async () => {
     let sink!: import('./types').EngineEvents;
     const onUtterance = vi.fn();

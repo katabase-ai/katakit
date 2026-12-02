@@ -123,8 +123,12 @@ export const createTranscriber = (
       },
       onFinal: (segment: TranscriptionSegment) => {
         if (!disposed && !failure) {
-          options.onUtterance?.(segment);
-          options.onFinal(segment);
+          try {
+            options.onUtterance?.(segment);
+          } finally {
+            // A failing optional observer must not swallow the legacy final result.
+            options.onFinal(segment);
+          }
         }
       },
       onTurn: (turn: TranscriptionTurn) => {
