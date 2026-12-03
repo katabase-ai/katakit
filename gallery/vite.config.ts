@@ -6,8 +6,9 @@ import { transcriptionAssetsPlugin } from '@katakit/transcription/vite';
 import { copyTranscriptionAssets } from '@katakit/transcription/assets';
 import { resolve } from 'node:path';
 import { localInferenceProxy } from './localInferenceProxy';
+import { developmentDemoAlias } from './demoSourceAlias';
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, command }) => ({
   plugins: [
     {
       name: 'gallery-dev-client-entry',
@@ -36,6 +37,10 @@ export default defineConfig(({ mode }) => ({
         copyTranscriptionAssets(resolve(import.meta.dirname, 'dist/client/transcription-assets')),
     },
   ],
-  resolve: { conditions: ['source'], dedupe: ['react', 'react-dom'] },
+  resolve: {
+    conditions: ['source'],
+    dedupe: ['react', 'react-dom'],
+    alias: command === 'serve' ? developmentDemoAlias : [],
+  },
   ssr: { resolve: { conditions: ['source'] } },
 }));

@@ -12,7 +12,7 @@ export const syncStandaloneUi = (root = repository, check = false) => {
       // Color Clash's only capture action is Play inside the game; it needs no generic control.
       if (name === 'color-clash' && file === 'AudioCaptureControls.tsx') continue;
       const source = readFileSync(join(root, 'scripts/standalone-ui', file));
-      const relativePath = `examples/demos/${name}/src/${file === 'standalone.css' ? '' : 'ui/'}${file}`;
+      const relativePath = `internal/examples/demos/${name}/src/${file === 'standalone.css' ? '' : 'ui/'}${file}`;
       const target = join(root, relativePath);
       let existing;
       try {
@@ -23,7 +23,7 @@ export const syncStandaloneUi = (root = repository, check = false) => {
       if (existing?.equals(source)) continue;
       differences.push(relativePath);
       if (!check) {
-        mkdirSync(join(root, 'examples/demos', name, 'src/ui'), { recursive: true });
+        mkdirSync(join(root, 'internal/examples/demos', name, 'src/ui'), { recursive: true });
         writeFileSync(target, source);
       }
     }
