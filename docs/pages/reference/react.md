@@ -12,9 +12,11 @@ the effect cleanup. A component using either hook should not stop the same
 instance a second time. Katakit, rather than React, determines the order of
 [plugin cleanups](core.md#ownership-and-shutdown).
 
-Use a stable instance for the mount. `useKatakit` guards against a second
-start; it does not create a replacement runtime after React Strict Mode's
-development-only setup/cleanup cycle.
+Pass a stable, unstarted instance to `useKatakit`. Both hooks wait until after
+the initial mount effects before starting the runtime, so Strict Mode's
+development-only effect replay leaves it running. Unmounting stops it once.
+Passing a fresh instance to `useKatakit` stops the previous one; a stopped
+instance cannot be reused.
 
 ## Observable message history
 

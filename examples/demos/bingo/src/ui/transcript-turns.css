@@ -24,10 +24,9 @@
 }
 .transcript-turn {
   display: grid;
-  grid-template-columns: 1.75rem minmax(0, 1fr);
-  gap: 0.25rem 0.5rem;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--color-rule, color-mix(in srgb, currentColor 18%, transparent));
+  grid-template-columns: 1.75rem 3.25rem minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 0.5rem 0;
   font-size: 0.875rem;
   line-height: 1.5;
 }
@@ -46,12 +45,14 @@
 .transcript-turn-index {
   padding-top: 0.15rem;
 }
-/* The turn's start time sits beneath its text, at the column's right edge. */
-.transcript-turn time {
-  grid-column: 2;
-  justify-self: end;
+/* The draft has no timestamp; align it with the turn text. */
+.transcript-turn[data-interim='true'] p {
+  grid-column: 3;
 }
+.transcript-turn[data-live='true'] p,
 .transcript-turn[data-interim='true'] p {
   color: var(--color-muted, color-mix(in srgb, currentColor 70%, transparent));
+}
+.transcript-turn[data-interim='true'] p {
   font-style: italic;
 }

@@ -57,28 +57,23 @@
     margin: 0;
   }
   .transcriptHeading span,
-  .working,
   .turnIndex,
   .turn time {
     color: var(--color-muted);
     font-size: 0.82rem;
   }
   .emptyState {
-    padding: 3rem 0 4rem;
+    padding: 2rem 0;
   }
   .emptyState p {
-    margin: 0 0 0.4rem;
-    font: 400 1.5rem/1.3 var(--font-display);
-  }
-  .emptyState span {
+    margin: 0;
     color: var(--color-muted);
   }
   .turn {
     display: grid;
-    grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+    grid-template-columns: 2.5rem 3.5rem minmax(0, 1fr);
     gap: 0.8rem;
-    padding: 1.2rem 0;
-    border-bottom: 1px solid var(--color-rule);
+    padding: 0.65rem 0;
     align-items: start;
   }
   .turn p {
@@ -92,20 +87,17 @@
     font-variant-numeric: tabular-nums;
     padding-top: 0.2rem;
   }
-  .working {
-    display: inline-block;
-    margin-top: 0.4rem;
-  }
+  .live p,
   .interim p {
     color: var(--color-muted);
   }
+  .interim p {
+    grid-column: 3;
+  }
   @media (max-width: 540px) {
     .turn {
-      grid-template-columns: 1.8rem minmax(0, 1fr);
-    }
-    .turn time {
-      grid-column: 2;
-      padding: 0;
+      grid-template-columns: 1.8rem 3.2rem minmax(0, 1fr);
+      gap: 0.5rem;
     }
   }
 }

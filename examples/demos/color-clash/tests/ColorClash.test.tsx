@@ -12,6 +12,48 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+test('pre-play and setup keep the status text without duplicate fine print or a progress bar', () => {
+  const runtime = createColorClash();
+  const view = render(
+    <ColorClash
+      runtime={runtime}
+      input={{ phase: 'idle' }}
+      disabled={false}
+      onPlay={async () => false}
+      onStop={() => undefined}
+      onCancel={() => undefined}
+    />
+  );
+  expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+  expect(screen.queryByText(/Local speech\. First play/)).toBeNull();
+  view.rerender(
+    <ColorClash
+      runtime={runtime}
+      input={{ phase: 'loading', progress: 0.42 }}
+      disabled={false}
+      onPlay={async () => false}
+      onStop={() => undefined}
+      onCancel={() => undefined}
+    />
+  );
+  expect(screen.getByRole('status').textContent).toBe('Loading speech model · 42%');
+  expect(screen.queryByRole('progressbar')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Cancel setup' })).toBeTruthy();
+  view.rerender(
+    <ColorClash
+      runtime={runtime}
+      input={{ phase: 'ready' }}
+      disabled={false}
+      onPlay={async () => false}
+      onStop={() => undefined}
+      onCancel={() => undefined}
+    />
+  );
+  expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+  expect(screen.queryByText(/Local speech\. First play/)).toBeNull();
+  runtime.close();
+});
+
 test('mounting a replayed round does not finish it or start a display timer without capture', () => {
   vi.useFakeTimers();
   vi.setSystemTime(0);
