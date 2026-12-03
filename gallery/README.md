@@ -61,8 +61,8 @@ quote mode, item corrections/removal/undo, Markdown copying, and a labeled offli
 Capture and setup changes never start model work. Its numbered Transcript column matches the
 other speech demos, and **Use my own dictation** exits the sample without starting capture.
 The header's **Run locally** panel copies its standalone example. See [the copyable example](../examples/demos/list-extraction/README.md).
-Its sources are included in the gallery copy workflow. Hosts with explicit demo selections must
-add the named entry when adopting this revision.
+Its sources are included in the gallery copy workflow. Hosts that select demos explicitly
+can include List Extraction in their selection.
 
 The [Word rush game](../examples/demos/word-rush/README.md) uses the shared microphone with a sticky
 note board, 200 challenges, and 30s, 1min (default), 2min, or unlimited rounds.
@@ -175,8 +175,7 @@ a **Get the code** control beside the data-handling badge: a **View the source c
 command that copies the example directory and starts it, and a prompt that asks a coding agent to do the same. For demos with the
 `remoteModel` capability its panel says the copy needs your own model API key. Pass `sourceRevision`
 with the Katakit commit the host's demos come from, so the source link and local copy match the demo
-the visitor used; without it they use the default branch. Hosts should remove their separate source
-link for these demos when adopting this revision. Copying reports `runLocallyCopied` with which
+the visitor used. The panel supplies the source link. Copying reports `runLocallyCopied` with which
 text was copied. Color Clash lives inside the gallery and has no control.
 
 The reference host passes the build-time `VITE_GALLERY_SOURCE_REVISION` setting through this prop.
@@ -188,6 +187,17 @@ A host can select metadata and render `shared/Gallery.tsx` without importing rec
 app's bootstrap. Import `shared/gallery.css` for the scoped presentation. It owns the gallery’s
 inner type scale, spacing, control styles, and demo layout resets while using the host’s font and
 palette tokens. It does not import a global reset.
+
+`Gallery` keeps its demo sidebar open at every viewport width and ignores any previously saved
+top-level collapse state. Basics/Games/Meetings disclosures remain independent; a website host's
+mobile **Choose a demo** control is separate.
+
+The shell uses the host's available width, with a navigation rail, a full-height
+sidebar divider, and a footer divider across the gallery's width. Welcome alone centers its
+header and body in a bounded column; demo content keeps the remaining width. To make the footer
+span the _window_, an embedding host must also remove its own outer gallery container width cap.
+The website consumes pinned shared source: adopt this revision there and verify its responsive
+navigation and published policy destinations separately; changing the local host does not update it.
 
 The default local gallery uses the Katabase website’s adapted **Cobalt** theme in both light and
 dark modes. `shared/theme.css` provides that application-level skin: cool paper surfaces, Inter
@@ -210,7 +220,7 @@ defaults use the delivered recognizer without an upfront model picker. Welcome a
 the demo views render `GalleryCaptureControls` beside their content. Pass an absolute `privacyUrl`
 to link to the host’s policy in a separate tab (`noopener noreferrer`); independent hosts may omit
 it or supply their own. The local reference host passes `https://katabase.com/privacy`; Katabase’s
-website host should pass the same URL. Its current 404 is tracked in the website integration issue.
+website host should pass the same URL after checking that its policy routes are published.
 Hosts supply `termsUrl` to show Terms of Service beside Privacy Policy on Welcome and public
 Settings, and “By continuing, you agree to our Terms of Service.” below each primary capture
 button. The link opens separately with `noopener noreferrer`. Secondary Pause, Stop, and Cancel
@@ -306,18 +316,16 @@ A demo's own controls stay inside the demo. Get the code and the
 data-handling badge sit at the header's top right, level with the top of the title.
 Models load only after a visitor action. Standalone controls
 remain independent. Navigation retains the loaded model but stops capture.
-Each view acquires a runtime lease. Release keeps the outgoing sink attached through stop/drain and
-flush, closes its runtime, then permits the next factory to run. The next demo starts idle with no
+Each view acquires a runtime lease. Release keeps the outgoing sink attached until recognition
+has drained, closes the demo session, then permits the next factory to run. The next demo starts idle with no
 previous transcript. Hiding the tab stops capture; root teardown disposes the helper. A pending
 start is cancelled through utility disposal so navigation during loading cannot later prompt for a
 microphone. Failed downloads remain visible and retryable.
 
-Core has no universal runtime teardown API. Transcription and Bingo start no asynchronous core
-effects: they own explicit subscriptions, complete their projections, and close transcript timers.
-Bingo uses its synchronous transcript bridge and state-completion method. Their focused tests verify
-separate histories, final-result ordering, timer cleanup, model retention/replacement, cancelled
-attachments, load retry, and Strict Mode cleanup. Standalone entry points own local capture using
-the same instance-owned views; they do not import this gallery.
+The runtime owner calls `running.stop()` once. Katakit runs plugin cleanups in reverse
+registration order; gallery adapters do not call teardown methods on individual plugins.
+The gallery host owns the microphone and its subscriptions. Standalone demos use the
+same views with their own capture and do not import the gallery.
 
 A host that measures usage passes `onEvent` to `GallerySpeechProvider`; see
 `shared/galleryEvents.ts` for the events. The speech owner reports model changes, model-download
@@ -358,6 +366,18 @@ their account summary and **Manage account**. The reference host links to
 `https://katabase.com/waitlist`; embedding hosts own their destination. Pass `settingsPage` to render this shared page, and
 `onOpenSettings` for mode-appropriate host navigation; developer operation recovery keeps its
 separate `onConfigureOperation` callback. Neither the public page nor its navigation enables BYOK.
+
+When the current host reports a valid allowance with zero remaining, the shared footer shows a
+right-aligned exhaustion icon that opens an interactive popover on click. It links to the
+host-owned waitlist destination when supplied, without inventing one otherwise; guests retain
+the existing waitlist icon without an additional invitation. Only demos
+declaring `remoteModel` receive sidebar markers; their links remain usable and on-device demos
+remain unmarked. Unknown or invalid allowance, partial usage, and personal-key token counts do
+not imply exhaustion. Word rush retains its existing inline allowance and judging errors; removing
+the inline exhausted-allowance error (U12) is deferred. Embedding hosts must adopt this gallery
+source revision, continue forwarding authoritative `onAllowance` reports, and supply their own
+waitlist destination. A fresh page without a report remains unknown; this change does not request
+or infer an allowance on load or change the host's budget policy.
 
 Plain hover text uses `GalleryTooltip` for custom triggers (including the header switch), or
 `GalleryTooltipButton` for buttons. Both share hover, focus, tap, Escape, and outside-pointer

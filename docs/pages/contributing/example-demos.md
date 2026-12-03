@@ -116,17 +116,5 @@ That leaves us with three types of code:
 The [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
 owns the current sync and check commands.
 
-### Proposed changes
-
-We plan to move canonical whole-file sources to `internal/example-files/` and
-give each source an explicit manifest of authorized development-demo destinations.
-The read-only check will detect missing or changed copies; synchronization will
-update only those destinations, never public snapshots between promotions. The
-manifest will reject escaping paths, symlinks, duplicate destinations, and targets
-outside development demos. We will adapt the existing sync rather than create a
-second mechanism.
-
-The manifest will not automatically enroll similar-looking files. The workflow
-will preserve whole-file copying, without templating, partial-file rewriting,
-or scaffolding new demos. The directory split is implemented; manifest-driven
-sync is not.
+Shared-file symlinks in editable demos and promotion-time inlining are not part
+of this split. Public snapshots remain regular, independently copyable files.
