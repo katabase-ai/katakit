@@ -121,6 +121,9 @@
   border-right: 1px solid var(--color-rule);
 }
 .katakit-gallery .gallery-sidebar-toggle {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -128,7 +131,7 @@
   min-height: 44px;
   padding: 0.5rem 0.75rem;
   border: 0;
-  background: transparent;
+  background: var(--color-paper, var(--color-paper-2));
   color: var(--color-ink);
   font: inherit;
   font-size: 0.875rem;
@@ -151,10 +154,10 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  /* A long demo list can scroll without moving the sidebar controls. */
+  /* Leave room for the sticky collapse control when the demo list scrolls. */
   position: sticky;
-  top: 0;
-  max-height: var(--gallery-sidebar-height, 100dvh);
+  top: 44px;
+  max-height: max(0px, calc(var(--gallery-sidebar-height, 100dvh) - 44px));
   overflow-y: auto;
   padding: 1.5rem 0.75rem;
 }
@@ -607,6 +610,7 @@
     border-bottom: 1px solid var(--color-rule);
   }
   .katakit-gallery .gallery-sidebar-toggle {
+    position: static;
     width: auto;
     padding-inline: var(--gallery-gutter);
   }
