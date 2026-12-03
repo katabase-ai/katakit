@@ -172,9 +172,6 @@ export const ColorClash = ({
                     ? `Loading speech model${input.progress === undefined ? '…' : ` · ${Math.round(input.progress * 100)}%`}`
                     : 'Allow microphone access to play…'}
                 </p>
-                {input.phase === 'loading' && (
-                  <progress aria-label="Speech model download" max={1} value={input.progress} />
-                )}
                 {actionButton({ label: 'Cancel setup', secondary: true, onClick: cancel })}
               </>
             ) : (
@@ -224,11 +221,6 @@ export const ColorClash = ({
                   </details>
                 )}
               </>
-            )}
-            {state.phase === 'ready' && input.phase === 'idle' && (
-              <p className="color-clash-privacy">
-                Local speech. First play needs a model download and microphone access.
-              </p>
             )}
           </div>
         )}

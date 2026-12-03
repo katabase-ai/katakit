@@ -10,6 +10,8 @@ import { GallerySpeechProvider } from './GallerySpeechProvider';
 import { GalleryModeProvider } from './GalleryModeProvider';
 import { GalleryDemo } from './GalleryDemo';
 import { colorClashGalleryDemo } from './galleryDemos';
+import { GalleryConsentProvider } from './GalleryConsentProvider';
+import { GalleryTermsContext } from './GalleryTermsContext';
 
 vi.mock('@katakit/transcription/browser', async importOriginal => ({
   ...(await importOriginal<typeof import('@katakit/transcription/browser')>()),
@@ -195,5 +197,39 @@ test('navigation during Play model loading cancels setup before a late microphon
   await screen.findByText(/You have 20 seconds/);
   expect(microphone).toHaveBeenCalledOnce();
   expect(inputs).toHaveLength(2);
+  view.unmount();
+});
+
+test('fresh Color Clash Play shows Terms; cancelling setup preserves acceptance and the on-device disclosure', async () => {
+  const { Harness, inputs, microphone } = fixture({ pendingFirstStart: true });
+  const onAccept = vi.fn();
+  const view = render(
+    <GalleryConsentProvider onAccept={onAccept}>
+      <GalleryTermsContext value="https://example.com/terms">
+        <Harness />
+      </GalleryTermsContext>
+    </GalleryConsentProvider>
+  );
+  const play = await screen.findByRole('button', { name: 'Play' });
+  const notice = document.getElementById(play.getAttribute('aria-describedby')!)!;
+  expect(notice.textContent).toBe('By continuing, you agree to our Terms of Service.');
+  expect(notice.children).toHaveLength(2);
+  expect(notice.querySelector('a')?.getAttribute('href')).toBe('https://example.com/terms');
+  expect(screen.getByText(/Speech stays on your device/)).toBeTruthy();
+  expect(screen.queryByText(/Local speech\. First play/)).toBeNull();
+  await act(async () => fireEvent.click(play));
+  await screen.findByRole('button', { name: 'Cancel setup' });
+  expect(onAccept).toHaveBeenCalledExactlyOnceWith({
+    buttonLabel: 'Play',
+    termsUrl: 'https://example.com/terms',
+    noticeText: 'By continuing, you agree to our Terms of Service.',
+  });
+  expect(screen.queryByRole('progressbar')).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Terms of Service' })).toBeNull();
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Cancel setup' })));
+  await screen.findByRole('button', { name: 'Play' });
+  expect(microphone).not.toHaveBeenCalled();
+  expect(inputs[0]!.dispose).toHaveBeenCalledOnce();
+  expect(screen.queryByRole('link', { name: 'Terms of Service' })).toBeNull();
   view.unmount();
 });
