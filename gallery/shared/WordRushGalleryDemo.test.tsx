@@ -4,7 +4,6 @@ import { afterEach, expect, test, vi } from 'vitest';
 import type { ComponentProps } from 'react';
 import { WordRushDemo as WordRushDemoView } from '../../examples/demos/word-rush/src/WordRushDemo';
 import { createWordRushDemo } from '../../examples/demos/word-rush/src/createWordRushDemo';
-import { WordRushRequestError } from '../../examples/demos/word-rush/src/wordRushModel';
 import { findChallenge } from '../../examples/demos/word-rush/src/challenges';
 
 const decisions = {
@@ -300,48 +299,6 @@ test('failed setup stays hidden, needs another Start, and unmount aborts admissi
   view.unmount();
   expect(signal.aborted).toBe(true);
   runtime.close();
-});
-
-test('the gallery-only suppression leaves unrelated setup and judge errors visible', async () => {
-  const runtime = createWordRushDemo();
-  const connect = vi.fn(async () => {
-    throw new WordRushRequestError('Judge unavailable.', {
-      code: 'provider_allowance',
-      terminal: true,
-    });
-  });
-  const view = render(
-    <WordRushDemo runtime={runtime} listening connect={connect} suppressExhaustedAllowanceError />
-  );
-  fireEvent.click(screen.getByRole('button', { name: 'Start round' }));
-  expect((await screen.findByRole('alert')).textContent).toBe('Judge unavailable.');
-  view.unmount();
-  runtime.close();
-  const judgingRuntime = createWordRushDemo();
-  const judgingConnect = async () => ({
-    ...(await defaultConnect()),
-    requestCompletion: async () => {
-      throw new WordRushRequestError('Judging returned an incomplete response.', {
-        code: 'response_format',
-      });
-    },
-  });
-  const judgingView = render(
-    <WordRushDemo
-      runtime={judgingRuntime}
-      listening
-      connect={judgingConnect}
-      suppressExhaustedAllowanceError
-    />
-  );
-  fireEvent.click(screen.getByRole('button', { name: 'Start round' }));
-  await act(async () => {});
-  await act(async () =>
-    judgingRuntime.ingestSegment({ id: 'judge-error', sourceId: 'mic', text: 'seal' })
-  );
-  expect(screen.getByRole('alert').textContent).toBe('Judging returned an incomplete response.');
-  judgingView.unmount();
-  judgingRuntime.close();
 });
 
 test('completion of an old microphone stop cannot seal a newly started round', async () => {

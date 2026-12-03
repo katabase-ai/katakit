@@ -1,10 +1,9 @@
-import { useCallback, useContext } from 'react';
+import { useCallback } from 'react';
 import { WordRushDemo } from '../../examples/demos/word-rush/src/WordRushDemo';
 import { createWordRushDemo } from '../../examples/demos/word-rush/src/createWordRushDemo';
 import { WordRushRequestError } from '../../examples/demos/word-rush/src/wordRushModel';
 import { GalleryDemo } from './GalleryDemo';
-import { GalleryModelContext, GalleryModelError, useGalleryModel } from './galleryModel';
-import { galleryUsagePercent } from './GalleryUsageMeter';
+import { GalleryModelError, useGalleryModel } from './galleryModel';
 import { useGallerySpeech } from './GallerySpeechProvider';
 import { GalleryDemoCapture, useGalleryDemoHeader } from './GalleryDemoHeader';
 import { GalleryMicrophoneIndicator } from './GalleryMicrophoneIndicator';
@@ -18,7 +17,6 @@ const toGameError = (error: unknown) =>
 export const WordRushGalleryDemo = () => {
   const session = useGallerySpeech();
   const model = useGalleryModel();
-  const { allowance } = useContext(GalleryModelContext);
   const hasHeader = useGalleryDemoHeader();
   const connectGallery = model.connect;
   const connect = useCallback(
@@ -107,7 +105,6 @@ export const WordRushGalleryDemo = () => {
               : 'Allow microphone access in your browser.'
           }
           connect={connectGallery && connect}
-          suppressExhaustedAllowanceError={galleryUsagePercent(allowance) === 100}
           controls={
             microphoneError && (
               <p role="alert">
