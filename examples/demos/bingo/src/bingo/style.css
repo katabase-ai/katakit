@@ -51,7 +51,8 @@
   background: var(--color-paper-2);
   color: var(--color-ink);
   font: 500 clamp(0.72rem, 1.1vw, 0.9rem)/1.25 var(--font-body);
-  overflow-wrap: normal;
+  /* The preset filter fits 360px cards; retain an emergency break for narrower hosts. */
+  overflow-wrap: anywhere;
   text-align: center;
   cursor: pointer;
   transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
