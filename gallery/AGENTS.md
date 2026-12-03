@@ -4,7 +4,8 @@
 Run commands from the Katakit root with `pnpm --filter @katakit/gallery`.
 
 - The gallery is a root workspace application, separate from copyable feature demos.
-  It may compose `examples/demos/*/src` and `internal/site-ui` CSS. Keep its registry
+  Development serves `internal/examples/demos/*/src`, normal builds compose
+  `examples/demos/*/src`, and both use `internal/site-ui` CSS. Keep its registry
   dependencies, copy inputs, and structural allowances aligned. No reverse imports from demos.
 - Preserve standalone copies with `pnpm examples:copy gallery <destination>` and verify with
   `pnpm gallery:copy-check`. Copies carry demo sources and CSS as regular files.

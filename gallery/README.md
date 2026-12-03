@@ -1,7 +1,9 @@
 # Demo gallery
 
 `gallery/` is the repository's gallery host, separate from the feature demos under
-`examples/demos/`. It composes their source and supplies shared host behavior.
+`examples/demos/`. The local development server serves editable demos from
+`internal/examples/demos/`; normal builds and gallery copies compose public demo
+source. It supplies shared host behavior.
 
 For why the gallery composes standalone demos, see [Gallery](../docs/pages/contributing/gallery.md).
 For adding or updating demos, follow the [shared gallery contributor guidance](shared/AGENTS.md)

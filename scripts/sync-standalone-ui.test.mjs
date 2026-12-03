@@ -15,10 +15,10 @@ test('copies whole local files and catches missing or changed copies without edi
     assert.equal(syncStandaloneUi(root, true).length, 17);
     assert.equal(syncStandaloneUi(root).length, 17);
     assert.deepEqual(syncStandaloneUi(root, true), []);
-    const target = join(root, 'examples/demos/bingo/src/ui/AudioCaptureControls.tsx');
+    const target = join(root, 'internal/examples/demos/bingo/src/ui/AudioCaptureControls.tsx');
     writeFileSync(target, 'edited copy');
     assert.deepEqual(syncStandaloneUi(root, true), [
-      'examples/demos/bingo/src/ui/AudioCaptureControls.tsx',
+      'internal/examples/demos/bingo/src/ui/AudioCaptureControls.tsx',
     ]);
     assert.equal(readFileSync(target, 'utf8'), 'edited copy');
     assert.equal(syncStandaloneUi(root).length, 1);
