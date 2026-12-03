@@ -55,7 +55,7 @@ export const TranscriptView = ({
 
         {!turns.length && !provisional ? (
           <div className={styles.emptyState}>
-            <p>Speak to see your transcript here.</p>
+            <p>Start listening to see your transcript.</p>
           </div>
         ) : (
           <div aria-live="polite" aria-relevant="additions text">

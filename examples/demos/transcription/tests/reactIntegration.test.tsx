@@ -51,7 +51,7 @@ test('provisional, pending, completed and replayed turns keep their row treatmen
   vi.useFakeTimers();
   const demo = createTranscriptionDemo();
   const view = render(<TranscriptView runtime={demo} />);
-  expect(view.getByText('Speak to see your transcript here.')).toBeTruthy();
+  expect(view.getByText('Start listening to see your transcript.')).toBeTruthy();
 
   act(() => demo.updateProvisional('Draft words'));
   expect(view.getByText('Draft words').closest('div')?.className).toContain('interim');
