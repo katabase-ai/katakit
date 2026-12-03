@@ -185,7 +185,12 @@ A host can select metadata and render `shared/Gallery.tsx` without importing rec
 app's bootstrap. Import `shared/gallery.css` for the scoped presentation. It owns the gallery’s
 inner type scale, spacing, control styles, and demo layout resets while using the host’s font and
 palette tokens. It does not import a global reset.
-The shell uses the host's available width, with a collapsible navigation rail, a full-height
+
+`Gallery` keeps its demo sidebar open at every viewport width and ignores any previously saved
+top-level collapse state. Basics/Games/Meetings disclosures remain independent; a website host's
+mobile **Choose a demo** control is separate.
+
+The shell uses the host's available width, with a navigation rail, a full-height
 sidebar divider, and a footer divider across the gallery's width. Welcome alone centers its
 header and body in a bounded column; demo content keeps the remaining width. To make the footer
 span the _window_, an embedding host must also remove its own outer gallery container width cap.

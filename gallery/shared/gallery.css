@@ -24,9 +24,6 @@
   grid-template-rows: minmax(0, 1fr) auto;
   min-height: 100dvh;
 }
-.katakit-gallery[data-sidebar-collapsed='true'] {
-  grid-template-columns: 56px minmax(0, 1fr);
-}
 /* Match the website's type scale without importing its page-wide reset. Demo-specific
    headings keep their own smaller sizes; generic page titles use the display scale. */
 .katakit-gallery h1,
@@ -120,48 +117,16 @@
   min-width: 0;
   border-right: 1px solid var(--color-rule);
 }
-.katakit-gallery .gallery-sidebar-toggle {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  min-height: 44px;
-  padding: 0.5rem 0.75rem;
-  border: 0;
-  background: var(--color-paper, var(--color-paper-2));
-  color: var(--color-ink);
-  font: inherit;
-  font-size: 0.875rem;
-  cursor: pointer;
-}
-.katakit-gallery .gallery-sidebar-toggle:hover {
-  background: var(--color-surface-muted, var(--color-paper-2));
-}
-.katakit-gallery .gallery-sidebar-toggle svg {
-  flex: none;
-  transform: rotate(180deg);
-}
-.katakit-gallery[data-sidebar-collapsed='true'] .gallery-sidebar-toggle svg {
-  transform: none;
-}
-.katakit-gallery[data-sidebar-collapsed='true'] .gallery-sidebar-toggle-label {
-  display: none;
-}
 .katakit-gallery .gallery-nav {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  /* Leave room for the sticky collapse control when the demo list scrolls. */
   position: sticky;
-  top: 44px;
-  max-height: max(0px, calc(var(--gallery-sidebar-height, 100dvh) - 44px));
+  top: 0;
+  max-height: var(--gallery-sidebar-height, 100dvh);
   overflow-y: auto;
   padding: 1.5rem 0.75rem;
 }
-.katakit-gallery .gallery-nav[hidden] { display: none; }
 .katakit-gallery .gallery-nav-section {
   display: flex;
   flex-direction: column;
@@ -638,11 +603,6 @@
     border-right: 0;
     border-bottom: 1px solid var(--color-rule);
   }
-  .katakit-gallery .gallery-sidebar-toggle {
-    position: static;
-    width: auto;
-    padding-inline: var(--gallery-gutter);
-  }
   .katakit-gallery .gallery-nav {
     position: static;
     max-height: none;
@@ -684,5 +644,7 @@
       calc(0.625rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
     box-shadow: 0 -4px 16px #00000012;
   }
-  .katakit-gallery .gallery-speech-controls > * { max-width: none; }
+  .katakit-gallery .gallery-speech-controls > * {
+    max-width: none;
+  }
 }
