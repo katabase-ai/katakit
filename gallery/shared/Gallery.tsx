@@ -43,7 +43,6 @@ const OperationGrid = lazy(async () => ({
 }));
 
 const Welcome = lazy(async () => ({ default: (await import('./GalleryWelcome')).GalleryWelcome }));
-const sidebarStorageKey = 'katakit.gallery.sidebar.collapsed';
 const PublicSettings = lazy(async () => ({
   default: (await import('./GalleryPublicSettings')).GalleryPublicSettings,
 }));
@@ -123,15 +122,6 @@ export const Gallery = ({
   sourceRevision?: string;
 }) => {
   const navigationId = useId();
-  const sidebarId = `${navigationId}-sidebar-navigation`;
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  useEffect(() => {
-    try {
-      setSidebarCollapsed(window.sessionStorage.getItem(sidebarStorageKey) === 'true');
-    } catch {
-      // The navigation remains usable when browser storage is unavailable.
-    }
-  }, []);
   // Disclosure state belongs to this mounted gallery, not a demo runtime or its event log.
   const [collapsedSections, setCollapsedSections] = useState<readonly GalleryDemoSection[]>([]);
   const inheritedTermsUrl = useContext(GalleryTermsContext);
@@ -240,33 +230,9 @@ export const Gallery = ({
   return (
     <GalleryTermsContext value={effectiveTermsUrl}>
       <GalleryModelContext value={model}>
-        <div className="katakit-gallery" data-sidebar-collapsed={sidebarCollapsed}>
+        <div className="katakit-gallery">
           <aside className="gallery-sidebar">
-            <button
-              className="gallery-sidebar-toggle"
-              type="button"
-              aria-label={sidebarCollapsed ? 'Expand demo navigation' : 'Collapse demo navigation'}
-              aria-expanded={!sidebarCollapsed}
-              aria-controls={sidebarId}
-              onClick={() => {
-                const next = !sidebarCollapsed;
-                setSidebarCollapsed(next);
-                try {
-                  window.sessionStorage.setItem(sidebarStorageKey, String(next));
-                } catch {
-                  // Collapsing does not depend on storage permission.
-                }
-              }}
-            >
-              <ChevronRight size={18} aria-hidden="true" />
-              <span className="gallery-sidebar-toggle-label">Demos</span>
-            </button>
-            <nav
-              id={sidebarId}
-              className="gallery-nav"
-              aria-label="React demos"
-              hidden={sidebarCollapsed}
-            >
+            <nav className="gallery-nav" aria-label="React demos">
               {renderLink({
                 children: 'Welcome',
                 current: !activeDemo && !activeSection && !developerPage && !settingsPage,
