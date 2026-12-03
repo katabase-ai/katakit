@@ -5,7 +5,7 @@
 >
 > This project is a seed.
 >
-> It contains a small sample of the experiments and prototypes we’ve been working on at [Katabase](https://katabase.com).
+> It contains a small sample of the experiments and prototypes we’ve been working on at [Katabase](https://katabase.com). The repo today is new---we'll be adding to it quickly over the next few months, so be sure to check back if you're interested in this space.
 >
 > There’s a lot more we’d love to share, and we’d appreciate your help shaping what comes next.
 >
