@@ -11,10 +11,17 @@
   :is(.gallery-footer-controls, .gallery-settings-allowance)[data-usage-phase='exhausted'] {
   --gallery-usage-color: light-dark(rgb(205 39 35), rgb(255 85 78));
 }
-/* Two icons read as a group at the sidebar's left edge, not as opposite corners. */
+/* Settings and account stay together; the exhausted indicator occupies the opposite edge. */
 .katakit-gallery .gallery-footer-controls .gallery-speech-indicators {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   justify-content: flex-start;
   margin: 0;
+}
+.katakit-gallery .gallery-footer-controls .gallery-exhausted-tooltip {
+  --gallery-tooltip-max-width: min(8rem, calc(100vw - 2rem));
+  margin-left: auto;
 }
 .katakit-gallery .gallery-account {
   --gallery-tooltip-anchor: 16px;
@@ -114,11 +121,6 @@
 }
 .katakit-gallery .gallery-exhausted-icon {
   color: var(--gallery-usage-color);
-}
-.katakit-gallery .gallery-exhausted-invitation {
-  color: var(--gallery-usage-color);
-  font-size: 0.75rem;
-  line-height: 1.4;
 }
 .katakit-gallery .gallery-usage-meter,
 .katakit-gallery .gallery-usage-error-button {

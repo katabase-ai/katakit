@@ -49,6 +49,8 @@ export const GallerySpeechControls = () => {
         {phase === 'exhausted' && (
           <GalleryTooltipButton
             className="gallery-footer-icon gallery-exhausted-icon"
+            tooltipClassName="gallery-exhausted-tooltip"
+            align="end"
             aria-label="Demo usage exhausted"
             description="You are out of demo usage. Many applications may not work; on-device demos still work."
           >
@@ -56,11 +58,6 @@ export const GallerySpeechControls = () => {
           </GalleryTooltipButton>
         )}
       </div>
-      {phase === 'exhausted' && !account?.user && account?.waitlistUrl && (
-        <a className="gallery-exhausted-invitation" href={account.waitlistUrl}>
-          Out of demo usage? Join the waitlist.
-        </a>
-      )}
       {tokenUsage ? (
         <GalleryTokenCounter usage={tokenUsage} />
       ) : (

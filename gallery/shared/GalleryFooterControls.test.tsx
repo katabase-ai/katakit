@@ -118,7 +118,7 @@ test('guests get a direct host waitlist link and a dismissible tooltip', () => {
   expect(screen.queryByRole('tooltip')).toBeNull();
 });
 
-test('only authoritative exhaustion adds the right-hand alert and host-owned invitation', () => {
+test('only authoritative exhaustion adds a right-aligned alert with a dismissible explanation', () => {
   const account = { waitlistUrl: 'https://example.com/waitlist' };
   const view = render(
     <GalleryModelContext value={{ account, allowance: { remaining: 0, total: 10 } }}>
@@ -129,18 +129,20 @@ test('only authoritative exhaustion adds the right-hand alert and host-owned inv
   const waitlist = footer.getByRole('link', { name: 'Join the waitlist' });
   const alert = footer.getByRole('button', { name: 'Demo usage exhausted' });
   expect(waitlist.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  fireEvent.focus(alert);
+  expect(alert.parentElement?.classList.contains('gallery-exhausted-tooltip')).toBe(true);
+  expect(footer.queryByText(/Out of demo usage/)).toBeNull();
+  fireEvent.click(alert);
   expect(screen.getByRole('tooltip').textContent).toContain('Many applications may not work');
-  expect(
-    footer.getByRole('link', { name: 'Out of demo usage? Join the waitlist.' }).getAttribute('href')
-  ).toBe(account.waitlistUrl);
+  expect(screen.getByRole('tooltip').textContent).toContain('on-device demos still work');
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(screen.queryByRole('tooltip')).toBeNull();
+  expect(waitlist.getAttribute('href')).toBe(account.waitlistUrl);
   view.rerender(
     <GalleryModelContext value={{ account, allowance: { remaining: 1, total: 10 } }}>
       <GallerySpeechControls />
     </GalleryModelContext>
   );
   expect(footer.queryByRole('button', { name: 'Demo usage exhausted' })).toBeNull();
-  expect(footer.queryByRole('link', { name: /Out of demo usage/ })).toBeNull();
   view.rerender(
     <GalleryModelContext value={{ account, allowance: { remaining: 0, total: 0 } }}>
       <GallerySpeechControls />
