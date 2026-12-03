@@ -51,7 +51,7 @@
   background: var(--color-paper-2);
   color: var(--color-ink);
   font: 500 clamp(0.72rem, 1.1vw, 0.9rem)/1.25 var(--font-body);
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
   text-align: center;
   cursor: pointer;
   transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
@@ -60,7 +60,6 @@
 .bingo-square:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .bingo-square[data-marked='true'] { background: var(--color-accent-wash); border-color: var(--color-accent); color: var(--color-accent-deep); font-weight: 600; }
 .bingo-square[data-marked='true']:hover { background: var(--color-accent-wash); }
-.bingo-square[data-long='true'] { font-size: clamp(0.58rem, 1vw, 0.74rem); line-height: 1.1; }
 
 .bingo-controls { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .bingo-controls > .transcript-turns { flex: 1; }
