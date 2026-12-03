@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { existsSync, readFileSync } from 'node:fs';
 import { StrictMode } from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import { useObservableLatest } from '@katakit/react';
@@ -44,6 +45,59 @@ test('the demo view follows its runtime through updates, remount and replacement
   first.close();
   replay.close();
   next.close();
+});
+
+test('provisional, pending, completed and replayed turns keep their row treatment', () => {
+  vi.useFakeTimers();
+  const demo = createTranscriptionDemo();
+  const view = render(<TranscriptView runtime={demo} />);
+  expect(view.getByText('Start listening to see your transcript.')).toBeTruthy();
+
+  act(() => demo.updateProvisional('Draft words'));
+  expect(view.getByText('Draft words').closest('div')?.className).toContain('interim');
+  expect(view.queryByText('Listening')).toBeNull();
+
+  act(() => demo.ingestSegment({ id: 'one', sourceId: 'mic', text: 'Final words', startMs: 2000 }));
+  const pending = view.getByText('Final words').closest('article')!;
+  expect(pending.className).toContain('live');
+  expect(pending.textContent).toBe('0100:02Final words');
+  expect(view.queryByText('Turn in progress')).toBeNull();
+  const savedPending = demo.events$.getAll();
+
+  act(() => vi.advanceTimersByTime(1400));
+  const completed = view.getByText('Final words').closest('article')!;
+  expect(completed.className).not.toContain('live');
+  expect(completed.textContent).toBe('0100:02Final words');
+  const savedCompleted = demo.events$.getAll();
+  view.unmount();
+  demo.close();
+
+  for (const [events, live] of [
+    [savedPending, true],
+    [savedCompleted, false],
+  ] as const) {
+    const replay = createTranscriptionDemo({ initialEvents: events });
+    const restored = render(<TranscriptView runtime={replay} />);
+    expect(restored.getByText('Final words').closest('article')?.className.includes('live')).toBe(
+      live
+    );
+    expect(restored.queryByText('Turn in progress')).toBeNull();
+    restored.unmount();
+    replay.close();
+  }
+});
+
+test('turn styles keep time before text, dim live text and avoid padded divider rows', () => {
+  const path = 'src/transcription/transcription.module.css';
+  const css = readFileSync(
+    existsSync(path) ? path : `examples/demos/transcription/${path}`,
+    'utf8'
+  );
+  const row = css.match(/\.turn \{([^}]+)\}/)?.[1];
+  expect(row).toMatch(/grid-template-columns: 2\.5rem 3\.5rem minmax\(0, 1fr\)/);
+  expect(row).toContain('padding: 0.65rem 0');
+  expect(row).not.toContain('border-bottom');
+  expect(css).toMatch(/\.live p,\s*\.interim p \{\s*color: var\(--color-muted\)/);
 });
 
 test('mounted views follow property updates and release their subscriptions', () => {

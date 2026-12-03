@@ -12,7 +12,7 @@ const formatTime = (ms?: number) => {
 
 /**
  * A thin column of the conversation so far, in the Local transcription demo's numbered-turn form
- * but newest first, with each turn's start time right-aligned beneath it.
+ * but newest first, with each turn's start time to the left of its text.
  */
 export const TranscriptTurns = ({
   completed,
@@ -41,10 +41,10 @@ export const TranscriptTurns = ({
           .map((turn, index) => ({ turn, number: index + 1 }))
           .toReversed()
           .map(({ turn, number }) => (
-            <article className="transcript-turn" key={turn.id}>
+            <article className="transcript-turn" data-live={turn.id === 'pending'} key={turn.id}>
               <span className="transcript-turn-index">{String(number).padStart(2, '0')}</span>
-              <p>{turn.text}</p>
               <time>{formatTime(turn.startMs)}</time>
+              <p>{turn.text}</p>
             </article>
           ))}
       </div>

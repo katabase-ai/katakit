@@ -55,26 +55,24 @@ export const TranscriptView = ({
 
         {!turns.length && !provisional ? (
           <div className={styles.emptyState}>
-            <p>Your conversation will appear here.</p>
-            <span>Speak naturally; short transcript fragments will be grouped into turns.</span>
+            <p>Start listening to see your transcript.</p>
           </div>
         ) : (
           <div aria-live="polite" aria-relevant="additions text">
             {turns.map((turn, index) => (
-              <article className={styles.turn} key={'id' in turn ? String(turn.id) : 'pending'}>
+              <article
+                className={`${styles.turn} ${turn === currentTurn ? styles.live : ''}`}
+                key={'id' in turn ? String(turn.id) : 'pending'}
+              >
                 <span className={styles.turnIndex}>{String(index + 1).padStart(2, '0')}</span>
-                <div>
-                  <p>{turn.text}</p>
-                  {turn === currentTurn && <span className={styles.working}>Turn in progress</span>}
-                </div>
                 <time>{formatTime(turn.startMs)}</time>
+                <p>{turn.text}</p>
               </article>
             ))}
             {provisional && (
               <div className={`${styles.turn} ${styles.interim}`}>
                 <span className={styles.turnIndex}>··</span>
                 <p>{provisional}</p>
-                <span className={styles.working}>Listening</span>
               </div>
             )}
           </div>
