@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { promoteDemo } from './promote-demos.mjs';
+import { promoteDemo, untrackedPromotionFiles } from './promote-demos.mjs';
 
 const setup = t => {
   const root = mkdtempSync(join(tmpdir(), 'katakit-promote-'));
@@ -72,4 +73,25 @@ test('rejects symlinks even inside excluded generated output', t => {
   mkdirSync(join(root, 'examples/demos/bingo/dist'));
   symlinkSync('src', join(root, 'examples/demos/bingo/dist/linked'));
   assert.deepEqual(promoteDemo(root, 'bingo'), ['remove src/obsolete.ts', 'update src/app.ts']);
+});
+
+test('detects ignored files that git status would omit from a promotion', t => {
+  const { root, put } = setup(t);
+  put('.gitignore', '*.secret\n');
+  put('internal/examples/demos/bingo/local.secret', 'private');
+  put('examples/demos/bingo/local.secret', 'private');
+  put('internal/examples/demos/bingo/.env.local', 'private');
+  execFileSync('git', ['init', '-q'], { cwd: root });
+  execFileSync('git', ['add', '.'], { cwd: root });
+  assert.deepEqual(untrackedPromotionFiles(root, 'bingo'), [
+    'internal/examples/demos/bingo/local.secret',
+    'examples/demos/bingo/local.secret',
+  ]);
+  assert.equal(
+    execFileSync('git', ['status', '--porcelain', '--', 'internal/examples/demos/bingo'], {
+      cwd: root,
+      encoding: 'utf8',
+    }).includes('local.secret'),
+    false
+  );
 });

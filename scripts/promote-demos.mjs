@@ -93,6 +93,24 @@ export const promoteDemo = (root, name, write = false) => {
   return changes;
 };
 
+/** Keep ignored local files out of a promotion, and preserve ignored public files. */
+export const untrackedPromotionFiles = (root, name) => {
+  const directories = [`internal/examples/demos/${name}`, `examples/demos/${name}`];
+  const tracked = new Set(
+    execFileSync('git', ['ls-files', '--cached', '-z', '--', ...directories], {
+      cwd: root,
+      encoding: 'utf8',
+    })
+      .split('\0')
+      .filter(Boolean)
+  );
+  return directories.flatMap(directory =>
+    [...files(join(root, directory)).keys()]
+      .map(path => `${directory}/${path}`)
+      .filter(path => !tracked.has(path))
+  );
+};
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [name, flag] = process.argv.slice(2);
   if (!name || (flag && flag !== '--write') || process.argv.length > 4)
@@ -105,6 +123,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     );
     if (status.trim())
       throw new Error('Commit development changes and resolve public edits before promotion');
+    const untracked = untrackedPromotionFiles(repository, name);
+    if (untracked.length)
+      throw new Error(`Demo contains files not committed to git: ${untracked.join(', ')}`);
   }
   const changes = promoteDemo(repository, name, flag === '--write');
   console.log(
