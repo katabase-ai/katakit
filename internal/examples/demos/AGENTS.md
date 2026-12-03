@@ -24,7 +24,7 @@ Use the smallest arrangement that makes the demo's owners and boundaries clear.
   `AGENTS.md`. Put install/run steps, model and input requirements, organization,
   customization, hosting, and manual verification in that local guide. Cross-link them.
 - Put the general copy workflow and repository-wide maintenance in
-  [the examples guide](../README.md), not in a copied demo's introduction. A demo's local
+  [the examples guide](../../../examples/README.md), not in a copied demo's introduction. A demo's local
   guide still gives its exact copy path, run commands, and verification steps.
 
 ## Code and styles
@@ -47,12 +47,12 @@ Use the smallest arrangement that makes the demo's owners and boundaries clear.
 - Keep demo-specific plugins local. Derive durable application content from logged events;
   transient microphone handles, retry status, provisional input, and display timing may stay
   local. Replay must not rerun input or generate replacement content. See the
-  [repository event-sourcing rules](../../AGENTS.md#ownership-and-architecture).
-- Use [Designing event-sourced applications](../../docs/pages/event-sourcing/designing.md)
+  [repository event-sourcing rules](../../../AGENTS.md#ownership-and-architecture).
+- Use [Designing event-sourced applications](../../../docs/pages/event-sourcing/designing.md)
   to choose events, projections, session boundaries, and replay-safe live work. For an existing
-  mutable-state demo, follow [Migrate an existing application](../../docs/pages/event-sourcing/migration.md).
+  mutable-state demo, follow [Migrate an existing application](../../../docs/pages/event-sourcing/migration.md).
   Agents designing a new event-sourced demo or migrating one must use the
-  [event-sourced application workflow](../../.agents/skills/event-sourced-application/SKILL.md).
+  [event-sourced application workflow](../../../.agents/skills/event-sourced-application/SKILL.md).
 - Make the owner and lifetime of microphones, model instances, subscriptions, timers, and
   runtimes explicit. Drain host inputs before stopping the runtime. Plugins return their
   cleanup from `[START]`; views release their own subscriptions.
@@ -64,7 +64,7 @@ Use the smallest arrangement that makes the demo's owners and boundaries clear.
 
 ## Gallery integration and verification
 
-- Follow the [shared gallery contributor guidance](../../gallery/shared/AGENTS.md) for embedded
+- Follow the [shared gallery contributor guidance](../../../gallery/shared/AGENTS.md) for embedded
   components. Give reusable views natural application-level inputs. Gallery-only props,
   context wiring, and wrappers belong in gallery adapters, not the copied example.
 - Gallery-specific adapters belong in the gallery and may import examples. Update its
