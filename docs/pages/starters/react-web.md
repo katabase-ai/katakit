@@ -6,7 +6,7 @@ The [React starter](https://github.com/katabase-ai/katakit/tree/main/examples/st
 
 ### Status and limitations
 
-Turns are held in memory and disappear on reload. Live microphone checks have covered Chrome on macOS; other browsers and deployed hosting remain unverified. See the [README's verification record](https://github.com/katabase-ai/katakit/blob/main/examples/starters/react-web/README.md#verification) for tested versions and remaining checks.
+This is an early browser starter, not a production-ready web app: turns are held in memory and disappear on reload. Live microphone checks have covered Chrome on macOS; other browsers and deployed hosting remain unverified. See the [README's verification record](https://github.com/katabase-ai/katakit/blob/main/examples/starters/react-web/README.md#verification) for tested versions and remaining checks.
 
 ## Get started
 

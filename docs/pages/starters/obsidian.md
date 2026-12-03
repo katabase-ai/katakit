@@ -6,7 +6,7 @@ The [Obsidian starter](https://github.com/katabase-ai/katakit/tree/main/examples
 
 ### Status and limitations
 
-This starter is desktop-only; it does not stream provisional speech or write vault notes. The complete installed-plugin microphone-to-turn flow still needs verification in a test vault. See the [README's verification record](https://github.com/katabase-ai/katakit/blob/main/examples/starters/obsidian/README.md#verification) for the remaining scenarios.
+This is a provisional desktop plugin starter, not a production-ready plugin: it does not stream provisional speech or write vault notes. The complete installed-plugin microphone-to-turn flow still needs verification in a test vault. See the [README's verification record](https://github.com/katabase-ai/katakit/blob/main/examples/starters/obsidian/README.md#verification) for the remaining scenarios.
 
 ## Get started
 

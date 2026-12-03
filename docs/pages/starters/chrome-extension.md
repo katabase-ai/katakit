@@ -6,7 +6,7 @@ The extension has three cooperating contexts. `public/background.js` coordinates
 
 ### Status and limitations
 
-Tab and microphone transcription have live checks in Chrome, but Stop/Start, panel reopening, and some permission/error paths remain unverified. Session storage is not durable transcript storage. See the [README's verification record](https://github.com/katabase-ai/katakit/blob/main/examples/starters/chrome-extension/README.md#verification) for details.
+This is an early extension starter, not a production-ready extension. Tab and microphone transcription have live checks in Chrome, but Stop/Start, panel reopening, and some permission/error paths remain unverified. Session storage is not durable transcript storage. See the [README's verification record](https://github.com/katabase-ai/katakit/blob/main/examples/starters/chrome-extension/README.md#verification) for details.
 
 ## Get started
 
