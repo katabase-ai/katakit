@@ -31,7 +31,7 @@
   right: 0;
   bottom: calc(100% + 0.625rem);
   width: max-content;
-  max-width: min(8rem, calc(100vw - 2rem));
+  max-width: min(11rem, calc(100vw - 2rem));
 }
 .katakit-gallery .gallery-account {
   --gallery-tooltip-anchor: 16px;

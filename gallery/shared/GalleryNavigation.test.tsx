@@ -134,7 +134,7 @@ test('only cloud-assisted demos get focusable markers when a valid host allowanc
   const marker = nav.getByRole('button', { name: 'Word rush: demo usage exhausted' });
   fireEvent.focus(marker);
   expect(screen.getByRole('tooltip').textContent).toBe(
-    'This cloud-assisted demo may not work until usage is available.'
+    'This cloud-assisted demo will not work until you get more credits.'
   );
   expect(screen.getByRole('tooltip').getAttribute('data-align')).toBe('end');
   fireEvent.keyDown(document, { key: 'Escape' });
