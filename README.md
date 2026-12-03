@@ -15,7 +15,7 @@
 >
 > We're excited to see what you build!
 >
-> \- The Katabase team (Abe, Jude, Drew)
+> \- The Katabase team (Abe and Jude)
 
 [![Join us on Discord](https://img.shields.io/badge/Join_us_on_Discord-5865F2?style=flat&logo=discord&logoColor=white)](https://discord.gg/GGYkXGZeTf)
 ---
