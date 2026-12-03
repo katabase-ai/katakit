@@ -70,14 +70,27 @@ export const checkStructure = (root = repository) => {
   const patterns = [...section.matchAll(/^\s*-\s*['"]?([^'"\s#]+)['"]?\s*$/gm)]
     .map(match => match[1])
     .toSorted();
-  const expected = ['pkgs/*', 'internal/pkgs/*', 'examples/demos/*', 'docs', 'gallery'].toSorted();
+  const expected = [
+    'pkgs/*',
+    'internal/pkgs/*',
+    'internal/examples/demos/*',
+    'examples/demos/*',
+    'docs',
+    'gallery',
+  ].toSorted();
   if (JSON.stringify(patterns) !== JSON.stringify(expected))
     report(
       workspace,
       `workspace packages must be ${expected.join(', ')}; starters and plain assets stay outside`
     );
 
-  for (const directory of ['pkgs', 'internal/pkgs', 'examples/demos', 'examples/starters']) {
+  for (const directory of [
+    'pkgs',
+    'internal/pkgs',
+    'internal/examples/demos',
+    'examples/demos',
+    'examples/starters',
+  ]) {
     for (const entry of entries(join(root, directory))) {
       if (entry.isSymbolicLink())
         report(join(root, directory, entry.name), 'package directories must not be symlinks');
@@ -85,7 +98,8 @@ export const checkStructure = (root = repository) => {
   }
   const libraries = packages('pkgs', 'library');
   const tools = packages('internal/pkgs', 'tool');
-  const demos = packages('examples/demos', 'demo');
+  const demos = packages('internal/examples/demos', 'demo');
+  const publicDemos = packages('examples/demos', 'demo');
   const starters = packages('examples/starters', 'starter');
   const gallery = [];
   if (lstatSync(join(root, 'gallery'), { throwIfNoEntry: false })?.isSymbolicLink())
@@ -99,10 +113,10 @@ export const checkStructure = (root = repository) => {
   } catch {
     report(join(root, 'gallery'), 'requires a valid package.json');
   }
-  const all = [...libraries, ...tools, ...demos, ...starters, ...gallery];
+  const all = [...libraries, ...tools, ...demos, ...publicDemos, ...starters, ...gallery];
   const publicNames = new Set(libraries.map(pkg => pkg.manifest.name));
   const privateNames = new Set(
-    [...tools, ...demos, ...starters, ...gallery]
+    [...tools, ...demos, ...publicDemos, ...starters, ...gallery]
       .map(pkg => pkg.manifest.name)
       .concat('@katakit/docs')
   );
@@ -164,14 +178,12 @@ export const checkStructure = (root = repository) => {
           kind === 'gallery' &&
           path === join(root, 'gallery') &&
           manifest.name === '@katakit/gallery' &&
-          ([
-            'bingo',
-            'transcription',
-            'notes',
-            'list-extraction',
-            'word-rush',
-            'color-clash',
-          ].some(name => inside(join(root, 'examples/demos', name, 'src'), target)) ||
+          (['bingo', 'transcription', 'notes', 'list-extraction', 'word-rush', 'color-clash'].some(
+            name =>
+              ['examples/demos', 'internal/examples/demos'].some(directory =>
+                inside(join(root, directory, name, 'src'), target)
+              )
+          ) ||
             (file.endsWith('.css') &&
               target.endsWith('.css') &&
               inside(join(root, 'internal/site-ui'), target)));
@@ -180,7 +192,7 @@ export const checkStructure = (root = repository) => {
       }
     });
   }
-  for (const directory of ['examples/demos', 'examples/starters']) {
+  for (const directory of ['internal/examples/demos', 'examples/demos', 'examples/starters']) {
     if (existsSync(join(root, directory))) {
       problems.push(
         ...checkTemplateManifests(join(root, directory)).map(problem => `${directory}/${problem}`)
@@ -191,7 +203,8 @@ export const checkStructure = (root = repository) => {
   walk(join(root, 'internal'), file => {
     if (
       file.endsWith(`${sep}package.json`) &&
-      !tools.some(tool => file === join(tool.path, 'package.json'))
+      !tools.some(tool => file === join(tool.path, 'package.json')) &&
+      !demos.some(demo => file === join(demo.path, 'package.json'))
     ) {
       report(file, 'internal workspace manifests belong directly under internal/pkgs/<name>/');
     }

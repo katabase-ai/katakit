@@ -1,7 +1,9 @@
 # Demo gallery
 
 `gallery/` is the repository's gallery host, separate from the feature demos under
-`examples/demos/`. It composes their source and supplies shared host behavior.
+`examples/demos/`. The local development server serves editable demos from
+`internal/examples/demos/`; normal builds and gallery copies compose public demo
+source. It supplies shared host behavior.
 
 For why the gallery composes standalone demos, see [Gallery](../docs/pages/contributing/gallery.md).
 For adding or updating demos, follow the [shared gallery contributor guidance](shared/AGENTS.md)
@@ -185,7 +187,12 @@ A host can select metadata and render `shared/Gallery.tsx` without importing rec
 app's bootstrap. Import `shared/gallery.css` for the scoped presentation. It owns the gallery’s
 inner type scale, spacing, control styles, and demo layout resets while using the host’s font and
 palette tokens. It does not import a global reset.
-The shell uses the host's available width, with a collapsible navigation rail, a full-height
+
+`Gallery` keeps its demo sidebar open at every viewport width and ignores any previously saved
+top-level collapse state. Basics/Games/Meetings disclosures remain independent; a website host's
+mobile **Choose a demo** control is separate.
+
+The shell uses the host's available width, with a navigation rail, a full-height
 sidebar divider, and a footer divider across the gallery's width. Welcome alone centers its
 header and body in a bounded column; demo content keeps the remaining width. To make the footer
 span the _window_, an embedding host must also remove its own outer gallery container width cap.
@@ -359,6 +366,18 @@ their account summary and **Manage account**. The reference host links to
 `https://katabase.com/waitlist`; embedding hosts own their destination. Pass `settingsPage` to render this shared page, and
 `onOpenSettings` for mode-appropriate host navigation; developer operation recovery keeps its
 separate `onConfigureOperation` callback. Neither the public page nor its navigation enables BYOK.
+
+When the current host reports a valid allowance with zero remaining, the shared footer shows a
+right-aligned exhaustion icon that opens an interactive popover on click. It links to the
+host-owned waitlist destination when supplied, without inventing one otherwise; guests retain
+the existing waitlist icon without an additional invitation. Only demos
+declaring `remoteModel` receive sidebar markers; their links remain usable and on-device demos
+remain unmarked. Unknown or invalid allowance, partial usage, and personal-key token counts do
+not imply exhaustion. Word rush retains its existing inline allowance and judging errors; removing
+the inline exhausted-allowance error (U12) is deferred. Embedding hosts must adopt this gallery
+source revision, continue forwarding authoritative `onAllowance` reports, and supply their own
+waitlist destination. A fresh page without a report remains unknown; this change does not request
+or infer an allowance on load or change the host's budget policy.
 
 Plain hover text uses `GalleryTooltip` for custom triggers (including the header switch), or
 `GalleryTooltipButton` for buttons. Both share hover, focus, tap, Escape, and outside-pointer
