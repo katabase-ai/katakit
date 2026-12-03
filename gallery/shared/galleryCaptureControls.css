@@ -23,9 +23,18 @@
   grid-column: 2 / -1;
   grid-row: 2;
 }
+.katakit-gallery .color-clash-message > .color-clash-play {
+  display: flex;
+  width: fit-content;
+  margin-inline: auto;
+}
 .katakit-gallery .color-clash-play:has(+ .gallery-capture-consent) {
-  margin-bottom: 8px;
+  margin-bottom: 0;
 }
 .katakit-gallery .color-clash-message > .gallery-capture-consent {
+  padding-top: 16px;
   text-align: center;
+}
+.katakit-gallery .color-clash-message > .gallery-capture-consent > span {
+  display: block;
 }
