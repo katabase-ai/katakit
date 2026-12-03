@@ -51,7 +51,7 @@
   background: var(--color-paper-2);
   color: var(--color-ink);
   font: 500 clamp(0.72rem, 1.1vw, 0.9rem)/1.25 var(--font-body);
-  /* The preset filter fits 360px cards; retain an emergency break for narrower hosts. */
+  /* Presets limit word length; retain an emergency break when a square is narrower. */
   overflow-wrap: anywhere;
   text-align: center;
   cursor: pointer;

@@ -378,12 +378,9 @@ export const wordLists = [
         'Colonel',
         'Aisle',
         'Genre',
-        'Salmon',
-        'Receipt',
-        'Island',
-        'Honest',
       ],
       [
+        'Worcestershire',
         'Onomatopoeia',
         'Chrysanthemum',
         'Anachronism',
@@ -391,28 +388,8 @@ export const wordLists = [
         'Entrepreneur',
         'Eucalyptus',
         'Mnemonic',
-        'Choir',
-        'Subtle',
-        'Debt',
-        'Often',
-        'Library',
-        'Comfort',
-        'Clothes',
       ],
-      [
-        'Isthmus',
-        'Pharaoh',
-        'Rendezvous',
-        'Cacophony',
-        'Cupboard',
-        'Sword',
-        'Answer',
-        'Tsunami',
-        'Vehicle',
-        'Iron',
-        'Chaos',
-        'Recipe',
-      ],
+      ['Isthmus', 'Pharaoh', 'Rendezvous', 'Cacophony', 'Cupboard', 'Sword', 'Answer', 'Tsunami'],
     ],
   },
   {
@@ -430,7 +407,6 @@ export const wordLists = [
         'Low hanging fruit',
         'Take this offline',
         'Stakeholders',
-        'Roadmap',
       ],
       [
         'Move the needle',
@@ -443,9 +419,6 @@ export const wordLists = [
         'Key takeaways',
         'Double click',
         'Deliverables',
-        'Buy in',
-        'Scope creep',
-        'Pain point',
       ],
       [
         'Blue sky thinking',
@@ -458,7 +431,6 @@ export const wordLists = [
         'Swim lanes',
         'Burning platform',
         'Disruptive innovation',
-        'Quick win',
       ],
     ],
   },
@@ -477,8 +449,6 @@ export const wordLists = [
         'Machine learning',
         'Fine tuning',
         'Hallucination',
-        'Dataset',
-        'Weights',
       ],
       [
         'Embedding',
@@ -491,12 +461,6 @@ export const wordLists = [
         'Benchmark',
         'Open weights',
         'Multimodal',
-        'Latency',
-        'RAG',
-        'GPU',
-        'Model',
-        'Input',
-        'Output',
       ],
       [
         'Mixture of experts',
@@ -509,11 +473,6 @@ export const wordLists = [
         'Reinforcement learning',
         'Temperature scaling',
         'Agentic workflow',
-        'Backprop',
-        'Epoch',
-        'Batch size',
-        'Loss',
-        'Accuracy',
       ],
     ],
   },
@@ -521,33 +480,9 @@ export const wordLists = [
 
 export type BingoWordListId = (typeof wordLists)[number]['id'];
 
-/** At 360px the five-column card leaves about 52px of text width per square.
- * These eight-letter tokens exceed it at the marked-square font weight (600,
- * 11.2px system-ui); shorter words and the other eight-letter tokens fit.
- */
-const tooWideTokens = new Set([
-  'Kangaroo',
-  'Capybara',
-  'Oklahoma',
-  'Nebraska',
-  'Belmopan',
-  'Gaborone',
-  'Budapest',
-  'Khartoum',
-  'Damascus',
-  'Windhoek',
-  'Dushanbe',
-  'Ashgabat',
-  'Mnemonic',
-  'Cupboard',
-  'Paradigm',
-  'Backprop',
-]);
-
-/** Keep labels to short lines and exclude any token needing a mid-word break. */
+/** Exclude single words over 14 characters; phrases can wrap at spaces. */
 export const fitsBingoSquare = (phrase: string) =>
-  phrase.length <= 22 &&
-  phrase.split(/\s+/).every(word => word.length <= 8 && !tooWideTokens.has(word));
+  phrase.split(/\s+/).every(word => word.length <= 14);
 
 /** Draw 25 phrases from a shuffled pool of up to nine entries per tier. */
 export const drawBingoWordList = (id: BingoWordListId, random: () => number = Math.random) => {

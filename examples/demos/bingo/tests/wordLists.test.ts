@@ -38,14 +38,14 @@ describe('bingo word lists', () => {
       }
     }
   });
-  it('keeps familiar tricky words and never deals obscure or overlong words', () => {
+  it('keeps familiar tricky words and drops obscure words', () => {
     const tricky = wordLists.find(list => list.id === 'tongue-twisters')!.tiers.flat();
-    for (const word of ['Colonel', 'Squirrel', 'Rural', 'February']) {
+    for (const word of ['Colonel', 'Worcestershire', 'Squirrel', 'Rural', 'February']) {
       expect(tricky).toContain(word);
       expect(fitsBingoSquare(word)).toBe(true);
     }
+    expect(drawBingoWordList('tongue-twisters', () => 0)).toContain('Worcestershire');
     for (const word of [
-      'Worcestershire',
       'Floccinaucinihilipilification',
       'Sphygmomanometer',
       'Antidisestablishmentarianism',
@@ -54,32 +54,31 @@ describe('bingo word lists', () => {
       'Sesquipedalian',
       'Synecdoche',
     ]) {
-      expect(drawBingoWordList('tongue-twisters', () => 0).includes(word)).toBe(false);
       expect(tricky).not.toContain(word);
     }
   });
-  it('has enough fit-eligible entries for a 25-square card at responsive widths', () => {
-    // 360px: the standalone page has 16px gutters, four 4px gaps, and 10px
-    // combined padding/borders per cell. At 720px the container query stacks
-    // the board; at desktop the game uses the narrower column beside transcript.
-    const textWidths = [360, 720, 1200].map(viewport => {
-      const board = viewport === 360 ? 328 : viewport === 720 ? 688 : 650;
-      return (board - 4 * 4) / 5 - 10;
-    });
-    // Browser measurement of every eligible token at 600 11.2px system-ui
-    // gives at most 52.4px, including the bold marked-square state.
-    expect(textWidths.every(width => width >= 52.4 - 0.001)).toBe(true);
+  it('uses a 14-character limit per unbroken word, not per phrase or rendered width', () => {
+    expect('Worcestershire').toHaveLength(14);
+    expect(fitsBingoSquare('Worcestershire')).toBe(true);
+    expect(fitsBingoSquare('Chrysanthemum')).toBe(true);
+    expect(fitsBingoSquare('123456789012345')).toBe(false);
+    expect(fitsBingoSquare('Floccinaucinihilipilification')).toBe(false);
+    expect(fitsBingoSquare('Can everyone see my screen')).toBe(true);
+    expect(fitsBingoSquare('Retrieval augmented generation')).toBe(true);
+    expect(fitsBingoSquare('Bandwidth')).toBe(true);
+  });
+  it('can deal 25 eligible squares from each word list for any shuffle', () => {
     for (const list of wordLists) {
       const eligible = list.tiers.map(tier => tier.filter(fitsBingoSquare));
       expect(
         eligible.reduce((count, tier) => count + Math.min(9, tier.length), 0)
       ).toBeGreaterThanOrEqual(25);
       for (const random of [() => 0, () => 0.5, () => 0.999]) {
-        expect(drawBingoWordList(list.id, random).every(fitsBingoSquare)).toBe(true);
+        const squares = drawBingoWordList(list.id, random);
+        expect(squares).toHaveLength(25);
+        expect(squares.every(fitsBingoSquare)).toBe(true);
       }
     }
-    expect(fitsBingoSquare('Worcestershire')).toBe(false);
-    expect(fitsBingoSquare('Can everyone see my screen')).toBe(false);
   });
   it('contains exactly the 50 US states, without DC or territories', () => {
     const states = wordLists.find(list => list.id === 'us-states')!.tiers.flat();
