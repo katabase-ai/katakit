@@ -355,8 +355,9 @@ their account summary and **Manage account**. The reference host links to
 separate `onConfigureOperation` callback. Neither the public page nor its navigation enables BYOK.
 
 When the current host reports a valid allowance with zero remaining, the shared footer shows a
-right-aligned exhaustion icon that opens an explanation on click; guests retain the existing
-waitlist icon without an additional invitation. Only demos
+right-aligned exhaustion icon that opens an interactive popover on click. It links to the
+host-owned waitlist destination when supplied, without inventing one otherwise; guests retain
+the existing waitlist icon without an additional invitation. Only demos
 declaring `remoteModel` receive sidebar markers; their links remain usable and on-device demos
 remain unmarked. Unknown or invalid allowance, partial usage, and personal-key token counts do
 not imply exhaustion. Word rush retains its existing inline allowance and judging errors; removing

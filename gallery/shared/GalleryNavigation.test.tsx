@@ -133,7 +133,9 @@ test('only cloud-assisted demos get focusable markers when a valid host allowanc
   ]);
   const marker = nav.getByRole('button', { name: 'Word rush: demo usage exhausted' });
   fireEvent.focus(marker);
-  expect(screen.getByRole('tooltip').textContent).toContain('cloud-assisted');
+  expect(screen.getByRole('tooltip').textContent).toBe(
+    'This cloud-assisted demo may not work until usage is available.'
+  );
   expect(screen.getByRole('tooltip').getAttribute('data-align')).toBe('end');
   fireEvent.keyDown(document, { key: 'Escape' });
   expect(screen.queryByRole('tooltip')).toBeNull();

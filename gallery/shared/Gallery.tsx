@@ -295,7 +295,7 @@ export const Gallery = ({
                                 tooltipClassName="gallery-nav-exhausted-tooltip"
                                 align="end"
                                 aria-label={`${demo.title}: demo usage exhausted`}
-                                description="This cloud-assisted demo may not work until usage is available. The link remains available."
+                                description="This cloud-assisted demo may not work until usage is available."
                               >
                                 <CircleAlert size={15} aria-hidden="true" />
                               </GalleryTooltipButton>
