@@ -82,9 +82,9 @@ test('allowance summary follows host updates and explains missing data', () => {
   expect(
     (screen.getByRole('progressbar', { name: 'Demo usage' }) as HTMLProgressElement).value
   ).toBe(80);
-  const explanation = screen.getByText(/This gallery includes limited demo usage/);
-  expect(explanation.textContent).toContain('not how much time is left');
-  expect(explanation.textContent).toContain('Some experiences may still work');
+  const explanation = screen.getByText(
+    'Free usage is limited. Some demos may stop when you run out.'
+  );
   expect(explanation.textContent).not.toMatch(/model calls|model proxy|on-device transcription/i);
   fireEvent.focus(screen.getByRole('button', { name: /80% of available demo usage/ }));
   expect(screen.getByRole('tooltip').textContent).toBe(
@@ -103,8 +103,8 @@ test('allowance summary follows host updates and explains missing data', () => {
   );
   expect(screen.queryByRole('progressbar')).toBeNull();
   expect(screen.getByRole('alert').textContent).toContain('Usage unavailable');
-  expect(screen.getByText(/This gallery includes limited demo usage/).textContent).toContain(
-    'we don’t have a current amount to show'
-  );
+  expect(
+    screen.getByText('Free usage is limited. Some demos may stop when you run out.')
+  ).toBeDefined();
   expect(screen.queryByText('This host has no allowance service.', { selector: 'p' })).toBeNull();
 });

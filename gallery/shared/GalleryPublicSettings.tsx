@@ -83,12 +83,7 @@ export const GalleryPublicSettings = ({
         ) : (
           <>
             <GalleryUsageMeter percent={percent} unavailableReason={usageUnavailableReason} />
-            <p>
-              This gallery includes limited demo usage. The percentage shows how much of your
-              available usage has been used, not how much time is left. Some experiences may still
-              work after the limit is reached. If usage is unavailable, we don’t have a current
-              amount to show.
-            </p>
+            <p>Free usage is limited. Some demos may stop when you run out.</p>
           </>
         )}
       </section>
