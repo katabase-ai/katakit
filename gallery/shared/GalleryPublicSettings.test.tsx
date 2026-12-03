@@ -18,6 +18,10 @@ test('the waitlist uses the host destination without offering signup or sign-in'
   expect(
     screen.getByRole('heading', { name: 'Take your ideas further with Katabase' })
   ).toBeDefined();
+  expect(
+    screen.getByText('We’re building tools to understand how people use your applications.')
+  ).toBeDefined();
+  expect(screen.getByText('Learn what works and improve what matters as you grow.')).toBeDefined();
   expect(screen.queryByText(/access to developer tools/i)).toBeNull();
   expect(screen.getByRole('link', { name: 'Join the waitlist' }).getAttribute('href')).toBe(
     'https://example.com/waitlist'
@@ -76,8 +80,16 @@ test('allowance summary follows host updates and explains missing data', () => {
     </GalleryModelContext>
   );
   expect(
-    (screen.getByRole('progressbar', { name: 'Model call usage' }) as HTMLProgressElement).value
+    (screen.getByRole('progressbar', { name: 'Demo usage' }) as HTMLProgressElement).value
   ).toBe(80);
+  const explanation = screen.getByText(/This gallery includes limited demo usage/);
+  expect(explanation.textContent).toContain('not how much time is left');
+  expect(explanation.textContent).toContain('Some experiences may still work');
+  expect(explanation.textContent).not.toMatch(/model calls|model proxy|on-device transcription/i);
+  fireEvent.focus(screen.getByRole('button', { name: /80% of available demo usage/ }));
+  expect(screen.getByRole('tooltip').textContent).toBe(
+    '80% of available demo usage used. See Settings for details.'
+  );
   view.rerender(
     <GalleryModelContext value={{ allowance: { remaining: 0, total: 5 } }}>
       <GalleryPublicSettings />
@@ -91,5 +103,8 @@ test('allowance summary follows host updates and explains missing data', () => {
   );
   expect(screen.queryByRole('progressbar')).toBeNull();
   expect(screen.getByRole('alert').textContent).toContain('Usage unavailable');
+  expect(screen.getByText(/This gallery includes limited demo usage/).textContent).toContain(
+    'we don’t have a current amount to show'
+  );
   expect(screen.queryByText('This host has no allowance service.', { selector: 'p' })).toBeNull();
 });
