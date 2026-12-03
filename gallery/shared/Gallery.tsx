@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, CircleAlert } from 'lucide-react';
 import {
   galleryDataHandling,
   galleryDemoSections,
@@ -32,6 +32,8 @@ import type { GalleryAccount } from './GalleryAccountButton';
 import { useGalleryEvents } from './galleryEvents';
 import { GalleryRunLocally } from './GalleryRunLocally';
 import { GalleryTermsContext } from './GalleryTermsContext';
+import { galleryUsagePercent } from './GalleryUsageMeter';
+import { GalleryTooltipButton } from './GalleryTooltip';
 
 const OperationSetup = lazy(async () => ({
   default: (await import('./GalleryOperations')).GalleryOperationSetup,
@@ -164,6 +166,7 @@ export const Gallery = ({
       ? usage.report
       : undefined;
   const allowance = currentReport?.allowance;
+  const exhausted = galleryUsagePercent(allowance) === 100;
   const usageUnavailableReason = usesDeveloperKey
     ? 'Your configured provider does not report a demo allowance.'
     : !connectModel
@@ -313,12 +316,24 @@ export const Gallery = ({
                     </div>
                     <div className="gallery-nav-children" id={childrenId} hidden={!expanded}>
                       {sectionDemos.map(demo => (
-                        <span key={demo.id}>
+                        <span className="gallery-nav-demo" key={demo.id}>
                           {renderLink({
                             demo,
                             children: demo.title,
                             current: !developerPage && !settingsPage && activeDemo?.id === demo.id,
                           })}
+                          {exhausted &&
+                            requiresGalleryCapability(demo.requiredCapabilities, 'remoteModel') && (
+                              <GalleryTooltipButton
+                                className="gallery-nav-exhausted"
+                                tooltipClassName="gallery-nav-exhausted-tooltip"
+                                align="end"
+                                aria-label={`${demo.title}: demo usage exhausted`}
+                                description="This cloud-assisted demo will not work until you get more credits."
+                              >
+                                <CircleAlert size={15} aria-hidden="true" />
+                              </GalleryTooltipButton>
+                            )}
                         </span>
                       ))}
                     </div>
