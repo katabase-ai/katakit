@@ -293,6 +293,14 @@ test('reports load, microphone, and recording outcomes to the host without recog
   expect(reported[0]).toMatchObject({ outcome: 'completed', model: 'moonshine-small' });
   expect(reported[2]).toMatchObject({ outcome: 'granted' });
   expect(reported[4]).toMatchObject({ segmentCount: 2 });
+  await owner.start();
+  await Promise.all([owner.stop(), owner.stop('tabHidden')]);
+  expect(reported.some(event => event.type === 'capturePausedOnTabHidden')).toBe(false);
+  await owner.start();
+  await Promise.all([owner.stop('tabHidden'), owner.stop('tabHidden')]);
+  expect(reported.filter(event => event.type === 'capturePausedOnTabHidden')).toEqual([
+    { type: 'capturePausedOnTabHidden', demoId: 'notes' },
+  ]);
   expect(JSON.stringify(reported)).not.toContain('spoken');
   await owner.select('whisper-tiny');
   expect(reported.at(-1)).toEqual({

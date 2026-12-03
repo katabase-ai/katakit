@@ -72,7 +72,7 @@ export const createGallerySpeech = ({
   let pendingDisposal: Promise<void> | undefined;
   const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
   let loadStartedAt: number | undefined;
-  let microphoneRequested = false;
+  let microphoneRequest: { demoId?: string } | undefined;
   let recording: { startedAt: number; segmentCount: number; demoId?: string } | undefined;
   /** Derives host events from one phase change. `cancelled` marks a visitor's own cancellation. */
   const reportPhase = (next: TranscriptionState, cancelled = false) => {
@@ -96,12 +96,13 @@ export const createGallerySpeech = ({
       loadStartedAt = undefined;
     }
     if (next.phase === 'starting') {
-      if (!microphoneRequested) onEvent({ type: 'microphoneRequested', model, demoId });
-      microphoneRequested = true;
+      if (!microphoneRequest) {
+        microphoneRequest = { demoId };
+        onEvent({ type: 'microphoneRequested', model, demoId });
+      }
       return;
     }
-    if (microphoneRequested) {
-      microphoneRequested = false;
+    if (microphoneRequest) {
       onEvent({
         type: 'microphoneAnswered',
         outcome:
@@ -113,8 +114,9 @@ export const createGallerySpeech = ({
                 ? 'denied'
                 : 'unavailable',
         ...errorCode,
-        demoId,
+        demoId: microphoneRequest.demoId,
       });
+      microphoneRequest = undefined;
     }
     if (next.phase === 'running' && !recording) {
       recording = { startedAt: performance.now(), segmentCount: 0, demoId };
@@ -295,7 +297,15 @@ export const createGallerySpeech = ({
         }
       });
     },
-    stop: () => {
+    stop: (reason?: 'tabHidden') => {
+      // The first stop wins even while the transcriber is still draining a manual pause.
+      if (
+        reason === 'tabHidden' &&
+        wantsRecording &&
+        recording &&
+        snapshot.input.phase === 'running'
+      )
+        onEvent?.({ type: 'capturePausedOnTabHidden', demoId: recording.demoId });
       wantsRecording = false;
       if (snapshot.starting) cancelLoading();
       return enqueue(finish);
