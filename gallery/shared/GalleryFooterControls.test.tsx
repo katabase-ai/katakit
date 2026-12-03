@@ -26,14 +26,19 @@ test.each([
     const footer = screen.getByRole('region', { name: 'Operation status' });
     expect(footer.dataset.usagePhase).toBe(phase);
     const progress = screen.getByRole('progressbar', {
-      name: 'Model call usage',
+      name: 'Demo usage',
     }) as HTMLProgressElement;
     expect(progress.value).toBe(percent);
     expect(screen.getByText(`${percent}%`)).toBeDefined();
     expect(screen.getByText('Usage')).toBeDefined();
-    fireEvent.focus(screen.getByRole('button', { name: /of your allowed model calls/ }));
-    expect(screen.getByRole('tooltip').textContent).toContain('on-device transcription does not');
-    fireEvent.keyDown(screen.getByRole('button', { name: /of your allowed model calls/ }), {
+    const meter = screen.getByRole('button', {
+      name: `${percent}% of available demo usage used. See Settings for details.`,
+    });
+    fireEvent.focus(meter);
+    expect(screen.getByRole('tooltip').textContent).toBe(
+      `${percent}% of available demo usage used. See Settings for details.`
+    );
+    fireEvent.keyDown(meter, {
       key: 'Escape',
     });
     expect(screen.queryByRole('tooltip')).toBeNull();

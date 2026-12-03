@@ -54,11 +54,8 @@ export const GalleryPublicSettings = ({
         ) : (
           <>
             <h2 id="gallery-settings-account-title">Take your ideas further with Katabase</h2>
-            <p>
-              A place to understand how your applications behave, learn from real interactions, and
-              make them better as they grow. From experimenting with prompts and models to tracking
-              quality, latency, and cost, Katabase will help you take the next step.
-            </p>
+            <p>We’re building tools to understand how people use your applications.</p>
+            <p>Learn what works and improve what matters as you grow.</p>
             <div className="gallery-settings-account-actions">
               {account?.waitlistUrl && (
                 <a className="site-button" href={account.waitlistUrl}>
@@ -86,9 +83,7 @@ export const GalleryPublicSettings = ({
         ) : (
           <>
             <GalleryUsageMeter percent={percent} unavailableReason={usageUnavailableReason} />
-            <p>
-              The percentage of allowed model calls used. On-device transcription doesn’t count.
-            </p>
+            <p>Free usage is limited. Some demos may stop when you run out.</p>
           </>
         )}
       </section>

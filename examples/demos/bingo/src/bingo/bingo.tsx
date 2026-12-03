@@ -192,7 +192,6 @@ const BingoBody = ({
                 key={index}
                 type="button"
                 data-marked={marked[index]}
-                data-long={phrase.length > 22}
                 aria-pressed={marked[index]}
                 onClick={() => {
                   bingoKatakit.katakit.getMethods(BingoPlugin).changeSquare(index, !marked[index]);
