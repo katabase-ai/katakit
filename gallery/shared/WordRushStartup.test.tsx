@@ -8,6 +8,9 @@ import { GallerySpeechProvider } from './GallerySpeechProvider';
 import { WordRushGalleryDemo } from './WordRushGalleryDemo';
 import { wordRushDemoDetails } from './galleryDemoDetails';
 import { GalleryConsentProvider } from './GalleryConsentProvider';
+import { GalleryInferenceProvider } from './GalleryInferenceProvider';
+import { GallerySpeechControls } from './GallerySpeechControls';
+import { GalleryModelError } from './galleryModel';
 
 const decisions = {
   model: 'typesafe/jev-1.13',
@@ -255,6 +258,52 @@ test('a chat-only host cannot reveal a challenge or spend round time without a J
   expect(screen.queryByText('Name ocean animals.')).toBeNull();
   expect(screen.getByRole('timer').textContent).toBe('1:00');
   expect(mic.stop).toHaveBeenCalledOnce();
+  view.unmount();
+  await act(async () => {});
+});
+
+test('Word rush removes only the reported exhausted-session error in favor of the shared footer', async () => {
+  const mic = microphone();
+  mic.ready.resolve();
+  const connect = vi.fn(
+    async ({
+      onAllowance,
+    }: {
+      onAllowance: (value: { remaining: number; total: number }) => void;
+    }) => {
+      onAllowance({ remaining: 0, total: 5 });
+      throw new GalleryModelError("You've used this session's demo allowance.", {
+        terminal: true,
+        code: 'session_allowance',
+      });
+    }
+  );
+  const view = render(
+    <GalleryConsentProvider>
+      <GallerySpeechProvider>
+        <GalleryInferenceProvider>
+          <Gallery
+            demos={[wordRushDemoDetails]}
+            activeDemo={wordRushDemoDetails}
+            connectModel={connect}
+            account={{ waitlistUrl: 'https://example.com/waitlist' }}
+            input={<GallerySpeechControls />}
+            renderLink={({ children }) => <a href="#demo">{children}</a>}
+          >
+            <WordRushGalleryDemo />
+          </Gallery>
+        </GalleryInferenceProvider>
+      </GallerySpeechProvider>
+    </GalleryConsentProvider>
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Start round' }));
+  await act(async () => {});
+  expect(connect).toHaveBeenCalledOnce();
+  expect(screen.getByRole('button', { name: 'Demo usage exhausted' })).toBeDefined();
+  expect(
+    screen.getByRole('link', { name: 'Out of demo usage? Join the waitlist.' }).getAttribute('href')
+  ).toBe('https://example.com/waitlist');
+  expect(screen.queryByText("You've used this session's demo allowance.")).toBeNull();
   view.unmount();
   await act(async () => {});
 });

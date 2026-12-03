@@ -354,6 +354,16 @@ their account summary and **Manage account**. The reference host links to
 `onOpenSettings` for mode-appropriate host navigation; developer operation recovery keeps its
 separate `onConfigureOperation` callback. Neither the public page nor its navigation enables BYOK.
 
+When the current host reports a valid allowance with zero remaining, the shared footer shows an
+exhaustion icon and, for guests with a `waitlistUrl`, a direct waitlist invitation. Only demos
+declaring `remoteModel` receive sidebar markers; their links remain usable and on-device demos
+remain unmarked. Unknown or invalid allowance, partial usage, and personal-key token counts do
+not imply exhaustion. Word rush hides its session-allowance error only when this shared exhausted
+state is available; other setup and judging errors stay visible. Embedding hosts must adopt this
+gallery source revision, continue forwarding authoritative `onAllowance` reports, and supply their
+own waitlist destination. A fresh page without a report remains unknown; this change does not
+request or infer an allowance on load or change the host's budget policy.
+
 Plain hover text uses `GalleryTooltip` for custom triggers (including the header switch), or
 `GalleryTooltipButton` for buttons. Both share hover, focus, tap, Escape, and outside-pointer
 dismissal. Side/alignment options position the panel; local CSS variables control sizing.

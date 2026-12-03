@@ -165,6 +165,31 @@
   background: var(--color-surface-muted, var(--color-paper-2));
   color: var(--color-link, var(--color-accent));
 }
+.katakit-gallery .gallery-nav-demo {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.katakit-gallery .gallery-nav-demo > a {
+  flex: 1;
+  min-width: 0;
+}
+.katakit-gallery .gallery-nav-exhausted {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  color: light-dark(rgb(205 39 35), rgb(255 85 78));
+  cursor: pointer;
+}
+@media (pointer: coarse) {
+  .katakit-gallery .gallery-nav-exhausted {
+    width: 44px;
+    height: 44px;
+  }
+}
 .katakit-gallery .gallery-nav-label > a {
   flex: 1;
   color: var(--color-ink);

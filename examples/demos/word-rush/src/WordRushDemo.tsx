@@ -22,6 +22,8 @@ type WordRushDemoProps = {
   connect?: (input: { signal: AbortSignal }) => Promise<WordRushConnection>;
   controls?: ReactNode;
   connectionHelp?: ReactNode;
+  /** Host may replace only its known exhausted session error with shared usage UI. */
+  suppressExhaustedAllowanceError?: boolean;
   showIntroduction?: boolean;
   renderModelControls?: (controls: ReactNode) => ReactNode;
   renderRoundControls?: (controls: ReactNode) => ReactNode;
@@ -49,6 +51,7 @@ export const WordRushDemo = ({
   connect,
   controls,
   connectionHelp,
+  suppressExhaustedAllowanceError = false,
   showIntroduction = true,
   renderModelControls = controls => controls,
   renderRoundControls,
@@ -155,7 +158,10 @@ export const WordRushDemo = ({
       {!connect &&
         !state.connected &&
         (connectionHelp ?? <p>Configure a judging connection to play.</p>)}
-      {failure && <p role="alert">{failure.message}</p>}
+      {failure &&
+        !(suppressExhaustedAllowanceError && failure.policy.code === 'session_allowance') && (
+          <p role="alert">{failure.message}</p>
+        )}
       {state.failure && !state.failure.policy.terminal && !state.failure.policy.restart && (
         <Button onClick={runtime.retry}>Retry judging</Button>
       )}

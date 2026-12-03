@@ -1,7 +1,10 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
 import { Gallery } from './Gallery';
+import { GalleryInferenceProvider, useGalleryInference } from './GalleryInferenceProvider';
+import { useGalleryUsage } from './GalleryUsageProvider';
+import type { GalleryModelConnect } from './galleryModel';
 import {
   bingoDemoDetails,
   wordRushDemoDetails,
@@ -73,4 +76,68 @@ test('omits empty sections and never shows demos the host did not select', () =>
       .getAllByRole('link')
       .map(link => link.textContent)
   ).toEqual(['Welcome', 'Bingo']);
+});
+
+test('only cloud-assisted demos get focusable markers when a valid host allowance is exhausted', () => {
+  const connectModel = (async () => {
+    throw new Error('unused');
+  }) as GalleryModelConnect;
+  const Report = () => {
+    const inference = useGalleryInference();
+    const usage = useGalleryUsage();
+    const report = (remaining: number, total = 5) =>
+      usage?.reportAllowance(connectModel, inference!.owner.getSignal(), { remaining, total });
+    return (
+      <>
+        <button onClick={() => report(1)}>Report partial</button>
+        <button onClick={() => report(0, 0)}>Report invalid</button>
+        <button onClick={() => report(0)}>Report exhaustion</button>
+      </>
+    );
+  };
+  render(
+    <GalleryInferenceProvider>
+      <Report />
+      <Gallery
+        demos={[
+          transcriptionDemoDetails,
+          bingoDemoDetails,
+          colorClashDemoDetails,
+          wordRushDemoDetails,
+          notesDemoDetails,
+          listExtractionDemoDetails,
+        ]}
+        activeDemo={bingoDemoDetails}
+        connectModel={connectModel}
+        renderLink={({ demo, children }) => (
+          <a href={demo ? `/demos/${demo.id}` : '/'}>{children}</a>
+        )}
+      />
+    </GalleryInferenceProvider>
+  );
+  const nav = within(screen.getByRole('navigation', { name: 'React demos' }));
+  expect(nav.queryAllByRole('button', { name: /demo usage exhausted/ })).toHaveLength(0);
+  fireEvent.click(screen.getByRole('button', { name: 'Report partial' }));
+  expect(nav.queryAllByRole('button', { name: /demo usage exhausted/ })).toHaveLength(0);
+  fireEvent.click(screen.getByRole('button', { name: 'Report invalid' }));
+  expect(nav.queryAllByRole('button', { name: /demo usage exhausted/ })).toHaveLength(0);
+  act(() => fireEvent.click(screen.getByRole('button', { name: 'Report exhaustion' })));
+  expect(
+    nav
+      .getAllByRole('button', { name: /demo usage exhausted/ })
+      .map(button => button.getAttribute('aria-label'))
+  ).toEqual([
+    'Word rush: demo usage exhausted',
+    'Structured notes: demo usage exhausted',
+    'List extraction: demo usage exhausted',
+  ]);
+  const marker = nav.getByRole('button', { name: 'Word rush: demo usage exhausted' });
+  fireEvent.focus(marker);
+  expect(screen.getByRole('tooltip').textContent).toContain('cloud-assisted');
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(screen.queryByRole('tooltip')).toBeNull();
+  expect(nav.getByRole('link', { name: 'Word rush' }).getAttribute('href')).toBe(
+    '/demos/word-rush'
+  );
+  expect(nav.getByRole('link', { name: 'Bingo' }).getAttribute('href')).toBe('/demos/bingo');
 });

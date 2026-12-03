@@ -1,7 +1,7 @@
 import { useContext } from 'react';
 import { useGallerySpeech } from './GallerySpeechProvider';
 import { GalleryModelContext } from './galleryModel';
-import { Settings } from 'lucide-react';
+import { CircleAlert, Settings } from 'lucide-react';
 import { GalleryAccountButton } from './GalleryAccountButton';
 import { GalleryTokenCounter, GalleryUsageMeter, galleryUsagePercent } from './GalleryUsageMeter';
 import { GalleryTooltipButton } from './GalleryTooltip';
@@ -46,7 +46,21 @@ export const GallerySpeechControls = () => {
           </GalleryTooltipButton>
         )}
         <GalleryAccountButton />
+        {phase === 'exhausted' && (
+          <GalleryTooltipButton
+            className="gallery-footer-icon gallery-exhausted-icon"
+            aria-label="Demo usage exhausted"
+            description="You are out of demo usage. Many applications may not work; on-device demos still work."
+          >
+            <CircleAlert aria-hidden="true" />
+          </GalleryTooltipButton>
+        )}
       </div>
+      {phase === 'exhausted' && !account?.user && account?.waitlistUrl && (
+        <a className="gallery-exhausted-invitation" href={account.waitlistUrl}>
+          Out of demo usage? Join the waitlist.
+        </a>
+      )}
       {tokenUsage ? (
         <GalleryTokenCounter usage={tokenUsage} />
       ) : (
