@@ -146,6 +146,9 @@ test('a model download alone leaves Welcome untested and preserves the privacy l
   expect(terms.getAttribute('href')).toBe('https://example.com/terms');
   expect(terms.getAttribute('target')).toBe('_blank');
   expect(terms.getAttribute('rel')).toBe('noopener noreferrer');
+  expect(screen.getByRole('region', { name: 'How cloud servers work' }).textContent).toContain(
+    'Microphone audio stays on your device'
+  );
 });
 
 test('Welcome shows consent for setup once per visit and keeps it hidden when retesting', async () => {
@@ -333,7 +336,7 @@ test('Welcome places the agreed copy under its headings and confines markers to 
   );
   const cloudHeading = screen.getByRole('heading', { name: 'How cloud servers work' });
   expect(cloudHeading.nextElementSibling?.textContent).toContain(
-    'reason about the conversation as it unfolds'
+    'send transcript text to a model service when you use their cloud features'
   );
   const legend = screen.getByLabelText('Demo data handling');
   expect(within(legend).getByText('On-device')).toBeDefined();

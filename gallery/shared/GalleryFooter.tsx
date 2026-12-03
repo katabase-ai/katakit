@@ -1,6 +1,6 @@
 import { useCallback, type ReactNode, type RefCallback } from 'react';
 
-/** Reserve mobile footer space and size the desktop sidebar without constraining demo content. */
+/** Reserve mobile footer space and bound the sticky navigation without constraining demo content. */
 export const GalleryFooter = ({ children }: { children: ReactNode }) => {
   const measureInput: RefCallback<HTMLElement> = useCallback(node => {
     const gallery = node?.closest('.katakit-gallery');

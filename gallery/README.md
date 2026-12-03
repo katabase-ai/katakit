@@ -185,6 +185,12 @@ A host can select metadata and render `shared/Gallery.tsx` without importing rec
 app's bootstrap. Import `shared/gallery.css` for the scoped presentation. It owns the gallery’s
 inner type scale, spacing, control styles, and demo layout resets while using the host’s font and
 palette tokens. It does not import a global reset.
+The shell uses the host's available width, with a collapsible navigation rail, a full-height
+sidebar divider, and a footer divider across the gallery's width. Welcome alone centers its
+header and body in a bounded column; demo content keeps the remaining width. To make the footer
+span the _window_, an embedding host must also remove its own outer gallery container width cap.
+The website consumes pinned shared source: adopt this revision there and verify its responsive
+navigation and published policy destinations separately; changing the local host does not update it.
 
 The default local gallery uses the Katabase website’s adapted **Cobalt** theme in both light and
 dark modes. `shared/theme.css` provides that application-level skin: cool paper surfaces, Inter
@@ -207,7 +213,7 @@ defaults use the delivered recognizer without an upfront model picker. Welcome a
 the demo views render `GalleryCaptureControls` beside their content. Pass an absolute `privacyUrl`
 to link to the host’s policy in a separate tab (`noopener noreferrer`); independent hosts may omit
 it or supply their own. The local reference host passes `https://katabase.com/privacy`; Katabase’s
-website host should pass the same URL. Its current 404 is tracked in the website integration issue.
+website host should pass the same URL after checking that its policy routes are published.
 Hosts supply `termsUrl` to show Terms of Service beside Privacy Policy on Welcome and public
 Settings, and “By continuing, you agree to our Terms of Service.” below each primary capture
 button. The link opens separately with `noopener noreferrer`. Secondary Pause, Stop, and Cancel

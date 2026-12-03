@@ -4,7 +4,10 @@ import { afterEach, expect, test } from 'vitest';
 import { Gallery } from './Gallery';
 import { galleryDemoDetails } from './galleryDemoDetails';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.sessionStorage.clear();
+});
 
 const renderGallery = (demos = [...galleryDemoDetails]) =>
   render(
@@ -67,4 +70,33 @@ test('unpublished sections have neither navigation links nor toggles', () => {
   const navigation = screen.getByRole('navigation', { name: 'React demos' });
   expect(within(navigation).queryByRole('link', { name: 'Games' })).toBeNull();
   expect(within(navigation).queryByRole('button', { name: 'Hide Games demos' })).toBeNull();
+});
+
+test('the entire demo navigation collapses without hiding content or the full-width footer', () => {
+  const { container } = renderGallery();
+  const toggle = screen.getByRole('button', { name: 'Collapse demo navigation' });
+  const nav = screen.getByRole('navigation', { name: 'React demos' });
+  expect(toggle.getAttribute('aria-controls')).toBe(nav.id);
+  expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  toggle.focus();
+  fireEvent.click(toggle);
+  expect(document.activeElement).toBe(toggle);
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  expect(nav.hidden).toBe(true);
+  expect(screen.queryByRole('navigation', { name: 'React demos' })).toBeNull();
+  expect(container.querySelector('.katakit-gallery')?.getAttribute('data-sidebar-collapsed')).toBe(
+    'true'
+  );
+  expect(screen.getByRole('heading', { name: 'Meetings' })).toBeDefined();
+  expect(container.querySelector('.gallery-speech-controls')?.parentElement).toBe(
+    container.querySelector('.katakit-gallery')
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Expand demo navigation' }));
+  expect(nav.hidden).toBe(false);
+  expect(within(nav).getByRole('link', { name: 'Welcome' })).toBeDefined();
+  fireEvent.click(toggle);
+  cleanup();
+  renderGallery();
+  expect(screen.getByRole('button', { name: 'Expand demo navigation' })).toBeDefined();
+  expect(screen.queryByRole('navigation', { name: 'React demos' })).toBeNull();
 });
