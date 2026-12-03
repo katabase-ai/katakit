@@ -15,8 +15,9 @@ Use the smallest arrangement that makes the demo's owners and boundaries clear.
   and install/build/run that directory without cloning or installing Katakit itself. No sibling imports, private packages,
   escaping symlinks, workspace-only versions, or source aliases inside a feature demo.
 - Use public Katakit APIs and registry dependencies.
-- Intentional copies remain real local files. Maintain canonical-copy checks for shared
-  example material; do not solve duplication with a dependency outside the copied folder.
+- Public copies contain real local files. Editable demos may link regular shared files
+  under `internal/examples/shared/`; promotion inlines them before publication. Do not
+  add sibling imports or a dependency outside the copied folder to public examples.
 
 ## Documentation
 

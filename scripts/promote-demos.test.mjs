@@ -1,10 +1,18 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { promoteDemo, untrackedPromotionFiles } from './promote-demos.mjs';
+import { promoteDemo, untrackedPromotionFiles, validatePromotion } from './promote-demos.mjs';
 
 const setup = t => {
   const root = mkdtempSync(join(tmpdir(), 'katakit-promote-'));
@@ -37,7 +45,42 @@ test('rejects unsafe names and symlinks without touching the public copy', t => 
   const { root } = setup(t);
   assert.throws(() => promoteDemo(root, '../bingo', true), /Invalid demo name/);
   symlinkSync('app.ts', join(root, 'internal/examples/demos/bingo/src/link.ts'));
-  assert.throws(() => promoteDemo(root, 'bingo', true), /symlink/);
+  assert.throws(() => promoteDemo(root, 'bingo', true), /escapes internal\/examples\/shared/);
+  assert.equal(readFileSync(join(root, 'examples/demos/bingo/src/app.ts'), 'utf8'), 'old');
+});
+
+test('inlines approved internal links as regular public files', t => {
+  const { root, put } = setup(t);
+  put('internal/examples/shared/app.ts', 'shared source');
+  rmSync(join(root, 'internal/examples/demos/bingo/src/app.ts'));
+  symlinkSync('../../../shared/app.ts', join(root, 'internal/examples/demos/bingo/src/app.ts'));
+  assert.deepEqual(promoteDemo(root, 'bingo', true), [
+    'remove src/obsolete.ts',
+    'update src/app.ts',
+  ]);
+  const publicFile = join(root, 'examples/demos/bingo/src/app.ts');
+  assert.equal(readFileSync(publicFile, 'utf8'), 'shared source');
+  assert.ok(!lstatSync(publicFile).isSymbolicLink());
+  assert.deepEqual(promoteDemo(root, 'bingo'), []);
+});
+
+test('rejects dangling, escaping, chained and directory links before changing public files', t => {
+  const { root, put } = setup(t);
+  put('internal/examples/shared/app.ts', 'shared source');
+  put('internal/examples/shared/nested/file.ts', 'nested source');
+  const link = join(root, 'internal/examples/demos/bingo/src/link.ts');
+  for (const [destination, error] of [
+    ['../../../shared/missing.ts', /regular file/],
+    ['../../../shared/nested', /regular file/],
+    ['../../../../../outside.ts', /escapes/],
+  ]) {
+    symlinkSync(destination, link);
+    assert.throws(() => promoteDemo(root, 'bingo', true), error);
+    rmSync(link);
+  }
+  symlinkSync('app.ts', join(root, 'internal/examples/shared/alias.ts'));
+  symlinkSync('../../../shared/alias.ts', link);
+  assert.throws(() => promoteDemo(root, 'bingo', true), /regular file/);
   assert.equal(readFileSync(join(root, 'examples/demos/bingo/src/app.ts'), 'utf8'), 'old');
 });
 
@@ -83,6 +126,11 @@ test('detects ignored files that git status would omit from a promotion', t => {
   put('internal/examples/demos/bingo/.env.local', 'private');
   execFileSync('git', ['init', '-q'], { cwd: root });
   execFileSync('git', ['add', '.'], { cwd: root });
+  execFileSync(
+    'git',
+    ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qm', 'fixture'],
+    { cwd: root }
+  );
   assert.deepEqual(untrackedPromotionFiles(root, 'bingo'), [
     'internal/examples/demos/bingo/local.secret',
     'examples/demos/bingo/local.secret',
@@ -94,4 +142,37 @@ test('detects ignored files that git status would omit from a promotion', t => {
     }).includes('local.secret'),
     false
   );
+});
+
+test('refuses an ignored shared source even when the demo link is tracked', t => {
+  const { root, put } = setup(t);
+  put('.gitignore', '*.secret\n');
+  put('internal/examples/shared/private.secret', 'sensitive');
+  const link = join(root, 'internal/examples/demos/bingo/src/shared.ts');
+  symlinkSync('../../../shared/private.secret', link);
+  execFileSync('git', ['init', '-q'], { cwd: root });
+  execFileSync('git', ['add', '.'], { cwd: root });
+  execFileSync(
+    'git',
+    ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qm', 'fixture'],
+    { cwd: root }
+  );
+  assert.deepEqual(untrackedPromotionFiles(root, 'bingo'), [
+    'internal/examples/shared/private.secret',
+  ]);
+  assert.throws(() => validatePromotion(root, 'bingo'), /not committed to git/);
+});
+
+test('a modified tracked shared source is visible to the promotion clean-tree check', t => {
+  const { root, put } = setup(t);
+  put('internal/examples/shared/app.ts', 'committed');
+  execFileSync('git', ['init', '-q'], { cwd: root });
+  execFileSync('git', ['add', '.'], { cwd: root });
+  execFileSync(
+    'git',
+    ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qm', 'fixture'],
+    { cwd: root }
+  );
+  put('internal/examples/shared/app.ts', 'edited');
+  assert.throws(() => validatePromotion(root, 'bingo'), /Commit development and shared changes/);
 });
