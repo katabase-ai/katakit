@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- **Breaking:** Replace `await running.getMethods(Persistence).kill()` with a single `running.stop()` after inputs drain. Shutdown queues the final save behind earlier writes. If you need confirmation that data reached storage, track completion in your storage adapter; `stop()` returns before the write finishes.
+
 ## 0.2.0
 
 - Append full recorded events from core's built-in log. History supplied at startup is skipped.

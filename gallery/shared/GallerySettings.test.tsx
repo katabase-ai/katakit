@@ -141,8 +141,7 @@ const View = ({
   </GallerySpeechProvider>
 );
 const turn = (runtime: ReturnType<typeof createNotesDemo>, text: string) => {
-  runtime.ingestSegment({ id: crypto.randomUUID(), sourceId: 'test', text });
-  runtime.flush();
+  runtime.notes.recordTurn({ id: crypto.randomUUID(), sourceId: 'test', text });
 };
 const hostConnection = (
   requestCompletion: NotesConnection['requestCompletion']
@@ -186,7 +185,7 @@ test('public mode ignores saved developer keys and visitor flags, and uses only 
   await screen.findByText('Public note');
   expect(host).toHaveBeenCalledOnce();
   expect(
-    (screen.getByRole('progressbar', { name: 'Model call usage' }) as HTMLProgressElement).value
+    (screen.getByRole('progressbar', { name: 'Demo usage' }) as HTMLProgressElement).value
   ).toBe(20);
   expect(direct).not.toHaveBeenCalled();
   expect(JSON.parse(request.mock.calls[0]![0].body).model).toBe('host/model');
@@ -408,7 +407,7 @@ test('reported usage stays live without restarting inference, survives navigatio
   expect(screen.getByText('80%')).toBeDefined();
   fireEvent.click(screen.getByRole('switch', { name: 'Developer mode' }));
   expect(screen.queryByText('Usage unavailable')).toBeNull();
-  expect(screen.queryByRole('progressbar', { name: 'Model call usage' })).toBeNull();
+  expect(screen.queryByRole('progressbar', { name: 'Demo usage' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Settings' })).toBeDefined();
   view.unmount();
   runtime.close();
@@ -496,7 +495,7 @@ test('public Settings opens account content, shares allowance with the footer, a
   expect(screen.queryByRole('navigation', { name: 'Operation views' })).toBeNull();
   expect(
     screen
-      .getAllByRole('progressbar', { name: 'Model call usage' })
+      .getAllByRole('progressbar', { name: 'Demo usage' })
       .map(element => (element as HTMLProgressElement).value)
   ).toEqual([80, 80]);
   fireEvent.click(

@@ -17,7 +17,7 @@ export type TranscriptTurnsProps = {
   layout?: 'compact' | 'full';
   /** Shown only when there is no completed, current, or provisional text. */
   emptyState?: ReactNode;
-  /** Optional labels beside the pending and provisional text in the full layout. */
+  /** Optional labels beside the pending and provisional text. */
   currentLabel?: string;
   provisionalLabel?: string;
   /** Override timestamp formatting when a demo has an explicit missing-time message. */
@@ -58,6 +58,7 @@ export const TranscriptTurns = ({
   const draft = provisional && (
     <article className="transcript-entry" data-interim="true">
       <span className="transcript-entry-index">··</span>
+      <span className="transcript-entry-time" aria-hidden="true" />
       <div className="transcript-entry-body">
         <p>{provisional}</p>
         {provisionalLabel && <span className="transcript-entry-status">{provisionalLabel}</span>}
@@ -77,16 +78,17 @@ export const TranscriptTurns = ({
       {ordered.map(({ turn, number, pending }) => (
         <article
           className="transcript-entry"
+          data-live={pending}
           key={pending ? 'pending' : 'id' in turn ? turn.id : number}
         >
           <span className="transcript-entry-index">{String(number).padStart(2, '0')}</span>
+          <time className="transcript-entry-time">{timeLabel(turn.startMs)}</time>
           <div className="transcript-entry-body">
             <p>{turn.text}</p>
             {pending && currentLabel && (
               <span className="transcript-entry-status">{currentLabel}</span>
             )}
           </div>
-          <time>{timeLabel(turn.startMs)}</time>
         </article>
       ))}
       {order === 'oldest-first' && draft}

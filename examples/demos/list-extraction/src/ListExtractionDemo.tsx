@@ -310,6 +310,7 @@ export const ListExtractionDemo = ({
                 disabled={
                   !connect ||
                   !turns.length ||
+                  !!state.current ||
                   listening ||
                   captureBusy ||
                   busy ||

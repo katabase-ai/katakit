@@ -101,11 +101,6 @@
 .color-clash-play:disabled {
   cursor: wait;
 }
-.color-clash-message .color-clash-privacy {
-  margin: 16px 0 0;
-  color: var(--color-muted);
-  font-size: 11px;
-}
 .color-clash-message .color-clash-error {
   color: var(--color-error);
   font-size: 13px;
@@ -155,11 +150,6 @@
 .color-clash-message .color-clash-permission-help p {
   margin: 0;
   font-size: 14px;
-}
-.color-clash-message progress {
-  max-width: 100%;
-  width: 200px;
-  accent-color: var(--color-accent);
 }
 .color-clash-prompt {
   position: absolute;

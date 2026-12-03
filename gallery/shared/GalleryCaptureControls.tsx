@@ -56,11 +56,13 @@ const CaptureButton = ({
       />
       {showConsent && (
         <span id={consentId} className="gallery-capture-consent">
-          {galleryTermsNotice.beforeLink}
-          <a href={termsUrl} target="_blank" rel="noopener noreferrer">
-            {galleryTermsNotice.linkText}
-          </a>
-          {galleryTermsNotice.afterLink}
+          <span>{galleryTermsNotice.beforeLink}</span>
+          <span>
+            <a href={termsUrl} target="_blank" rel="noopener noreferrer">
+              {galleryTermsNotice.linkText}
+            </a>
+            {galleryTermsNotice.afterLink}
+          </span>
         </span>
       )}
     </>

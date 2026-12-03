@@ -31,7 +31,12 @@ const BrowserBingoDemo = () => {
           />
         }
       >
-        <BingoView showIntroduction={false} />
+        <BingoView
+          showIntroduction={false}
+          onWordListChange={async () => {
+            if (microphone.listening) await microphone.toggle();
+          }}
+        />
       </DemoPageWrapper>
     </MicrophoneTranscriberContext>
   );

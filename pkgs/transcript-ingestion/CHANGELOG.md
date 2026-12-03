@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+- **Breaking:** Remove `flush()` and `close()`. At session end, drain the input and call `running.stop()` to finalize the pending turn and cancel its silence timer. During a continuing session, let delivery silence finalize the turn. Register persistence before ingestion so it can save the final turn.
+- Overlapping utterances now retain the furthest end timestamp.
+
 ## 0.2.0
 
 - Restore draft text, pending turns, and completed turns from core's event log without restarting timers or generating replacement IDs.

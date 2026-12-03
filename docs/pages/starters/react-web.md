@@ -10,7 +10,7 @@ Turns are held in memory and disappear on reload. Live microphone checks have co
 
 ## Get started
 
-Follow the [starter README](https://github.com/katabase-ai/katakit/blob/main/examples/starters/react-web/README.md#copy-and-run) for prerequisites and exact copy, install, build, and run commands. Open its localhost URL, choose **Start recording**, and grant microphone access. First use downloads model weights. Speak, then choose **Stop recording** to finish the last turn.
+Follow the [starter README](https://github.com/katabase-ai/katakit/blob/main/examples/starters/react-web/README.md#copy-and-run) for prerequisites and exact copy, install, build, and run commands. Open its localhost URL, choose **Start recording**, and grant microphone access. First use downloads model weights. Speak, then choose **Stop recording** to drain the recognizer.
 
 ## Platform considerations
 
@@ -20,11 +20,11 @@ Production hosting needs HTTPS and COOP/COEP response headers for Moonshine's sh
 
 ### Data and input lifetime
 
-Recognition runs on the device. The first model download contacts its provider, but the starter does not send audio or transcripts to an application server. Stop flushes remaining text; disposal releases the microphone and recognition resources. Preserve that ownership when replacing the input or changing how the React root is mounted.
+Recognition runs on the device. The first model download contacts its provider, but the starter does not send audio or transcripts to an application server. Stopping capture can leave final words visible as a pending turn until the silence timer fires. On unmount the host disposes the microphone and stops the running Katakit instance.
 
 ## Make it yours
 
-- **Change the input:** replace the recognizer wiring in `src/main.tsx`. Keep provisional updates distinct from finalized segments, retain source/segment IDs, and flush remaining text on Stop.
+- **Change the input:** replace the recognizer wiring in `src/main.tsx`. Keep provisional updates distinct from finalized segments and retain source/segment IDs.
 - **Change application behavior:** assemble additional plugins in `src/katakit.ts`. Derive application content from events rather than introducing a second writable state store.
 - **Change the interface:** adapt the React components and observable subscriptions in `src/main.tsx`; release subscriptions and input resources when their owner unmounts.
 - **Add persistence:** the current turns are memory-only. Connect an explicit storage owner to the [event log and persistence APIs](../reference/plugins/persistence.md), and decide how saved data is restored and cleared.

@@ -54,12 +54,9 @@ export const TranscriptView = ({
           provisional={provisional}
           order="oldest-first"
           layout="full"
-          currentLabel="Turn in progress"
-          provisionalLabel="Listening"
           emptyState={
             <div className={styles.emptyState}>
-              <p>Your conversation will appear here.</p>
-              <span>Speak naturally; short transcript fragments will be grouped into turns.</span>
+              <p>Start listening to see your transcript.</p>
             </div>
           }
         />

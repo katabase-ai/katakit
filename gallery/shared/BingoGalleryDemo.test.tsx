@@ -11,24 +11,28 @@ vi.mock('@katakit/transcription/browser', async importOriginal => ({
 }));
 afterEach(cleanup);
 
-test('gallery capture feeds the selected Bingo word list and a new visit starts unmarked', async () => {
+test('changing Bingo word lists stops and drains capture before dealing a new card', async () => {
   let sourceId: string | undefined;
   let finalText = '';
-  vi.mocked(createMicrophoneTranscriber).mockImplementation(options => ({
-    load: async () => {},
-    start: async input => {
-      sourceId = input?.sourceId;
-      options.onState?.({ phase: 'running' });
-    },
-    stop: async () => {
+  const stop = vi.fn(async () => {});
+  vi.mocked(createMicrophoneTranscriber).mockImplementation(options => {
+    stop.mockImplementation(async () => {
       if (!sourceId) return;
       options.onFinal({ id: 'last', sourceId, text: finalText });
       options.onStop?.();
       options.onState?.({ phase: 'ready' });
       sourceId = undefined;
-    },
-    dispose: async () => {},
-  }));
+    });
+    return {
+      load: async () => {},
+      start: async input => {
+        sourceId = input?.sourceId;
+        options.onState?.({ phase: 'running' });
+      },
+      stop,
+      dispose: async () => {},
+    };
+  });
   const view = render(
     <GallerySpeechProvider>
       <BingoGalleryDemo />
@@ -36,14 +40,20 @@ test('gallery capture feeds the selected Bingo word list and a new visit starts 
   );
   fireEvent.click(await screen.findByRole('button', { name: 'Start listening' }));
   await screen.findByRole('button', { name: 'Pause listening' });
-  fireEvent.change(screen.getByLabelText('Word list'), { target: { value: 'animals' } });
   const card = within(screen.getByRole('group', { name: 'Click squares to mark or correct them' }));
   const square = card.getAllByRole('button')[0]!;
   finalText = square.textContent!;
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Pause listening' }));
+    fireEvent.change(screen.getByLabelText('Word list'), { target: { value: 'animals' } });
   });
-  expect(square.getAttribute('aria-pressed')).toBe('true');
+  expect(stop).toHaveBeenCalledTimes(1);
+  expect(await screen.findByRole('button', { name: 'Start listening' })).toBeDefined();
+  expect(screen.getByText('0 of 25 squares')).toBeDefined();
+  await act(async () => {
+    fireEvent.change(screen.getByLabelText('Word list'), { target: { value: 'us-states' } });
+  });
+  expect(stop).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('button', { name: 'Start listening' })).toBeDefined();
   expect(createMicrophoneTranscriber).toHaveBeenCalledTimes(1);
   view.rerender(<GallerySpeechProvider>{null}</GallerySpeechProvider>);
   view.rerender(
@@ -52,4 +62,69 @@ test('gallery capture feeds the selected Bingo word list and a new visit starts 
     </GallerySpeechProvider>
   );
   await screen.findByText('0 of 25 squares');
+});
+
+test('a pending stop keeps the old Bingo card until capture drains', async () => {
+  let resolveStop!: () => void;
+  const stopped = new Promise<void>(resolve => (resolveStop = resolve));
+  const stop = vi.fn(() => stopped);
+  vi.mocked(createMicrophoneTranscriber).mockImplementation(options => ({
+    load: async () => {},
+    start: async () => options.onState?.({ phase: 'running' }),
+    stop: async () => {
+      await stop();
+      options.onStop?.();
+      options.onState?.({ phase: 'ready' });
+    },
+    dispose: async () => {},
+  }));
+  render(
+    <GallerySpeechProvider>
+      <BingoGalleryDemo />
+    </GallerySpeechProvider>
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Start listening' }));
+  await screen.findByRole('button', { name: 'Pause listening' });
+  const picker = screen.getByLabelText('Word list') as HTMLSelectElement;
+  expect(picker.value).toBe('meeting');
+  fireEvent.change(picker, { target: { value: 'animals' } });
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(stop).toHaveBeenCalledTimes(1);
+  expect(picker.disabled).toBe(true);
+  expect(screen.getByText('0 of 25 squares')).toBeDefined();
+  await act(async () => resolveStop());
+  expect((screen.getByLabelText('Word list') as HTMLSelectElement).value).toBe('animals');
+  expect(screen.getByRole('button', { name: 'Start listening' })).toBeDefined();
+});
+
+test('changing word lists cancels a pending microphone start', async () => {
+  let resolveStart!: () => void;
+  const starting = new Promise<void>(resolve => (resolveStart = resolve));
+  const dispose = vi.fn(async () => {
+    resolveStart();
+  });
+  vi.mocked(createMicrophoneTranscriber).mockImplementation(options => ({
+    load: async () => {},
+    start: async () => {
+      options.onState?.({ phase: 'starting' });
+      await starting;
+    },
+    stop: async () => {},
+    dispose,
+  }));
+  render(
+    <GallerySpeechProvider>
+      <BingoGalleryDemo />
+    </GallerySpeechProvider>
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Start listening' }));
+  await screen.findByRole('button', { name: 'Cancel' });
+  await act(async () => {
+    fireEvent.change(screen.getByLabelText('Word list'), { target: { value: 'animals' } });
+  });
+  expect(dispose).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('button', { name: 'Start listening' })).toBeDefined();
+  expect((screen.getByLabelText('Word list') as HTMLSelectElement).value).toBe('animals');
 });

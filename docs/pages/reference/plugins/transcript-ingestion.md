@@ -20,14 +20,14 @@ console.log(kit.getObservables(Transcript).pendingConversationTurn$.get()?.text)
 
 `turnSilenceMs` defaults to `1400`. Each ingested finalized utterance restarts the timer. When no more arrive within that interval, the plugin records the pending turn with a new ID. The timer measures time between deliveries, not between audio timestamps.
 
-Multi-speaker turn assembly is not currently supported. A `speaker` label describes an utterance; changing it does not split the turn, and a completed turn has no speaker label.
+A `speaker` label describes an utterance. Changing the label does not split the turn, and a completed turn has no speaker label.
 
 ## Methods
 
 - `updateProvisionalUtterance({ text, speaker })` records a draft. The current provisional becomes `null` on either a finalized utterance or a completed turn.
 - `ingestUtterance({ id, text, speaker, startMs, endMs })` records the input as supplied. If a source delivers a final twice, the producer must deduplicate it to avoid recording both.
-- `flush()` completes a pending turn immediately using the same event as the silence timer. Call it after the recognizer delivers its last words. With no pending turn it writes nothing.
-- `close()` cancels the live turn timer without completing a turn. The input owner stops its audio source separately.
+
+Stopping capture drains the recognizer but leaves the runtime live: final words can still be pending until the silence timer expires. When ending the visit, drain the input source and call `kit.stop()`. This cancels the timer and records any pending turn once, including a turn restored from history.
 
 ## Events and observables
 

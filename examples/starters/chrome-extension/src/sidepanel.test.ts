@@ -73,7 +73,6 @@ test('clearing the saved transcript switches the panel to a fresh live session',
   expect(list.replaceChildren.mock.lastCall).toEqual([]);
   expect(clear.disabled).toBe(true);
   receive({ ...message, segment: { ...message.segment, text: 'After clear.' } });
-  receive({ type: 'TRANSCRIPT_STOP' });
   expect(list.replaceChildren.mock.lastCall).toEqual([{ textContent: 'After clear.' }]);
 });
 

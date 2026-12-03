@@ -220,16 +220,12 @@ coalesces pending triggers and does not cancel the active handler. It is suitabl
 only because pending turns remain recorded and the cursor advances after accepted output;
 it would lose work if the discarded trigger were the only copy of an input.
 
-For shutdown, specify an order appropriate to the application: stop new input, drain accepted
-input where required, flush pending turns, finish or cancel external work, end owned streams,
-and release resources. For session replacement, ensure old producers and late results cannot
-write to the replacement session.
-
-Core has [no general stop/dispose API](../reference/core.md#ownership-and-shutdown). Ingestion's `close()`
-cancels its timer; the input owner must call `flush()` separately to finalize pending input.
-It does not stop every plugin, microphone, or request. Removing a
-UI subscription does not release the runtime's eager subscriptions either. State exactly
-which owner stops each resource rather than promising automatic cleanup.
+At session end, stop new input, drain accepted recognition results, then stop the running
+Katakit instance. A plugin returns its cleanup from `[START]`: ingestion finalizes pending
+text and cancels its timer; a plugin that owns a request can abort it and reject late
+results. The host releases its own capture and view subscriptions. On session replacement,
+prevent callbacks from the old session from writing into the new one. See
+[ownership and shutdown](../reference/core.md#ownership-and-shutdown) for cleanup order.
 
 ## Verify the design
 

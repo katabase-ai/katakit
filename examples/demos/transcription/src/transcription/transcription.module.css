@@ -35,13 +35,10 @@
     font-size: 0.82rem;
   }
   .emptyState {
-    padding: 3rem 0 4rem;
+    padding: 2rem 0;
   }
   .emptyState p {
-    margin: 0 0 0.4rem;
-    font: 400 1.5rem/1.3 var(--font-display);
-  }
-  .emptyState span {
+    margin: 0;
     color: var(--color-muted);
   }
 }

@@ -1,31 +1,26 @@
-import { AliveKatakit, Katakit } from '@katakit/core';
-import { useEffect, useRef, useState } from 'react';
+import type { AliveKatakit, Katakit } from '@katakit/core';
+import { useEffect, useState } from 'react';
 
-export const useKatakit = (katakit: Katakit, cleanup?: (katakit: AliveKatakit) => void) => {
-  const [alive, setAlive] = useState<AliveKatakit | null>(null);
+export const useKatakit = (katakit: Katakit) => {
+  const [mounted, setMounted] = useState(false);
+  const [owner, setOwner] = useState<{ kit: Katakit; running: AliveKatakit } | null>(null);
 
-  const aliveRef = useRef<boolean>(false);
+  // Each kit can start only once. Acquire it on the update after mount effects replay.
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
-    if (aliveRef.current) return;
+    if (!mounted) return;
+    const running = katakit.start();
+    setOwner({ kit: katakit, running });
+    return running.stop;
+  }, [mounted, katakit]);
 
-    const aliveKatakit = katakit.start();
-    aliveRef.current = true;
-
-    setAlive(aliveKatakit);
-
-    return () => {
-      cleanup?.(aliveKatakit);
-    };
-  }, [katakit]);
-
-  return alive;
+  return owner?.kit === katakit ? owner.running : null;
 };
 
-export const useKatakitInit = (
-  katakitFn: () => Katakit,
-  cleanup?: (katakit: AliveKatakit) => void
-) => {
+export const useKatakitInit = (katakitFn: () => Katakit) => {
   const [katakit] = useState(katakitFn);
-  return useKatakit(katakit, cleanup);
+  return useKatakit(katakit);
 };

@@ -8,7 +8,7 @@ type PendingTurn = Pick<TranscriptionSegment, 'text' | 'startMs'>;
 
 /**
  * A thin column of the conversation so far, in the Local transcription demo's numbered-turn form
- * but newest first, with each turn's start time right-aligned beneath it.
+ * but newest first, with each turn's start time to the left of its text.
  */
 export const TranscriptColumn = ({
   transcript,

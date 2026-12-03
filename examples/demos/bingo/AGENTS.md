@@ -29,7 +29,8 @@ Start listening and grant microphone permission. Moonshine Small streaming recog
 downloads its model on first use. Audio stays in the browser. The board and transcript
 are held in memory and reset on reload.
 
-Choose a word list to start a new round. Finalized speech feeds transcript ingestion
+Choose a word list to start a new round; changing lists stops and drains active
+microphone capture before dealing the new card. Finalized speech feeds transcript ingestion
 and Bingo matching; provisional recognition appears in italics without marking squares.
 Click a square to mark or unmark it, including to correct recognition mistakes.
 
@@ -45,6 +46,7 @@ Click a square to mark or unmark it, including to correct recognition mistakes.
 - `src/ui/TranscriptColumn.tsx` frames the sidebar; the locally copied, plain-props
   `src/ui/TranscriptTurns.tsx` renders completed, pending, and provisional speech.
   `scripts/standalone-ui/` is the canonical source for that renderer and its CSS.
+  The shared compact rows retain the time-before-text, muted-live layout.
 - `src/ui/` contains local controls, the standalone page header and passive microphone
   display. The latter two are complete local copies shared with other demos; they do not
   own capture or depend on the gallery. Keep domain components outside this directory.
@@ -62,10 +64,9 @@ Game content comes from logged events. Keep provisional text and microphone acti
 separate from durable game content. A new round gets a new runtime; replay must not
 start recognition or draw replacement squares.
 
-The standalone microphone hook owns capture. `useBingoKatakit` owns transcript ingestion
-for the round and explicitly flushes/closes it on cleanup; callback subscriptions belong
-to their mounted components. Preserve that ownership when moving code. Do not assume
-Katakit core provides a general runtime disposal method.
+The standalone microphone hook owns capture. `useBingoKatakit` uses `useKatakitInit` to
+start the round's runtime and stop it on effect cleanup. Transcript ingestion finalizes
+pending input through its own `[START]` cleanup. Components own their callback subscriptions.
 
 ## Event model
 

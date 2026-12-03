@@ -38,7 +38,7 @@ export const GalleryUsageMeter = ({
         </GalleryTooltipButton>
       </div>
     );
-  const description = `${percent}% of your allowed model calls used; ${100 - percent}% remaining. Usage comes from the model proxy; on-device transcription does not use model calls.`;
+  const description = `${percent}% of available demo usage used. See Settings for details.`;
   return (
     <GalleryTooltipButton
       className="gallery-usage-meter"
@@ -47,7 +47,7 @@ export const GalleryUsageMeter = ({
     >
       <span>Usage</span>
       <progress
-        aria-label="Model call usage"
+        aria-label="Demo usage"
         aria-valuetext={`${percent}% used; ${100 - percent}% remaining`}
         max={100}
         value={percent}
