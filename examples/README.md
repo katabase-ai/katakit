@@ -48,11 +48,12 @@ Run `pnpm examples:copy-check` from an installed checkout to build and pack the 
 then install, build, and test all examples and the gallery against those packages in temporary directories.
 Real microphone/model and platform behavior still need the manual checks described in each example's guide.
 
-The standalone page and theme are maintained as identical local files in the six editable
-demos; the microphone presentation is copied into the five that use it. Edit
-`scripts/standalone-ui/` and run `pnpm demos:ui-sync`; `pnpm demos:ui-check` detects
-development-copy drift and runs within `pnpm check`. Public copies do not change on sync.
-Copies contain ordinary files and need neither these scripts nor the gallery to run.
+The standalone page and theme are shared by six editable demos; the microphone
+presentation by the five that use it. Edit `internal/examples/shared/` and run
+`pnpm demos:ui-sync` to make relative file links in the editable demos;
+`pnpm demos:ui-check` checks the links and runs within `pnpm check`. Sync never
+changes public copies. Promotion inlines shared files as ordinary files, so copies
+need neither these scripts nor the gallery to run.
 
 To review the difference for a public demo, run `pnpm demos:promote <name>`. Once
 development changes are committed, `pnpm demos:promote <name> --write` copies that

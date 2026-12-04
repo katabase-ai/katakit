@@ -1,6 +1,6 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readFileSync, readlinkSync, symlinkSync, unlinkSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 
 const repository = fileURLToPath(new URL('../', import.meta.url));
 const demos = ['bingo', 'transcription', 'color-clash', 'notes', 'list-extraction', 'word-rush'];
@@ -11,20 +11,22 @@ export const syncStandaloneUi = (root = repository, check = false) => {
     for (const file of files) {
       // Color Clash's only capture action is Play inside the game; it needs no generic control.
       if (name === 'color-clash' && file === 'AudioCaptureControls.tsx') continue;
-      const source = readFileSync(join(root, 'scripts/standalone-ui', file));
+      const sourcePath = join(root, 'internal/examples/shared', file);
+      const source = readFileSync(sourcePath);
       const relativePath = `internal/examples/demos/${name}/src/${file === 'standalone.css' ? '' : 'ui/'}${file}`;
       const target = join(root, relativePath);
-      let existing;
-      try {
-        existing = readFileSync(target);
-      } catch {
-        // A missing copy fails the check and is created by the refresh command.
-      }
-      if (existing?.equals(source)) continue;
+      const existing = lstatSync(target, { throwIfNoEntry: false });
+      const link = relative(dirname(target), sourcePath);
+      if (existing?.isSymbolicLink() && readlinkSync(target) === link) continue;
       differences.push(relativePath);
       if (!check) {
-        mkdirSync(join(root, 'internal/examples/demos', name, 'src/ui'), { recursive: true });
-        writeFileSync(target, source);
+        if (existing?.isFile() && !readFileSync(target).equals(source))
+          throw new Error(`Refusing to replace changed demo file: ${relativePath}`);
+        if (existing && !existing.isFile() && !existing.isSymbolicLink())
+          throw new Error(`Not a regular demo file: ${relativePath}`);
+        mkdirSync(dirname(target), { recursive: true });
+        if (existing) unlinkSync(target);
+        symlinkSync(link, target);
       }
     }
   }
@@ -35,7 +37,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const check = process.argv.includes('--check');
   const differences = syncStandaloneUi(repository, check);
   if (check && differences.length) {
-    console.error(differences.map(path => `Standalone UI copy differs: ${path}`).join('\n'));
+    console.error(differences.map(path => `Standalone UI link differs: ${path}`).join('\n'));
     process.exitCode = 1;
-  } else console.log(check ? 'Standalone UI copies match.' : 'Standalone UI copies refreshed.');
+  } else console.log(check ? 'Standalone UI links match.' : 'Standalone UI links refreshed.');
 }
