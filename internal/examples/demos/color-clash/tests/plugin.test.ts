@@ -1,66 +1,85 @@
 import { EventLogPlugin, makeKatakit, type KatakitEvent } from '@katakit/core';
-import { expect, test, vi } from 'vitest';
+import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
+import { afterEach, expect, test, vi } from 'vitest';
 import { ColorClashPlugin } from '../src/color-clash/plugin';
-import type { Target } from '../src/color-clash/events';
 
-const first: Target = { sequence: 0, ink: 'red', word: 'blue', left: 40, top: 45 };
-const next: Target = { sequence: 1, ink: 'green', word: 'yellow', left: 55, top: 50 };
-const create = (existingEvents: KatakitEvent[] = []) => {
-  const kit = makeKatakit({ existingEvents, plugins: [ColorClashPlugin.configure({})] }).start();
-  return {
-    game: kit.getMethods(ColorClashPlugin),
-    content: kit.getObservables(ColorClashPlugin).game$,
-    history: kit.getObservables(EventLogPlugin).events$,
-  };
-};
-
-test('a round records separate match and miss facts and replays the exact targets and score', () => {
-  const { game, content, history } = create();
-  expect(content.get()).toBeNull();
-  game.startRound(first, 20000);
-  game.acceptAnswer('blue', () => next);
-  const choose = vi.fn(() => next);
-  game.acceptAnswer('red', choose);
-  expect(choose).toHaveBeenCalledOnce();
-  game.endRound('deadlineReached');
-  expect(history.getAll().map(event => event.type)).toEqual([
-    'roundStarted',
-    'targetMissed',
-    'targetMatched',
-    'roundEnded',
-  ]);
-  expect(content.get()).toMatchObject({
-    phase: 'finished',
-    score: 1,
-    mistake: 0,
-    target: next,
-    popped: first,
+const TranscriptIngestionPlugin = makeTranscriptIngestionPlugin();
+const create = (existingEvents: KatakitEvent[] = []) =>
+  makeKatakit({
+    existingEvents,
+    plugins: [
+      TranscriptIngestionPlugin.configure({}),
+      ColorClashPlugin.configure({ TranscriptIngestionPlugin }),
+    ],
   });
-  const replay = create(history.getAll());
-  expect(replay.content.get()).toEqual(content.get());
-  expect(replay.history.getAll()).toEqual(history.getAll());
-  expect(choose).toHaveBeenCalledOnce();
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
-test('ignores answers outside a round and starts a fresh projection on the next round', () => {
-  const { game, content, history } = create();
-  const choose = vi.fn(() => next);
-  game.acceptAnswer('red', choose);
-  game.endRound('captureStopped');
-  expect(history.getAll()).toHaveLength(0);
-  game.startRound(first, 20000);
-  expect(() => game.startRound(first, 30000)).toThrow('already playing');
-  game.acceptAnswer('red', choose);
-  game.endRound('captureStopped');
-  game.acceptAnswer('red', choose);
-  game.endRound('captureStopped');
-  expect(choose).toHaveBeenCalledOnce();
-  game.startRound(next, 50000);
-  expect(content.get()).toMatchObject({ phase: 'playing', score: 0, mistake: 0, target: next });
+test('spoken colors record misses and matches; the complete history restores the game before start', async () => {
+  vi.useFakeTimers({ now: 0 });
+  const kit = create();
+  const { game$ } = kit.getObservables(ColorClashPlugin);
+  expect(game$.get()).toBeNull();
+  const running = kit.start();
+  const speech = running.getMethods(TranscriptIngestionPlugin);
+  const first = game$.get();
+  if (first?.phase !== 'playing') throw new Error('Expected a new round');
+  expect(first).toMatchObject({ deadline: 20000, score: 0, currentWordMistakeCount: 0 });
+  expect(first.target.word).not.toBe(first.target.ink);
+
+  speech.updateProvisionalUtterance({ text: `say ${first.target.word}!`, speaker: 'microphone' });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(game$.get()).toMatchObject({ target: first.target, score: 0, currentWordMistakeCount: 1 });
+  speech.ingestUtterance({
+    id: 'answer',
+    text: first.target.ink.toUpperCase(),
+    speaker: 'microphone',
+    startMs: 0,
+    endMs: 200,
+  });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(game$.get()).toMatchObject({
+    score: 1,
+    currentWordMistakeCount: 0,
+    previousTarget: first.target,
+    target: { sequence: first.target.sequence + 1 },
+  });
+  const history = running.getObservables(EventLogPlugin).events$;
   expect(history.getAll().map(event => event.type)).toEqual([
-    'roundStarted',
+    'gameStarted',
+    'provisionalUtteranceAdded',
+    'targetMissed',
+    'utteranceAdded',
     'targetMatched',
-    'roundEnded',
-    'roundStarted',
+  ]);
+  const restored = create(history.getAll());
+  expect(restored.getObservables(ColorClashPlugin).game$.get()).toEqual(game$.get());
+  expect(restored.getObservables(EventLogPlugin).events$.getAll()).toEqual(history.getAll());
+
+  vi.advanceTimersByTime(19999);
+  expect(game$.get()?.phase).toBe('playing');
+  vi.advanceTimersByTime(1);
+  expect(game$.get()).toEqual({ phase: 'finished', score: 1 });
+  expect(history.getAll().at(-1)).toMatchObject({ type: 'gameEnded', reason: 'deadlineReached' });
+  speech.updateProvisionalUtterance({ text: first.target.ink, speaker: 'microphone' });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(history.getAll().at(-1)?.type).toBe('provisionalUtteranceAdded');
+  expect(game$.get()).toEqual({ phase: 'finished', score: 1 });
+  running.stop();
+});
+
+test('ending capture early records the reason once and shutdown cancels the deadline', () => {
+  vi.useFakeTimers();
+  const running = create().start();
+  const game = running.getMethods(ColorClashPlugin);
+  game.endRound('captureStopped');
+  game.endRound('captureStopped');
+  running.stop();
+  expect(vi.getTimerCount()).toBe(0);
+  expect(running.getObservables(EventLogPlugin).events$.getAll()).toMatchObject([
+    { type: 'gameStarted' },
+    { type: 'gameEnded', reason: 'captureStopped' },
   ]);
 });
