@@ -1,8 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { TranscriptTurns, useObservableLatest } from '@katakit/react';
 import type { TranscriptionSegment } from '@katakit/transcription';
-import { combineLatest, type Observable } from 'rxjs';
+import type { Observable } from 'rxjs';
 import './transcript-column.css';
-import { TranscriptTurns } from './TranscriptTurns';
 
 type PendingTurn = Pick<TranscriptionSegment, 'text' | 'startMs'>;
 
@@ -23,26 +23,17 @@ export const TranscriptColumn = ({
   /** A short note about the transcript, shown beneath its turns. */
   children?: ReactNode;
 }) => {
-  const [state, setState] = useState<{
-    completed: TranscriptionSegment[];
-    current?: PendingTurn;
-    provisional?: string;
-  }>({ completed: [] });
-  useEffect(() => {
-    const subscription = combineLatest([
-      transcript.conversationTurns$,
-      transcript.currentTurn$,
-      transcript.provisional$,
-    ]).subscribe(([completed, current, provisional]) =>
-      setState({ completed, current, provisional })
-    );
-    return () => subscription.unsubscribe();
-  }, [transcript]);
-  const { completed, current, provisional } = state;
+  const completed = useObservableLatest(transcript.conversationTurns$);
+  const current = useObservableLatest(transcript.currentTurn$);
+  const provisional = useObservableLatest(transcript.provisional$);
   return (
     <aside className="transcript-turns" aria-label="Transcript">
       <h2>Transcript</h2>
-      <TranscriptTurns completed={completed} current={current} provisional={provisional} />
+      <TranscriptTurns
+        completedTurns={completed}
+        currentTurn={current}
+        provisionalText={provisional}
+      />
       {children}
     </aside>
   );

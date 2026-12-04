@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
-import { useObservableLatest } from '@katakit/react';
+import { TranscriptTurns, useObservableLatest } from '@katakit/react';
 import type { createTranscriptionDemo } from './createTranscriptionDemo';
-import { TranscriptTurns } from '../ui/TranscriptTurns';
 import styles from './transcription.module.css';
 
 type Props = {
@@ -49,16 +48,12 @@ export const TranscriptView = ({
         </div>
 
         <TranscriptTurns
-          completed={completedTurns}
-          current={currentTurn ?? undefined}
-          provisional={provisional}
+          completedTurns={completedTurns}
+          currentTurn={currentTurn ?? undefined}
+          provisionalText={provisional}
           order="oldest-first"
           layout="full"
-          emptyState={
-            <div className={styles.emptyState}>
-              <p>Start listening to see your transcript.</p>
-            </div>
-          }
+          emptyMessage="Start listening to see your transcript."
         />
       </section>
       {(turns.length > 0 || Boolean(provisional)) && afterFirstSpeech}

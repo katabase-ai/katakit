@@ -34,11 +34,4 @@
     color: var(--color-muted);
     font-size: 0.82rem;
   }
-  .emptyState {
-    padding: 2rem 0;
-  }
-  .emptyState p {
-    margin: 0;
-    color: var(--color-muted);
-  }
 }

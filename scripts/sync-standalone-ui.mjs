@@ -21,7 +21,9 @@ export const syncStandaloneUi = (root = repository, check = false) => {
         if (name === 'color-clash' || name === 'word-rush') continue;
       }
       const source = readFileSync(join(root, 'scripts/standalone-ui', file));
-      const relativePath = `internal/examples/demos/${name}/src/${file === 'standalone.css' ? '' : 'ui/'}${file}`;
+      // Public copies retain the renderer until their pinned npm release has the widget.
+      const publicCopy = file === 'TranscriptTurns.tsx' || file === 'transcript-turns.css';
+      const relativePath = `${publicCopy ? 'examples' : 'internal/examples'}/demos/${name}/src/${file === 'standalone.css' ? '' : 'ui/'}${file}`;
       const target = join(root, relativePath);
       let existing;
       try {
@@ -32,7 +34,7 @@ export const syncStandaloneUi = (root = repository, check = false) => {
       if (existing?.equals(source)) continue;
       differences.push(relativePath);
       if (!check) {
-        mkdirSync(join(root, 'internal/examples/demos', name, 'src/ui'), { recursive: true });
+        mkdirSync(join(root, publicCopy ? 'examples/demos' : 'internal/examples/demos', name, 'src/ui'), { recursive: true });
         writeFileSync(target, source);
       }
     }

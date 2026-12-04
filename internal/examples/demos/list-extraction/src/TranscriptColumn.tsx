@@ -1,6 +1,6 @@
 import type { TranscriptTurn } from './extractionPlugin';
+import { TranscriptTurns } from '@katakit/react';
 import { formatTime } from './extractionModel';
-import { TranscriptTurns } from './ui/TranscriptTurns';
 
 /** A local view of the already-bound transcript, matching the gallery's numbered-turn column. */
 export const TranscriptColumn = ({
@@ -15,11 +15,11 @@ export const TranscriptColumn = ({
   <aside className="extraction-transcript" aria-label="Transcript">
     <h2>Transcript</h2>
     <TranscriptTurns
-      completed={turns}
-      current={current}
-      provisional={provisional}
+      completedTurns={turns}
+      currentTurn={current}
+      provisionalText={provisional}
       formatTime={formatTime}
-      emptyState={<p className="extraction-hint">Your words will appear here…</p>}
+      emptyMessage="Your words will appear here…"
     />
   </aside>
 );

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
+import { TranscriptTurns } from '@katakit/react';
 import './transcript-column.css';
-import { TranscriptTurns } from './TranscriptTurns';
 
 type Turn = { id: string; text: string; startMs?: number };
 type PendingTurn = { text: string; startMs?: number };
@@ -24,7 +24,11 @@ export const TranscriptColumn = ({
   return (
     <aside className="transcript-turns" aria-label="Transcript">
       <h2>Transcript</h2>
-      <TranscriptTurns completed={completed} current={current} provisional={provisional} />
+      <TranscriptTurns
+        completedTurns={completed}
+        currentTurn={current}
+        provisionalText={provisional}
+      />
       {children}
     </aside>
   );

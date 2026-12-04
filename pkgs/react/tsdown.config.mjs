@@ -41,7 +41,7 @@ const embedStylesheet = {
 
 // oxlint-disable-next-line import/no-default-export -- tsdown loads the default export.
 export default defineConfig({
-  entry: ['src/index.ts'],
+  entry: ['src/index.ts', 'src/transcript-ingestion.tsx'],
   format: 'esm',
   platform: 'neutral',
   target: 'es2022',

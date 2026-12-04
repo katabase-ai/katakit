@@ -43,9 +43,8 @@ and each recording gets a distinct source ID.
 - `src/transcription/transcription.tsx` owns the standalone runtime, microphone,
   model selection, and controls. Gallery hosts use the view and runtime modules directly.
 - `src/transcription/TranscriptView.tsx` subscribes to runtime state and owns the page framing.
-  It passes plain props to the locally copied `src/ui/TranscriptTurns.tsx` renderer, whose
-  canonical source and CSS live in `scripts/standalone-ui/`. Its full layout keeps time
-  beside text and dims live speech, without adding status labels or row dividers.
+  It passes plain props to the `@katakit/react` Transcript Turns widget. The public
+  standalone copy keeps its earlier renderer until its pinned npm version includes the widget.
 - `src/transcription/transcriptInput.ts` adapts recognition callbacks to transcript ingestion,
   including source IDs, duplicate filtering, and turn boundaries.
 - `src/transcription/createTranscriptionDemo.ts` combines ingestion projections into read-only
@@ -57,7 +56,7 @@ and each recording gets a distinct source ID.
   own capture or depend on the gallery. Keep domain components outside this directory.
 - `src/standalone.css` contains the standalone theme, reset and capture presentation;
   import it only from `src/App.tsx`. `src/ui/controls.tsx` imports its own `controls.css`.
-- `src/transcription/transcription.module.css` is imported by the model picker and transcript view for their local layout and empty state; shared turn styles come from the renderer.
+- `src/transcription/transcription.module.css` is imported by the model picker and transcript view for their local layout; the widget owns turn styles.
 - `tests/` covers typed replay, input admission, shutdown, model selection, transcript integration,
   and React remount/runtime replacement.
 

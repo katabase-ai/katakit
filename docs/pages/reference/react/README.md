@@ -1,7 +1,8 @@
 # @katakit/react
 
-`@katakit/react` provides a browser timeline for inspecting observable deliveries.
-The demos render runtime state with [`useObservableLatest`](#latest-observable-message).
+`@katakit/react` provides a browser timeline for inspecting observable deliveries,
+[Transcript Turns](transcript-turns.md) for embedding a transcript widget, and
+observable hooks for rendering runtime state.
 
 ## Runtime ownership
 
@@ -10,7 +11,7 @@ The demos render runtime state with [`useObservableLatest`](#latest-observable-m
 return `null` until startup and pass the running instance's `stop` to React as
 the effect cleanup. A component using either hook should not stop the same
 instance a second time. Katakit, rather than React, determines the order of
-[plugin cleanups](core.md#ownership-and-shutdown).
+[plugin cleanups](../core.md#ownership-and-shutdown).
 
 Pass a stable, unstarted instance to `useKatakit`. Both hooks wait until after
 the initial mount effects before starting the runtime, so Strict Mode's
@@ -176,7 +177,7 @@ would not subscribe it to changes.
 
 [`Subscribe`](https://react-rxjs.org/docs/api/core/subscribe) establishes the bound subscription before rendering its children and releases it when the boundary unmounts. For example, `root.unmount()` removes the UI subscription; remounting a boundary subscribes again and reads the source's latest replayed value. Several views under one boundary can share the hook. Do not recreate the runtime or call `bind` on every render.
 
-This cleanup covers React's subscriptions. It does not stop a runtime, release subscriptions created by core helpers, or dispose microphones, workers, or other application resources. Keep those resources under application control; see [ownership and shutdown](core.md#ownership-and-shutdown).
+This cleanup covers React's subscriptions. It does not stop a runtime, release subscriptions created by core helpers, or dispose microphones, workers, or other application resources. Keep those resources under application control; see [ownership and shutdown](../core.md#ownership-and-shutdown).
 
 For a view that reads several bound streams, create a stable
 `combineLatest([firstState$, secondState$])` from RxJS and pass it to the boundary's `source$`.
@@ -189,11 +190,11 @@ For component-owned capture, `useMicrophoneTranscriber` from `@katakit/transcrip
 owns the microphone transcriber. Pass its return value to `useMicrophoneTranscriberCallbacks`
 to receive final segments and provisional text, or to `useMicrophoneLevel` for a meter.
 The microphone hook releases capture and the model on unmount; it does not own Katakit.
-See the [transcription guide](transcription.md)
+See the [transcription guide](../transcription.md)
 and [package example](https://github.com/katabase-ai/katakit/blob/main/pkgs/transcription/README.md#react).
 
 This hook manages microphone ownership; `@katakit/react` hooks or React-RxJS manage
 view subscriptions to runtime observables.
-The [React web starter](../starters/react-web.md) shows the complete input-to-view setup.
+The [React web starter](../../starters/react-web.md) shows the complete input-to-view setup.
 Use `@katakit/transcription/react` for optional microphone ownership regardless of
 the view subscription binding.
