@@ -173,15 +173,10 @@ verify endpoint security, retention, or model-provider policies.
 Entries with their own example directory also declare `copyDirectory`. `Gallery` gives those demos
 a **Get the code** control beside the data-handling badge: a **View the source code for this example** link, an `npx degit`
 command that copies the example directory and starts it, and a prompt that asks a coding agent to do the same. For demos with the
-`remoteModel` capability its panel says the copy needs your own model API key. Pass `sourceRevision`
-with the Katakit commit the host's demos come from, so the source link and local copy match the demo
-the visitor used. The panel supplies the source link. Copying reports `runLocallyCopied` with which
-text was copied. Color Clash lives inside the gallery and has no control.
-
-The reference host passes the build-time `VITE_GALLERY_SOURCE_REVISION` setting through this prop.
-PR builds set it to the PR head commit, so new or changed demos can be copied before merging.
-Set it to a published commit or branch when building a local review artifact; unset copies use
-the default branch.
+`remoteModel` capability its panel says the copy needs your own model API key. The source link,
+copy command, and agent prompt point to public `main`, which may be newer than the demo running
+on a host pinned to a Katakit commit. The panel supplies the source link. Copying reports
+`runLocallyCopied` with which text was copied.
 
 A host can select metadata and render `shared/Gallery.tsx` without importing recognizers or this
 app's bootstrap. Import `shared/gallery.css` for the scoped presentation. It owns the gallery’s
