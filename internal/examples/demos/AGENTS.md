@@ -13,8 +13,9 @@ Use the smallest arrangement that makes the demo's owners and boundaries clear.
 
 - A user must be able to run `npx degit katabase-ai/katakit/examples/demos/<name> <destination>`
   and install/build/run that directory without cloning or installing Katakit itself. No sibling imports, private packages,
-  escaping symlinks, workspace-only versions, or source aliases inside a feature demo.
-- Use public Katakit APIs and registry dependencies.
+  escaping symlinks, workspace-only versions, or source aliases in the public copy.
+- Use public Katakit APIs. Declare Katakit dependencies as `workspace:*` in editable
+  demos; promotion pins them to exact versions from npm. Other dependencies use registry versions.
 - Public copies contain real local files. Editable demos may link regular shared files
   under `internal/examples/shared/`; promotion inlines them before publication. Do not
   add sibling imports or a dependency outside the copied folder to public examples.

@@ -34,15 +34,12 @@
     "structure:check": "node scripts/check-structure.mjs && node --test scripts/check-structure.test.mjs scripts/sync-standalone-ui.test.mjs && pnpm demos:ui-check"
   },
   "devDependencies": {
-    "@katakit/transcription": "workspace:*",
     "@types/node": "24.13.3",
     "husky": "8.0.3",
     "lint-staged": "15.2.2",
     "oxfmt": "^0.66.0",
     "oxlint": "^1.81.0",
     "publint": "^0.3.25",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
     "tsdown": "^0.22.14",
     "typescript": "^7.0.2",
     "vitest": "^3.2.4",

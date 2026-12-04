@@ -8,6 +8,7 @@ Choose placement by what the code ships and who owns its behavior:
 | `internal/pkgs/<name>/`           | Private workspace build tools with their own dependency manifests.               | May read repository source and docs; expose build commands rather than application APIs.            |
 | `internal/<purpose>/`             | Plain assets, with no workspace manifest. `internal/site-ui/` is CSS-only.       | Assets stay in their directory; consumers own markup and behavior.                                  |
 | `internal/examples/demos/<name>/` | Editable feature applications in the root workspace.                             | Local library links and local application files; no sibling or gallery imports.                     |
+| `internal/examples/shared/`       | Private workspace package owning the linked demo source files.                   | Declares only dependencies the editable demos also provide.                                         |
 | `examples/demos/<name>/`          | Private workspace packages holding independently copyable public snapshots.      | Ordinary library versions and local application files; no private workspace package dependencies.   |
 | `examples/starters/<name>/`       | Private, independently installed platform starters outside the root workspace.   | Registry dependencies and local application files; no outside files.                                |
 | `docs/`                           | Authored guides and a private workspace viewer.                                  | Public APIs and plain internal CSS; the exporter owns the portable bundle.                          |
@@ -18,13 +19,9 @@ build tool needs its own dependencies. Do not turn an asset directory into a pac
 share it. Public library source must not import applications, private tools, or internal assets.
 Import other libraries through their public entry points, not relative sibling source paths.
 
-Examples own their code, configuration, permissions, and small local UI. Use registry versions
-in example manifests. Root workspace linking and root-only `workspace:*` overrides keep
-local demo development on the checkout's libraries, including between a library release and
-the follow-up update to example dependency versions. Add new public libraries to these
-root overrides. Independent starters and standalone copies do not inherit the root settings.
-The root build completes public libraries before building consumers, because pnpm's
-recursive ordering can miss local dependency edges when registry pins differ from local versions.
+Examples own their code, configuration, permissions, and small local UI. Editable demos
+use `workspace:*` for Katakit libraries. Public demos, starters and the gallery install
+their declared registry versions; the workspace does not override them with local libraries.
 Public demos and starters may not contain symlinks. Editable demos may link regular files
 under `internal/examples/shared/`; promotion inlines those files into public snapshots.
 Other symlinks remain prohibited. A feature demo or starter must not import sibling
@@ -131,11 +128,13 @@ For standalone gallery copies, `examples:copy` materializes the CSS under `style
 only the copied imports. Straightforward duplication keeps feature examples directly usable;
 the composed gallery's copy workflow carries its extra inputs. Symlinks require checkout support
 and are not a portable download contract, so they are confined to editable demos and inlined
-by promotion. A shared React package would add a UI dependency to examples intended to be
-modified independently. Shared page, capture, and theme files under `internal/examples/shared/` are linked
+by promotion. The page, capture, and theme files under `internal/examples/shared/` are linked
 into development demos by `pnpm demos:ui-sync`; `pnpm demos:ui-check` detects missing or changed links.
-Shared TSX resolves its React and transcription imports through root development dependencies;
-keep those declarations in sync when adding shared sources. Public copies own their own dependencies.
+The same directory retains the temporary renderer and CSS copied into four public demos
+until their pinned npm version includes the Transcript Turns widget.
+Shared TSX resolves React and transcription through its own package manifest. Every editable
+demo declares the dependencies its inlined copy will need. Neither editable nor public demos
+depend on the shared package by name.
 See the [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
 for those commands.
 

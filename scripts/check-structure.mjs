@@ -54,20 +54,24 @@ export const checkStructure = (root = repository) => {
       else visit(path);
     }
   };
+  const readPackage = (path, kind) => {
+    if (lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink()) {
+      report(path, 'package directories must not be symlinks');
+      return [];
+    }
+    try {
+      return [
+        { path, kind, manifest: JSON.parse(readFileSync(join(path, 'package.json'), 'utf8')) },
+      ];
+    } catch {
+      report(path, 'requires a valid package.json');
+      return [];
+    }
+  };
   const packages = (directory, kind) =>
     entries(join(root, directory))
       .filter(entry => entry.isDirectory() && entries(join(root, directory, entry.name)).length)
-      .flatMap(entry => {
-        const path = join(root, directory, entry.name);
-        try {
-          return [
-            { path, kind, manifest: JSON.parse(readFileSync(join(path, 'package.json'), 'utf8')) },
-          ];
-        } catch {
-          report(path, 'requires a valid package.json');
-          return [];
-        }
-      });
+      .flatMap(entry => readPackage(join(root, directory, entry.name), kind));
   for (const legacy of ['demos', 'templates']) {
     if (entries(join(root, legacy)).length)
       report(join(root, legacy), 'examples belong under examples/demos or examples/starters');
@@ -82,6 +86,7 @@ export const checkStructure = (root = repository) => {
     'pkgs/*',
     'internal/pkgs/*',
     'internal/examples/demos/*',
+    'internal/examples/shared',
     'examples/demos/*',
     'docs',
     'gallery',
@@ -109,24 +114,13 @@ export const checkStructure = (root = repository) => {
   const demos = packages('internal/examples/demos', 'demo');
   const publicDemos = packages('examples/demos', 'demo');
   const starters = packages('examples/starters', 'starter');
-  const gallery = [];
-  if (lstatSync(join(root, 'gallery'), { throwIfNoEntry: false })?.isSymbolicLink())
-    report(join(root, 'gallery'), 'package directories must not be symlinks');
-  try {
-    gallery.push({
-      path: join(root, 'gallery'),
-      kind: 'gallery',
-      manifest: JSON.parse(readFileSync(join(root, 'gallery/package.json'), 'utf8')),
-    });
-  } catch {
-    report(join(root, 'gallery'), 'requires a valid package.json');
-  }
-  const all = [...libraries, ...tools, ...demos, ...publicDemos, ...starters, ...gallery];
+  const shared = readPackage(join(root, 'internal/examples/shared'), 'shared');
+  const gallery = readPackage(join(root, 'gallery'), 'gallery');
+  const privatePackages = [...tools, ...shared, ...demos, ...publicDemos, ...starters, ...gallery];
+  const all = [...libraries, ...privatePackages];
   const publicNames = new Set(libraries.map(pkg => pkg.manifest.name));
   const privateNames = new Set(
-    [...tools, ...demos, ...publicDemos, ...starters, ...gallery]
-      .map(pkg => pkg.manifest.name)
-      .concat('@katakit/docs')
+    privatePackages.map(pkg => pkg.manifest.name).concat('@katakit/docs')
   );
   for (const { path, kind, manifest } of all) {
     if (kind === 'library') {
@@ -159,11 +153,18 @@ export const checkStructure = (root = repository) => {
       }
     } else if (manifest.private !== true)
       report(path, `${kind} packages must declare private: true`);
-    if (kind === 'demo' || kind === 'starter' || kind === 'gallery') {
+    if (kind === 'demo' || kind === 'starter' || kind === 'gallery' || kind === 'shared') {
       for (const field of dependencyFields) {
         for (const name of Object.keys(manifest[field] ?? {})) {
           if (privateNames.has(name) || (name.startsWith('@katakit/') && !publicNames.has(name)))
             report(path, `${field}.${name} cannot depend on a private workspace package`);
+          if (kind === 'shared') {
+            for (const demo of demos) {
+              const fields = field === 'devDependencies' ? dependencyFields : runtimeFields;
+              if (!fields.some(key => Object.hasOwn(demo.manifest[key] ?? {}, name)))
+                report(demo.path, `must declare ${name} to use inlined shared files`);
+            }
+          }
         }
       }
     }
@@ -203,7 +204,9 @@ export const checkStructure = (root = repository) => {
   for (const directory of ['internal/examples/demos', 'examples/demos', 'examples/starters']) {
     if (existsSync(join(root, directory))) {
       problems.push(
-        ...checkTemplateManifests(join(root, directory)).map(problem => `${directory}/${problem}`)
+        ...checkTemplateManifests(join(root, directory), undefined, {
+          editableDemo: directory === 'internal/examples/demos',
+        }).map(problem => `${directory}/${problem}`)
       );
     }
   }
@@ -211,10 +214,12 @@ export const checkStructure = (root = repository) => {
   walk(join(root, 'internal'), file => {
     if (
       file.endsWith(`${sep}package.json`) &&
-      !tools.some(tool => file === join(tool.path, 'package.json')) &&
-      !demos.some(demo => file === join(demo.path, 'package.json'))
+      ![...tools, ...shared, ...demos].some(pkg => file === join(pkg.path, 'package.json'))
     ) {
-      report(file, 'internal workspace manifests belong directly under internal/pkgs/<name>/');
+      report(
+        file,
+        'internal workspace manifests belong directly in a tool, editable demo, or internal/examples/shared'
+      );
     }
   });
   walk(join(root, 'internal/site-ui'), file => {

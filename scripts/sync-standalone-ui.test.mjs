@@ -10,7 +10,7 @@ import {
   symlinkSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, normalize } from 'node:path';
 import { test } from 'node:test';
 import { syncStandaloneUi } from './sync-standalone-ui.mjs';
 
@@ -32,7 +32,7 @@ test('links shared files without overwriting locally edited files', () => {
     assert.deepEqual(syncStandaloneUi(root, true), []);
     const target = join(root, 'internal/examples/demos/bingo/src/ui/AudioCaptureControls.tsx');
     assert.ok(lstatSync(target).isSymbolicLink());
-    assert.equal(readlinkSync(target), '../../../../shared/AudioCaptureControls.tsx');
+    assert.equal(readlinkSync(target), normalize('../../../../shared/AudioCaptureControls.tsx'));
     writeFileSync(join(canonical, 'AudioCaptureControls.tsx'), 'updated shared file');
     assert.equal(readFileSync(target, 'utf8'), 'updated shared file');
     rmSync(target);
