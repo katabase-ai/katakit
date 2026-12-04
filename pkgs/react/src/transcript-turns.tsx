@@ -44,18 +44,16 @@ export type TranscriptTurnsProps = TranscriptTurnsContent & {
 };
 
 const defaultTime = (ms?: number) => {
-  if (ms === undefined || !Number.isFinite(ms) || ms < 0) return undefined;
+  if (ms === undefined) return undefined;
   const seconds = Math.floor(ms / 1000);
   return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 };
 
+const validTime = (ms?: number) =>
+  ms !== undefined && Number.isFinite(ms) && ms >= 0 ? ms : undefined;
+
 const durationLabel = (start?: number, end?: number) =>
-  start !== undefined &&
-  end !== undefined &&
-  Number.isFinite(start) &&
-  Number.isFinite(end) &&
-  start >= 0 &&
-  end >= start
+  start !== undefined && end !== undefined && end >= start
     ? `${((end - start) / 1000).toFixed(1)}s`
     : undefined;
 
@@ -117,8 +115,10 @@ const TranscriptTurnsView = ({
       {!turns.length && !provisionalText && <p className="empty">{emptyMessage}</p>}
       {order === 'newest-first' && draft}
       {ordered.map(({ turn, number, state }) => {
-        const start = showTimestamps ? formatTime(turn.startMs) : undefined;
-        const duration = showDuration ? durationLabel(turn.startMs, turn.endMs) : undefined;
+        const startMs = validTime(turn.startMs);
+        const endMs = validTime(turn.endMs);
+        const start = showTimestamps ? formatTime(startMs) : undefined;
+        const duration = showDuration ? durationLabel(startMs, endMs) : undefined;
         return (
           <article
             className="entry"

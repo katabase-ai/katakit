@@ -113,6 +113,14 @@ test('does not turn invalid audio offsets into zero timestamps or durations', ()
     '0200:00timed0.0s',
     '01untimed',
   ]);
+  view.rerender(
+    <TranscriptTurns
+      completedTurns={[{ id: 'missing', text: 'untimed', startMs: -1, endMs: -1 }]}
+      showDuration
+      formatTime={ms => (ms === undefined ? 'Time unavailable' : String(ms))}
+    />
+  );
+  expect(entries(view.container)[0]?.textContent).toBe('01Time unavailableuntimed');
 });
 
 test('styles are mounted in the shadow root, not in the host document', () => {
