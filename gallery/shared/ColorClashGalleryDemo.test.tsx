@@ -184,7 +184,11 @@ test('navigation during Play model loading cancels setup before a late microphon
   const view = render(<Harness />);
   await screen.findByRole('button', { name: 'Play' });
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Play' })));
-  await screen.findByRole('button', { name: 'Cancel setup' });
+  await screen.findByText(/Loading speech model/);
+  expect(screen.queryByRole('button', { name: 'Cancel setup' })).toBeNull();
+  act(() => inputs[0]!.callbacks.onState?.({ phase: 'starting' }));
+  expect(screen.getByText(/Allow microphone access to play/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Cancel setup' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Next demo' }));
   await screen.findByText('Next demo ready');
   expect(inputs[0]!.dispose).toHaveBeenCalledOnce();
@@ -198,8 +202,8 @@ test('navigation during Play model loading cancels setup before a late microphon
   view.unmount();
 });
 
-test('fresh Color Clash Play shows Terms; cancelling setup preserves acceptance and the on-device disclosure', async () => {
-  const { Harness, inputs, microphone } = fixture({ pendingFirstStart: true });
+test('Color Clash Play shows the Terms notice once across gallery visits', async () => {
+  const { Harness } = fixture({ pendingFirstStart: true });
   const onAccept = vi.fn();
   const view = render(
     <GalleryConsentProvider onAccept={onAccept}>
@@ -216,7 +220,7 @@ test('fresh Color Clash Play shows Terms; cancelling setup preserves acceptance 
   expect(screen.getByText(/Speech stays on your device/)).toBeTruthy();
   expect(screen.queryByText(/Local speech\. First play/)).toBeNull();
   await act(async () => fireEvent.click(play));
-  await screen.findByRole('button', { name: 'Cancel setup' });
+  await screen.findByText(/Loading speech model/);
   expect(onAccept).toHaveBeenCalledExactlyOnceWith({
     buttonLabel: 'Play',
     termsUrl: 'https://example.com/terms',
@@ -224,10 +228,10 @@ test('fresh Color Clash Play shows Terms; cancelling setup preserves acceptance 
   });
   expect(screen.queryByRole('progressbar')).toBeNull();
   expect(screen.queryByRole('link', { name: 'Terms of Service' })).toBeNull();
-  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Cancel setup' })));
+  fireEvent.click(screen.getByRole('button', { name: 'Next demo' }));
+  await screen.findByText('Next demo ready');
+  fireEvent.click(screen.getByRole('button', { name: 'Open Color Clash' }));
   await screen.findByRole('button', { name: 'Play' });
-  expect(microphone).not.toHaveBeenCalled();
-  expect(inputs[0]!.dispose).toHaveBeenCalledOnce();
   expect(screen.queryByRole('link', { name: 'Terms of Service' })).toBeNull();
   view.unmount();
 });

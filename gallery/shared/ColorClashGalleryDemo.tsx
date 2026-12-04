@@ -16,8 +16,7 @@ export const ColorClashGalleryDemo = () => {
   const hasHeader = useGalleryDemoHeader();
   const { report } = useGalleryEvents();
   if (!session) return <p role="status">Preparing Color clash…</p>;
-  const { snapshot, owner } = session;
-  const preparing = ['loading', 'starting'].includes(snapshot.input.phase);
+  const { snapshot } = session;
   return (
     <>
       {!hasHeader && (
@@ -53,18 +52,6 @@ export const ColorClashGalleryDemo = () => {
                 />
               )}
             />
-            {preparing && (
-              <GalleryCaptureControls
-                action={{
-                  label: 'Cancel setup',
-                  secondary: true,
-                  onClick: () => {
-                    report({ type: 'demoControlUsed', control: 'cancel' });
-                    void owner.cancel();
-                  },
-                }}
-              />
-            )}
             {snapshot.error && snapshot.error !== snapshot.input.error?.message && (
               <p role="alert">
                 {snapshot.error}
