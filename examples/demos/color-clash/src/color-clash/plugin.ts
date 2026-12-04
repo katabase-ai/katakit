@@ -1,59 +1,83 @@
-import { EventLogPlugin, makeKatakitPlugin, property } from '@katakit/core';
-import { filter, scan, startWith } from 'rxjs';
-import type {
-  Color,
-  ColorClashEvent,
-  RoundEndedEvent,
-  RoundStartedEvent,
-  Target,
-  TargetMatchedEvent,
-  TargetMissedEvent,
+import { EventLogPlugin, makeEffect, makeKatakitPlugin, property, START } from '@katakit/core';
+import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
+import { filter, merge, scan, startWith } from 'rxjs';
+import {
+  colorClashColors,
+  type Color,
+  type ColorClashEvent,
+  type GameEndedEvent,
+  type GameStartedEvent,
+  type Target,
+  type TargetMatchedEvent,
+  type TargetMissedEvent,
 } from './events';
 
-export type GameContent = {
-  phase: 'playing' | 'finished';
-  deadline: number;
-  target: Target;
-  popped?: Target;
-  score: number;
-  mistake: number;
-};
+export type GameContent =
+  | {
+      phase: 'playing';
+      deadline: number;
+      target: Target;
+      previousTarget?: Target;
+      score: number;
+      currentWordMistakeCount: number;
+    }
+  | {
+      phase: 'finished';
+      score: number;
+    };
 
 const project = (state: GameContent | null, event: ColorClashEvent): GameContent => {
-  if (event.type === 'roundStarted')
+  if (event.type === 'gameStarted')
     return {
       phase: 'playing',
       deadline: event.deadline,
       target: event.target,
       score: 0,
-      mistake: 0,
+      currentWordMistakeCount: 0,
     };
   if (!state) throw new Error('Missing opening Color Clash round.');
+  if (state.phase === 'finished') throw new Error('Round already finished.');
+
   switch (event.type) {
     case 'targetMatched':
       return {
         ...state,
         score: state.score + 1,
-        mistake: 0,
-        popped: state.target,
+        currentWordMistakeCount: 0,
+        previousTarget: state.target,
         target: event.nextTarget,
       };
     case 'targetMissed':
-      return { ...state, mistake: state.mistake + 1 };
-    case 'roundEnded':
-      return { ...state, phase: 'finished' };
+      return { ...state, currentWordMistakeCount: state.currentWordMistakeCount + 1 };
+    case 'gameEnded':
+      return { phase: 'finished', score: state.score };
   }
+};
+
+const makeTarget = (sequence: number, previous?: Color): Target => {
+  const choose = <T>(choices: readonly T[]) => choices[Math.floor(Math.random() * choices.length)]!;
+
+  const ink = choose(colorClashColors.filter(color => color !== previous));
+  return {
+    ink,
+    word: choose(colorClashColors.filter(color => color !== ink)),
+    sequence,
+    left: 37 + Math.random() * 26,
+    top: 38 + Math.random() * 24,
+  };
 };
 
 /** Game content is projected solely from logged facts; no recognition or timers run on replay. */
 export const ColorClashPlugin = makeKatakitPlugin({
   type: 'ColorClash',
-  configure: (_options: {}) => ({}),
+  configure: (options: {
+    TranscriptIngestionPlugin: ReturnType<typeof makeTranscriptIngestionPlugin>;
+  }) => options,
   observables: ({ getObservables }) => ({
     game$: property(
       getObservables(EventLogPlugin).events$.pipe(
         filter((event): event is ColorClashEvent =>
-          ['roundStarted', 'targetMatched', 'targetMissed', 'roundEnded'].includes(event.type)
+          ['gameStarted', 'targetMatched', 'targetMissed', 'gameEnded'].includes(event.type)
         ),
         scan(project, null as GameContent | null),
         startWith(null as GameContent | null)
@@ -62,36 +86,70 @@ export const ColorClashPlugin = makeKatakitPlugin({
   }),
   methods: ({ getMethods, observables: { game$ } }) => {
     const { emitEvent } = getMethods(EventLogPlugin);
+
+    const endRound = (reason: 'deadlineReached' | 'captureStopped') => {
+      if (game$.get()?.phase === 'playing')
+        emitEvent({ type: 'gameEnded', reason } satisfies Omit<GameEndedEvent, 'meta'>);
+    };
+
     return {
-      startRound: (target: Target, deadline: number) => {
-        if (game$.get()?.phase === 'playing') throw new Error('Round already playing.');
-        emitEvent({ type: 'roundStarted', target, deadline } satisfies Omit<
-          RoundStartedEvent,
-          'meta'
-        >);
-      },
-      acceptAnswer: (spokenColor: Color, chooseNext: (target: Target) => Target) => {
+      acceptAnswer: (spokenColor: Color) => {
         const game = game$.get();
         if (!game || game.phase !== 'playing') return;
         if (spokenColor === game.target.ink) {
-          const nextTarget = chooseNext(game.target);
+          const nextTarget = makeTarget(game.target.sequence + 1, game.target.ink);
+
           emitEvent({
             type: 'targetMatched',
             targetSequence: game.target.sequence,
             spokenColor,
             nextTarget,
           } satisfies Omit<TargetMatchedEvent, 'meta'>);
-        } else
+        } else {
           emitEvent({
             type: 'targetMissed',
             targetSequence: game.target.sequence,
             spokenColor,
           } satisfies Omit<TargetMissedEvent, 'meta'>);
+        }
       },
-      endRound: (reason: 'deadlineReached' | 'captureStopped') => {
-        if (game$.get()?.phase === 'playing')
-          emitEvent({ type: 'roundEnded', reason } satisfies Omit<RoundEndedEvent, 'meta'>);
+      endRound,
+      [START]: () => {
+        if (game$.get()?.phase === 'playing') throw new Error('Round already playing.');
+        const target = makeTarget(0);
+        const deadline = Date.now() + 20000;
+
+        emitEvent({ type: 'gameStarted', target, deadline } satisfies Omit<
+          GameStartedEvent,
+          'meta'
+        >);
+
+        const timer = setTimeout(() => {
+          endRound('deadlineReached');
+        }, 20000);
+
+        return () => {
+          clearTimeout(timer);
+        };
       },
     };
   },
+  effects: ({ getObservables, observables, methods, options }) => [
+    makeEffect({
+      on: merge(
+        getObservables(options.TranscriptIngestionPlugin).utterances$,
+        getObservables(options.TranscriptIngestionPlugin).provisionalUtterances$
+      ),
+      handler: utterance => {
+        if (observables.game$.get()?.phase !== 'playing') return;
+
+        const words = utterance.text.toLowerCase().match(/[a-z]+/g) ?? [];
+        for (const word of words) {
+          if (!colorClashColors.includes(word as any)) continue;
+          methods.acceptAnswer(word as Color);
+        }
+      },
+      backpressure: 'latest',
+    }),
+  ],
 });

@@ -20,13 +20,11 @@ vi.mock('@katakit/transcription/browser', async importOriginal => ({
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
 const fixture = ({ pendingFirstStart = false } = {}) => {
-  let now = 0;
-  vi.spyOn(performance, 'now').mockImplementation(() => now);
-  vi.spyOn(Date, 'now').mockImplementation(() => now);
   const inputs: {
     callbacks: MicrophoneOptions;
     sourceId?: string;
@@ -111,48 +109,48 @@ const fixture = ({ pendingFirstStart = false } = {}) => {
     microphone,
     next,
     createNext,
-    clock: (time: number) => {
-      now = time;
-    },
   };
 };
 
 test.each([false, true])(
-  'Color Clash is playable without inference in developerMode=%s and stops capture at round end',
+  'Color Clash scores speech and starts a fresh round on the same microphone in developerMode=%s',
   async developerMode => {
-    const { Harness, inputs, clock } = fixture();
+    const { Harness, inputs } = fixture();
     const view = render(<Harness developerMode={developerMode} />);
     await act(() => vi.dynamicImportSettled());
     await screen.findByRole('button', { name: 'Play' });
     expect(inputs).toHaveLength(0);
+    vi.useFakeTimers();
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Play' })));
-    await screen.findByText(/You have 20 seconds/);
     expect(inputs).toHaveLength(1);
     expect(inputs[0]!.start).toHaveBeenCalledOnce();
-    clock(1600);
-    await screen.findByLabelText(/written in/);
-    clock(22000);
-    await screen.findByRole('heading', { name: 'Time’s up' });
-    await vi.waitFor(() => expect(inputs[0]!.stop).toHaveBeenCalledOnce());
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Play again' })));
-    await screen.findByText(/You have 20 seconds/);
-    expect(inputs).toHaveLength(1);
-    expect(inputs[0]!.start).toHaveBeenCalledTimes(2);
+    const ink = screen.getByLabelText(/written in/).getAttribute('data-ink')!;
+    await act(async () =>
+      inputs[0]!.callbacks.onFinal({ id: 'answer', sourceId: inputs[0]!.sourceId!, text: ink })
+    );
+    expect(screen.getByRole('log').textContent?.trim()).toBe(ink);
+    act(() => vi.advanceTimersByTime(20000));
+    expect(screen.getByRole('heading', { name: 'Time’s up' })).toBeTruthy();
+    expect(screen.getByText('1', { selector: '.color-clash-score strong' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Play Again' }));
+    expect(screen.getByLabelText(/written in/)).toBeTruthy();
+    expect(screen.getByText('0', { selector: '.color-clash-score strong' })).toBeTruthy();
+    expect(screen.getByRole('log').textContent).toBe('');
+    expect(inputs[0]!.stop).not.toHaveBeenCalled();
+    expect(inputs[0]!.start).toHaveBeenCalledOnce();
     view.unmount();
   }
 );
 
 test('leaving an active game clears its clock, drains into the outgoing game and retains the model for a fresh visit', async () => {
-  const { Harness, inputs, clock, next, createNext } = fixture();
-  const cleared = vi.spyOn(window, 'clearInterval');
+  const { Harness, inputs, next, createNext } = fixture();
+  const cleared = vi.spyOn(globalThis, 'clearInterval');
   const view = render(<Harness />);
   await screen.findByRole('button', { name: 'Play' });
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Play' })));
-  await screen.findByText(/You have 20 seconds/);
-  clock(2000);
   const target = await screen.findByLabelText(/written in/);
   const color = target.getAttribute('data-ink')!;
-  act(() => inputs[0]!.callbacks.onProvisional?.(color));
+  await act(async () => inputs[0]!.callbacks.onProvisional?.(color));
   expect(screen.getByText('1', { selector: '.color-clash-score strong' })).toBeDefined();
   let drained!: () => void;
   inputs[0]!.tail = new Promise(resolve => {
@@ -175,7 +173,7 @@ test('leaving an active game clears its clock, drains into the outgoing game and
   expect(next.ingestSegment).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Open Color Clash' }));
   await screen.findByRole('button', { name: 'Play' });
-  expect(screen.getByText('0', { selector: '.color-clash-score strong' })).toBeDefined();
+  expect(screen.queryByLabelText(/written in/)).toBeNull();
   expect(inputs).toHaveLength(1);
   expect(inputs[0]!.dispose).not.toHaveBeenCalled();
   view.unmount();
@@ -194,7 +192,7 @@ test('navigation during Play model loading cancels setup before a late microphon
   fireEvent.click(screen.getByRole('button', { name: 'Open Color Clash' }));
   await screen.findByRole('button', { name: 'Play' });
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Play' })));
-  await screen.findByText(/You have 20 seconds/);
+  await screen.findByLabelText(/written in/);
   expect(microphone).toHaveBeenCalledOnce();
   expect(inputs).toHaveLength(2);
   view.unmount();
