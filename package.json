@@ -34,7 +34,6 @@
     "structure:check": "node scripts/check-structure.mjs && node --test scripts/check-structure.test.mjs scripts/sync-standalone-ui.test.mjs && pnpm demos:ui-check"
   },
   "devDependencies": {
-    "@katakit/transcription": "workspace:*",
     "@types/node": "24.13.3",
     "husky": "8.0.3",
     "lint-staged": "15.2.2",

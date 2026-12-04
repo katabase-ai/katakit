@@ -10,9 +10,9 @@
     "test:ci": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@katakit/core": "0.3.0",
-    "@katakit/react": "0.3.0",
-    "@katakit/transcription": "0.2.0",
+    "@katakit/core": "workspace:*",
+    "@katakit/react": "workspace:*",
+    "@katakit/transcription": "workspace:*",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "rxjs": "^7.8.2",
