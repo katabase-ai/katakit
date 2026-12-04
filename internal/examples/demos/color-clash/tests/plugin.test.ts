@@ -17,7 +17,7 @@ const create = (existingEvents: KatakitEvent[] = []) => {
 test('a round records separate match and miss facts and replays the exact targets and score', () => {
   const { game, content, history } = create();
   expect(content.get()).toBeNull();
-  game.startRound(first, 20000);
+  game.startGame(first, 20000);
   game.acceptAnswer('blue', () => next);
   const choose = vi.fn(() => next);
   game.acceptAnswer('red', choose);
@@ -48,14 +48,14 @@ test('ignores answers outside a round and starts a fresh projection on the next 
   game.acceptAnswer('red', choose);
   game.endRound('captureStopped');
   expect(history.getAll()).toHaveLength(0);
-  game.startRound(first, 20000);
-  expect(() => game.startRound(first, 30000)).toThrow('already playing');
+  game.startGame(first, 20000);
+  expect(() => game.startGame(first, 30000)).toThrow('already playing');
   game.acceptAnswer('red', choose);
   game.endRound('captureStopped');
   game.acceptAnswer('red', choose);
   game.endRound('captureStopped');
   expect(choose).toHaveBeenCalledOnce();
-  game.startRound(next, 50000);
+  game.startGame(next, 50000);
   expect(content.get()).toMatchObject({ phase: 'playing', score: 0, mistake: 0, target: next });
   expect(history.getAll().map(event => event.type)).toEqual([
     'roundStarted',

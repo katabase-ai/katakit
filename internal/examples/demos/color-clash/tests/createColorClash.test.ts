@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { createColorClash } from '../src/color-clash/createColorClash';
+import { createColorClash } from '../src/color-clash/useColorClashKatakit';
 
 const fixture = () => {
   let time = 0;

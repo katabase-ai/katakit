@@ -14,14 +14,14 @@ export const useBingoKatakit = (squares: string[]) => {
   const [TranscriptIngestionPlugin] = useState(() =>
     makeTranscriptIngestionPlugin({ turnSilenceMs })
   );
-  const katakit = useKatakitInit(() =>
-    makeKatakit({
+  const katakit = useKatakitInit(() => {
+    return makeKatakit({
       plugins: [
         TranscriptIngestionPlugin.configure({}),
         BingoPlugin.configure({ TranscriptIngestionPlugin }),
       ],
-    })
-  );
+    });
+  });
 
   useEffect(() => {
     if (!katakit) return;

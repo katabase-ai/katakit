@@ -5,7 +5,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import type { TranscriptionState } from '@katakit/transcription';
 import { TranscriptionError } from '@katakit/transcription';
 import { ColorClash } from '../src/color-clash/ColorClash';
-import { createColorClash } from '../src/color-clash/createColorClash';
+import { createColorClash } from '../src/color-clash/useColorClashKatakit';
 
 afterEach(() => {
   cleanup();
