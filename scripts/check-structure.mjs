@@ -203,7 +203,9 @@ export const checkStructure = (root = repository) => {
   for (const directory of ['internal/examples/demos', 'examples/demos', 'examples/starters']) {
     if (existsSync(join(root, directory))) {
       problems.push(
-        ...checkTemplateManifests(join(root, directory)).map(problem => `${directory}/${problem}`)
+        ...checkTemplateManifests(join(root, directory), undefined, {
+          editableDemo: directory === 'internal/examples/demos',
+        }).map(problem => `${directory}/${problem}`)
       );
     }
   }

@@ -8,8 +8,9 @@ import {
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runPnpm } from './example-test-packages.mjs';
 import { sharedDemoFile, sharedDemoTarget } from './shared-demo-link.mjs';
 
 const repository = fileURLToPath(new URL('../', import.meta.url));
@@ -35,7 +36,7 @@ const files = (directory, root, sharedLinks = false, sharedTargets) => {
       const absolute = join(path, entry.name);
       if (entry.isSymbolicLink()) {
         if (!sharedLinks) throw new Error(`Demo contains a symlink: ${absolute}`);
-        sharedTargets?.add(relative(root, sharedDemoTarget(root, absolute)));
+        sharedTargets?.add(relative(root, sharedDemoTarget(root, absolute)).split(sep).join('/'));
         result.set(name, sharedDemoFile(root, absolute));
         continue;
       }
@@ -53,8 +54,19 @@ const files = (directory, root, sharedLinks = false, sharedTargets) => {
   return result;
 };
 
-/** Preview or apply one complete development-demo snapshot to its public directory. */
-export const promoteDemo = (root, name, write = false) => {
+const latestPublishedVersion = async name => {
+  const response = await fetch(`https://registry.npmjs.org/${encodeURIComponent(name)}/latest`, {
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!response.ok)
+    throw new Error(`Cannot resolve ${name}@latest on npm: HTTP ${response.status}`);
+  const metadata = await response.json();
+  if (metadata.name !== name || typeof metadata.version !== 'string' || !metadata.version)
+    throw new Error(`npm returned no published version for ${name}`);
+  return metadata.version;
+};
+
+const planDemo = async (root, name, resolveVersion) => {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) throw new Error(`Invalid demo name: ${name}`);
   const source = join(root, 'internal/examples/demos', name);
   const target = join(root, 'examples/demos', name);
@@ -72,6 +84,21 @@ export const promoteDemo = (root, name, write = false) => {
   // Public and editable demos are distinct private workspace packages.
   const manifest = JSON.parse(next.get('package.json').toString());
   manifest.name = `@katakit/public-demo-${name}`;
+  for (const field of [
+    'dependencies',
+    'devDependencies',
+    'optionalDependencies',
+    'peerDependencies',
+  ]) {
+    for (const [dependency, spec] of Object.entries(manifest[field] ?? {})) {
+      if (dependency.startsWith('@katakit/')) {
+        if (spec !== 'workspace:*') throw new Error(`${name}: ${dependency} must use workspace:*`);
+        manifest[field][dependency] = await resolveVersion(dependency);
+      } else if (spec.startsWith('workspace:')) {
+        throw new Error(`${name}: cannot promote workspace dependency ${dependency}`);
+      }
+    }
+  }
   next.set('package.json', Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`));
   const changes = [
     ...[...next]
@@ -79,7 +106,7 @@ export const promoteDemo = (root, name, write = false) => {
       .map(([path]) => `${old.has(path) ? 'update' : 'add'} ${path}`),
     ...[...old.keys()].filter(path => !next.has(path)).map(path => `remove ${path}`),
   ].toSorted();
-  if (write) {
+  const apply = () => {
     mkdirSync(target, { recursive: true });
     for (const [path, content] of next) {
       const destination = join(target, path);
@@ -95,26 +122,41 @@ export const promoteDemo = (root, name, write = false) => {
         directory = dirname(directory);
       }
     }
-  }
-  return changes;
+  };
+  return { name, changes, apply };
+};
+
+/** Resolve every snapshot before writing any public files; share one npm result per package. */
+export const promoteDemos = async (root, names, write = false, lookup = latestPublishedVersion) => {
+  const versions = new Map();
+  const resolveVersion = name => {
+    if (!versions.has(name)) versions.set(name, lookup(name));
+    return versions.get(name);
+  };
+  const plans = await Promise.all(names.map(name => planDemo(root, name, resolveVersion)));
+  if (write) for (const plan of plans) plan.apply();
+  return plans.map(({ name, changes }) => ({ name, changes }));
 };
 
 /** Keep ignored local files out of a promotion, and preserve ignored public files. */
 export const untrackedPromotionFiles = (root, name) => {
   const directories = [`internal/examples/demos/${name}`, `examples/demos/${name}`];
   const sharedTargets = new Set();
-  const tracked = new Set(
-    execFileSync(
-      'git',
-      ['ls-files', '--cached', '-z', '--', ...directories, 'internal/examples/shared'],
-      {
-        cwd: root,
-        encoding: 'utf8',
-      }
-    )
-      .split('\0')
-      .filter(Boolean)
+  const tracked = new Set();
+  const index = execFileSync(
+    'git',
+    ['ls-files', '--stage', '-z', '--', ...directories, 'internal/examples/shared'],
+    {
+      cwd: root,
+      encoding: 'utf8',
+    }
   );
+  for (const entry of index.split('\0').filter(Boolean)) {
+    const path = entry.slice(entry.indexOf('\t') + 1);
+    if (entry.startsWith('120000 ') && !lstatSync(join(root, path)).isSymbolicLink())
+      throw new Error(`Promotion requires a checkout with real symlinks: ${path}`);
+    tracked.add(path);
+  }
   const untracked = directories.flatMap(directory =>
     [...files(join(root, directory), root, directory.startsWith('internal/'), sharedTargets).keys()]
       .map(path => `${directory}/${path}`)
@@ -148,11 +190,26 @@ export const validatePromotion = (root, name) => {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [name, flag] = process.argv.slice(2);
   if (!name || (flag && flag !== '--write') || process.argv.length > 4)
-    throw new Error('Usage: pnpm demos:promote <name> [--write]');
-  if (flag === '--write') validatePromotion(repository, name);
-  const changes = promoteDemo(repository, name, flag === '--write');
-  console.log(
-    changes.length ? changes.map(change => `${name}: ${change}`).join('\n') : `${name}: unchanged`
-  );
-  if (!flag && changes.length) console.log('Review the changes, then pass --write to copy them.');
+    throw new Error('Usage: pnpm demos:promote <name>|--all [--write]');
+  const names =
+    name === '--all'
+      ? readdirSync(join(repository, 'internal/examples/demos'), { withFileTypes: true })
+          .filter(entry => entry.isDirectory())
+          .map(entry => entry.name)
+      : [name];
+  const write = flag === '--write';
+  if (write) for (const demo of names) validatePromotion(repository, demo);
+  const results = await promoteDemos(repository, names, write);
+  for (const { name, changes } of results) {
+    console.log(
+      changes.length ? changes.map(change => `${name}: ${change}`).join('\n') : `${name}: unchanged`
+    );
+  }
+  if (
+    write &&
+    results.some(({ changes }) => changes.some(change => change.endsWith(' package.json')))
+  )
+    runPnpm(repository, ['install', '--lockfile-only', '--no-frozen-lockfile']);
+  if (!write && results.some(({ changes }) => changes.length))
+    console.log('Review the changes, then pass --write to copy them.');
 }

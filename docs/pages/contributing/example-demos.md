@@ -31,10 +31,9 @@ version of a demo each host uses is a separate question.
 ### Current state
 
 `internal/examples/demos/` holds editable demos; `examples/demos/` holds public
-copies. Both are private workspace packages with distinct names. Workspace linking
-uses local Katakit libraries, but a copied demo installs the versions declared in
-its manifest from npm. A workspace build cannot prove that the copy works with
-those published versions.
+copies. Both are private workspace packages with distinct names. Editable demos
+use `workspace:*` to link local Katakit libraries. Public demos install their
+pinned versions from npm, both inside and outside the workspace.
 
 Standalone copy checks use freshly packed local libraries outside the workspace.
 After a package release, we update example dependencies in a reviewed follow-up
@@ -61,10 +60,10 @@ gallery/                   one host, selecting development or public demos
   `--write` copies a committed development demo into its public directory. Review
   and commit the resulting public diff separately. The tool excludes credentials
   and generated output and preserves the public copy's distinct private package name.
-- **Release gate remains future work:** The copy tool does not verify npm versions
-  or record source-revision and version provenance. Verify public copies against
-  published packages separately; workspace copy checks use freshly packed local
-  packages and do not establish npm compatibility.
+- **Published dependencies:** Promotion resolves each Katakit package's `latest` tag
+  on npm before writing any snapshot and pins the exact version returned. After a
+  release, promote all demos with `pnpm demos:promote --all --write`. Verify the
+  promoted copies with `pnpm demos:copy-check --registry`.
 - **Gallery and website:** Local gallery development uses development demos;
   normal builds and standalone gallery copies use public copies. A website still chooses
   demos from a pinned Katakit revision, so promotion will not update it

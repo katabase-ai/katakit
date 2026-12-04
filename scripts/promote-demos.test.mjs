@@ -12,7 +12,12 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { promoteDemo, untrackedPromotionFiles, validatePromotion } from './promote-demos.mjs';
+import { promoteDemos, untrackedPromotionFiles, validatePromotion } from './promote-demos.mjs';
+
+const promoteDemo = async (root, name, write) => {
+  const [result] = await promoteDemos(root, [name], write);
+  return result.changes;
+};
 
 const setup = t => {
   const root = mkdtempSync(join(tmpdir(), 'katakit-promote-'));
@@ -29,42 +34,93 @@ const setup = t => {
   return { root, put };
 };
 
-test('previews without writing, copies changed files, removes obsolete ones, and is idempotent', t => {
+test('previews without writing, copies changed files, removes obsolete ones, and is idempotent', async t => {
   const { root, put } = setup(t);
   put('internal/examples/demos/bingo/src/new.ts', 'added');
   put('internal/examples/demos/bingo/dist/ignored.js', 'build output');
   const expected = ['add src/new.ts', 'remove src/obsolete.ts', 'update src/app.ts'];
-  assert.deepEqual(promoteDemo(root, 'bingo'), expected);
+  assert.deepEqual(await promoteDemo(root, 'bingo'), expected);
   assert.equal(readFileSync(join(root, 'examples/demos/bingo/src/app.ts'), 'utf8'), 'old');
-  assert.deepEqual(promoteDemo(root, 'bingo', true), expected);
-  assert.deepEqual(promoteDemo(root, 'bingo'), []);
+  assert.deepEqual(await promoteDemo(root, 'bingo', true), expected);
+  assert.deepEqual(await promoteDemo(root, 'bingo'), []);
   assert.equal(readFileSync(join(root, 'examples/demos/bingo/src/new.ts'), 'utf8'), 'added');
 });
 
-test('rejects unsafe names and symlinks without touching the public copy', t => {
-  const { root } = setup(t);
-  assert.throws(() => promoteDemo(root, '../bingo', true), /Invalid demo name/);
-  symlinkSync('app.ts', join(root, 'internal/examples/demos/bingo/src/link.ts'));
-  assert.throws(() => promoteDemo(root, 'bingo', true), /escapes internal\/examples\/shared/);
+test('pins npm latest independently per dependency and resolves each package only once per batch', async t => {
+  const { root, put } = setup(t);
+  const manifest = {
+    dependencies: { '@katakit/core': 'workspace:*', react: '^19.0.0' },
+    devDependencies: { '@katakit/transcription': 'workspace:*' },
+    optionalDependencies: { '@katakit/core': 'workspace:*' },
+    peerDependencies: { '@katakit/react': 'workspace:*' },
+  };
+  const names = ['bingo', 'other'];
+  for (const name of names)
+    put(`internal/examples/demos/${name}/package.json`, JSON.stringify(manifest));
+  const versions = {
+    '@katakit/core': '2.0.0',
+    '@katakit/transcription': '1.0.1',
+    '@katakit/react': '3.2.0',
+  };
+  const calls = [];
+  await promoteDemos(root, names, true, name => {
+    calls.push(name);
+    return versions[name];
+  });
+  assert.deepEqual(calls, Object.keys(versions));
+  for (const name of names) {
+    assert.deepEqual(JSON.parse(readFileSync(join(root, `examples/demos/${name}/package.json`))), {
+      name: `@katakit/public-demo-${name}`,
+      dependencies: { '@katakit/core': '2.0.0', react: '^19.0.0' },
+      devDependencies: { '@katakit/transcription': '1.0.1' },
+      optionalDependencies: { '@katakit/core': '2.0.0' },
+      peerDependencies: { '@katakit/react': '3.2.0' },
+    });
+  }
+});
+
+test('a failed npm lookup leaves every public snapshot unchanged', async t => {
+  const { root, put } = setup(t);
+  put(
+    'internal/examples/demos/other/package.json',
+    '{"dependencies":{"@katakit/core":"workspace:*"}}'
+  );
+  await assert.rejects(
+    promoteDemos(root, ['bingo', 'other'], true, () => {
+      throw new Error('npm unavailable');
+    }),
+    /npm unavailable/
+  );
   assert.equal(readFileSync(join(root, 'examples/demos/bingo/src/app.ts'), 'utf8'), 'old');
 });
 
-test('inlines approved internal links as regular public files', t => {
+test('rejects unsafe names and symlinks without touching the public copy', async t => {
+  const { root } = setup(t);
+  await assert.rejects(() => promoteDemo(root, '../bingo', true), /Invalid demo name/);
+  symlinkSync('app.ts', join(root, 'internal/examples/demos/bingo/src/link.ts'));
+  await assert.rejects(
+    () => promoteDemo(root, 'bingo', true),
+    /escapes internal\/examples\/shared/
+  );
+  assert.equal(readFileSync(join(root, 'examples/demos/bingo/src/app.ts'), 'utf8'), 'old');
+});
+
+test('inlines approved internal links as regular public files', async t => {
   const { root, put } = setup(t);
   put('internal/examples/shared/app.ts', 'shared source');
   rmSync(join(root, 'internal/examples/demos/bingo/src/app.ts'));
   symlinkSync('../../../shared/app.ts', join(root, 'internal/examples/demos/bingo/src/app.ts'));
-  assert.deepEqual(promoteDemo(root, 'bingo', true), [
+  assert.deepEqual(await promoteDemo(root, 'bingo', true), [
     'remove src/obsolete.ts',
     'update src/app.ts',
   ]);
   const publicFile = join(root, 'examples/demos/bingo/src/app.ts');
   assert.equal(readFileSync(publicFile, 'utf8'), 'shared source');
   assert.ok(!lstatSync(publicFile).isSymbolicLink());
-  assert.deepEqual(promoteDemo(root, 'bingo'), []);
+  assert.deepEqual(await promoteDemo(root, 'bingo'), []);
 });
 
-test('rejects dangling, escaping, chained and directory links before changing public files', t => {
+test('rejects dangling, escaping, chained and directory links before changing public files', async t => {
   const { root, put } = setup(t);
   put('internal/examples/shared/app.ts', 'shared source');
   put('internal/examples/shared/nested/file.ts', 'nested source');
@@ -75,47 +131,53 @@ test('rejects dangling, escaping, chained and directory links before changing pu
     ['../../../../../outside.ts', /escapes/],
   ]) {
     symlinkSync(destination, link);
-    assert.throws(() => promoteDemo(root, 'bingo', true), error);
+    await assert.rejects(() => promoteDemo(root, 'bingo', true), error);
     rmSync(link);
   }
   symlinkSync('app.ts', join(root, 'internal/examples/shared/alias.ts'));
   symlinkSync('../../../shared/alias.ts', link);
-  assert.throws(() => promoteDemo(root, 'bingo', true), /regular file/);
+  await assert.rejects(() => promoteDemo(root, 'bingo', true), /regular file/);
   assert.equal(readFileSync(join(root, 'examples/demos/bingo/src/app.ts'), 'utf8'), 'old');
 });
 
-test('creates a new public snapshot and excludes generated vendor files', t => {
+test('creates a new public snapshot and excludes generated vendor files', async t => {
   const { root, put } = setup(t);
   rmSync(join(root, 'examples/demos/bingo'), { recursive: true });
   put('internal/examples/demos/bingo/vendor/model.bin', 'generated');
-  assert.deepEqual(promoteDemo(root, 'bingo'), ['add package.json', 'add src/app.ts']);
-  assert.deepEqual(promoteDemo(root, 'bingo', true), ['add package.json', 'add src/app.ts']);
+  assert.deepEqual(await promoteDemo(root, 'bingo'), ['add package.json', 'add src/app.ts']);
+  assert.deepEqual(await promoteDemo(root, 'bingo', true), ['add package.json', 'add src/app.ts']);
   assert.equal(
     readFileSync(join(root, 'examples/demos/bingo/package.json'), 'utf8'),
     '{\n  "name": "@katakit/public-demo-bingo"\n}\n'
   );
-  assert.deepEqual(promoteDemo(root, 'bingo'), []);
+  assert.deepEqual(await promoteDemo(root, 'bingo'), []);
 });
 
-test('excludes generated vendor files', t => {
+test('excludes generated vendor files', async t => {
   const { root, put } = setup(t);
   put('internal/examples/demos/bingo/vendor/model.bin', 'generated');
-  assert.deepEqual(promoteDemo(root, 'bingo'), ['remove src/obsolete.ts', 'update src/app.ts']);
+  assert.deepEqual(await promoteDemo(root, 'bingo'), [
+    'remove src/obsolete.ts',
+    'update src/app.ts',
+  ]);
 });
 
-test('rejects a symlinked public file before overwriting any file', t => {
+test('rejects a symlinked public file before overwriting any file', async t => {
   const { root } = setup(t);
   rmSync(join(root, 'examples/demos/bingo/src/app.ts'));
   symlinkSync('obsolete.ts', join(root, 'examples/demos/bingo/src/app.ts'));
-  assert.throws(() => promoteDemo(root, 'bingo', true), /symlink/);
+  await assert.rejects(() => promoteDemo(root, 'bingo', true), /symlink/);
   assert.equal(readFileSync(join(root, 'examples/demos/bingo/src/obsolete.ts'), 'utf8'), 'remove');
 });
 
-test('rejects symlinks even inside excluded generated output', t => {
+test('rejects symlinks even inside excluded generated output', async t => {
   const { root } = setup(t);
   mkdirSync(join(root, 'examples/demos/bingo/dist'));
   symlinkSync('src', join(root, 'examples/demos/bingo/dist/linked'));
-  assert.deepEqual(promoteDemo(root, 'bingo'), ['remove src/obsolete.ts', 'update src/app.ts']);
+  assert.deepEqual(await promoteDemo(root, 'bingo'), [
+    'remove src/obsolete.ts',
+    'update src/app.ts',
+  ]);
 });
 
 test('detects ignored files that git status would omit from a promotion', t => {

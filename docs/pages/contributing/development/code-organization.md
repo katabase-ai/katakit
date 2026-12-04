@@ -18,13 +18,9 @@ build tool needs its own dependencies. Do not turn an asset directory into a pac
 share it. Public library source must not import applications, private tools, or internal assets.
 Import other libraries through their public entry points, not relative sibling source paths.
 
-Examples own their code, configuration, permissions, and small local UI. Use registry versions
-in example manifests. Root workspace linking and root-only `workspace:*` overrides keep
-local demo development on the checkout's libraries, including between a library release and
-the follow-up update to example dependency versions. Add new public libraries to these
-root overrides. Independent starters and standalone copies do not inherit the root settings.
-The root build completes public libraries before building consumers, because pnpm's
-recursive ordering can miss local dependency edges when registry pins differ from local versions.
+Examples own their code, configuration, permissions, and small local UI. Editable demos
+use `workspace:*` for Katakit libraries. Public demos, starters and the gallery install
+their declared registry versions; the workspace does not override them with local libraries.
 Public demos and starters may not contain symlinks. Editable demos may link regular files
 under `internal/examples/shared/`; promotion inlines those files into public snapshots.
 Other symlinks remain prohibited. A feature demo or starter must not import sibling

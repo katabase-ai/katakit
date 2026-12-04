@@ -20,7 +20,7 @@ const fixture = t => {
   };
   write(
     'pnpm-workspace.yaml',
-    "packages:\n  - 'pkgs/*'\n  - 'internal/pkgs/*'\n  - 'internal/examples/demos/*'\n  - 'examples/demos/*'\n  - 'docs'\n  - 'gallery'\n\nlinkWorkspacePackages: true\n"
+    "packages:\n  - 'pkgs/*'\n  - 'internal/pkgs/*'\n  - 'internal/examples/demos/*'\n  - 'examples/demos/*'\n  - 'docs'\n  - 'gallery'\n\nlinkWorkspacePackages: false\n"
   );
   write(
     'pkgs/core/package.json',
@@ -50,7 +50,7 @@ const fixture = t => {
         name,
         private: true,
         scripts: { build: 'vite build' },
-        dependencies: { '@katakit/core': '0.0.0' },
+        dependencies: { '@katakit/core': path.startsWith('internal/') ? 'workspace:*' : '0.0.0' },
       })
     );
     write(`${path}/README.md`, '# Example');
@@ -132,7 +132,16 @@ test('literal template-string imports cannot escape an example', t =>
       ),
     /escapes its demo directory/
   ));
-test('demo manifests reject workspace protocols', t =>
+test('editable demos reject registry pins for Katakit packages', t =>
+  rejects(
+    t,
+    ({ manifest }) =>
+      manifest('internal/examples/demos/bingo', value => {
+        value.dependencies['@katakit/core'] = '0.0.0';
+      }),
+    /must use workspace:\*/
+  ));
+test('public demo manifests reject workspace protocols', t =>
   rejects(
     t,
     ({ manifest }) =>

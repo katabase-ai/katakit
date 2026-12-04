@@ -12,7 +12,11 @@ const dependencyFields = [
 const localOrExternalSource =
   /^(?:workspace:|file:|link:|portal:|git(?:\+|:)|github:|https?:|ssh:)/i;
 
-export const checkTemplateManifests = (directory = templates, names) => {
+export const checkTemplateManifests = (
+  directory = templates,
+  names,
+  { editableDemo = false } = {}
+) => {
   const problems = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
@@ -44,7 +48,14 @@ export const checkTemplateManifests = (directory = templates, names) => {
     }
     for (const field of dependencyFields) {
       for (const [name, version] of Object.entries(manifest[field] ?? {})) {
-        if (typeof version !== 'string' || !version.trim() || localOrExternalSource.test(version)) {
+        if (editableDemo && name.startsWith('@katakit/')) {
+          if (version !== 'workspace:*')
+            problems.push(`${entry.name}: ${field}.${name} must use workspace:* in editable demos`);
+        } else if (
+          typeof version !== 'string' ||
+          !version.trim() ||
+          localOrExternalSource.test(version)
+        ) {
           problems.push(`${entry.name}: ${field}.${name} must use an installable registry version`);
         }
       }

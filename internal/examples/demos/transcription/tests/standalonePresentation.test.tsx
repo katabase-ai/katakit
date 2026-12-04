@@ -35,11 +35,7 @@ test('capture feedback reflects setup, listening and failures without owning inp
     <AudioCaptureControls
       input={{
         phase: 'error',
-        error: {
-          name: 'TranscriptionError',
-          code: 'microphone-permission-denied',
-          message: 'Permission denied',
-        },
+        error: { message: 'Permission denied' },
       }}
       active={false}
       onToggle={onToggle}
