@@ -1,6 +1,6 @@
 import { EventLogPlugin, makeEffect, makeKatakitPlugin, property, START } from '@katakit/core';
 import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
-import { filter, merge, Observable, scan, startWith } from 'rxjs';
+import { filter, merge, scan, startWith } from 'rxjs';
 import {
   colorClashColors,
   type Color,

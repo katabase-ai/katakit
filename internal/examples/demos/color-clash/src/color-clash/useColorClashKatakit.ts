@@ -42,7 +42,7 @@ export const useColorClashKatakit = () => {
 
   useEffect(() => {
     if (katakit) {
-      setInterval(() => {
+      const interval = setInterval(() => {
         const game = katakit.getObservables(ColorClashPlugin).game$.get();
         if (game?.phase === 'playing') {
           setRemainingTime(Math.max(0, game.deadline - Date.now()));
@@ -50,6 +50,7 @@ export const useColorClashKatakit = () => {
           setRemainingTime(null);
         }
       }, 100);
+      return () => clearInterval(interval);
     }
   }, [katakit]);
 
