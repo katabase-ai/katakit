@@ -29,10 +29,10 @@ test('copies whole local files and catches missing or changed copies without edi
     assert.equal(readFileSync(target, 'utf8'), 'edited copy');
     assert.equal(syncStandaloneUi(root).length, 1);
     assert.equal(readFileSync(target, 'utf8'), 'local AudioCaptureControls.tsx');
-    const transcriptCss = join(root, 'examples/demos/notes/src/ui/transcript-turns.css');
+    const transcriptCss = join(root, 'internal/examples/demos/notes/src/ui/transcript-turns.css');
     writeFileSync(transcriptCss, 'edited styles');
     assert.deepEqual(syncStandaloneUi(root, true), [
-      'examples/demos/notes/src/ui/transcript-turns.css',
+      'internal/examples/demos/notes/src/ui/transcript-turns.css',
     ]);
     assert.equal(readFileSync(transcriptCss, 'utf8'), 'edited styles');
   } finally {

@@ -49,7 +49,8 @@ then install, build, and test all examples and the gallery against those package
 Real microphone/model and platform behavior still need the manual checks described in each example's guide.
 
 The standalone page and theme are maintained as identical local files in the six editable
-demos; the microphone presentation is copied into the five that use it. Edit
+demos; the microphone presentation is copied into the five that use it, and the plain-props
+transcript turn renderer is copied into Bingo, Notes, List Extraction, and Transcription. Edit
 `scripts/standalone-ui/` and run `pnpm demos:ui-sync`; `pnpm demos:ui-check` detects
 development-copy drift and runs within `pnpm check`. Public copies do not change on sync.
 Copies contain ordinary files and need neither these scripts nor the gallery to run.
