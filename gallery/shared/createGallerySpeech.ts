@@ -176,8 +176,11 @@ export const createGallerySpeech = ({
           capture.sink.ingestSegment(segment);
         }
       },
-      onProvisional: text => {
-        if (helper === current) capture?.sink.updateProvisional(text);
+      onProvisional: (text, segment) => {
+        if (helper === current && (!segment || capture?.sourceId === segment.sourceId)) {
+          if (segment) capture?.sink.updateProvisional(text, segment);
+          else capture?.sink.updateProvisional(text);
+        }
       },
       onStop: () => {
         if (helper === current) capture?.sink.flush?.();

@@ -35,7 +35,8 @@ export const installTranscriptionWorker = (scope: WorkerScope) => {
                 scope.postMessage({ type: 'progress', progress: state.progress });
               if (state.phase === 'error') fail(state.error);
             },
-            onProvisional: text => scope.postMessage({ type: 'provisional', text }),
+            onProvisional: (text, segment) =>
+              scope.postMessage({ type: 'provisional', text, ...(segment ? { segment } : {}) }),
             onFinal: segment => scope.postMessage({ type: 'final', segment }),
           });
           await transcriber.load();

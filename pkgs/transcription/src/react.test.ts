@@ -76,6 +76,9 @@ test('toggle stops a running session and forwards level, provisional text, and s
   expect(view.result.current.level).toBe(0.5);
   act(() => transcribers[0]!.options.onProvisional?.('partial words'));
   expect(onProvisionalUtterance).toHaveBeenCalledWith('partial words');
+  const segment = { sourceId: 'test', id: 'draft', text: 'timed words', startMs: 0, endMs: 500 };
+  act(() => transcribers[0]!.options.onProvisional?.(segment.text, segment));
+  expect(onProvisionalUtterance).toHaveBeenLastCalledWith(segment.text, segment);
 
   await act(() => view.result.current.microphone.toggle());
   expect(transcribers[0]!.stop).toHaveBeenCalledOnce();

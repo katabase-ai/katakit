@@ -83,6 +83,17 @@ test('drains final results into the outgoing sink before closing it or creating 
   const outgoing = sink('outgoing');
   await owner.attach(() => outgoing).ready;
   await owner.start();
+  const draft = {
+    sourceId: inputs[0]!.sourceId!,
+    id: 'one',
+    text: 'Draft',
+    startMs: 0,
+    endMs: 500,
+  };
+  inputs[0]!.callbacks.onProvisional?.('Text only');
+  expect(outgoing.updateProvisional).toHaveBeenLastCalledWith('Text only');
+  inputs[0]!.callbacks.onProvisional?.(draft.text, draft);
+  expect(outgoing.updateProvisional).toHaveBeenLastCalledWith(draft.text, draft);
   let finish!: () => void;
   inputs[0]!.tail = new Promise(resolve => {
     finish = resolve;
@@ -100,13 +111,19 @@ test('drains final results into the outgoing sink before closing it or creating 
   expect(events.indexOf('outgoing:final')).toBeLessThan(events.indexOf('outgoing:close'));
   expect(events.indexOf('outgoing:close')).toBeLessThan(events.indexOf('incoming:create'));
   expect(incoming.ingestSegment).not.toHaveBeenCalled();
+  await owner.start();
+  inputs[0]!.callbacks.onProvisional?.(draft.text, draft);
+  expect(incoming.updateProvisional).not.toHaveBeenCalled();
+  const nextDraft = { ...draft, sourceId: inputs[0]!.sourceId! };
+  inputs[0]!.callbacks.onProvisional?.(nextDraft.text, nextDraft);
+  expect(incoming.updateProvisional).toHaveBeenLastCalledWith(nextDraft.text, nextDraft);
   inputs[0]!.callbacks.onFinal({
     id: 'late',
-    sourceId: inputs[0]!.sourceId!,
+    sourceId: draft.sourceId,
     text: 'late old result',
   });
   expect(incoming.ingestSegment).not.toHaveBeenCalled();
-  expect(owner.getSnapshot().input.phase).toBe('ready');
+  expect(owner.getSnapshot().input.phase).toBe('running');
   await owner.dispose();
 });
 

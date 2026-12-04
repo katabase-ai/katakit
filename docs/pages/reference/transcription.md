@@ -53,7 +53,7 @@ await input.start(); // From a user action.
 - `model` selects a recognizer; the default is `moonshine-small`. `moonshine-tiny` and `moonshine-medium` also support streaming provisional results. `whisper-tiny` delivers final results from audio chunks.
 - `assetsBaseUrl` locates the packaged worker and WASM assets; it defaults to `/transcription-assets/`.
 - `onFinal(segment)` receives `{ id, sourceId, text, startMs?, endMs? }`. Times are milliseconds relative to the recognition session.
-- `onProvisional(text)` receives mutable interim text where the model supports it. Keep this separate from finalized segments.
+- `onProvisional(text, segment?)` receives replacement draft text where the model supports it. Moonshine also supplies segment identity, source ID, and audio endpoints on the same clock as final results; revisions retain that identity. Metadata is optional, so text-only callbacks and engines remain supported. These are segment times, not word timestamps. Keep drafts separate from finalized segments.
 - `onState(state)` reports phase, optional loading progress, and errors. `onLevel(level)` reports microphone activity from 0 to 1.
 - `onStop()` marks the end of a capture session after pending recognition has drained, including when recognition ends with an error.
 

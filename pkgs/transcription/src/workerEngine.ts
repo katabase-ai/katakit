@@ -52,8 +52,10 @@ export const workerEngine =
           pending.get(data.id)?.resolve();
           pending.delete(data.id);
         } else if (data.type === 'progress') events.onProgress(data.progress);
-        else if (data.type === 'provisional') events.onProvisional(data.text);
-        else if (data.type === 'final') events.onFinal(data.segment);
+        else if (data.type === 'provisional') {
+          if (data.segment) events.onProvisional(data.text, data.segment);
+          else events.onProvisional(data.text);
+        } else if (data.type === 'final') events.onFinal(data.segment);
         else if (data.type === 'error') fail(new TranscriptionError(data.code, data.message));
       } catch (error) {
         fail(error);

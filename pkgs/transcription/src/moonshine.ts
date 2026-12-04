@@ -1,4 +1,9 @@
-import type { EngineSession, EngineEvents, TranscriptionEngine } from './types';
+import type {
+  EngineSession,
+  EngineEvents,
+  TranscriptionEngine,
+  TranscriptionSegment,
+} from './types';
 
 type MoonshineLine = { id: string; text: string; startTime: number; duration: number };
 type MoonshineStream = {
@@ -46,20 +51,21 @@ const loadMoonshine = async (
   return {
     start: sourceId => {
       const completed = new Set<string>();
+      const segment = (line: MoonshineLine): TranscriptionSegment => ({
+        sourceId,
+        id: line.id,
+        text: line.text,
+        startMs: line.startTime * 1000,
+        endMs: (line.startTime + line.duration) * 1000,
+      });
       stream = model.createStream();
       stream.addListener({
-        onLineStarted: ({ line }) => events.onProvisional(line.text),
-        onLineTextChanged: ({ line }) => events.onProvisional(line.text),
+        onLineStarted: ({ line }) => events.onProvisional(line.text, segment(line)),
+        onLineTextChanged: ({ line }) => events.onProvisional(line.text, segment(line)),
         onLineCompleted: ({ line }) => {
           if (completed.has(line.id)) return;
           completed.add(line.id);
-          events.onFinal({
-            sourceId,
-            id: line.id,
-            text: line.text,
-            startMs: line.startTime * 1000,
-            endMs: (line.startTime + line.duration) * 1000,
-          });
+          events.onFinal(segment(line));
         },
         onError: ({ error }) => events.onError(error),
       });

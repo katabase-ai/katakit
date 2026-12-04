@@ -63,24 +63,23 @@ export const makeTranscriptIngestionPlugin = ({
       const provisionalUtterance$ = property(
         events$.pipe(
           filter(
-            (
-              event
-            ): event is
-              | ProvisionalUtteranceAddedEvent
-              | UtteranceAddedEvent
-              | ConversationTurnAddedEvent =>
-              event.type === 'provisionalUtteranceAdded' ||
-              event.type === 'utteranceAdded' ||
-              event.type === 'conversationTurnAdded'
+            (event): event is ProvisionalUtteranceAddedEvent | UtteranceAddedEvent =>
+              event.type === 'provisionalUtteranceAdded' || event.type === 'utteranceAdded'
           ),
-          map(event => {
-            if (event.type === 'provisionalUtteranceAdded') {
-              const { meta: _meta, type: _type, ...provisional } = event;
-              return provisional;
-            }
-            return null;
-          }),
-          startWith(null),
+          evolve(
+            (current, event) => {
+              if (event.type === 'provisionalUtteranceAdded') {
+                const { meta: _meta, type: _type, ...provisional } = event;
+                return provisional;
+              }
+              // A late final for another segment must not erase the newer draft.
+              if (current?.id && (current.id !== event.id || current.speaker !== event.speaker))
+                return current;
+              return null;
+            },
+            null as ProvisionalUtterance | null
+          ),
+          startWith(null as ProvisionalUtterance | null),
           distinctUntilChanged()
         )
       );
@@ -147,7 +146,8 @@ export const makeTranscriptIngestionPlugin = ({
         if (timer) clearTimeout(timer);
         timer = null;
       };
-      /** Complete the pending turn on delivery silence or runtime shutdown. */
+      /** Complete the pending turn on delivery silence or runtime shutdown.
+       * A later recognition draft remains until replaced, cleared explicitly, or finalized. */
       const flush = () => {
         cancelTimer();
         const pendingTurn = pendingConversationTurn$.get();

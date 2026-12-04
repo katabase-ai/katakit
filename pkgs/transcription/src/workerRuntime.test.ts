@@ -40,6 +40,7 @@ describe('generic transcription worker runtime', () => {
       write: () => {
         calls.push('write');
         sink.onProvisional('preview');
+        sink.onProvisional('timed', { sourceId, id: '1', text: 'timed', startMs: 50, endMs: 100 });
       },
       stop: () => {
         calls.push('stop');
@@ -50,6 +51,11 @@ describe('generic transcription worker runtime', () => {
     await vi.waitFor(() => expect(messages.at(-1)).toEqual({ type: 'complete', id: 2 }));
     expect(calls).toEqual(['start', 'write', 'stop']);
     expect(messages).toContainEqual({ type: 'provisional', text: 'preview' });
+    expect(messages).toContainEqual({
+      type: 'provisional',
+      text: 'timed',
+      segment: { sourceId: 'session', id: '1', text: 'timed', startMs: 50, endMs: 100 },
+    });
     expect(messages.at(-2)).toEqual({
       type: 'final',
       segment: { sourceId: 'session', id: '1', text: 'Final.' },

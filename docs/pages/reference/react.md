@@ -110,6 +110,58 @@ The package ships its compiled UnoCSS theme inside an isolated shadow root.
 The panel loads Inter for interface text and JetBrains Mono for code and values
 from Google Fonts. If the provider is unavailable, it uses system fallbacks.
 
+## Duration timeline
+
+`KatakitDurationTimeline` renders caller-owned intervals inline, including in production.
+It reuses DevTools' pan, zoom, Fit, and Follow interactions without installing a recorder,
+capturing stacks, or subscribing to runtime observables. Supply data from application-owned
+projections; unmounting releases the view's resize observer and input listeners.
+
+```tsx
+import { KatakitDurationTimeline } from '@katakit/react';
+
+<KatakitDurationTimeline
+  timeLabel="Audio time"
+  lanes={[
+    {
+      id: 'utterances',
+      label: 'Utterances',
+      intervals: [{ id: 'one', label: 'Utterance 1', text: 'Hello.', startMs: 1000, endMs: 2000 }],
+    },
+    {
+      id: 'turns',
+      label: 'Turns',
+      intervals: [
+        { id: 'one', label: 'Turn 1', text: 'Hello.', startMs: 1000, endMs: 2000, pending: true },
+      ],
+    },
+  ]}
+/>;
+```
+
+All lanes in one instance use the same nonnegative millisecond clock. An interval's
+`endMs` must be at least its `startMs`; invalid intervals are omitted. Equal endpoints
+render a point, overlapping hit areas stack, and empty lanes remain visible. Pending
+intervals are labeled Pending, have unfilled dashed outlines, and retain the supplied endpoint: the view never invents
+an audio duration by extending a bar to wall-clock time.
+
+Set `provisional: true` to show revisable plain text at the supplied start, with a
+Provisional lane label. It has no duration bar or word chips. Replace the text and endpoints
+as recognition revises them; clear the flag on finalization to replace the text with a
+duration bar for that interval. Retain its ID to preserve selection. Provisional takes
+precedence over Pending when both flags are set.
+
+Selecting a bar pauses Follow and reveals its text, endpoints, and duration. Stable lane
+and interval IDs preserve selection as data changes, including pending-to-complete
+transitions. Fit restores the full range and Follow. Key the component when changing
+sessions or independent clocks to reset selection and zoom. The transcription demo
+selects one recording at a time because restarting recognition resets its audio clock.
+
+Styles ship inside a shadow root, use system fonts, and inherit the host's `--color-paper`,
+`--color-paper-2`, `--color-ink`, `--color-muted`, `--color-rule`, `--color-accent`,
+`--color-accent-wash`, and `--color-success` tokens with light-theme fallbacks. No CSS or
+utility-framework setup is needed in the consumer.
+
 ## React-RxJS bindings
 
 [React-RxJS](https://react-rxjs.org/docs/getting-started) is an alternative to the

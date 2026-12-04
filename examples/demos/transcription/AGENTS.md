@@ -36,17 +36,46 @@ recognition. Final words remain visible while the silence timer finishes the tur
 model is disposed before its replacement is created, existing turns remain visible,
 and each recording gets a distinct source ID.
 
+Inside the Utterances lane, Moonshine's provisional utterance appears as plain text
+as soon as draft text arrives. Every update replaces the draft, including corrections
+to earlier words or a shorter hypothesis. Draft text has no duration bar or word chips.
+Final recognition replaces it with a separate duration bar for that utterance using the
+recognizer's segment endpoints, preserving selection. Stop clears
+any remaining draft. Rendering adds no delay, timer, or second transcript store. Restored
+history displays its saved draft with the same provisional label.
+
+The timeline plots **Utterances** and **Turns** against the selected recording's audio
+clock. A finalized utterance immediately creates or extends a pending turn. Pending
+turns are labeled Pending and have unfilled dashed outlines; completion fills the same
+bar and removes the label. The ingestion timer completes a turn 1,400 ms after the last
+finalized utterance delivery, or runtime shutdown finalizes it when leaving the page.
+Select a bar to inspect its text and interval. Fit, Follow, zoom, and panning use the
+DevTools viewport. The recording selector defaults to the latest recording and lets
+you inspect earlier recordings without changing capture. Draft text belongs to its recording
+and are visible only when it is selected. The callback supplies segment times, not word
+timestamps: draft text is anchored at the segment start but its width does not represent duration.
+Missing or invalid draft timing stays text-only in the transcript below the timeline.
+If a delivery-time turn spans recordings, each recording plots only its own utterances
+and turn portion on its own audio clock. Both portions complete with the same turn event.
+The timeline bars use recognizer-supplied intervals, not delivery
+or model-processing durations; Whisper's intervals cover audio chunks. Missing times
+follow the adapter's zero/start defaults, and zero-length intervals render as points.
+
 ## Code organization
 
 - `src/App.tsx` mounts React, loads the standalone styles, and renders the standalone
   transcription component. The app entry mounts the page on load.
 - `src/transcription/transcription.tsx` owns the standalone runtime, microphone,
   model selection, and controls. Gallery hosts use the view and runtime modules directly.
-- `src/transcription/TranscriptView.tsx` displays completed, pending, and provisional transcript text.
+- `src/transcription/TranscriptView.tsx` displays completed/pending turns and provisional transcript text.
 - `src/transcription/transcriptInput.ts` adapts recognition callbacks to transcript ingestion,
   including source IDs, duplicate filtering, and turn boundaries.
 - `src/transcription/createTranscriptionDemo.ts` combines ingestion projections into read-only
-  `state$` and exposes typed history. The view reads `state$` with `useObservableLatest`.
+  `state$` and `timeline$`; it also exposes typed history. The views read these streams with
+  `useObservableLatest`.
+- `src/transcription/projectTranscriptTimeline.ts` projects the same log into recording-scoped
+  utterance and turn intervals. `TranscriptTimeline.tsx` renders those with the public
+  `KatakitDurationTimeline` component from `@katakit/react`.
 - `src/transcription/models.ts` describes model choices; `src/transcription/createModelSwitcher.ts` serializes
   model disposal and replacement.
 - `src/ui/` contains local controls, the standalone page header and passive microphone
@@ -71,19 +100,19 @@ recognition results on Stop. Changing models must not discard existing transcrip
 `src/transcription/transcription.tsx` owns the microphone/model switcher and transcript runtime.
 The gallery owns shared capture and a visit lease instead. These hosts stop and drain input,
 then close the session when the visit ends. `createTranscriptionDemo.close()` stops the
-runtime, finalizes any pending turn, completes the view, and ignores late input.
-Unmounting the view releases its UI subscription; the host owns microphone shutdown.
+runtime, finalizes any pending turn, completes the view, and ignores late input; it does
+not stop the host's microphone. Unmounting the view releases its UI subscriptions.
 
 ## Event model and replay
 
 One session spans recording pauses and model changes. Leaving the page closes the session;
 a new visit starts empty. Ingestion's existing event log owns the transcript:
 
-| Event                       | Accepted fact                                               | Projection                                     |
-| --------------------------- | ----------------------------------------------------------- | ---------------------------------------------- |
-| `utteranceAdded`            | Final text, source-scoped ID, and audio times               | Pending turn and accepted utterances           |
-| `conversationTurnAdded`     | Completed turn with its assigned ID, text, and times        | Completed turns; clears pending text and draft |
-| `provisionalUtteranceAdded` | Latest recognition draft, including an empty draft on flush | Provisional text, cleared by finalized input   |
+| Event                       | Accepted fact                                                                   | Projection                                                  |
+| --------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `utteranceAdded`            | Final text, source-scoped ID, and audio times                                   | Pending turn and accepted utterances                        |
+| `conversationTurnAdded`     | Completed turn with its assigned ID, text, and times                            | Completed turns; clears pending text, preserves later draft |
+| `provisionalUtteranceAdded` | Latest draft with optional identity/audio endpoints, or an empty draft on flush | Provisional text, replaced by its finalized utterance bar   |
 
 These are TypeScript `KatakitEvent` declarations exported by `@katakit/transcript-ingestion`
 as `UtteranceAddedEvent`, `ConversationTurnAddedEvent`, and `ProvisionalUtteranceAddedEvent`
@@ -141,10 +170,17 @@ changes, also check in a browser:
 
 - Start/stop capture, model loading, and denied microphone permission.
 - Speak with Moonshine and verify provisional text, completed turns, and final text on Stop.
+- Verify plain provisional text appears in the Utterances lane before final recognition,
+  revises rather than accumulates stale words, and becomes its own duration bar with selection preserved. Stop
+  removes an unfinished draft. Check narrow screens and full text on selection. Whisper
+  has no provisional callbacks, so it has no draft text.
 - Switch to Whisper between recordings; verify delayed results and retained earlier turns.
 - Check that model switching is disabled while recording or busy, and that microphone
   capture ends when leaving the page.
 - Check narrow layouts and keyboard access.
+- Inspect utterance/turn bars, watch a selected pending turn complete, and use Fit,
+  Follow, zoom and pan. Verify new recordings have separate audio clocks and selecting
+  an earlier recording does not stop capture. Replayed history should produce the same bars.
 
 Builds and synthetic tests do not establish real microphone or recognition behavior.
 Report manual checks separately.

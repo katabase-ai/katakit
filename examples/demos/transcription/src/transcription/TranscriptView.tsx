@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useObservableLatest } from '@katakit/react';
 import type { createTranscriptionDemo } from './createTranscriptionDemo';
 import styles from './transcription.module.css';
+import { TranscriptTimeline } from './TranscriptTimeline';
 
 const formatTime = (ms?: number) => {
   if (ms === undefined) return undefined;
@@ -46,6 +47,8 @@ export const TranscriptView = ({
       )}
 
       {controls}
+
+      <TranscriptTimeline runtime={runtime} />
 
       <section aria-labelledby="transcript-heading">
         <div className={styles.transcriptHeading}>
