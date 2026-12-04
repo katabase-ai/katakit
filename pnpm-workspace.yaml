@@ -2,6 +2,7 @@ packages:
   - 'pkgs/*'
   - 'internal/pkgs/*'
   - 'internal/examples/demos/*'
+  - 'internal/examples/shared'
   - 'examples/demos/*'
   - 'docs'
   - 'gallery'

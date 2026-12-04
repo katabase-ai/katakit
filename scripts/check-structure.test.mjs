@@ -20,7 +20,7 @@ const fixture = t => {
   };
   write(
     'pnpm-workspace.yaml',
-    "packages:\n  - 'pkgs/*'\n  - 'internal/pkgs/*'\n  - 'internal/examples/demos/*'\n  - 'examples/demos/*'\n  - 'docs'\n  - 'gallery'\n\nlinkWorkspacePackages: false\n"
+    "packages:\n  - 'pkgs/*'\n  - 'internal/pkgs/*'\n  - 'internal/examples/demos/*'\n  - 'internal/examples/shared'\n  - 'examples/demos/*'\n  - 'docs'\n  - 'gallery'\n\nlinkWorkspacePackages: false\n"
   );
   write(
     'pkgs/core/package.json',
@@ -32,6 +32,14 @@ const fixture = t => {
     })
   );
   write('pkgs/core/src/index.ts', 'export const value = 1;');
+  write(
+    'internal/examples/shared/package.json',
+    JSON.stringify({
+      name: '@katakit/demo-shared',
+      private: true,
+      dependencies: { '@katakit/core': 'workspace:*' },
+    })
+  );
   write(
     'internal/pkgs/docs-export/package.json',
     JSON.stringify({ name: '@katakit/docs-export', private: true })
@@ -83,6 +91,24 @@ test('private packages cannot live under pkgs', t =>
         value.private = true;
       }),
     /pkgs\/ requires/
+  ));
+test('every editable demo must provide the shared source dependencies', t =>
+  rejects(
+    t,
+    ({ manifest }) =>
+      manifest('internal/examples/shared', shared => {
+        shared.dependencies.react = '^19.0.0';
+      }),
+    /must declare react to use inlined shared files/
+  ));
+test('demos must not depend on the shared package itself', t =>
+  rejects(
+    t,
+    ({ manifest }) =>
+      manifest('internal/examples/demos/bingo', demo => {
+        demo.dependencies['@katakit/demo-shared'] = 'workspace:*';
+      }),
+    /@katakit\/demo-shared cannot depend on a private workspace package/
   ));
 test('internal build tools must stay private', t =>
   rejects(

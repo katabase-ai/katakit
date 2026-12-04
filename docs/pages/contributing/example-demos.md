@@ -104,7 +104,8 @@ That leaves us with three types of code:
 - **Demo code** stays in the owning demo, including components that merely look
   similar to another demo's. A standalone demo cannot import files from a sibling
   directory.
-- **Shared files** live under `internal/examples/shared/`. Editable demos may use
+- **Shared files** live in the private `internal/examples/shared/` workspace package,
+  whose dependencies must already be declared by every editable demo. Editable demos may use
   relative file symlinks to this directory; the UI sync/check commands maintain
   the current three links. Promotion resolves approved links to regular files.
   Public copies change only through promotion and contain no symlinks.

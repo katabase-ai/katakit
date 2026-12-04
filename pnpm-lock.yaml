@@ -26,12 +26,6 @@ importers:
       publint:
         specifier: ^0.3.25
         version: 0.3.25
-      react:
-        specifier: ^19.0.0
-        version: 19.3.1
-      react-dom:
-        specifier: ^19.0.0
-        version: 19.3.1(react@19.3.1)
       tsdown:
         specifier: ^0.22.14
         version: 0.22.14(publint@0.3.25)(typescript@7.0.2)
@@ -781,6 +775,25 @@ importers:
       vitest:
         specifier: ^3.2.4
         version: 3.2.7(@types/debug@4.1.13)(@types/node@24.13.3)(happy-dom@18.0.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1)
+
+  internal/examples/shared:
+    dependencies:
+      '@katakit/transcription':
+        specifier: workspace:*
+        version: link:../../../pkgs/transcription
+      react:
+        specifier: ^19.0.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.0.0
+      '@types/react-dom':
+        specifier: ^19.0.0
+        version: 19.0.0
 
   internal/pkgs/docs-export:
     dependencies:
