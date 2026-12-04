@@ -18,6 +18,7 @@ description: After a Katakit npm release succeeds, promote editable demos to pub
    public snapshots and refreshes the root lockfile when a manifest changes. Never edit
    public examples by hand, change starters or the gallery, or patch the generated output
    to pass a check. If a fix is needed, stop and report it for a separate source change.
+
 3. If promotion produced no diff, there is nothing to submit. Otherwise verify with
    `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm demos:copy-check --registry`,
    and `pnpm gallery:copy-check --registry`. Open a follow-up PR linking the release

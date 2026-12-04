@@ -15,7 +15,7 @@ import { test } from 'node:test';
 import { promoteDemos, untrackedPromotionFiles, validatePromotion } from './promote-demos.mjs';
 
 const promoteDemo = async (root, name, write) => {
-  const [result] = await promoteDemos(root, [name], write);
+  const [result] = await promoteDemos(root, [name], { write, refreshLockfile: () => {} });
   return result.changes;
 };
 
@@ -63,10 +63,16 @@ test('pins npm latest independently per dependency and resolves each package onl
     '@katakit/react': '3.2.0',
   };
   const calls = [];
-  await promoteDemos(root, names, true, name => {
-    calls.push(name);
-    return versions[name];
+  const refreshLockfile = t.mock.fn();
+  await promoteDemos(root, names, {
+    write: true,
+    lookup: name => {
+      calls.push(name);
+      return versions[name];
+    },
+    refreshLockfile,
   });
+  assert.equal(refreshLockfile.mock.callCount(), 1);
   assert.deepEqual(calls, Object.keys(versions));
   for (const name of names) {
     assert.deepEqual(JSON.parse(readFileSync(join(root, `examples/demos/${name}/package.json`))), {
@@ -86,12 +92,32 @@ test('a failed npm lookup leaves every public snapshot unchanged', async t => {
     '{"dependencies":{"@katakit/core":"workspace:*"}}'
   );
   await assert.rejects(
-    promoteDemos(root, ['bingo', 'other'], true, () => {
-      throw new Error('npm unavailable');
+    promoteDemos(root, ['bingo', 'other'], {
+      write: true,
+      lookup: () => {
+        throw new Error('npm unavailable');
+      },
     }),
     /npm unavailable/
   );
   assert.equal(readFileSync(join(root, 'examples/demos/bingo/src/app.ts'), 'utf8'), 'old');
+});
+
+test('a failed lockfile refresh restores public files so promotion can be retried', async t => {
+  const { root, put } = setup(t);
+  put('internal/examples/demos/other/package.json', '{"name":"other"}');
+  await assert.rejects(
+    promoteDemos(root, ['bingo', 'other'], {
+      write: true,
+      refreshLockfile: () => {
+        throw new Error('install failed');
+      },
+    }),
+    /install failed/
+  );
+  assert.equal(readFileSync(join(root, 'examples/demos/bingo/src/app.ts'), 'utf8'), 'old');
+  assert.equal(readFileSync(join(root, 'examples/demos/bingo/src/obsolete.ts'), 'utf8'), 'remove');
+  assert.equal(lstatSync(join(root, 'examples/demos/other'), { throwIfNoEntry: false }), undefined);
 });
 
 test('rejects unsafe names and symlinks without touching the public copy', async t => {

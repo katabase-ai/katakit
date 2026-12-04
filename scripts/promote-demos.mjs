@@ -106,15 +106,15 @@ const planDemo = async (root, name, resolveVersion) => {
       .map(([path]) => `${old.has(path) ? 'update' : 'add'} ${path}`),
     ...[...old.keys()].filter(path => !next.has(path)).map(path => `remove ${path}`),
   ].toSorted();
-  const apply = () => {
+  const copy = (from, to) => {
     mkdirSync(target, { recursive: true });
-    for (const [path, content] of next) {
+    for (const [path, content] of to) {
       const destination = join(target, path);
       mkdirSync(dirname(destination), { recursive: true });
-      if (!old.get(path)?.equals(content)) writeFileSync(destination, content);
+      if (!from.get(path)?.equals(content)) writeFileSync(destination, content);
     }
-    for (const path of old.keys()) {
-      if (next.has(path)) continue;
+    for (const path of from.keys()) {
+      if (to.has(path)) continue;
       unlinkSync(join(target, path));
       let directory = dirname(join(target, path));
       while (directory !== target && !readdirSync(directory).length) {
@@ -123,18 +123,41 @@ const planDemo = async (root, name, resolveVersion) => {
       }
     }
   };
-  return { name, changes, apply };
+  return {
+    name,
+    changes,
+    manifestChanged: !old.get('package.json')?.equals(next.get('package.json')),
+    apply: () => copy(old, next),
+    undo: () => {
+      copy(next, old);
+      if (!targetStat && !readdirSync(target).length) rmdirSync(target);
+    },
+  };
 };
 
 /** Resolve every snapshot before writing any public files; share one npm result per package. */
-export const promoteDemos = async (root, names, write = false, lookup = latestPublishedVersion) => {
+export const promoteDemos = async (
+  root,
+  names,
+  { write = false, lookup = latestPublishedVersion, refreshLockfile = runPnpm } = {}
+) => {
   const versions = new Map();
   const resolveVersion = name => {
     if (!versions.has(name)) versions.set(name, lookup(name));
     return versions.get(name);
   };
   const plans = await Promise.all(names.map(name => planDemo(root, name, resolveVersion)));
-  if (write) for (const plan of plans) plan.apply();
+  if (write) {
+    for (const plan of plans) plan.apply();
+    if (plans.some(plan => plan.manifestChanged)) {
+      try {
+        refreshLockfile(root, ['install', '--lockfile-only', '--no-frozen-lockfile']);
+      } catch (error) {
+        for (const plan of plans) plan.undo();
+        throw error;
+      }
+    }
+  }
   return plans.map(({ name, changes }) => ({ name, changes }));
 };
 
@@ -199,17 +222,12 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       : [name];
   const write = flag === '--write';
   if (write) for (const demo of names) validatePromotion(repository, demo);
-  const results = await promoteDemos(repository, names, write);
+  const results = await promoteDemos(repository, names, { write });
   for (const { name, changes } of results) {
     console.log(
       changes.length ? changes.map(change => `${name}: ${change}`).join('\n') : `${name}: unchanged`
     );
   }
-  if (
-    write &&
-    results.some(({ changes }) => changes.some(change => change.endsWith(' package.json')))
-  )
-    runPnpm(repository, ['install', '--lockfile-only', '--no-frozen-lockfile']);
   if (!write && results.some(({ changes }) => changes.length))
     console.log('Review the changes, then pass --write to copy them.');
 }
