@@ -44,8 +44,8 @@ export type TranscriptTurnsProps = TranscriptTurnsContent & {
 };
 
 const defaultTime = (ms?: number) => {
-  if (ms === undefined || !Number.isFinite(ms)) return undefined;
-  const seconds = Math.max(0, Math.floor(ms / 1000));
+  if (ms === undefined || !Number.isFinite(ms) || ms < 0) return undefined;
+  const seconds = Math.floor(ms / 1000);
   return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 };
 
@@ -54,6 +54,7 @@ const durationLabel = (start?: number, end?: number) =>
   end !== undefined &&
   Number.isFinite(start) &&
   Number.isFinite(end) &&
+  start >= 0 &&
   end >= start
     ? `${((end - start) / 1000).toFixed(1)}s`
     : undefined;
@@ -72,13 +73,22 @@ const TranscriptTurnsView = ({
   currentLabel,
   provisionalLabel,
 }: TranscriptTurnsProps) => {
-  const lastCompletedId = useRef(completedTurns.at(-1)?.id);
+  const previousCompletedIds = useRef(completedTurns.map(turn => turn.id));
   const [announcement, setAnnouncement] = useState('');
   useEffect(() => {
-    const last = completedTurns.at(-1);
-    if (last?.id !== lastCompletedId.current)
-      setAnnouncement(last ? `Turn ${completedTurns.length}: ${last.text}` : '');
-    lastCompletedId.current = last?.id;
+    const previous = previousCompletedIds.current;
+    const appended =
+      previous.length <= completedTurns.length &&
+      previous.every((id, index) => id === completedTurns[index]?.id);
+    if (appended && completedTurns.length > previous.length)
+      setAnnouncement(
+        completedTurns
+          .slice(previous.length)
+          .map((turn, index) => `Turn ${previous.length + index + 1}: ${turn.text}`)
+          .join(' ')
+      );
+    else if (!appended || completedTurns.length < previous.length) setAnnouncement('');
+    previousCompletedIds.current = completedTurns.map(turn => turn.id);
   }, [completedTurns]);
   const turns: {
     turn: TranscriptTurn | CurrentTranscriptTurn;

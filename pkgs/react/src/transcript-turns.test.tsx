@@ -80,6 +80,41 @@ test('supports missing time, labels, formatting and empty content without making
   expect(shadow(view.container).querySelector('.time')).toBeNull();
 });
 
+test('announces each newly appended turn, but not restored history or replacements', () => {
+  const first = { id: 'a', text: 'first' };
+  const second = { id: 'b', text: 'second' };
+  const third = { id: 'c', text: 'third' };
+  const view = render(<TranscriptTurns completedTurns={[first]} />);
+  const liveText = () => shadow(view.container).querySelector('[aria-live]')?.textContent;
+  expect(liveText()).toBe('');
+  view.rerender(<TranscriptTurns completedTurns={[first, second, third]} />);
+  expect(liveText()).toBe('Turn 2: second Turn 3: third');
+  view.rerender(<TranscriptTurns completedTurns={[first, { ...second, text: 'edited' }, third]} />);
+  expect(liveText()).toBe('Turn 2: second Turn 3: third');
+  view.rerender(<TranscriptTurns completedTurns={[]} />);
+  expect(liveText()).toBe('');
+  view.rerender(<TranscriptTurns completedTurns={[first]} />);
+  expect(liveText()).toBe('Turn 1: first');
+  view.rerender(<TranscriptTurns completedTurns={[third]} />);
+  expect(liveText()).toBe('');
+});
+
+test('does not turn invalid audio offsets into zero timestamps or durations', () => {
+  const view = render(
+    <TranscriptTurns
+      completedTurns={[
+        { id: 'missing', text: 'untimed', startMs: -1, endMs: -1 },
+        { id: 'valid', text: 'timed', startMs: 0, endMs: 0 },
+      ]}
+      showDuration
+    />
+  );
+  expect(entries(view.container).map(row => row.textContent)).toEqual([
+    '0200:00timed0.0s',
+    '01untimed',
+  ]);
+});
+
 test('styles are mounted in the shadow root, not in the host document', () => {
   const view = render(<TranscriptTurns completedTurns={[]} />);
   expect(shadow(view.container).querySelector('style')?.textContent).toContain('.transcript');
