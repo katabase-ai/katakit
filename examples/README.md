@@ -12,9 +12,7 @@ and deliberately repeated files, see [Example demos](../docs/pages/contributing/
 
 **Edit `internal/examples/demos/<name>/` for normal demo development, not
 `examples/demos/<name>/`.** The latter is the public copy that people download.
-Only edit it directly for an exceptional public hotfix; carry that fix back to the
-editable demo so the next promotion does not overwrite it. Preview and review
-changes before copying an editable demo into the public tree (see below).
+All changes to a public demo, including hotfixes, go through promotion.
 
 Download just the demo you want and install its dependencies from npm. For example:
 
@@ -58,9 +56,10 @@ need neither these scripts nor the gallery to run.
 To review the difference for a public demo, run `pnpm demos:promote <name>`. Once
 development changes are committed, `pnpm demos:promote <name> --write` copies that
 demo to `examples/demos/`; review and commit the resulting public diff separately.
-The copy tool does **not** check that pinned packages are on npm. Independently
-verify public copies against published packages before claiming registry
-compatibility; workspace builds and copy checks use local packages.
+Editable demos declare Katakit dependencies as `workspace:*`. Promotion looks up each
+package's `latest` version on npm and pins that exact version in the public manifest.
+Public demos install from npm even in this checkout. After a release, use `--all`
+instead of a demo name and verify the resulting copies with `pnpm demos:copy-check --registry`.
 
 ## Maintaining conversation bingo
 
