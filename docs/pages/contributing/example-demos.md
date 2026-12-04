@@ -92,23 +92,23 @@ The reuse approach must satisfy these requirements:
 - A demo never depends on gallery-specific code.
 
 Some common ways to share code do not work for independently copyable
-demos. Importing from a sibling demo or using symlinks would make a standalone
-copy depend on the checkout's layout. A shared UI package would add a dependency
+demos. Importing from a sibling demo or leaving symlinks in public demos would
+make a standalone copy depend on the checkout's layout. A shared UI package would add a dependency
 for code the recipient should be able to edit locally.
 
-Instead, we copy deliberately shared files into each demo and provide utility
-scripts to check that those copies stay in sync. At present, those scripts operate
-only on whole files: we do not generate them from templates or rewrite parts of
-them.
+Instead, editable demos link deliberately shared files and promotion inlines
+their contents into public copies. Shared files remain whole: there is no templating
+or partial-file rewriting.
 
 That leaves us with three types of code:
 
 - **Demo code** stays in the owning demo, including components that merely look
   similar to another demo's. A standalone demo cannot import files from a sibling
   directory.
-- **Shared files** live as ordinary local files in each demo. Canonical sources
-  under `scripts/standalone-ui/` are copied into development demos, with a read-only
-  drift check. Public copies change only through promotion.
+- **Shared files** live under `internal/examples/shared/`. Editable demos may use
+  relative file symlinks to this directory; the UI sync/check commands maintain
+  the current three links. Promotion resolves approved links to regular files.
+  Public copies change only through promotion and contain no symlinks.
 - **Gallery code** stays in `gallery/`, which can import demos but is not imported
   by them. A standalone gallery copy carries the demo sources and styles it
   composes as regular files.
@@ -116,5 +116,5 @@ That leaves us with three types of code:
 The [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
 owns the current sync and check commands.
 
-Shared-file symlinks in editable demos and promotion-time inlining are not part
-of this split. Public snapshots remain regular, independently copyable files.
+Directory links, chained links, and links outside the shared-source directory
+are rejected. Public snapshots remain regular, independently copyable files.

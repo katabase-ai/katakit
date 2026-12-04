@@ -25,7 +25,9 @@ the follow-up update to example dependency versions. Add new public libraries to
 root overrides. Independent starters and standalone copies do not inherit the root settings.
 The root build completes public libraries before building consumers, because pnpm's
 recursive ordering can miss local dependency edges when registry pins differ from local versions.
-No example source or asset may be a symlink. A feature demo or starter must not import sibling
+Public demos and starters may not contain symlinks. Editable demos may link regular files
+under `internal/examples/shared/`; promotion inlines those files into public snapshots.
+Other symlinks remain prohibited. A feature demo or starter must not import sibling
 examples or files elsewhere in the repository.
 
 The root `gallery/` host is an explicit composition exception: its development server uses
@@ -128,10 +130,12 @@ local capture helper. Feature demos and starters continue to own their small loc
 For standalone gallery copies, `examples:copy` materializes the CSS under `styles/` and rewrites
 only the copied imports. Straightforward duplication keeps feature examples directly usable;
 the composed gallery's copy workflow carries its extra inputs. Symlinks require checkout support
-and are not a portable download contract; a shared React package would add a UI dependency to
-examples intended to be modified independently. The three canonical files under
-`scripts/standalone-ui/` are an intentional exception to manual duplication:
-`pnpm demos:ui-sync` copies them into development demos and `pnpm demos:ui-check` detects drift.
+and are not a portable download contract, so they are confined to editable demos and inlined
+by promotion. A shared React package would add a UI dependency to examples intended to be
+modified independently. Shared page, capture, and theme files under `internal/examples/shared/` are linked
+into development demos by `pnpm demos:ui-sync`; `pnpm demos:ui-check` detects missing or changed links.
+Shared TSX resolves its React and transcription imports through root development dependencies;
+keep those declarations in sync when adding shared sources. Public copies own their own dependencies.
 See the [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
 for those commands.
 

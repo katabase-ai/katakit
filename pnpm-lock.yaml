@@ -15,6 +15,9 @@ importers:
 
   .:
     devDependencies:
+      '@katakit/transcription':
+        specifier: workspace:*
+        version: link:pkgs/transcription
       '@types/node':
         specifier: 24.13.3
         version: 24.13.3
@@ -33,6 +36,12 @@ importers:
       publint:
         specifier: ^0.3.25
         version: 0.3.25
+      react:
+        specifier: ^19.0.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.3.1(react@19.3.1)
       tsdown:
         specifier: ^0.22.14
         version: 0.22.14(publint@0.3.25)(typescript@7.0.2)

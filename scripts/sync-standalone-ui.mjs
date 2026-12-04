@@ -1,40 +1,57 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readlinkSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 
 const repository = fileURLToPath(new URL('../', import.meta.url));
 const demos = ['bingo', 'transcription', 'color-clash', 'notes', 'list-extraction', 'word-rush'];
-const files = [
-  'DemoPageWrapper.tsx',
-  'AudioCaptureControls.tsx',
-  'standalone.css',
-  'TranscriptTurns.tsx',
-  'transcript-turns.css',
-];
+const sharedFiles = ['DemoPageWrapper.tsx', 'AudioCaptureControls.tsx', 'standalone.css'];
+// Public snapshots still pin a version of @katakit/react without TranscriptTurns.
+const publicFiles = ['TranscriptTurns.tsx', 'transcript-turns.css'];
 export const syncStandaloneUi = (root = repository, check = false) => {
   const differences = [];
   for (const name of demos) {
-    for (const file of files) {
+    for (const file of sharedFiles) {
       // Color Clash's only capture action is Play inside the game; it needs no generic control.
       if (name === 'color-clash' && file === 'AudioCaptureControls.tsx') continue;
-      if (file === 'TranscriptTurns.tsx' || file === 'transcript-turns.css') {
-        if (name === 'color-clash' || name === 'word-rush') continue;
-      }
-      const source = readFileSync(join(root, 'scripts/standalone-ui', file));
-      // Public copies retain the renderer until their pinned npm release has the widget.
-      const publicCopy = file === 'TranscriptTurns.tsx' || file === 'transcript-turns.css';
-      const relativePath = `${publicCopy ? 'examples' : 'internal/examples'}/demos/${name}/src/${file === 'standalone.css' ? '' : 'ui/'}${file}`;
+      const sourcePath = join(root, 'internal/examples/shared', file);
+      const source = readFileSync(sourcePath);
+      const relativePath = `internal/examples/demos/${name}/src/${file === 'standalone.css' ? '' : 'ui/'}${file}`;
       const target = join(root, relativePath);
-      let existing;
-      try {
-        existing = readFileSync(target);
-      } catch {
-        // A missing copy fails the check and is created by the refresh command.
-      }
-      if (existing?.equals(source)) continue;
+      const existing = lstatSync(target, { throwIfNoEntry: false });
+      const link = relative(dirname(target), sourcePath);
+      if (existing?.isSymbolicLink() && readlinkSync(target) === link) continue;
       differences.push(relativePath);
       if (!check) {
-        mkdirSync(join(root, publicCopy ? 'examples/demos' : 'internal/examples/demos', name, 'src/ui'), { recursive: true });
+        if (existing?.isFile() && !readFileSync(target).equals(source))
+          throw new Error(`Refusing to replace changed demo file: ${relativePath}`);
+        if (existing && !existing.isFile() && !existing.isSymbolicLink())
+          throw new Error(`Not a regular demo file: ${relativePath}`);
+        mkdirSync(dirname(target), { recursive: true });
+        if (existing) unlinkSync(target);
+        symlinkSync(link, target);
+      }
+    }
+  }
+  for (const name of ['bingo', 'transcription', 'notes', 'list-extraction']) {
+    for (const file of publicFiles) {
+      const source = readFileSync(join(root, 'internal/examples/shared', file));
+      const relativePath = `examples/demos/${name}/src/ui/${file}`;
+      const target = join(root, relativePath);
+      const existing = lstatSync(target, { throwIfNoEntry: false });
+      if (existing?.isFile() && readFileSync(target).equals(source)) continue;
+      differences.push(relativePath);
+      if (!check) {
+        if (existing && !existing.isFile())
+          throw new Error(`Not a regular public demo file: ${relativePath}`);
+        mkdirSync(dirname(target), { recursive: true });
         writeFileSync(target, source);
       }
     }
@@ -46,7 +63,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const check = process.argv.includes('--check');
   const differences = syncStandaloneUi(repository, check);
   if (check && differences.length) {
-    console.error(differences.map(path => `Standalone UI copy differs: ${path}`).join('\n'));
+    console.error(differences.map(path => `Standalone UI differs: ${path}`).join('\n'));
     process.exitCode = 1;
-  } else console.log(check ? 'Standalone UI copies match.' : 'Standalone UI copies refreshed.');
+  } else console.log(check ? 'Standalone UI matches.' : 'Standalone UI refreshed.');
 }

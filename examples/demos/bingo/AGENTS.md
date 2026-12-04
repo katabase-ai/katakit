@@ -45,7 +45,7 @@ Click a square to mark or unmark it, including to correct recognition mistakes.
 - `tests/` covers the plugin and word lists.
 - `src/ui/TranscriptColumn.tsx` frames the sidebar; the locally copied, plain-props
   `src/ui/TranscriptTurns.tsx` renders completed, pending, and provisional speech.
-  `scripts/standalone-ui/` is the canonical source for that renderer and its CSS.
+  `internal/examples/shared/` is the canonical source for that renderer and its CSS.
   The shared compact rows retain the time-before-text, muted-live layout.
 - `src/ui/` contains local controls, the standalone page header and passive microphone
   display. The latter two are complete local copies shared with other demos; they do not
