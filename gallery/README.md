@@ -60,7 +60,7 @@ finalized transcript to the selected model. Audio remains local. The demo suppor
 quote mode, item corrections/removal/undo, Markdown copying, and a labeled offline sample.
 Capture and setup changes never start model work. Its numbered Transcript column matches the
 other speech demos, and **Use my own dictation** exits the sample without starting capture.
-The header's **Run locally** panel copies its standalone example. See [the copyable example](../examples/demos/list-extraction/README.md).
+The header's **Get the code** panel copies its standalone example from public `main`. See [the copyable example](../examples/demos/list-extraction/README.md).
 Its sources are included in the gallery copy workflow. Hosts that select demos explicitly
 can include List Extraction in their selection.
 
@@ -81,7 +81,7 @@ enable decisions or send their keys to OpenRouter. Chat-only hosts continue supp
 text-generation demos; Word rush reports the missing Jev connection before revealing a challenge.
 Changing the
 inference source or preview mode aborts judging and ends the current round while retaining its
-board. The next explicit Start prepares the new connection. **Run locally** offers a pinned copy
+board. The next explicit Start prepares the new connection. **Get the code** offers a copy from public `main`
 of the standalone example. The named
 `wordRushGalleryDemo` export is available to embedding hosts; standalone gallery copies carry
 the game's source and challenge library.
