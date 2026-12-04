@@ -1,4 +1,5 @@
 import { useId, type CSSProperties, type ReactNode } from 'react';
+import type { TranscriptionState } from '@katakit/transcription';
 
 export const MicrophoneIndicator = ({ active, level = 0 }: { active: boolean; level?: number }) => {
   const response = Math.sqrt(
@@ -51,7 +52,7 @@ export const AudioCaptureControls = ({
   stopLabel = 'Pause',
   children,
 }: {
-  input: { phase: string; progress?: number; error?: { message: string } };
+  input: TranscriptionState;
   active: boolean;
   level?: number;
   busy?: boolean;
