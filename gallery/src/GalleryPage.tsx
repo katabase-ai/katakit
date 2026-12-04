@@ -48,7 +48,6 @@ export const GalleryPage = ({
           {children}
         </Link>
       )}
-      sourceRevision={import.meta.env.VITE_GALLERY_SOURCE_REVISION}
       connectModel={previewConnect ?? localConnect}
       modelConnectionLabel={localConnect ? 'Server environment' : undefined}
       cloudPrivacyDescription={

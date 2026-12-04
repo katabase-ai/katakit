@@ -71,7 +71,6 @@ export const Gallery = ({
   settingsPage = false,
   onOpenSettings,
   account,
-  sourceRevision,
 }: {
   demos: readonly (typeof galleryDemoDetails)[number][];
   activeDemo?: (typeof galleryDemoDetails)[number];
@@ -115,11 +114,6 @@ export const Gallery = ({
   onOpenSettings?: () => void;
   /** The host supplies identity and real account destinations in either mode. */
   account?: GalleryAccount;
-  /**
-   * The Katakit commit this host's demos come from. Get the code copies that revision so a copy
-   * matches the demo the visitor used; without one it copies the default branch.
-   */
-  sourceRevision?: string;
 }) => {
   const navigationId = useId();
   // Disclosure state belongs to this mounted gallery, not a demo runtime or its event log.
@@ -364,7 +358,7 @@ export const Gallery = ({
                 badge={
                   activeDemo && (
                     <>
-                      <GalleryRunLocally demo={activeDemo} revision={sourceRevision} />
+                      <GalleryRunLocally demo={activeDemo} />
                       <GalleryPrivacyBadge
                         key={activeDemo.id}
                         dataHandling={galleryDataHandling(activeDemo.requiredCapabilities)}

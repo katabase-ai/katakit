@@ -13,21 +13,21 @@ import { GalleryRunLocally, runLocallyCommand, runLocallyPrompt } from './Galler
 
 afterEach(cleanup);
 
-test('the command copies the pinned example directory and starts it', () => {
-  render(<GalleryRunLocally demo={notesDemoDetails} revision="abc123" />);
+test('the source link and commands use public main and start a standalone copy', () => {
+  render(<GalleryRunLocally demo={notesDemoDetails} />);
   expect(
     screen.getByRole('link', { name: 'View the source code for this example' }).getAttribute('href')
-  ).toBe('https://github.com/katabase-ai/katakit/tree/abc123/examples/demos/notes');
-  expect(runLocallyCommand(notesDemoDetails, 'abc123')).toBe(
+  ).toBe('https://github.com/katabase-ai/katakit/tree/main/examples/demos/notes');
+  expect(runLocallyCommand(notesDemoDetails)).toBe(
     [
-      'npx degit katabase-ai/katakit/examples/demos/notes#abc123 structured-notes',
+      'npx degit katabase-ai/katakit/examples/demos/notes structured-notes',
       'cd structured-notes',
       'pnpm install',
       'pnpm dev',
     ].join('\n')
   );
-  expect(runLocallyCommand(listExtractionDemoDetails, 'abc123')).toContain(
-    'npx degit katabase-ai/katakit/examples/demos/list-extraction#abc123 list-extraction'
+  expect(runLocallyCommand(listExtractionDemoDetails)).toContain(
+    'npx degit katabase-ai/katakit/examples/demos/list-extraction list-extraction'
   );
   expect(runLocallyPrompt(listExtractionDemoDetails)).toContain(
     'Ask me before you read, create, or edit'
@@ -35,23 +35,23 @@ test('the command copies the pinned example directory and starts it', () => {
   expect(runLocallyCommand(bingoDemoDetails)).toMatch(
     /^npx degit katabase-ai\/katakit\/examples\/demos\/bingo conversation-bingo\n/
   );
-  expect(runLocallyCommand(colorClashDemoDetails, 'abc123')).toContain(
-    'npx degit katabase-ai/katakit/examples/demos/color-clash#abc123 color-clash'
+  expect(runLocallyCommand(colorClashDemoDetails)).toContain(
+    'npx degit katabase-ai/katakit/examples/demos/color-clash color-clash'
   );
 });
 
-test('Word rush offers the pinned standalone copy and its model setup instructions', () => {
-  render(<GalleryRunLocally demo={wordRushDemoDetails} revision="abc123" />);
+test('Word rush offers the current standalone copy and its model setup instructions', () => {
+  render(<GalleryRunLocally demo={wordRushDemoDetails} />);
   expect(screen.getByText('Get the code')).toBeDefined();
-  expect(runLocallyCommand(wordRushDemoDetails, 'abc123')).toBe(
+  expect(runLocallyCommand(wordRushDemoDetails)).toBe(
     [
-      'npx degit katabase-ai/katakit/examples/demos/word-rush#abc123 word-rush',
+      'npx degit katabase-ai/katakit/examples/demos/word-rush word-rush',
       'cd word-rush',
       'pnpm install',
       'pnpm dev',
     ].join('\n')
   );
-  expect(runLocallyPrompt(wordRushDemoDetails, 'abc123')).toContain(
+  expect(runLocallyPrompt(wordRushDemoDetails)).toContain(
     'Ask me before you read, create, or edit'
   );
 });
@@ -80,14 +80,14 @@ test('copying writes the text and reports which text was copied', async () => {
   const report = vi.fn();
   render(
     <GalleryEventsContext value={{ report, setActiveDemo: () => {} }}>
-      <GalleryRunLocally demo={notesDemoDetails} revision="abc123" />
+      <GalleryRunLocally demo={notesDemoDetails} />
     </GalleryEventsContext>
   );
   const [command, prompt] = screen.getAllByRole('button', { name: /Copy/ });
   await act(async () => {
     fireEvent.click(command!);
   });
-  expect(writeText).toHaveBeenCalledWith(runLocallyCommand(notesDemoDetails, 'abc123'));
+  expect(writeText).toHaveBeenCalledWith(runLocallyCommand(notesDemoDetails));
   expect(report).toHaveBeenCalledWith({ type: 'runLocallyCopied', content: 'command' });
   expect(screen.getByRole('button', { name: /Copied/ })).toBeDefined();
   await act(async () => {
