@@ -61,7 +61,7 @@ Instructions help a reader complete a task. Address the reader directly; imperat
 - **Show how to verify success.** Say what the reader should observe, distinguishing an automated check from a live platform or model test.
 - **Cover consequential branches.** Explain common failure paths or recovery when omitting them would leave the reader stuck, without cataloguing every edge case.
 
-> Edit the source file in `scripts/standalone-ui/`, run `pnpm demos:ui-sync`, then run `pnpm demos:ui-check`. Verify an independent demo copy if the change affects what someone downloads.
+> Edit the source file in `internal/examples/shared/`, run `pnpm demos:ui-sync` to link it into editable demos, then run `pnpm demos:ui-check`. Promote and verify an independent public demo copy if the change affects what someone downloads.
 
 The gallery contributor guidance, example maintenance commands, and release procedures contain instructional sections.
 

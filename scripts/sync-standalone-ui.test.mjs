@@ -1,14 +1,22 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import {
+  mkdtempSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  writeFileSync,
+  mkdirSync,
+  lstatSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { syncStandaloneUi } from './sync-standalone-ui.mjs';
 
-test('copies whole local files and catches missing or changed copies without editing them', () => {
+test('links shared files without overwriting locally edited files', () => {
   const root = mkdtempSync(join(tmpdir(), 'katakit-standalone-ui-'));
   try {
-    const canonical = join(root, 'scripts/standalone-ui');
+    const canonical = join(root, 'internal/examples/shared');
     mkdirSync(canonical, { recursive: true });
     for (const file of [
       'DemoPageWrapper.tsx',
@@ -22,19 +30,29 @@ test('copies whole local files and catches missing or changed copies without edi
     assert.equal(syncStandaloneUi(root).length, 25);
     assert.deepEqual(syncStandaloneUi(root, true), []);
     const target = join(root, 'internal/examples/demos/bingo/src/ui/AudioCaptureControls.tsx');
+    assert.ok(lstatSync(target).isSymbolicLink());
+    assert.equal(readlinkSync(target), '../../../../shared/AudioCaptureControls.tsx');
+    writeFileSync(join(canonical, 'AudioCaptureControls.tsx'), 'updated shared file');
+    assert.equal(readFileSync(target, 'utf8'), 'updated shared file');
+    rmSync(target);
     writeFileSync(target, 'edited copy');
     assert.deepEqual(syncStandaloneUi(root, true), [
       'internal/examples/demos/bingo/src/ui/AudioCaptureControls.tsx',
     ]);
     assert.equal(readFileSync(target, 'utf8'), 'edited copy');
+    assert.throws(() => syncStandaloneUi(root), /Refusing to replace changed demo file/);
+    assert.equal(readFileSync(target, 'utf8'), 'edited copy');
+    rmSync(target);
     assert.equal(syncStandaloneUi(root).length, 1);
-    assert.equal(readFileSync(target, 'utf8'), 'local AudioCaptureControls.tsx');
+    assert.ok(lstatSync(target).isSymbolicLink());
     const transcriptCss = join(root, 'internal/examples/demos/notes/src/ui/transcript-turns.css');
+    rmSync(transcriptCss);
     writeFileSync(transcriptCss, 'edited styles');
     assert.deepEqual(syncStandaloneUi(root, true), [
       'internal/examples/demos/notes/src/ui/transcript-turns.css',
     ]);
     assert.equal(readFileSync(transcriptCss, 'utf8'), 'edited styles');
+    assert.throws(() => syncStandaloneUi(root), /Refusing to replace changed demo file/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

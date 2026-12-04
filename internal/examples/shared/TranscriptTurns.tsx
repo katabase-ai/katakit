@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import React, { type ReactNode } from 'react';
 import './transcript-turns.css';
 
 export type TranscriptTurn = { id: string | number; text: string; startMs?: number };

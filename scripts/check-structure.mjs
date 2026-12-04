@@ -2,6 +2,7 @@ import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkTemplateManifests } from './check-template-manifests.mjs';
+import { sharedDemoFile } from './shared-demo-link.mjs';
 
 const repository = fileURLToPath(new URL('../', import.meta.url));
 const ignored = new Set([
@@ -40,9 +41,16 @@ export const checkStructure = (root = repository) => {
   const walk = (directory, visit) => {
     for (const entry of entries(directory)) {
       const path = join(directory, entry.name);
-      if (entry.isSymbolicLink())
-        report(path, 'source and assets must be regular files, not symlinks');
-      else if (entry.isDirectory()) walk(path, visit);
+      if (entry.isSymbolicLink()) {
+        if (inside(join(root, 'internal/examples/demos'), path)) {
+          try {
+            sharedDemoFile(root, path);
+            visit(path);
+          } catch (error) {
+            report(path, error.message);
+          }
+        } else report(path, 'source and assets must be regular files, not symlinks');
+      } else if (entry.isDirectory()) walk(path, visit);
       else visit(path);
     }
   };

@@ -29,7 +29,7 @@ whole model result and copies the accepted outline without mutating recorded eve
 host contract, prompt, schema, and wire sizing.
 `src/ui/TranscriptColumn.tsx` subscribes to transcript streams and frames the sidebar.
 Its locally copied, plain-props `TranscriptTurns.tsx` renders numbered turns; the canonical
-renderer and CSS live in `scripts/standalone-ui/`. The feature's `style.css` owns the
+renderer and CSS are ordinary local files in this public copy. The feature's `style.css` owns the
 surrounding notes/transcript layout.
 `App.tsx` also mounts the standalone view with its local transport. `NotesDemo.tsx` imports the feature CSS. Tests live in
 `tests/`. The feature CSS stays scoped so embedding does not import standalone defaults.

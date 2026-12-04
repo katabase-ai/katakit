@@ -222,3 +222,25 @@ test('symlinks in example sources are rejected', { skip: process.platform === 'w
     /must be regular files, not symlinks/
   )
 );
+test(
+  'editable demos may link regular shared files, while public demos may not',
+  { skip: process.platform === 'win32' },
+  t => {
+    const { root, write } = fixture(t);
+    write('internal/examples/shared/ui.ts', 'export const shared = 1;');
+    symlinkSync('../../../shared/ui.ts', join(root, 'internal/examples/demos/bingo/src/ui.ts'));
+    assert.deepEqual(checkStructure(root), []);
+    symlinkSync('main.ts', join(root, 'examples/demos/bingo/src/link.ts'));
+    assert.ok(checkStructure(root).some(problem => /must be regular files/.test(problem)));
+  }
+);
+test(
+  'editable demo links cannot escape the internal shared directory',
+  { skip: process.platform === 'win32' },
+  t =>
+    rejects(
+      t,
+      ({ root }) => symlinkSync('main.ts', join(root, 'internal/examples/demos/bingo/src/link.ts')),
+      /escapes internal\/examples\/shared/
+    )
+);

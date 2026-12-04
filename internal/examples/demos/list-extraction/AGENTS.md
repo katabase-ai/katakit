@@ -23,13 +23,14 @@ The copyable feature owns its rules, extraction schema/prompt, source validation
 owns one visit's cancellable on-demand admission/request and transcript resources.
 `ListExtractionDemo.tsx` reads the runtime's `state$` with `useObservableLatest`. `App.tsx` owns standalone
 capture; the gallery adapter lives in the gallery and supplies shared capture/model controls.
-`TranscriptColumn.tsx` frames the sidebar and passes plain props to its locally copied
-`src/ui/TranscriptTurns.tsx`; the renderer and CSS are synced from `scripts/standalone-ui/`.
+`TranscriptColumn.tsx` frames the sidebar and passes plain props to its linked
+`src/ui/TranscriptTurns.tsx`; the renderer and CSS live in `internal/examples/shared/`
+and are inlined on promotion.
 `App.tsx` also mounts the standalone view with its local transport. The standalone page loads `standalone.css`; `style.css` is scoped
 feature styling. Tests live in `tests/`. Do not move global defaults into the reusable view.
 `App.tsx` puts microphone feedback
-above the feature view. Its header and capture presentation are ordinary local files,
-not a gallery dependency. The separate Extract action remains in the feature view.
+above the feature view. Its header and capture presentation link shared editable sources
+and are inlined for public copies, not a gallery dependency. The separate Extract action remains in the feature view.
 
 **Try sample** loads labeled transcript and results without capture or admission. It must not
 overwrite real speech. **Use my own dictation** clears the fixture without starting a model

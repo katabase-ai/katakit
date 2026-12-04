@@ -43,9 +43,9 @@ and each recording gets a distinct source ID.
 - `src/transcription/transcription.tsx` owns the standalone runtime, microphone,
   model selection, and controls. Gallery hosts use the view and runtime modules directly.
 - `src/transcription/TranscriptView.tsx` subscribes to runtime state and owns the page framing.
-  It passes plain props to the locally copied `src/ui/TranscriptTurns.tsx` renderer, whose
-  canonical source and CSS live in `scripts/standalone-ui/`. Its full layout keeps time
-  beside text and dims live speech, without adding status labels or row dividers.
+  It passes plain props to the linked `src/ui/TranscriptTurns.tsx` renderer, whose
+  canonical source and CSS live in `internal/examples/shared/` and are inlined on promotion.
+  Its full layout keeps time beside text and dims live speech, without adding status labels or row dividers.
 - `src/transcription/transcriptInput.ts` adapts recognition callbacks to transcript ingestion,
   including source IDs, duplicate filtering, and turn boundaries.
 - `src/transcription/createTranscriptionDemo.ts` combines ingestion projections into read-only
@@ -53,7 +53,7 @@ and each recording gets a distinct source ID.
 - `src/transcription/models.ts` describes model choices; `src/transcription/createModelSwitcher.ts` serializes
   model disposal and replacement.
 - `src/ui/` contains local controls, the standalone page header and passive microphone
-  display. The latter two are complete local copies shared with other demos; they do not
+  display. The latter two link shared sources in editable demos; they do not
   own capture or depend on the gallery. Keep domain components outside this directory.
 - `src/standalone.css` contains the standalone theme, reset and capture presentation;
   import it only from `src/App.tsx`. `src/ui/controls.tsx` imports its own `controls.css`.
