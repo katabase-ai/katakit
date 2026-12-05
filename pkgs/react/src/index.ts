@@ -1,5 +1,7 @@
 export { KatakitDevTools } from './dev-tools';
 export { TranscriptTurns } from './transcript-turns';
+export { MicrophoneIndicator } from './microphone-indicator';
+export type { MicrophoneIndicatorProps } from './microphone-indicator';
 export type {
   TranscriptTurn,
   CurrentTranscriptTurn,

@@ -143,6 +143,10 @@
         "slug": "reference/react",
         "children": [
           {
+            "label": "Microphone indicator",
+            "slug": "reference/react/microphone-indicator"
+          },
+          {
             "label": "Transcript turns",
             "slug": "reference/react/transcript-turns"
           }

@@ -6,6 +6,8 @@
 Render `<KatakitDevTools />` from `@katakit/react` alongside your app in development.
 See the [observable timeline guide](../../docs/pages/reference/react/README.md#observable-timeline)
 and [Transcript turns widget](../../docs/pages/reference/react/transcript-turns.md).
+The passive [microphone indicator](../../docs/pages/reference/react/microphone-indicator.md)
+renders host-supplied capture state and audio levels without taking over capture.
 
 When developing in the workspace, run `pnpm -F @katakit/react build` before
 starting a consumer. UnoCSS compiles utilities directly from JSX `className`

@@ -71,28 +71,6 @@ button, input, select, textarea { font: inherit; }
 .standalone-demo .word-rush-setup-status { margin-top: 0.5rem; }
 .standalone-capture { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .standalone-capture > [role='status'] { color: var(--color-muted); font-size: 0.8125rem; }
-.standalone-microphone {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--color-paper-3);
-  color: var(--color-muted);
-  box-shadow: 0 0 0 1px var(--color-rule);
-}
-.standalone-microphone[data-recording='true'] {
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-rule-2), var(--color-accent) calc(var(--microphone-response) * 75%));
-}
-.standalone-microphone svg { width: 22px; height: 22px; }
-.standalone-microphone-glyph { position: relative; display: inline-flex; }
-.standalone-microphone-glyph > svg { opacity: 0.5; }
-.standalone-microphone-level {
-  position: absolute;
-  inset: 0;
-  color: var(--color-accent);
-  clip-path: inset(calc((1 - var(--microphone-response)) * 100%) 0 0 0);
-}
 .standalone-capture-button {
   min-width: 6rem;
   min-height: 44px;
