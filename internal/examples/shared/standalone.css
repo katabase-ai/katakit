@@ -69,19 +69,3 @@ button, input, select, textarea { font: inherit; }
 .standalone-demo :is(.browser-bingo, .transcription-demo, .structured-notes, .list-extraction, .word-rush) { max-width: none; }
 .standalone-demo .transcription-demo { padding: 0; }
 .standalone-demo .word-rush-setup-status { margin-top: 0.5rem; }
-.standalone-capture { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.standalone-capture > [role='status'] { color: var(--color-muted); font-size: 0.8125rem; }
-.standalone-capture-button {
-  min-width: 6rem;
-  min-height: 44px;
-  padding: 0 0.85rem;
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius-input);
-  background: var(--color-accent);
-  color: var(--color-accent-ink);
-  font-weight: 600;
-  cursor: pointer;
-}
-.standalone-capture-button:hover:not(:disabled) { background: var(--color-accent-deep); }
-.standalone-capture-button:disabled { opacity: 0.6; cursor: default; }
-.standalone-capture-error { color: var(--color-error); margin: 0.75rem 0; }

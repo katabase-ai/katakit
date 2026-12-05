@@ -12,9 +12,11 @@ test('capture feedback reflects setup, listening and failures without owning inp
   const view = render(
     <AudioCaptureControls input={{ phase: 'idle' }} active={false} onToggle={onToggle} />
   );
-  fireEvent.click(view.getByRole('button', { name: 'Start listening' }));
+  const root = view.container.querySelector('[data-katakit-audio-capture-controls]')!.shadowRoot!;
+  const button = root.querySelector('button')!;
+  fireEvent.click(button);
   expect(toggles).toBe(1);
-  expect(view.getByRole('status').textContent).toBe('Microphone off');
+  expect(root.querySelector('[role=status]')?.textContent).toBe('Microphone off');
 
   view.rerender(
     <AudioCaptureControls
@@ -24,12 +26,13 @@ test('capture feedback reflects setup, listening and failures without owning inp
       onToggle={onToggle}
     />
   );
-  expect(view.getByRole('button', { name: 'Preparing…' }).hasAttribute('disabled')).toBe(true);
-  expect(view.getByRole('status').textContent).toContain('50%');
+  expect(button.textContent).toBe('Preparing…');
+  expect(button.hasAttribute('disabled')).toBe(true);
+  expect(root.querySelector('[role=status]')?.textContent).toContain('50%');
 
   view.rerender(<AudioCaptureControls input={{ phase: 'running' }} active onToggle={onToggle} />);
-  expect(view.getByRole('button', { name: 'Pause listening' })).toBeTruthy();
-  expect(view.getByRole('img', { name: 'Microphone listening' })).toBeTruthy();
+  expect(button.getAttribute('aria-label')).toBe('Pause listening');
+  expect(root.querySelector('[role=img]')?.getAttribute('aria-label')).toBe('Microphone listening');
 
   view.rerender(
     <AudioCaptureControls
@@ -45,8 +48,8 @@ test('capture feedback reflects setup, listening and failures without owning inp
       onToggle={onToggle}
     />
   );
-  expect(view.getByRole('button', { name: 'Start listening' }).textContent).toBe('Try again');
-  expect(view.getByRole('alert').textContent).toBe('Permission denied');
+  expect(button.textContent).toBe('Try again');
+  expect(root.querySelector('[role=alert]')?.textContent).toBe('Permission denied');
 });
 
 test('a game-owned action can render under the standalone title', () => {

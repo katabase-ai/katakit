@@ -80,6 +80,7 @@ test('navigation follows the section order and uses directory READMEs as landing
           label: '@katakit/react',
           slug: 'reference/react',
           children: [
+            { label: 'Audio capture controls', slug: 'reference/react/audio-capture-controls' },
             { label: 'Microphone indicator', slug: 'reference/react/microphone-indicator' },
             { label: 'Transcript turns', slug: 'reference/react/transcript-turns' },
           ],

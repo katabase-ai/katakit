@@ -143,6 +143,10 @@
         "slug": "reference/react",
         "children": [
           {
+            "label": "Audio capture controls",
+            "slug": "reference/react/audio-capture-controls"
+          },
+          {
             "label": "Microphone indicator",
             "slug": "reference/react/microphone-indicator"
           },

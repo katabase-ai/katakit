@@ -1,5 +1,5 @@
-import { useId, type ReactNode } from 'react';
-import { MicrophoneIndicator } from '@katakit/react';
+import type { ReactNode } from 'react';
+import { AudioCaptureControls as CaptureWidget } from '@katakit/react';
 import type { TranscriptionState } from '@katakit/transcription';
 
 export { MicrophoneIndicator } from '@katakit/react';
@@ -24,7 +24,6 @@ export const AudioCaptureControls = ({
   stopLabel?: string;
   children?: ReactNode;
 }) => {
-  const statusId = useId();
   const settingUp = input.phase === 'loading' || input.phase === 'starting';
   const status =
     input.phase === 'loading'
@@ -36,36 +35,27 @@ export const AudioCaptureControls = ({
           : 'Microphone off';
   return (
     <>
-      <div className="standalone-capture">
-        <MicrophoneIndicator active={active} level={level} />
-        <button
-          type="button"
-          onClick={onToggle}
-          disabled={busy}
-          className="standalone-capture-button"
-          aria-describedby={statusId}
-          aria-label={
-            active
-              ? 'Pause listening'
-              : settingUp
-                ? undefined
-                : startLabel === 'Start'
-                  ? 'Start listening'
-                  : startLabel
-          }
-        >
-          {active ? stopLabel : settingUp ? 'Preparing…' : input.error ? 'Try again' : startLabel}
-        </button>
-        <span id={statusId} role="status">
-          {status}
-        </span>
-      </div>
+      <CaptureWidget
+        active={active}
+        level={level}
+        disabled={busy}
+        onToggle={onToggle}
+        status={status}
+        buttonText={
+          active ? stopLabel : settingUp ? 'Preparing…' : input.error ? 'Try again' : startLabel
+        }
+        buttonLabel={
+          active
+            ? 'Pause listening'
+            : settingUp
+              ? undefined
+              : startLabel === 'Start'
+                ? 'Start listening'
+                : startLabel
+        }
+        error={input.error?.message}
+      />
       {children}
-      {input.error && (
-        <p className="standalone-capture-error" role="alert">
-          {input.error.message}
-        </p>
-      )}
     </>
   );
 };
