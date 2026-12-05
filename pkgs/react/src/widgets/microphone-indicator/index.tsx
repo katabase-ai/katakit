@@ -1,6 +1,6 @@
 import { useCallback, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { microphoneIndicatorStyles } from './microphone-indicator-styles';
+import { microphoneIndicatorStyles } from './styles';
 
 /** Passive microphone display. The host supplies capture state and a normalized audio level. */
 export type MicrophoneIndicatorProps = {

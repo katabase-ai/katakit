@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
-import { AudioCaptureControls } from './audio-capture-controls';
+import { AudioCaptureControls } from './index';
 
 afterEach(cleanup);
 

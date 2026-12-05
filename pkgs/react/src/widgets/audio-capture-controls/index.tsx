@@ -1,7 +1,7 @@
 import { useCallback, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { MicrophoneIndicator } from './microphone-indicator';
-import { audioCaptureControlsStyles } from './audio-capture-controls-styles';
+import { MicrophoneIndicator } from '../microphone-indicator';
+import { audioCaptureControlsStyles } from './styles';
 
 /** Display-only capture controls. The caller decides what clicking means and owns capture. */
 export type AudioCaptureControlsProps = {
