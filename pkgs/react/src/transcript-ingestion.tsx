@@ -1,7 +1,7 @@
 import type { AliveKatakit, Katakit } from '@katakit/core';
 import type { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
 import { useObservableLatest } from './useObservableLatest';
-import { TranscriptTurns, type TranscriptTurnsProps } from './transcript-turns';
+import { TranscriptTurns, type TranscriptTurnsProps } from './widgets/transcript-turns';
 
 /** The configured transcript-ingestion plugin must be registered with this runtime. */
 export type TranscriptTurnsFromIngestionProps = Omit<

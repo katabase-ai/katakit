@@ -1,6 +1,6 @@
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
-import { TranscriptTurns } from './transcript-turns';
+import { TranscriptTurns } from './index';
 
 afterEach(cleanup);
 

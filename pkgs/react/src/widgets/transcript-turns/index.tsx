@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { transcriptTurnsStyles } from './transcript-turns-styles';
+import { transcriptTurnsStyles } from './styles';
 
 /** A completed turn, supplied in chronological order with a stable ID. */
 export type TranscriptTurn = {

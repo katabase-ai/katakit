@@ -799,6 +799,9 @@ importers:
 
   internal/examples/shared:
     dependencies:
+      '@katakit/react':
+        specifier: workspace:*
+        version: link:../../../pkgs/react
       '@katakit/transcription':
         specifier: workspace:*
         version: link:../../../pkgs/transcription
