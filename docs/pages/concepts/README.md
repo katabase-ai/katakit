@@ -25,4 +25,9 @@ For a complete platform application and an agent-guided setup, use [Quickstart](
 
 The walkthrough names the source files to create and shows the expected result after each step. Put them in the same directory in your TypeScript application. The first four steps print their results to the console; they need no microphone or model connection.
 
+For the speech domain behind recognition-based applications, read
+[Conversations and transcripts](conversations-and-transcripts.md) and
+[Speech recognition](speech-recognition.md). The [transcription architecture draft](../event-sourcing/transcription-architecture.md)
+applies those concepts to the adapter, event-log, and projection boundaries.
+
 For a complete application you can copy and run immediately, choose a [platform starter](../starters/README.md). For contracts and lifecycle details, use [Reference](../reference/README.md).

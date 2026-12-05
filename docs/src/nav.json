@@ -31,6 +31,14 @@
       {
         "label": "Connect an input and a view",
         "slug": "concepts/templates"
+      },
+      {
+        "label": "Conversations and transcripts",
+        "slug": "concepts/conversations-and-transcripts"
+      },
+      {
+        "label": "Speech recognition",
+        "slug": "concepts/speech-recognition"
       }
     ]
   },
@@ -41,6 +49,10 @@
       {
         "label": "Designing event-sourced applications",
         "slug": "event-sourcing/designing"
+      },
+      {
+        "label": "Transcription architecture (design draft)",
+        "slug": "event-sourcing/transcription-architecture"
       },
       {
         "label": "Event-sourcing implementation standards",

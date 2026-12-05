@@ -52,10 +52,11 @@ await input.start(); // From a user action.
 
 - `model` selects a recognizer; the default is `moonshine-small`. `moonshine-tiny` and `moonshine-medium` also support streaming provisional results. `whisper-tiny` delivers final results from audio chunks.
 - `assetsBaseUrl` locates the packaged worker and WASM assets; it defaults to `/transcription-assets/`.
-- `onFinal(segment)` receives `{ id, sourceId, text, startMs?, endMs? }`. Times are milliseconds relative to the recognition session.
+- `onUtterance(utterance)` receives a finalized model-emitted unit with `{ id, sourceId, text, startMs?, endMs? }`. Times, when available, are milliseconds relative to the audio session. `onFinal(segment)` remains required for compatibility and receives the same result immediately after `onUtterance` when both are supplied. Use a no-op `onFinal` if only the new callback is needed for now.
+- `onTurn({ sourceId, endMs? })` is optional: a custom engine may report a turn end when its model or adapter has evidence for it. `endMs` is audio-relative when known. The shipped Moonshine and Whisper adapters do **not** emit turn callbacks: Moonshine line completion and Whisper audio-block edges are not turn boundaries.
 - `onProvisional(text)` receives mutable interim text where the model supports it. Keep this separate from finalized segments.
 - `onState(state)` reports phase, optional loading progress, and errors. `onLevel(level)` reports microphone activity from 0 to 1.
-- `onStop()` marks the end of a capture session after pending recognition has drained, including when recognition ends with an error.
+- `onStop()` marks the end of a capture session after pending recognition has drained, including when recognition ends with an error. It is **not** a turn callback; failure or disposal can end a session without detecting a turn.
 
 ## Lifecycle
 

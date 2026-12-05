@@ -15,6 +15,8 @@ test('navigation follows the section order and uses directory READMEs as landing
         { label: 'Add a plugin and an effect', slug: 'concepts/plugins' },
         { label: 'Restore and save history', slug: 'concepts/persistence' },
         { label: 'Connect an input and a view', slug: 'concepts/templates' },
+        { label: 'Conversations and transcripts', slug: 'concepts/conversations-and-transcripts' },
+        { label: 'Speech recognition', slug: 'concepts/speech-recognition' },
       ],
     },
     {
@@ -22,6 +24,10 @@ test('navigation follows the section order and uses directory READMEs as landing
       slug: 'event-sourcing',
       children: [
         { label: 'Designing event-sourced applications', slug: 'event-sourcing/designing' },
+        {
+          label: 'Transcription architecture (design draft)',
+          slug: 'event-sourcing/transcription-architecture',
+        },
         {
           label: 'Event-sourcing implementation standards',
           slug: 'event-sourcing/implementation-standards',

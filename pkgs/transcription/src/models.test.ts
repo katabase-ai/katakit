@@ -52,6 +52,9 @@ describe('shared transcription model', () => {
     >();
     const mock = moonshine();
     const finals: import('./types').TranscriptionSegment[] = [];
+    const utterances: import('./types').TranscriptionSegment[] = [];
+    const deliveries: string[] = [];
+    const onTurn = vi.fn();
     let provisional = '';
     const onStop = vi.fn();
     const phases: TranscriptionState['phase'][] = [];
@@ -61,8 +64,19 @@ describe('shared transcription model', () => {
       onProvisional: text => {
         provisional = text;
       },
-      onFinal: segment => finals.push(segment),
-      onStop,
+      onUtterance: segment => {
+        utterances.push(segment);
+        deliveries.push('utterance');
+      },
+      onFinal: segment => {
+        finals.push(segment);
+        deliveries.push('final');
+      },
+      onTurn,
+      onStop: () => {
+        deliveries.push('stop');
+        onStop();
+      },
     });
     await Promise.all([
       model.load(),
@@ -87,6 +101,10 @@ describe('shared transcription model', () => {
     });
     await Promise.all([model.stop(), model.stop()]);
     expect(finals).toHaveLength(1);
+    expect(utterances).toEqual(finals);
+    expect(utterances[0]).toBe(finals[0]);
+    expect(deliveries).toEqual(['utterance', 'final', 'stop']);
+    expect(onTurn).not.toHaveBeenCalled();
     expect(onStop).toHaveBeenCalledOnce();
     expect(finals[0]).toMatchObject({
       sourceId: 'pcm-source',
@@ -98,6 +116,7 @@ describe('shared transcription model', () => {
     expect(mock.stream.close).toHaveBeenCalledOnce();
     await model.start({ sourceId: 'second-source' });
     await model.stop();
+    expect(onTurn).not.toHaveBeenCalled();
     expect(mock.load).toHaveBeenCalledOnce();
     await Promise.all([model.dispose(), model.dispose()]);
     await expect(model.start()).rejects.toMatchObject({ code: 'disposed' });
@@ -229,14 +248,126 @@ describe('shared transcription model', () => {
     );
   });
 
+  it('forwards turn boundaries from an injected engine without deriving them from stop', async () => {
+    let sink!: import('./types').EngineEvents;
+    const delivered: string[] = [];
+    const model = createTranscriber({
+      engine: async events => {
+        sink = events;
+        return {
+          start() {},
+          write() {},
+          stop() {
+            sink.onFinal({ sourceId: 'input', id: 'last', text: 'Done.' });
+            sink.onTurn({ sourceId: 'input', endMs: 1000 });
+          },
+          close() {},
+        };
+      },
+      onFinal: segment => delivered.push(`final:${segment.id}`),
+      onTurn: turn => delivered.push(`turn:${turn.endMs}`),
+      onStop: () => delivered.push('stop'),
+    });
+    await model.start({ sourceId: 'input' });
+    sink.onTurn({ sourceId: 'input' });
+    await model.stop();
+    expect(delivered).toEqual(['turn:undefined', 'final:last', 'turn:1000', 'stop']);
+    await model.dispose();
+    sink.onFinal({ sourceId: 'input', id: 'late', text: 'Late.' });
+    sink.onTurn({ sourceId: 'input' });
+    expect(delivered).toEqual(['turn:undefined', 'final:last', 'turn:1000', 'stop']);
+  });
+
+  it('does not drop the required final callback when the optional utterance observer fails', async () => {
+    let sink!: import('./types').EngineEvents;
+    const onFinal = vi.fn();
+    const model = createTranscriber({
+      engine: async events => {
+        sink = events;
+        return { start() {}, write() {}, stop() {}, close() {} };
+      },
+      onUtterance: () => {
+        throw new Error('utterance consumer failed');
+      },
+      onFinal,
+    });
+    await model.start();
+    const segment = { sourceId: 'input', id: 'first', text: 'Hello.' };
+    expect(() => sink.onFinal(segment)).toThrow('utterance consumer failed');
+    expect(onFinal).toHaveBeenCalledOnce();
+    expect(onFinal).toHaveBeenCalledWith(segment);
+    await model.dispose();
+  });
+
+  it('delivers a worker final before reporting an optional utterance observer failure', async () => {
+    const worker = new FakeWorker();
+    const onFinal = vi.fn();
+    const model = createTranscriber({
+      engine: whisper({ createWorker: worker.asWorker }),
+      onUtterance: () => {
+        throw new Error('utterance consumer failed');
+      },
+      onFinal,
+    });
+    await model.start({ sourceId: 'input' });
+    model.write(new Float32Array(160_000), 16_000);
+    const stop = model.stop();
+    await vi.waitFor(() => expect(worker.requests.at(-1)?.type).toBe('transcribe'));
+    worker.send({ type: 'transcript', id: 0, text: 'Hello.' });
+    await expect(stop).rejects.toThrow('utterance consumer failed');
+    expect(onFinal).toHaveBeenCalledOnce();
+    expect(onFinal).toHaveBeenCalledWith({
+      sourceId: 'input',
+      id: '0',
+      text: 'Hello.',
+      startMs: 0,
+      endMs: 10_000,
+    });
+    await model.dispose();
+  });
+
+  it('suppresses turn and utterance callbacks from a failed engine', async () => {
+    let sink!: import('./types').EngineEvents;
+    const onUtterance = vi.fn();
+    const onTurn = vi.fn();
+    const onFinal = vi.fn();
+    const model = createTranscriber({
+      engine: async events => {
+        sink = events;
+        return { start() {}, write() {}, stop() {}, close() {} };
+      },
+      onUtterance,
+      onFinal,
+      onTurn,
+    });
+    await model.start();
+    sink.onError(new Error('recognition failed'));
+    sink.onFinal({ sourceId: 'input', id: 'late', text: 'Late.' });
+    sink.onTurn({ sourceId: 'input' });
+    expect(onUtterance).not.toHaveBeenCalled();
+    expect(onFinal).not.toHaveBeenCalled();
+    expect(onTurn).not.toHaveBeenCalled();
+    await model.dispose();
+  });
+
   it('queues Whisper chunks in order, keeps source buffers intact, and drains the partial tail', async () => {
     const worker = new FakeWorker();
     const onFinal = vi.fn();
     const onStop = vi.fn();
+    const onTurn = vi.fn();
+    const deliveries: string[] = [];
     const model = createTranscriber({
       engine: whisper({ createWorker: worker.asWorker }),
-      onFinal,
-      onStop,
+      onUtterance: segment => deliveries.push(`utterance:${segment.id}`),
+      onFinal: segment => {
+        deliveries.push(`final:${segment.id}`);
+        onFinal(segment);
+      },
+      onTurn,
+      onStop: () => {
+        deliveries.push('stop');
+        onStop();
+      },
     });
     await model.start({ sourceId: 'buffer-source' });
     const audio = new Float32Array(320_032).fill(0.5);
@@ -259,12 +390,23 @@ describe('shared transcription model', () => {
       { sourceId: 'buffer-source', id: '2', text: 'Tail.', startMs: 20_000, endMs: 20_002 },
     ]);
     expect(onStop).toHaveBeenCalledOnce();
+    expect(deliveries).toEqual([
+      'utterance:0',
+      'final:0',
+      'utterance:1',
+      'final:1',
+      'utterance:2',
+      'final:2',
+      'stop',
+    ]);
+    expect(onTurn).not.toHaveBeenCalled();
     await model.start({ sourceId: 'another-source' });
     model.write(new Float32Array(16), 16_000);
     const secondStop = model.stop();
     await vi.waitFor(() => expect(worker.requests).toHaveLength(5));
     worker.send({ type: 'transcript', id: 0, text: 'Again.' });
     await secondStop;
+    expect(onTurn).not.toHaveBeenCalled();
     expect(onFinal.mock.calls.at(-1)?.[0]).toMatchObject({ sourceId: 'another-source', id: '0' });
     expect(worker.requests.filter(request => request.type === 'warmup')).toHaveLength(1);
     await Promise.all([model.dispose(), model.dispose()]);

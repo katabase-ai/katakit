@@ -9,5 +9,6 @@ Use Reference to configure a building block, look up its methods and observables
 - [@katakit/react](react/README.md): React runtime hooks and embeddable DevTools views, including [Transcript turns](react/transcript-turns.md).
 - [@katakit/transcript-ingestion](plugins/transcript-ingestion.md): build live conversations from supplied text.
 - [@katakit/transcription](transcription.md): local speech recognition with Moonshine and Whisper.
+- [Transcription architecture draft](../event-sourcing/transcription-architecture.md): proposed model/adapter/event boundaries and questions to settle before ingestion work.
 
 For a runnable application, choose a [Starter](../starters/README.md). Its overview explains how a starter differs from a plugin or a feature demo.
