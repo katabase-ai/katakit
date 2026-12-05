@@ -1,13 +1,7 @@
 import type { ReactNode } from 'react';
-import { useObservableLatest } from '@katakit/react';
+import { TranscriptTurns, useObservableLatest } from '@katakit/react';
 import type { createTranscriptionDemo } from './createTranscriptionDemo';
 import styles from './transcription.module.css';
-
-const formatTime = (ms?: number) => {
-  if (ms === undefined) return undefined;
-  const seconds = Math.max(0, Math.floor(ms / 1000));
-  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
-};
 
 type Props = {
   runtime: ReturnType<typeof createTranscriptionDemo>;
@@ -53,30 +47,14 @@ export const TranscriptView = ({
           <span>{completedTurns.length} completed turns</span>
         </div>
 
-        {!turns.length && !provisional ? (
-          <div className={styles.emptyState}>
-            <p>Start listening to see your transcript.</p>
-          </div>
-        ) : (
-          <div aria-live="polite" aria-relevant="additions text">
-            {turns.map((turn, index) => (
-              <article
-                className={`${styles.turn} ${turn === currentTurn ? styles.live : ''}`}
-                key={'id' in turn ? String(turn.id) : 'pending'}
-              >
-                <span className={styles.turnIndex}>{String(index + 1).padStart(2, '0')}</span>
-                <time>{formatTime(turn.startMs)}</time>
-                <p>{turn.text}</p>
-              </article>
-            ))}
-            {provisional && (
-              <div className={`${styles.turn} ${styles.interim}`}>
-                <span className={styles.turnIndex}>··</span>
-                <p>{provisional}</p>
-              </div>
-            )}
-          </div>
-        )}
+        <TranscriptTurns
+          completedTurns={completedTurns}
+          currentTurn={currentTurn ?? undefined}
+          provisionalText={provisional}
+          order="oldest-first"
+          layout="full"
+          emptyMessage="Start listening to see your transcript."
+        />
       </section>
       {(turns.length > 0 || Boolean(provisional)) && afterFirstSpeech}
     </section>

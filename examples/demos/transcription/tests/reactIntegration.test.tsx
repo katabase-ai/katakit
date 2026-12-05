@@ -54,19 +54,21 @@ test('provisional, pending, completed and replayed turns keep their row treatmen
   expect(view.getByText('Start listening to see your transcript.')).toBeTruthy();
 
   act(() => demo.updateProvisional('Draft words'));
-  expect(view.getByText('Draft words').closest('div')?.className).toContain('interim');
+  expect(view.getByText('Draft words').closest('article')?.getAttribute('data-interim')).toBe(
+    'true'
+  );
   expect(view.queryByText('Listening')).toBeNull();
 
   act(() => demo.ingestSegment({ id: 'one', sourceId: 'mic', text: 'Final words', startMs: 2000 }));
   const pending = view.getByText('Final words').closest('article')!;
-  expect(pending.className).toContain('live');
+  expect(pending.getAttribute('data-live')).toBe('true');
   expect(pending.textContent).toBe('0100:02Final words');
   expect(view.queryByText('Turn in progress')).toBeNull();
   const savedPending = demo.events$.getAll();
 
   act(() => vi.advanceTimersByTime(1400));
   const completed = view.getByText('Final words').closest('article')!;
-  expect(completed.className).not.toContain('live');
+  expect(completed.getAttribute('data-live')).toBe('false');
   expect(completed.textContent).toBe('0100:02Final words');
   const savedCompleted = demo.events$.getAll();
   view.unmount();
@@ -78,8 +80,8 @@ test('provisional, pending, completed and replayed turns keep their row treatmen
   ] as const) {
     const replay = createTranscriptionDemo({ initialEvents: events });
     const restored = render(<TranscriptView runtime={replay} />);
-    expect(restored.getByText('Final words').closest('article')?.className.includes('live')).toBe(
-      live
+    expect(restored.getByText('Final words').closest('article')?.getAttribute('data-live')).toBe(
+      String(live)
     );
     expect(restored.queryByText('Turn in progress')).toBeNull();
     restored.unmount();
@@ -88,16 +90,20 @@ test('provisional, pending, completed and replayed turns keep their row treatmen
 });
 
 test('turn styles keep time before text, dim live text and avoid padded divider rows', () => {
-  const path = 'src/transcription/transcription.module.css';
+  const path = 'src/ui/transcript-turns.css';
   const css = readFileSync(
     existsSync(path) ? path : `examples/demos/transcription/${path}`,
     'utf8'
   );
-  const row = css.match(/\.turn \{([^}]+)\}/)?.[1];
+  const row = css.match(
+    /\.transcript-entries\[data-layout='full'\] \.transcript-entry \{([^}]+)\}/
+  )?.[1];
   expect(row).toMatch(/grid-template-columns: 2\.5rem 3\.5rem minmax\(0, 1fr\)/);
   expect(row).toContain('padding: 0.65rem 0');
   expect(row).not.toContain('border-bottom');
-  expect(css).toMatch(/\.live p,\s*\.interim p \{\s*color: var\(--color-muted\)/);
+  expect(css).toMatch(
+    /\.transcript-entry\[data-live='true'\] p,\s*\.transcript-entry\[data-interim='true'\] p \{\s*color: var\(--color-muted/
+  );
 });
 
 test('mounted views follow property updates and release their subscriptions', () => {

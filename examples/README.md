@@ -49,9 +49,12 @@ Real microphone/model and platform behavior still need the manual checks describ
 The standalone page and theme are shared by six editable demos; the microphone
 presentation by the five that use it. Edit `internal/examples/shared/` and run
 `pnpm demos:ui-sync` to make relative file links in the editable demos;
-`pnpm demos:ui-check` checks the links and runs within `pnpm check`. Sync never
-changes public copies. Promotion inlines shared files as ordinary files, so copies
-need neither these scripts nor the gallery to run.
+`pnpm demos:ui-check` checks the links and runs within `pnpm check`. The public
+Bingo, Notes, List Extraction, and Transcription snapshots still use a local transcript
+renderer until their pinned npm version includes the widget. The same sync command
+maintains those four renderer copies from `internal/examples/shared/TranscriptTurns.tsx`
+and `transcript-turns.css`; it does not promote the editable demos. Promotion inlines
+shared files as ordinary files, so copies need neither these scripts nor the gallery.
 
 To review the difference for a public demo, run `pnpm demos:promote <name>`. Once
 development changes are committed, `pnpm demos:promote <name> --write` copies that

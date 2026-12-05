@@ -289,41 +289,6 @@
   padding-bottom: 0.75rem;
   border-bottom: 1px solid var(--color-rule, currentColor);
 }
-.list-extraction .extraction-transcript-list {
-  flex: 1 1 0;
-  min-height: 6rem;
-  overflow-y: auto;
-  scrollbar-width: thin;
-}
-.list-extraction .extraction-transcript-turn {
-  display: grid;
-  grid-template-columns: 1.75rem minmax(0, 1fr);
-  gap: 0.25rem 0.5rem;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--color-rule, currentColor);
-  font-size: 0.875rem;
-  line-height: 1.5;
-}
-.list-extraction .extraction-transcript-turn p {
-  margin: 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.list-extraction .extraction-transcript-index {
-  padding-top: 0.15rem;
-  color: var(--color-muted, inherit);
-  font-family: var(--font-outlier, ui-monospace, monospace);
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-}
-.list-extraction .extraction-transcript-turn time {
-  grid-column: 2;
-  justify-self: end;
-}
-.list-extraction .extraction-transcript-turn[data-interim='true'] p {
-  color: var(--color-muted, inherit);
-  font-style: italic;
-}
 .list-extraction .extraction-copy {
   margin-top: 1rem;
 }
@@ -351,7 +316,7 @@
     position: static;
     height: auto;
   }
-  .list-extraction .extraction-transcript-list {
+  .list-extraction [data-katakit-transcript-turns] {
     flex: auto;
     overflow-y: visible;
   }

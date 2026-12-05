@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import Markdown from 'react-markdown';
-import { TranscriptTurns } from './ui/TranscriptTurns';
+import { TranscriptColumn } from './ui/TranscriptColumn';
 import { useNotesConnection } from './useNotesConnection';
 import './style.css';
 
@@ -83,9 +83,9 @@ export const NotesDemo = ({
             </div>
           </section>
         </div>
-        <TranscriptTurns transcript={runtime.transcript}>
+        <TranscriptColumn transcript={runtime.transcript}>
           <p className="structured-notes-hint">Spell out a misheard name to correct the note.</p>
-        </TranscriptTurns>
+        </TranscriptColumn>
       </div>
     </section>
   );

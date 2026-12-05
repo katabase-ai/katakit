@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@katakit/core": "workspace:*",
+    "@katakit/react": "workspace:*",
     "@katakit/transcript-ingestion": "workspace:*",
     "@katakit/transcription": "workspace:*",
     "@toon-format/toon": "2.1.0",

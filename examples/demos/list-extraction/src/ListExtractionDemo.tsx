@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useObservableLatest } from '@katakit/react';
 import type { ListExtractionRuntime } from './createListExtractionDemo';
 import { formatTime, presets, type ExtractionConnect, type ListRule } from './extractionModel';
-import { TranscriptTurns } from './TranscriptTurns';
+import { TranscriptColumn } from './TranscriptColumn';
 import './style.css';
 
 type Props = {
@@ -531,7 +531,7 @@ export const ListExtractionDemo = ({
             </label>
           )}
         </section>
-        <TranscriptTurns turns={turns} current={state.current} provisional={state.provisional} />
+        <TranscriptColumn turns={turns} current={state.current} provisional={state.provisional} />
       </div>
       <p className="extraction-message" role="status" aria-live="polite">
         {busy

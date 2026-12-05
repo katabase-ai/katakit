@@ -94,11 +94,15 @@ Vite consumers can select workspace source through `resolve.conditions` and, for
 packages. There is no root TypeScript config or workspace source-path alias; each project owns
 its configuration.
 
-Use the [React observable hooks](../../reference/react.md#observable-message-history)
+Use the [React observable hooks](../../reference/react/README.md#observable-message-history)
 for runtime views when the installed `@katakit/react` version includes them;
-[React-RxJS](../../reference/react.md#react-rxjs-bindings) remains an alternative.
+[React-RxJS](../../reference/react/README.md#react-rxjs-bindings) remains an alternative.
 The optional microphone ownership hook is exported from
 `@katakit/transcription/react`; the observable timeline is available from `@katakit/react`.
+The [Transcript Turns widget](../../reference/react/transcript-turns.md) is a
+Katakit-styled, shadow-root-isolated view of caller-owned plain data; demo components
+own their page layout, input sources, and runtime lifecycle instead of duplicating
+widget styling or moving domain-specific orchestration into the React package.
 
 ## Stateful plugins
 
@@ -124,8 +128,10 @@ For standalone gallery copies, `examples:copy` materializes the CSS under `style
 only the copied imports. Straightforward duplication keeps feature examples directly usable;
 the composed gallery's copy workflow carries its extra inputs. Symlinks require checkout support
 and are not a portable download contract, so they are confined to editable demos and inlined
-by promotion. The three canonical files under `internal/examples/shared/` are linked
+by promotion. The page, capture, and theme files under `internal/examples/shared/` are linked
 into development demos by `pnpm demos:ui-sync`; `pnpm demos:ui-check` detects missing or changed links.
+The same directory retains the temporary renderer and CSS copied into four public demos
+until their pinned npm version includes the Transcript Turns widget.
 Shared TSX resolves React and transcription through its own package manifest. Every editable
 demo declares the dependencies its inlined copy will need. Neither editable nor public demos
 depend on the shared package by name.
