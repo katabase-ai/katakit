@@ -39,6 +39,12 @@ unrelated work.
 
 ## Maintenance
 
+- Agents must not introduce a dependency in any package manifest (including development,
+  peer, and optional dependencies) unless the user explicitly instructs them to add it.
+  A feature or test request alone is not permission. Use already declared dependencies
+  or platform APIs where suitable; if the work requires a new dependency, ask first.
+  Do not import undeclared transitive dependencies as a workaround. See
+  [dependency decisions](docs/pages/contributing/development/code-organization.md#dependency-decisions).
 - Import public APIs through declared package entry points. Do not introduce source-path
   aliases or imports into another public package's implementation.
 - Put public API descriptions in source JSDoc; guides belong in `docs/pages/`. Update

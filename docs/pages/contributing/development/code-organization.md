@@ -37,6 +37,46 @@ allowance in `scripts/check-structure.mjs`, then verify a standalone gallery cop
 See [Example demos](../example-demos.md) for the rationale behind standalone demos,
 gallery composition, and development versus published copies.
 
+## Dependency decisions
+
+Agents must not add a new dependency to any package manifest unless the user explicitly
+instructs them to add it. This includes `dependencies`, `devDependencies`,
+`peerDependencies`, and `optionalDependencies` in public libraries, private tools,
+examples, starters, the gallery, and other workspace packages. A request to build a
+feature or add a test does not, by itself, authorize a new package. If the work cannot
+be done correctly using the package's declared dependencies or platform APIs, stop and
+ask which dependency, if any, to add. Do not silently import an undeclared transitive
+package instead; a workspace install may hide that missing declaration.
+
+For example, suppose a demo already depends on React and React DOM and needs a test
+that its transcript frame renders a heading on the server. The test can use the
+declared `react-dom/server` entry point without adding a DOM environment:
+
+**Do** (illustrative, when server rendering covers the behavior under test):
+
+```ts
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+const html = renderToStaticMarkup(createElement('aside', { 'aria-label': 'Transcript' }, 'Hello'));
+if (!html.includes('Transcript')) throw new Error('Missing transcript label');
+```
+
+**Don't** add a DOM test dependency without an explicit request:
+
+```json
+{
+  "devDependencies": {
+    "happy-dom": "^18.0.1"
+  }
+}
+```
+
+Server rendering does not replace a DOM interaction test. If the behavior actually
+requires a browser-like DOM and the package has no declared test environment for it,
+ask before introducing one. This rule governs _new_ dependencies; it does not prohibit
+using dependencies already declared by a package.
+
 ## Add or change a library
 
 1. Give it a versioned `@katakit/` name, public publication intent, a real Apache-2.0 `LICENSE`,
