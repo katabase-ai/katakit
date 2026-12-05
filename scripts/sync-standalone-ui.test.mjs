@@ -14,6 +14,15 @@ import { join, normalize } from 'node:path';
 import { test } from 'node:test';
 import { syncStandaloneUi } from './sync-standalone-ui.mjs';
 
+test('shared standalone styles retain Word Rush round controls', () => {
+  const app = readFileSync(new URL('../internal/examples/demos/word-rush/src/App.tsx', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../internal/examples/shared/standalone.css', import.meta.url), 'utf8');
+  for (const className of ['standalone-capture', 'standalone-capture-button']) {
+    assert.match(app, new RegExp(`\\b${className}\\b`));
+    assert.match(css, new RegExp(`\\.${className}\\s*\\{`));
+  }
+});
+
 test('links shared files without overwriting locally edited files', () => {
   const root = mkdtempSync(join(tmpdir(), 'katakit-standalone-ui-'));
   try {
