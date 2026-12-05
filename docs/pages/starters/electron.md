@@ -6,7 +6,7 @@ Electron's main process creates the window and serves the built application. The
 
 ### Status and limitations
 
-The starter captures microphone audio, not system audio, and does not persist transcripts or include an installer. Live checks have covered macOS; other operating systems, packaging, and signing remain unverified. See the [README's verification record](https://github.com/katabase-ai/katakit/blob/main/examples/starters/electron/README.md#verification).
+This is an early application starter, not a production-ready desktop app: it captures microphone audio, not system audio, and does not persist transcripts or include an installer. Live checks have covered macOS; other operating systems, packaging, and signing remain unverified. See the [README's verification record](https://github.com/katabase-ai/katakit/blob/main/examples/starters/electron/README.md#verification).
 
 ## Get started
 
