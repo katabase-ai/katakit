@@ -27,7 +27,8 @@ owns admission while the host is listening, retry, and visit cancellation.
 the outline, processed-turn cursor, and Markdown from that log. `applyNotesResult.ts` validates a
 whole model result and copies the accepted outline without mutating recorded events. `notesModel.ts` owns the public
 host contract, prompt, schema, and wire sizing.
-`src/ui/TranscriptColumn.tsx` subscribes to transcript streams and frames the sidebar.
+`src/ui/TranscriptColumn.tsx` subscribes to transcript streams and passes the values to
+the shared `TranscriptColumnFrame.tsx` sidebar symlink.
 It supplies plain props to the `@katakit/react` Transcript Turns widget. The public
 standalone copy keeps its earlier renderer until its pinned npm version includes the widget.
 The feature's `style.css` owns the

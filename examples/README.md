@@ -49,7 +49,10 @@ Real microphone/model and platform behavior still need the manual checks describ
 The standalone page and theme are shared by six editable demos; the microphone
 presentation by the five that use it. Edit `internal/examples/shared/` and run
 `pnpm demos:ui-sync` to make relative file links in the editable demos;
-`pnpm demos:ui-check` checks the links and runs within `pnpm check`. The public
+`pnpm demos:ui-check` checks the links and runs within `pnpm check`. The
+editable Bingo and Notes demos also link one plain-data transcript column and its
+CSS from `internal/examples/shared/`. Notes keeps its observable subscriptions in
+its local adapter rather than sharing them with the column. The public
 Bingo, Notes, List Extraction, and Transcription snapshots still use a local transcript
 renderer until their pinned npm version includes the widget. The same sync command
 maintains those four renderer copies from `internal/examples/shared/TranscriptTurns.tsx`

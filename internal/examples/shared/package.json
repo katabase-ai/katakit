@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@katakit/react": "workspace:*",
     "@katakit/transcription": "workspace:*",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
