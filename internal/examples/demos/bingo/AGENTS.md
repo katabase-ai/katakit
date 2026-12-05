@@ -43,7 +43,7 @@ Click a square to mark or unmark it, including to correct recognition mistakes.
   to the local UI widget, and imports the Bingo-specific `style.css`.
 - `src/bingo/` also contains events, the plugin, word lists, and `useBingoKatakit.ts`.
 - `tests/` covers the plugin and word lists.
-- `src/ui/TranscriptColumn.tsx` frames the sidebar and uses the plain-props
+- `src/ui/TranscriptColumn.tsx` links the shared plain-props sidebar frame and uses the
   `@katakit/react` Transcript Turns widget. The public standalone copy keeps its
   earlier renderer until its pinned npm version includes the widget.
 - `src/ui/` contains local controls, the standalone page header and passive microphone

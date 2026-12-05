@@ -1,17 +1,1 @@
-/* Notes' transcript sidebar framing. */
-.transcript-turns {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-.transcript-turns h2 {
-  margin: 0;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--color-rule, color-mix(in srgb, currentColor 18%, transparent));
-  color: var(--color-ink, inherit);
-  font-size: var(--text-lg, 1.25rem);
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: normal;
-}
+../../../../shared/transcript-column.css

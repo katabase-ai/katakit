@@ -34,14 +34,20 @@ test('links shared files without overwriting locally edited files', () => {
       'standalone.css',
       'TranscriptTurns.tsx',
       'transcript-turns.css',
+      'TranscriptColumn.tsx',
+      'transcript-column.css',
     ])
       writeFileSync(join(canonical, file), `local ${file}`);
-    assert.equal(syncStandaloneUi(root, true).length, 25);
-    assert.equal(syncStandaloneUi(root).length, 25);
+    assert.equal(syncStandaloneUi(root, true).length, 29);
+    assert.equal(syncStandaloneUi(root).length, 29);
     assert.deepEqual(syncStandaloneUi(root, true), []);
     const target = join(root, 'internal/examples/demos/bingo/src/ui/AudioCaptureControls.tsx');
     assert.ok(lstatSync(target).isSymbolicLink());
     assert.equal(readlinkSync(target), normalize('../../../../shared/AudioCaptureControls.tsx'));
+    assert.equal(
+      readlinkSync(join(root, 'internal/examples/demos/notes/src/ui/TranscriptColumnFrame.tsx')),
+      normalize('../../../../shared/TranscriptColumn.tsx')
+    );
     writeFileSync(join(canonical, 'AudioCaptureControls.tsx'), 'updated shared file');
     assert.equal(readFileSync(target, 'utf8'), 'updated shared file');
     rmSync(target);

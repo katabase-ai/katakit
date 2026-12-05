@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { TranscriptTurns, useObservableLatest } from '@katakit/react';
+import { useObservableLatest } from '@katakit/react';
 import type { TranscriptionSegment } from '@katakit/transcription';
 import type { Observable } from 'rxjs';
-import './transcript-column.css';
+import { TranscriptColumn as TranscriptColumnFrame } from './TranscriptColumnFrame';
 
 type PendingTurn = Pick<TranscriptionSegment, 'text' | 'startMs'>;
 
@@ -27,14 +27,8 @@ export const TranscriptColumn = ({
   const current = useObservableLatest(transcript.currentTurn$);
   const provisional = useObservableLatest(transcript.provisional$);
   return (
-    <aside className="transcript-turns" aria-label="Transcript">
-      <h2>Transcript</h2>
-      <TranscriptTurns
-        completedTurns={completed}
-        currentTurn={current}
-        provisionalText={provisional}
-      />
+    <TranscriptColumnFrame completed={completed} current={current} provisional={provisional}>
       {children}
-    </aside>
+    </TranscriptColumnFrame>
   );
 };
