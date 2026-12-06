@@ -9,6 +9,9 @@ to design your own application, review its implementation, or migrate existing m
 
 ## Follow the walkthrough
 
+First, read [Anatomy of a Katakit App](anatomy-of-a-katakit-app.md) for an
+overview of the parts and how they connect. Then build the message list:
+
 1. [Start a runtime](runtime.md): configure an event log and emit a message.
 2. [Derive state from events](event-history.md): turn the event stream into a list and rebuild it from history.
 3. [Add a plugin and an effect](plugins.md): give the list a callable method and react to new messages.
