@@ -1,9 +1,9 @@
 # Anatomy of a Katakit App
 
 In order to do anything interesting, a Katakit app must connect a stream of inputs to application behavior and present the evolving state back to the user in a way that's useful and interesting. This page describes the parts that
-usually do that work, the interfaces between them, and the state and resources
-each part owns. It describes responsibilities, not required filenames, React
-components, or a prescribed number of plugins. [Example demos](../contributing/example-demos.md)
+usually do that work and how they connect. It describes responsibilities, not
+required filenames, React components, or a prescribed number of plugins.
+[Example demos](../contributing/example-demos.md)
 covers how demos are copied, developed, and published.
 
 ## Parts of an Application
@@ -135,44 +135,3 @@ separate controller that mirrors every observable. React views can use
 `useObservableLatest` for a current projected value or `useObservable` for
 deliveries since subscription; see the
 [React reference](../reference/react/README.md#observable-message-history).
-
-## Ownership
-
-### Application content and temporary state
-
-The event log is the authority for accepted application facts. Feature
-projections derive content from those facts; a React setter, mutable object,
-or writable subject must not independently update the same board, notes, or
-other replayable content. Record a generated ID, chosen target, deadline, or
-accepted model result before using it to derive content, so the same history
-reconstructs the same result. An input plugin may also record its accepted
-facts in the log; a feature should not create a second history for them.
-
-Not every changing value is application content. A capture handle, pending
-request, permission status, or display countdown has a live owner and may be
-temporary. A view can combine such status with projected content without
-becoming another writer of that content. Whether a particular input revision
-must be recorded depends on the application and input plugin; do not infer its
-durability just from how often the screen updates. The
-[event-sourcing design guide](../event-sourcing/designing.md#give-each-value-one-authority)
-explains that distinction in detail.
-
-### Live resources and sessions
-
-Give each live resource an owner and a lifetime. A _session_ is the history
-whose content belongs together; it may span one or several user interactions.
-The application outside the runtime owns microphone capture and external
-connections. A feature plugin cleans up work it starts through its `[START]`
-cleanup; a view releases its subscriptions and display timers. A runtime's
-session boundary may differ from the input resource's: a new game can get a
-fresh runtime while the microphone remains available for the next game. A
-demo with pending model work also specifies what happens to that work on a
-new session, disconnection, or shutdown.
-
-The runtime owner coordinates shutdown with the input owner: input destined
-for an outgoing runtime must stop or drain before that runtime is stopped.
-Existing events can reconstruct content without reacquiring live resources or
-repeating decisions; any resumption of unfinished work is a separate, explicit
-live action. The [implementation standards](../event-sourcing/implementation-standards.md)
-give the shutdown and replay checks. Each demo's local guide describes its own
-session boundary and manual verification.

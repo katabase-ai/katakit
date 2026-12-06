@@ -3,7 +3,7 @@
 Example demos are complete applications that show Katakit features in use. This
 page explains how we make them available, develop and publish them, and reuse
 code between them. [Anatomy of a Katakit App](../concepts/anatomy-of-a-katakit-app.md) explains the usual
-application parts, their interfaces, and their resource owners.
+application parts and how they connect.
 
 ## Packaging demos for deployment
 
