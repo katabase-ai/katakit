@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { WordRushRequestError, type WordRushConnection } from './wordRushModel';
 import type { WordRushSession } from './word-rush/session';
 import type { TranscriptionState } from '@katakit/transcription';
@@ -13,7 +13,7 @@ export type WordRushCapture = {
 };
 
 /** Stop waiting immediately on cancellation, even if a host ignores its signal. */
-const untilAborted = async <T>(work: Promise<T>, signal: AbortSignal): Promise<T> => {
+const untilAborted = async <T,>(work: Promise<T>, signal: AbortSignal): Promise<T> => {
   signal.throwIfAborted();
   let cancel!: () => void;
   const aborted = new Promise<never>((_resolve, reject) => {
@@ -27,21 +27,40 @@ const untilAborted = async <T>(work: Promise<T>, signal: AbortSignal): Promise<T
   }
 };
 
-/** A visit owns admission; each Start owns cancellable setup, never a running clock. */
-export const useRoundSetup = ({
+/** Readiness authorizes one mount; it remains valid through capture drain and result display. */
+export type ReadyRound = {
+  key: number;
+  signal: AbortSignal;
+  reject: (error: WordRushRequestError) => void;
+};
+
+export type WordRushReadinessControls = {
+  ready?: ReadyRound;
+  step?: 'microphone' | 'judge' | 'cancelling';
+  error?: WordRushRequestError;
+  start: () => void;
+  cancel: () => void;
+};
+
+/** Own host readiness for a visit. Ready children, rather than setup, mount the game runtime. */
+export const WordRushReadiness = ({
   runtime,
   connect,
   capture,
+  children,
 }: {
   runtime: WordRushSession;
   connect?: (input: { signal: AbortSignal }) => Promise<WordRushConnection>;
   capture: WordRushCapture;
+  children: (controls: WordRushReadinessControls) => ReactNode;
 }) => {
+  const [ready, setReady] = useState<ReadyRound>();
   const [step, setStep] = useState<'microphone' | 'judge' | 'cancelling'>();
   const [error, setError] = useState<WordRushRequestError>();
   const lifetime = useRef<AbortController>(undefined);
   const admission = useRef<AbortController>(undefined);
   const pending = useRef<AbortController>(undefined);
+  const generation = useRef(0);
 
   useEffect(() => {
     const current = new AbortController();
@@ -64,7 +83,7 @@ export const useRoundSetup = ({
     setError(undefined);
     let microphoneRequested = false;
     let preparingMicrophone = true;
-    let began = false;
+    let prepared = false;
     let admitted = false;
     void (async () => {
       try {
@@ -90,11 +109,26 @@ export const useRoundSetup = ({
         if (visit.signal.aborted) return;
         if (!capture.isListening())
           throw new WordRushRequestError('The microphone stopped during setup. Try again.');
-        began = runtime.begin();
-        if (!began)
-          throw (
-            runtime.service$.get().failure ?? new WordRushRequestError('The round could not start.')
-          );
+        prepared = true;
+        setReady({
+          key: ++generation.current,
+          signal: AbortSignal.any([controller.signal, visit.signal]),
+          reject: error => {
+            controller.abort();
+            if (admitted) runtime.disconnect();
+            setError(error);
+            setStep('cancelling');
+            void (async () => {
+              try {
+                await capture.stop();
+              } catch {
+                // The host presents capture cleanup failures.
+              } finally {
+                if (!visit.signal.aborted) setStep(undefined);
+              }
+            })();
+          },
+        });
       } catch (error_) {
         if (!controller.signal.aborted && !visit.signal.aborted)
           setError(
@@ -107,13 +141,13 @@ export const useRoundSetup = ({
                 )
           );
       } finally {
-        if (!began) {
+        if (!prepared) {
           controller.abort();
           // A connection admitted by this setup carries its cancellation signal.
           // Never reuse it after failed microphone verification or cancellation.
           if (admitted) runtime.disconnect();
         }
-        if (!began && microphoneRequested) {
+        if (!prepared && microphoneRequested) {
           try {
             await capture.stop();
           } catch {
@@ -128,7 +162,8 @@ export const useRoundSetup = ({
     })();
   };
 
-  return {
+  return children({
+    ready,
     step,
     error,
     start,
@@ -136,5 +171,5 @@ export const useRoundSetup = ({
       setStep('cancelling');
       pending.current?.abort();
     },
-  };
+  });
 };
