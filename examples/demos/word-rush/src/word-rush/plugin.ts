@@ -234,7 +234,7 @@ export const WordRushPlugin = makeKatakitPlugin({
         controller = abort;
         status({ busy: true });
         try {
-          while (!closed && !abort.signal.aborted) {
+          while (!abort.signal.aborted) {
             const content = content$.get()!;
             const segments = transcript$.get();
             if (content.cursor >= segments.length) break;
