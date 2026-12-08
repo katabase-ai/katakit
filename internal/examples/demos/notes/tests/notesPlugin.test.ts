@@ -74,14 +74,12 @@ describe('structured notes', () => {
     expect(kit.getObservables(EventLogPlugin).events$.getAll()).toEqual(history);
     const running = kit.start();
     const resumedRequest = vi.fn();
-    running
-      .getMethods(notes)
-      .connect({
-        model: 'test',
-        maxBodyBytes: 16384,
-        maxOutputTokens: 1024,
-        requestCompletion: resumedRequest,
-      });
+    running.getMethods(notes).connect({
+      model: 'test',
+      maxBodyBytes: 16384,
+      maxOutputTokens: 1024,
+      requestCompletion: resumedRequest,
+    });
     await Promise.resolve();
     expect(resumedRequest).not.toHaveBeenCalled();
     expect(uuid).not.toHaveBeenCalled();
@@ -140,10 +138,10 @@ describe('structured notes', () => {
   it('rejects malformed imported ingestion events and accepted outlines', () => {
     expect(() =>
       createNotesDemo({ initialEvents: [{ type: 'utteranceAdded', text: 'missing fields' }] })
-    ).toThrow();
+    ).toThrow(v.ValiError);
     expect(() =>
       createNotesDemo({ initialEvents: [{ type: 'notesUpdated', notes: [], cursor: -1 }] })
-    ).toThrow();
+    ).toThrow(v.ValiError);
   });
 
   it('replays accepted outlines, corrections and clears without generating IDs or model calls', async () => {

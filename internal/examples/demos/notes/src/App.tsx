@@ -29,7 +29,13 @@ const App = ({ connect }: Pick<ComponentProps<typeof NotesDemo>, 'connect'>) => 
     setCapture(owner);
     return () => {
       mounted = false;
-      void owner.close().catch(reportError);
+      void (async () => {
+        try {
+          await owner.close();
+        } catch (error) {
+          reportError(error);
+        }
+      })();
     };
   }, []);
 
