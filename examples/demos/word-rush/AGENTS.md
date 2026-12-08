@@ -32,10 +32,19 @@ requests microphone access. Audio stays on the device; finalized text goes to th
 ## Organization and ownership
 
 `src/App.tsx` mounts the standalone host, provides its transport, and owns capture and cleanup.
-`src/WordRushDemo.tsx` renders the game and settings; `src/useRoundSetup.ts` owns cancellable
-setup. `src/events.ts` defines the typed facts; `src/wordRushPlugin.ts`
-projects board content and records accepted commands. `src/createWordRushDemo.ts` owns one
-visit's runtime, request queue, and round clock.
+`src/WordRushDemo.tsx` composes setup, capture draining and the view; `src/useRoundSetup.ts`
+owns cancellable microphone/judge admission. The game lives in `src/word-rush/`:
+
+- `session.ts` owns one visit's settings, admitted connection and current round handle. It adapts
+  microphone callbacks into source-neutral utterances, with source-qualified IDs and audio times.
+- `round.ts` constructs one Katakit runtime per round, registering input before the game.
+- `input.ts` owns accepted utterance events, transcript projection, duplicate admission and
+  transient provisional text. It has no microphone or provider-specific types.
+- `events.ts` defines typed game facts. `plugin.ts` chooses the challenge, projects the board,
+  runs single-flight extraction/judging and owns expiry. Its `[START]` returns request/timer cleanup.
+- `WordRushView.tsx` subscribes directly to game and input projections; `Countdown.tsx` owns
+  only the 200ms display clock. Neither mirrors game content in a writable snapshot.
+
 `src/wordRushModel.ts` owns the extraction/judging contract; `src/challenges.json` holds 200
 stable challenges across 20 categories and `src/challenges.ts` selects them. Generic buttons and
 selects and their CSS live in `src/ui/`; feature styles stay in `src/style.css`, while
@@ -46,20 +55,29 @@ owned by the game. Neither file connects to the gallery.
 Behavior tests live in `tests/`. Keep model transport/admission in the host and gallery-only
 adapters in `gallery/`, never in the copied demo.
 
-The next challenge and duration are visit-level settings, not events. `roundStarted` records the
-actual challenge, duration, round ID, and deadline, so replay reconstructs the chosen round.
-Events also record finalized turns, accepted notes and
-cursors, removals, and completion. Notes get stable IDs before recording. Provisional speech,
-clock ticks, retry, connection, and cancellation are transient. Do not keep a second writable
-authority for board content or regenerate IDs on replay. The plugin's `content$` is the sole
-board projection; the factory combines it with transient status in a detached, read-only
-`state$`. The log lasts for one visit; there is
-no disk storage. `createWordRushDemo(existingEvents)` reconstructs from typed in-memory history
-without restarting the clock or calling a model. An explicit `connect()` may resume recorded
-pending speech; directly replacing a connection aborts its old request before doing so.
-Decode any serialized history at the application boundary before passing it to the factory.
+Category and duration are visit-level draft settings, not events. Once both services are ready,
+the game selects a challenge. `roundStarted` records its actual prompt/rule/examples, duration,
+round ID and deadline, so replay does not depend on a later edit to the challenge library.
+`utteranceAccepted` preserves finalized text, identity, speaker and supplied audio times.
+`judgmentsAccepted` records accepted/rejected decisions, stable note IDs and the processed cursor
+together; `answerRemoved` retains exclusions. `roundEndingStarted` freezes play time and
+`roundInputSealed` closes speech admission. Judging may finish after input is sealed.
 
-`App` supplies `connect({ signal })` to the feature view. It returns a `WordRushConnection`
+There is no disk storage or serialized history format. Each round gets fresh history; the runtime
+stays alive through capture drain, pending judgments and result display. Next round stops the old
+runtime; settings and the admitted connection survive. Applying changed settings prepares an
+empty board and abandons any pending judgments in the finished round. Terminal allowance failures
+survive this boundary. Old runtime methods and late responses cannot write into the new round.
+
+`makeWordRushRound(existingEvents)` reconstructs complete typed in-memory history before `start()`;
+`createWordRushRound(existingEvents)` also starts the runtime. Both are inert with respect to
+model calls, IDs and timers. Explicit `round.game.connect(connection)` resumes pending recorded
+speech without reopening capture or restarting the deadline. Decode externally serialized history
+at the application boundary. Provisional input and judge status are separate transient streams;
+the game plugin's `content$` is the board authority. The local input plugin uses the demo's existing
+core/RxJS dependencies and deliberately has no silence-based turn grouping or provisional scoring.
+
+`App` supplies `connect({ signal })` to the application component. It returns a `WordRushConnection`
 with model ID, request-byte and output-token limits, `requestCompletion`, and required
 `decisions: { model, maxQuestions, requestDecision }`. Respect both the visit signal and each
 request signal. Admission only happens on **Start round**. The first model call extracts
@@ -80,9 +98,14 @@ without silently resuming an old round. Sealing a round's input is a game action
 ending a Katakit instance uses the running instance's `stop()`.
 
 The gallery adapter leases the shared microphone, provides host inference and standard controls,
-and keeps its catalogue/requirements in `gallery/`. To embed the game, pass the host's runtime,
-capture controls, and `connect` to `WordRushDemo`. `App.tsx` mounts the standalone page. The gallery URL is
-`/demos/word-rush`.
+and keeps its catalogue/requirements in `gallery/`. To embed, create one `createWordRushSession()`
+per visit and pass `session`, `capture`, and `connect` to `WordRushDemo`. Capture supplies its
+current `state`, `start(signal)`, `stop()` (resolves after final speech drains), `isListening()`
+and optional `disabled`. Forward capture callbacks to the session's `ingestSegment`,
+`updateProvisional` and `flush`; after stop/drain, call `session.close()` once. The component
+cancels setup and disconnects requests on unmount, while the capture owner finishes draining.
+Hosts may customize `renderAction` and `renderConnection`; gallery consent and layout stay in
+that adapter. `App.tsx` mounts the standalone page. The gallery URL is `/demos/word-rush`.
 
 ## Verification
 
@@ -90,7 +113,9 @@ Run `pnpm -F @katakit/demo-word-rush tsc`, `pnpm -F @katakit/demo-word-rush test
 `pnpm demos:copy-check word-rush`, and, for gallery integration changes,
 `pnpm -F @katakit/gallery test:ci` and `pnpm gallery:copy-check`. Controlled tests cover
 deadlines, untimed play, duplicates, queueing, retries, evidence, Jev refusals, bounded
-batches, removals, cancellation, unmount, and final capture draining. They do not prove
+batches, removals, cancellation, unmount, fresh per-round histories and final capture draining.
+The application/host rendering tests run in the gallery's existing DOM test environment;
+round/input/model tests are local and run in an independent copy. They do not prove
 recognition accuracy or model judgment quality.
 
 Manually start/cancel setup, deny microphone permission, play a timed and an untimed round,
