@@ -20,6 +20,10 @@ and the assets. Audio stays on-device; finalized text goes to the configured mod
 
 ## Organization and ownership
 
+In this demo, a **visit** is one mounted Notes runtime: its transcript and outline persist
+through capture stops and restarts, and end when the host navigates away or unmounts it.
+Clear starts a new outline within that visit; it does not create another runtime.
+
 `createNotesDemo.ts` owns one visit's runtime. `NotesDemo.tsx` composes `NotesConnection.tsx`
 with the persistent `NotesView.tsx`. The connection component owns admission when listening begins,
 retry, reconnection, and visit cancellation; it passes connection feedback to the view.
