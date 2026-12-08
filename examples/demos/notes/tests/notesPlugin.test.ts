@@ -320,6 +320,29 @@ describe('structured notes', () => {
     demo.close();
   });
 
+  it('starts a fresh retry budget after each accepted batch', async () => {
+    vi.useFakeTimers();
+    const failure = new NotesRequestError('Busy', { retryAfterMs: 20, retryLimit: 1 });
+    const request = vi
+      .fn<NotesConnection['requestCompletion']>()
+      .mockRejectedValueOnce(failure)
+      .mockResolvedValueOnce(completion({ additions: [{ text: 'First note' }], rewords: [] }))
+      .mockRejectedValueOnce(failure)
+      .mockResolvedValueOnce(completion({ additions: [{ text: 'Second note' }], rewords: [] }));
+    const demo = setup(request);
+    demo.ingestSegment({ sourceId: 'test', id: 'first', text: 'First thought' });
+    await vi.advanceTimersByTimeAsync(1420);
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(demo.cursor$.get()).toBe(1);
+    demo.ingestSegment({ sourceId: 'test', id: 'second', text: 'Second thought' });
+    await vi.advanceTimersByTimeAsync(1420);
+    expect(request).toHaveBeenCalledTimes(4);
+    expect(demo.outline$.get().map(note => note.text)).toEqual(['First note', 'Second note']);
+    expect(demo.cursor$.get()).toBe(2);
+    expect(demo.request$.get()).toEqual({ status: 'idle' });
+    demo.close();
+  });
+
   it.each([
     ['response_format', { unexpected: 'envelope' }],
     ['response_truncated', completion({ additions: [], rewords: [] }, 'length')],
