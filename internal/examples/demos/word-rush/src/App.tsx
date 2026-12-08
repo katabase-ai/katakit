@@ -5,7 +5,7 @@ import { createMicrophoneTranscriber } from '@katakit/transcription/browser';
 import type { TranscriptionState } from '@katakit/transcription';
 import { WordRushDemo } from './WordRushDemo';
 import { createWordRushSession } from './word-rush/session';
-import { MicrophoneIndicator } from './ui/AudioCaptureControls';
+import { MicrophoneIndicator } from './ui/MicrophoneIndicator';
 import { DemoPageWrapper, StandaloneCapture } from './ui/DemoPageWrapper';
 import './standalone.css';
 

@@ -44,8 +44,9 @@ export const syncStandaloneUi = (root = repository, check = false) => {
     syncLink(sourceFile, `internal/examples/demos/${name}/src/ui/${targetFile}`);
   for (const name of demos) {
     for (const file of sharedFiles) {
-      // Color Clash's only capture action is Play inside the game; it needs no generic control.
-      if (name === 'color-clash' && file === 'AudioCaptureControls.tsx') continue;
+      // Games own their capture action; Word Rush also owns a passive indicator.
+      if (['color-clash', 'word-rush'].includes(name) && file === 'AudioCaptureControls.tsx')
+        continue;
       const relativePath = `internal/examples/demos/${name}/src/${file === 'standalone.css' ? '' : 'ui/'}${file}`;
       syncLink(file, relativePath);
     }
