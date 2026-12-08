@@ -54,22 +54,39 @@ test('unmount aborts inference immediately and keeps input attached through asyn
   await replacement.close();
 });
 
-test('failed disposal still closes the runtime and rejects to its owner', async () => {
-  vi.useFakeTimers();
-  vi.mocked(createMicrophoneTranscriber).mockReturnValue({
-    load: vi.fn(),
-    start: vi.fn(),
-    stop: vi.fn(),
-    dispose: vi.fn(async () => {
-      throw new Error('drain failed');
-    }),
-  });
-  const owner = createNotesCapture({});
-  owner.runtime.ingestSegment({ sourceId: 'mic', id: 'one', text: 'Retain delivered input' });
-  await expect(owner.close()).rejects.toThrow('drain failed');
-  expect(owner.runtime.pendingTurns$.get()).toMatchObject([{ text: 'Retain delivered input' }]);
-  expect(vi.getTimerCount()).toBe(0);
-});
+test.each([
+  { stopFails: true, disposeFails: false, message: 'stop failed' },
+  { stopFails: false, disposeFails: true, message: 'dispose failed' },
+  { stopFails: true, disposeFails: true, message: 'dispose failed' },
+])(
+  'cleanup completes after failures: $stopFails / $disposeFails',
+  async ({ stopFails, disposeFails, message }) => {
+    vi.useFakeTimers();
+    const dispose = vi.fn(async () => {
+      if (disposeFails) throw new Error('dispose failed');
+    });
+    vi.mocked(createMicrophoneTranscriber).mockReturnValue({
+      load: vi.fn(),
+      start: vi.fn(),
+      stop: vi.fn(async () => {
+        if (stopFails) throw new Error('stop failed');
+      }),
+      dispose,
+    });
+    const owner = createNotesCapture({});
+    vi.mocked(createMicrophoneTranscriber).mock.calls[0]![0].onState?.({ phase: 'running' });
+    owner.runtime.ingestSegment({ sourceId: 'mic', id: 'one', text: 'Retain delivered input' });
+    const closing = owner.close();
+    await expect(closing).rejects.toThrow(message);
+    expect(owner.close()).toBe(closing);
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(owner.runtime.pendingTurns$.get()).toMatchObject([{ text: 'Retain delivered input' }]);
+    const history = owner.runtime.events$.getAll();
+    owner.runtime.ingestSegment({ sourceId: 'mic', id: 'late', text: 'Ignore late input' });
+    expect(owner.runtime.events$.getAll()).toEqual(history);
+    expect(vi.getTimerCount()).toBe(0);
+  }
+);
 
 test('closing during microphone permission cancels immediately without waiting for start', async () => {
   const start = vi.fn(() => new Promise<void>(() => {}));
