@@ -24,7 +24,7 @@ In this demo, a **visit** is one mounted Notes runtime: its transcript and outli
 through capture stops and restarts, and end when the host navigates away or unmounts it.
 Clear starts a new outline within that visit; it does not create another runtime.
 
-`createNotesDemo.ts` owns one visit's runtime. `NotesDemo.tsx` composes `NotesConnection.tsx`
+`createNotesDemo.ts` owns one visit's runtime. `NotesDemo.tsx` composes `NotesConnectionOwner.tsx`
 with the persistent `NotesView.tsx`. The connection component owns admission when listening begins,
 retry, reconnection, and visit cancellation; it passes connection feedback to the view.
 The view subscribes to focused projections and stays mounted before model readiness and across
@@ -40,6 +40,10 @@ and deduplicates retransmissions, including restored utterances.
 `notesPlugin.ts` exposes independent `outline$` and `cursor$` projections, derived `pendingTurns$`
 and `markdown$`, and transient `request$`. Views use `useObservableLatest`; connection handling
 observes only `request$`. There is no aggregate application snapshot or React content mirror.
+Within the plugin, `executeRequest` handles transport and result validation, `requestWithRetry`
+owns a batch's retry budget and failure feedback, and `process` commits accepted decisions while
+owning the single-flight controller. Cancellation is checked again before each commit; an obsolete
+request cannot release a replacement request's controller.
 `applyNotesResult.ts` validates a
 whole model result and copies the accepted outline without mutating recorded events. `notesModel.ts` owns the public
 host contract, prompt, schema, and wire sizing.

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { delay } from 'es-toolkit';
 import type { createNotesDemo } from './createNotesDemo';
-import { NotesRequestError, type NotesConnection as NotesModelConnection } from './notesModel';
+import { NotesRequestError, type NotesConnection } from './notesModel';
 
 type AdmissionState =
   | { type: 'idle' | 'connecting' | 'connected'; error?: never }
@@ -21,14 +21,14 @@ export type NotesConnectionFeedback = {
  * Listening starts admission; stopping capture retains the connection for drained turns and
  * pending requests. Children remain mounted before readiness and across pause/resume.
  */
-export const NotesConnection = ({
+export const NotesConnectionOwner = ({
   runtime,
   connect,
   listening = false,
   children,
 }: {
   runtime: ReturnType<typeof createNotesDemo>;
-  connect?: (input: { signal: AbortSignal }) => Promise<NotesModelConnection>;
+  connect?: (input: { signal: AbortSignal }) => Promise<NotesConnection>;
   /** Whether the host is capturing speech. */
   listening?: boolean;
   children: (feedback: NotesConnectionFeedback) => ReactNode;

@@ -103,6 +103,67 @@ export const makeNotesPlugin = () =>
         controller?.abort();
         controller = undefined;
       };
+
+      /** Execute and validate one prepared batch without committing its result. */
+      const executeRequest = async (
+        activeConnection: NotesConnection,
+        request: ReturnType<typeof createNotesRequest>,
+        notes: Note[],
+        signal: AbortSignal
+      ) => {
+        const completion = await activeConnection.requestCompletion({ body: request.body, signal });
+        signal.throwIfAborted();
+        return {
+          type: 'notesUpdated',
+          notes: applyNotesResult({ notes, response: parseNotesCompletion(completion) }),
+          cursor: request.end,
+        } satisfies NotesDecision;
+      };
+
+      /** Each accepted batch gets its own retry budget; retries rebuild from current projections. */
+      const requestWithRetry = async (activeConnection: NotesConnection, signal: AbortSignal) => {
+        for (let retries = 0; !signal.aborted; retries++) {
+          let requestStarted = false;
+          try {
+            options.request.next({ status: 'requesting' });
+            const notes = outline$.get();
+            const request = createNotesRequest({
+              notes,
+              turns: turns$.get(),
+              cursor: cursor$.get(),
+              connection: activeConnection,
+            });
+            requestStarted = true;
+            return await executeRequest(activeConnection, request, notes, signal);
+          } catch (error) {
+            if (signal.aborted) return;
+            const failure =
+              error instanceof NotesRequestError
+                ? error
+                : new NotesRequestError('Notes could not be updated.');
+            // Local sizing failures have no transport request to correlate.
+            if (requestStarted) activeConnection.reportFailure?.(failure);
+            const {
+              retryAfterMs = DEFAULT_RETRY_AFTER_MS,
+              retryLimit = DEFAULT_RETRY_LIMIT,
+              terminal,
+              restart,
+            } = failure.policy;
+            if (terminal || restart || retries >= retryLimit) {
+              options.request.next({ status: 'paused', failure });
+              return;
+            }
+            options.request.next({ status: 'waiting', failure });
+            try {
+              await delay(retryAfterMs, { signal });
+            } catch {
+              // Clear, close, pause, or connection replacement cancels the retry delay.
+              return;
+            }
+          }
+        }
+      };
+
       return {
         connect: (next: NotesConnection) => {
           if (closed) return;
@@ -143,58 +204,13 @@ export const makeNotesPlugin = () =>
           const activeConnection = connection;
           const abort = new AbortController();
           controller = abort;
-          let retries = 0;
           try {
             while (!abort.signal.aborted && pendingTurns$.get().length > 0) {
-              let requestStarted = false;
-              try {
-                options.request.next({ status: 'requesting' });
-                const content = {
-                  notes: outline$.get(),
-                  turns: turns$.get(),
-                  cursor: cursor$.get(),
-                };
-                const request = createNotesRequest({ ...content, connection: activeConnection });
-                requestStarted = true;
-                const completion = await activeConnection.requestCompletion({
-                  body: request.body,
-                  signal: abort.signal,
-                });
-                if (closed || abort.signal.aborted) return;
-                const notes = applyNotesResult({
-                  notes: content.notes,
-                  response: parseNotesCompletion(completion),
-                });
-                emitEvent({ type: 'notesUpdated', notes, cursor: request.end });
-                retries = 0;
-                options.request.next({ status: 'idle' });
-              } catch (error) {
-                if (closed || abort.signal.aborted) return;
-                const failure =
-                  error instanceof NotesRequestError
-                    ? error
-                    : new NotesRequestError('Notes could not be updated.');
-                // Local sizing failures have no transport request to correlate.
-                if (requestStarted) activeConnection.reportFailure?.(failure);
-                const {
-                  retryAfterMs = DEFAULT_RETRY_AFTER_MS,
-                  retryLimit = DEFAULT_RETRY_LIMIT,
-                  terminal,
-                  restart,
-                } = failure.policy;
-                if (terminal || restart || retries >= retryLimit) {
-                  options.request.next({ status: 'paused', failure });
-                  return;
-                }
-                retries++;
-                options.request.next({ status: 'waiting', failure });
-                try {
-                  await delay(retryAfterMs, { signal: abort.signal });
-                } catch {
-                  // The delay rejects when clear or close aborts this visit's request.
-                  return;
-                }
-              }
+              const decision = await requestWithRetry(activeConnection, abort.signal);
+              // Cancellation can occur between validation and this continuation.
+              if (!decision || closed || abort.signal.aborted) return;
+              emitEvent(decision);
+              options.request.next({ status: 'idle' });
             }
           } finally {
             if (controller === abort) controller = undefined;

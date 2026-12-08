@@ -3,7 +3,7 @@ import { useObservableLatest } from '@katakit/react';
 import Markdown from 'react-markdown';
 import { TranscriptColumn } from './ui/TranscriptColumn';
 import type { createNotesDemo } from './createNotesDemo';
-import type { NotesConnectionFeedback } from './NotesConnection';
+import type { NotesConnectionFeedback } from './NotesConnectionOwner';
 import './style.css';
 
 /** A persistent view of this visit's notes and transcript, including before model readiness. */
