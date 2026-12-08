@@ -1,13 +1,14 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
+import { StrictMode } from 'react';
 import { WordRushDemo } from '../../examples/demos/word-rush/src/WordRushDemo';
 import { createWordRushSession } from '../../examples/demos/word-rush/src/word-rush/session';
 import {
   WordRushRequestError,
   type WordRushConnection,
 } from '../../examples/demos/word-rush/src/wordRushModel';
-import type { WordRushCapture } from '../../examples/demos/word-rush/src/useRoundSetup';
+import type { WordRushCapture } from '../../examples/demos/word-rush/src/WordRushReadiness';
 
 const completion = (text = 'seal') => ({
   choices: [
@@ -84,29 +85,30 @@ afterEach(() => {
 
 test('the transcript retains rejected text, shows provisional input, and a new round has a fresh runtime and history', async () => {
   const { session } = fixture();
-  const transcript = within(screen.getByRole('complementary', { name: 'Transcript' }));
-  expect(transcript.getByText('Your words will appear here.')).toBeDefined();
+  const transcript = () => within(screen.getByRole('complementary', { name: 'Transcript' }));
+  expect(transcript().getByText('Your words will appear here.')).toBeDefined();
   expect(screen.queryByText('Name ocean animals.')).toBeNull();
   await start();
   const first = session.round$.get()!;
   act(() => session.updateProvisional('maybe a seal'));
-  expect(transcript.getByRole('article', { name: 'In progress' }).textContent).toContain(
+  expect(transcript().getByRole('article', { name: 'In progress' }).textContent).toContain(
     'maybe a seal'
   );
   await act(async () => hear(session, '  seal and a bicycle.  '));
-  expect(transcript.queryByRole('article', { name: 'In progress' })).toBeNull();
-  expect(transcript.getByRole('article', { name: 'Entry 1' }).textContent).toContain(
+  expect(transcript().queryByRole('article', { name: 'In progress' })).toBeNull();
+  expect(transcript().getByRole('article', { name: 'Entry 1' }).textContent).toContain(
     '  seal and a bicycle.  '
   );
   expect(screen.getByRole('button', { name: 'Remove seal' })).toBeDefined();
   await act(async () => hear(session, 'seal again'));
-  expect(transcript.getAllByRole('article').map(item => item.getAttribute('aria-label'))).toEqual([
-    'Entry 2',
-    'Entry 1',
-  ]);
+  expect(
+    transcript()
+      .getAllByRole('article')
+      .map(item => item.getAttribute('aria-label'))
+  ).toEqual(['Entry 2', 'Entry 1']);
   fireEvent.click(screen.getByRole('button', { name: 'Remove seal' }));
   await end();
-  expect(transcript.getAllByRole('article')).toHaveLength(2);
+  expect(transcript().getAllByRole('article')).toHaveLength(2);
   const history = first.events$.getAll();
   fireEvent.click(screen.getByRole('button', { name: 'Next round' }));
   await act(async () => {});
@@ -118,7 +120,7 @@ test('the transcript retains rejected text, shows provisional input, and a new r
     { type: 'conversationTurnAdded', text: '  seal and a bicycle.   seal again' },
   ]);
   expect(next.events$.getAll()).toHaveLength(1);
-  expect(transcript.queryAllByRole('article')).toHaveLength(0);
+  expect(transcript().queryAllByRole('article')).toHaveLength(0);
 });
 
 test.each([
@@ -307,6 +309,89 @@ test('a next round waits for both capture stop completion and in-flight judgment
   await act(async () => {});
   expect(session.round$.get()?.content$.get()?.phase).toBe('running');
 });
+
+test('a ready keyed mount starts once in Strict Mode and survives capture stopping and delayed judging', async () => {
+  const session = createWordRushSession();
+  sessions.push(session);
+  const admission = deferred<WordRushConnection>();
+  const judged = deferred<unknown>();
+  const connect = vi.fn(() => admission.promise);
+  let listening = true;
+  const capture: WordRushCapture = {
+    state: { phase: 'running' },
+    start: vi.fn(async () => {
+      listening = true;
+      return true;
+    }),
+    stop: vi.fn(async () => {
+      listening = false;
+      session.flush();
+    }),
+    isListening: () => listening,
+  };
+  const view = render(
+    <StrictMode>
+      <WordRushDemo session={session} capture={capture} connect={connect} />
+    </StrictMode>
+  );
+  await start();
+  expect(session.round$.get()).toBeNull();
+  await act(async () => admission.resolve({ ...judge(), requestCompletion: () => judged.promise }));
+  const round = session.round$.get()!;
+  expect(round.events$.getAll().filter(event => event.type === 'roundStarted')).toHaveLength(1);
+  await act(async () => hear(session));
+  await end();
+  capture.state = { phase: 'ready' };
+  view.rerender(
+    <StrictMode>
+      <WordRushDemo session={session} capture={capture} connect={connect} />
+    </StrictMode>
+  );
+  expect(session.round$.get()).toBe(round);
+  expect(screen.getByRole('button', { name: 'Next round' }).hasAttribute('disabled')).toBe(true);
+  await act(async () => judged.resolve(completion()));
+  expect(screen.getByRole('button', { name: 'Remove seal' })).toBeDefined();
+  expect(session.round$.get()).toBe(round);
+  expect(screen.getByRole('button', { name: 'Next round' }).hasAttribute('disabled')).toBe(false);
+  fireEvent.click(screen.getByRole('button', { name: 'Next round' }));
+  await act(async () => {});
+  const next = session.round$.get()!;
+  expect(screen.queryByRole('alert')?.textContent).toBeUndefined();
+  expect(next).not.toBe(round);
+  expect(next.events$.getAll().filter(event => event.type === 'roundStarted')).toHaveLength(1);
+  expect(next.content$.get()?.phase).toBe('running');
+  expect(capture.stop).toHaveBeenCalledOnce();
+  expect(connect).toHaveBeenCalledOnce();
+});
+
+test.each(['microphone', 'round', 'exception'] as const)(
+  'failed %s readiness at mount drains capture and permits a fresh admission',
+  async failure => {
+    const signals: AbortSignal[] = [];
+    const connect = vi.fn(async ({ signal }: { signal: AbortSignal }) => {
+      signals.push(signal);
+      return judge();
+    });
+    const isListening = vi.fn(() => true);
+    if (failure === 'microphone') isListening.mockReturnValueOnce(true).mockReturnValueOnce(false);
+    const { session, capture } = fixture({ connect, capture: { isListening } });
+    if (failure === 'round') vi.spyOn(session, 'begin').mockReturnValueOnce(false);
+    if (failure === 'exception')
+      vi.spyOn(session, 'begin').mockImplementationOnce(() => {
+        throw new Error('Round startup failed');
+      });
+    await start();
+    expect(session.round$.get()).toBeNull();
+    expect(session.service$.get().connected).toBe(false);
+    expect(signals[0]?.aborted).toBe(true);
+    expect(capture.stop).toHaveBeenCalledOnce();
+    expect(screen.getByRole('alert')).toBeDefined();
+    await start();
+    expect(session.round$.get()?.content$.get()?.phase).toBe('running');
+    expect(connect).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).toBeNull();
+  }
+);
 
 test('changing inference aborts old work and retains the board until an explicit next Start', async () => {
   const result = deferred<unknown>();

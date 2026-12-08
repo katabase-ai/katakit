@@ -32,8 +32,9 @@ requests microphone access. Audio stays on the device; finalized text goes to th
 ## Organization and ownership
 
 `src/App.tsx` mounts the standalone host, provides its transport, and owns capture and cleanup.
-`src/WordRushDemo.tsx` composes setup, capture draining and the view; `src/useRoundSetup.ts`
-owns cancellable microphone/judge admission. The game lives in `src/word-rush/`:
+`src/WordRushReadiness.tsx` owns cancellable microphone/judge admission and provides a readiness
+ticket. `src/WordRushDemo.tsx` uses that ticket to mount a keyed round, then composes capture
+draining and the view. The game lives in `src/word-rush/`:
 
 - `session.ts` owns one visit's settings, admitted connection and current round handle. It adapts
   microphone callbacks into source-neutral utterances, with source-qualified IDs and audio times.
@@ -75,6 +76,12 @@ stays alive through capture drain, pending judgments and result display. Next ro
 runtime; settings and the admitted connection survive. Applying changed settings prepares an
 empty board and abandons any pending judgments in the finished round. Terminal allowance failures
 survive this boundary. Old runtime methods and late responses cannot write into the new round.
+
+Readiness authorizes a new keyed mount, not continued microphone activity. That mount calls
+`session.begin()` once, including under React Strict Mode effect replay. Stopping capture does
+not unmount results or cancel pending judgments. The session retains the runtime until replacement
+or host-owned drain/close; view cleanup only releases subscriptions. Capture draining observes
+the current phase and live changes, never replayed historical finishing phases.
 
 `makeWordRushRound(existingEvents)` reconstructs complete typed in-memory history before `start()`;
 `createWordRushRound(existingEvents)` also starts the runtime. Construction and startup are inert with respect to
