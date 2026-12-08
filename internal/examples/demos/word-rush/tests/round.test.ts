@@ -137,8 +137,8 @@ test('single-flight judging retains arrivals and deduplicates source-qualified I
     .fn()
     .mockImplementationOnce(
       () =>
-        new Promise(done => {
-          resolve = done;
+        new Promise(_resolve => {
+          resolve = _resolve;
         })
     )
     .mockResolvedValue(completion('orca'));
@@ -163,8 +163,8 @@ test('removals during a request remain excluded from accepted results', async ()
     .mockResolvedValueOnce(completion('seal'))
     .mockImplementationOnce(
       () =>
-        new Promise(done => {
-          resolve = done;
+        new Promise(_resolve => {
+          resolve = _resolve;
         })
     );
   begin(value, connection(request));
@@ -215,8 +215,8 @@ test('replacing a connection can proceed even when the old transport ignores abo
     value,
     connection(input => {
       signal = input.signal;
-      return new Promise(done => {
-        resolve = done;
+      return new Promise(_resolve => {
+        resolve = _resolve;
       });
     })
   );
@@ -238,8 +238,8 @@ test('stopping aborts requests, releases the deadline and rejects late decisions
   const connect = connection();
   connect.decisions.requestDecision = input => {
     signal = input.signal;
-    return new Promise(done => {
-      resolve = done;
+    return new Promise(_resolve => {
+      resolve = _resolve;
     });
   };
   begin(value, connect);

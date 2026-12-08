@@ -66,8 +66,8 @@ test('input sealing does not stop judging, and a busy finished round cannot be r
   session.connect({
     ...connection(),
     requestCompletion: () =>
-      new Promise(done => {
-        resolve = done;
+      new Promise(_resolve => {
+        resolve = _resolve;
       }),
   });
   session.begin();
@@ -90,8 +90,8 @@ test('preparing a new round aborts abandoned judging and its late result cannot 
     ...connection(),
     requestCompletion: input => {
       signal = input.signal;
-      return new Promise(done => {
-        resolve = done;
+      return new Promise(_resolve => {
+        resolve = _resolve;
       });
     },
   });
