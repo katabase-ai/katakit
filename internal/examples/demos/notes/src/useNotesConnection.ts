@@ -98,11 +98,11 @@ export const useNotesConnection = ({
 
   // A session the host asks to restart needs a new admission, not another request on the old one.
   useEffect(() => {
-    const subscription = runtime.state$.subscribe(({ notes }) => {
+    const subscription = runtime.request$.subscribe(request => {
       if (
-        notes.status === 'paused' &&
-        notes.failure?.policy.restart &&
-        !notes.failure.policy.terminal &&
+        request.status === 'paused' &&
+        request.failure?.policy.restart &&
+        !request.failure.policy.terminal &&
         owner.current?.admission.type === 'connected' &&
         restarts.current < RETRY_LIMIT
       ) {
