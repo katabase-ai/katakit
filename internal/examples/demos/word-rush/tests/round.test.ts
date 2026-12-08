@@ -287,3 +287,49 @@ test('terminal failures do not retry and a round cannot reset its own history', 
   expect(value.events$.getAll()).toEqual(history);
   expect(request).toHaveBeenCalledOnce();
 });
+
+test('accepted judgments retain rejections and stable evidence, independently of duplicates and removals', async () => {
+  const value = round();
+  const connect = connection(async () => ({
+    choices: [
+      {
+        finish_reason: 'stop',
+        message: {
+          content: JSON.stringify({
+            answers: ['skirt', 'pants', 'shoe'].map(text => ({ text, evidence: text })),
+          }),
+        },
+      },
+    ],
+  }));
+  connect.decisions.requestDecision = async () => ({
+    answers: {
+      candidate_0: { type: 'noul', noul: 0.99 },
+      candidate_1: { type: 'noul', noul: 0.9 },
+      candidate_2: { type: 'noul', noul: 0.02 },
+    },
+  });
+  begin(value, connect);
+  hear(value, 'skirt pants shoe');
+  await settled(value);
+  expect(value.content$.get()?.notes.map(note => note.text)).toEqual(['skirt', 'pants']);
+  expect(value.content$.get()?.judgments.map(item => item.probability)).toEqual([0.99, 0.9, 0.02]);
+  const ids = value.content$.get()!.notes.map(note => note.id);
+  hear(value, 'skirt pants shoe');
+  await settled(value, 2);
+  expect(value.content$.get()?.notes.map(note => note.id)).toEqual(ids);
+});
+
+test('long utterances preserve complete evidence across the batch boundary', async () => {
+  const value = round();
+  const request = vi.fn<WordRushConnection['requestCompletion']>(async () =>
+    completion('Hammerhead shark', 'hammerhead shark')
+  );
+  begin(value, connection(request));
+  const text = `${'um '.repeat(1100)}hammerhead shark`;
+  hear(value, text);
+  await settled(value);
+  const body = JSON.parse(request.mock.calls[0]![0].body);
+  expect(JSON.parse(body.messages[1].content).newTranscript).toBe(text);
+  expect(value.content$.get()?.notes[0]?.evidence).toBe('hammerhead shark');
+});
