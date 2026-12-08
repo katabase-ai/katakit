@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as v from 'valibot';
+import { EventLogPlugin, makeKatakit } from '@katakit/core';
+import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
 import { createNotesDemo } from '../src/createNotesDemo';
+import { makeNotesPlugin } from '../src/notesPlugin';
+import { readNotesEvent } from '../src/notesEvents';
 import {
   createNotesRequest,
   NotesRequestError,
@@ -31,7 +35,7 @@ const setup = (
     methods,
     input,
     runtime,
-    state: { get: () => runtime.state$.get().notes },
+    ...runtime,
     turn: (text: string, id: string = crypto.randomUUID()) => {
       vi.useFakeTimers();
       input.ingestSegment({ sourceId: 'test', id, text });
@@ -45,6 +49,101 @@ const setup = (
 afterEach(() => vi.useRealTimers());
 
 describe('structured notes', () => {
+  it('restores the complete history before startup and does not repeat completed work after startup', async () => {
+    const request = vi
+      .fn<NotesConnection['requestCompletion']>()
+      .mockResolvedValue(completion({ additions: [{ text: 'Keep this decision' }], rewords: [] }));
+    const demo = setup(request);
+    demo.updateProvisional('Keep this');
+    demo.turn('Keep this decision');
+    await expect.poll(() => demo.cursor$.get()).toBe(1);
+    demo.close();
+    const history = JSON.parse(JSON.stringify(demo.events$.getAll())).map(readNotesEvent);
+    const transcript = makeTranscriptIngestionPlugin();
+    const notes = makeNotesPlugin();
+    const uuid = vi.spyOn(crypto, 'randomUUID');
+    const kit = makeKatakit({
+      existingEvents: history,
+      plugins: [transcript.configure({}), notes.configure({ transcript })],
+    });
+    const views = kit.getObservables(notes);
+    expect(views.outline$.get()).toEqual(demo.outline$.get());
+    expect(views.pendingTurns$.get()).toEqual([]);
+    expect(views.markdown$.get()).toBe('- Keep this decision');
+    expect(kit.getObservables(transcript).collectedConversationTurns$.get()).toHaveLength(1);
+    expect(kit.getObservables(EventLogPlugin).events$.getAll()).toEqual(history);
+    const running = kit.start();
+    const resumedRequest = vi.fn();
+    running.getMethods(notes).connect({
+      model: 'test',
+      maxBodyBytes: 16384,
+      maxOutputTokens: 1024,
+      requestCompletion: resumedRequest,
+    });
+    await Promise.resolve();
+    expect(resumedRequest).not.toHaveBeenCalled();
+    expect(uuid).not.toHaveBeenCalled();
+    expect(kit.getObservables(EventLogPlugin).events$.getAll()).toEqual(history);
+    running.stop();
+    uuid.mockRestore();
+  });
+
+  it('retains the last recognized input when closing before the silence boundary', () => {
+    vi.useFakeTimers();
+    const demo = createNotesDemo();
+    demo.ingestSegment({ sourceId: 'mic', id: 'last', text: 'The final thought.' });
+    demo.flush();
+    demo.close();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(demo.pendingTurns$.get()).toMatchObject([{ text: 'The final thought.' }]);
+    expect(demo.events$.getAll().map(event => event.type)).toEqual([
+      'utteranceAdded',
+      'conversationTurnAdded',
+    ]);
+    const replay = createNotesDemo({
+      initialEvents: JSON.parse(JSON.stringify(demo.events$.getAll())),
+    });
+    expect(replay.pendingTurns$.get()).toEqual(demo.pendingTurns$.get());
+    const before = replay.events$.getAll();
+    replay.ingestSegment({ sourceId: 'mic', id: 'last', text: 'The final thought.' });
+    expect(replay.events$.getAll()).toEqual(before);
+    replay.close();
+  });
+
+  it('replaces an aborted unsettled request and ignores its eventual result', async () => {
+    const obsolete = Promise.withResolvers<unknown>();
+    const request = vi.fn<NotesConnection['requestCompletion']>().mockReturnValue(obsolete.promise);
+    const demo = setup(request);
+    demo.turn('Pending idea');
+    await expect.poll(() => request.mock.calls.length).toBe(1);
+    const replacement = vi
+      .fn<NotesConnection['requestCompletion']>()
+      .mockResolvedValue(completion({ additions: [{ text: 'Current decision' }], rewords: [] }));
+    demo.methods.connect({
+      model: 'test',
+      maxBodyBytes: 16384,
+      maxOutputTokens: 1024,
+      requestCompletion: replacement,
+    });
+    expect(request.mock.calls[0]![0].signal.aborted).toBe(true);
+    await expect.poll(() => demo.outline$.get()[0]?.text).toBe('Current decision');
+    const before = demo.events$.getAll();
+    obsolete.resolve(completion({ additions: [{ text: 'Obsolete decision' }], rewords: [] }));
+    await Promise.resolve();
+    expect(demo.events$.getAll()).toEqual(before);
+    expect(replacement).toHaveBeenCalledOnce();
+    demo.close();
+  });
+
+  it('rejects malformed imported ingestion events and accepted outlines', () => {
+    expect(() =>
+      createNotesDemo({ initialEvents: [{ type: 'utteranceAdded', text: 'missing fields' }] })
+    ).toThrow(v.ValiError);
+    expect(() =>
+      createNotesDemo({ initialEvents: [{ type: 'notesUpdated', notes: [], cursor: -1 }] })
+    ).toThrow(v.ValiError);
+  });
+
   it('replays accepted outlines, corrections and clears without generating IDs or model calls', async () => {
     const request = vi.fn<NotesConnection['requestCompletion']>().mockResolvedValue(
       completion({
@@ -54,8 +153,8 @@ describe('structured notes', () => {
     );
     const demo = setup(request);
     demo.turn('Meet John on Tuesday.');
-    await expect.poll(() => demo.state.get().notes.length).toBe(1);
-    const originalId = demo.state.get().notes[0]!.id;
+    await expect.poll(() => demo.outline$.get().length).toBe(1);
+    const originalId = demo.outline$.get()[0]!.id;
     request.mockResolvedValue(
       completion({
         additions: [{ text: 'Bring the agenda.', underId: originalId }],
@@ -63,15 +162,15 @@ describe('structured notes', () => {
       })
     );
     demo.turn('His name is Jon, J O N. Bring the agenda.');
-    await expect.poll(() => demo.state.get().pendingTurnCount).toBe(0);
+    await expect.poll(() => demo.pendingTurns$.get().length).toBe(0);
     const events = JSON.parse(JSON.stringify(demo.runtime.events$.getAll()));
     const uuid = vi.spyOn(crypto, 'randomUUID');
     const replay = createNotesDemo({ initialEvents: events });
     expect(replay.events$.getAll()).toEqual(demo.runtime.events$.getAll());
-    expect(replay.state$.get().notes.notes).toEqual(demo.state.get().notes);
-    expect(replay.state$.get().notes.notes[0]!.id).toBe(originalId);
-    expect(replay.state$.get().markdown).toBe('- Meet **Jon** on Tuesday.\n  - Bring the agenda.');
-    expect(replay.state$.get().turns).toHaveLength(2);
+    expect(replay.outline$.get()).toEqual(demo.outline$.get());
+    expect(replay.outline$.get()[0]!.id).toBe(originalId);
+    expect(replay.markdown$.get()).toBe('- Meet **Jon** on Tuesday.\n  - Bring the agenda.');
+    expect(replay.cursor$.get()).toBe(2);
     expect(uuid).not.toHaveBeenCalled();
     const replayRequest = vi.fn();
     replay.notes.connect({
@@ -86,9 +185,9 @@ describe('structured notes', () => {
     uuid.mockRestore();
     demo.methods.clear();
     const cleared = createNotesDemo({ initialEvents: demo.runtime.events$.getAll() });
-    expect(cleared.state$.get().markdown).toBe('');
-    expect(cleared.state$.get().notes.pendingTurnCount).toBe(0);
-    expect(cleared.state$.get().turns).toHaveLength(2);
+    expect(cleared.markdown$.get()).toBe('');
+    expect(cleared.pendingTurns$.get()).toHaveLength(0);
+    expect(cleared.cursor$.get()).toBe(2);
     cleared.close();
     demo.close();
   });
@@ -97,7 +196,7 @@ describe('structured notes', () => {
     const pending = Promise.withResolvers<unknown>();
     const request = vi.fn<NotesConnection['requestCompletion']>().mockReturnValue(pending.promise);
     const demo = setup(request);
-    demo.methods.recordTurn({ id: 'one', sourceId: 'test', text: 'Keep the captured turn.' });
+    demo.turn('Keep the captured turn.');
     await expect.poll(() => request.mock.calls.length).toBe(1);
     demo.close();
     const before = demo.runtime.events$.getAll();
@@ -115,7 +214,7 @@ describe('structured notes', () => {
       })),
     });
     await Promise.resolve();
-    expect(runtime.state$.get().notes.pendingTurnCount).toBe(12);
+    expect(runtime.pendingTurns$.get()).toHaveLength(12);
     expect(runtime.events$.getAll()).toHaveLength(12);
     const request = vi
       .fn<NotesConnection['requestCompletion']>()
@@ -126,11 +225,11 @@ describe('structured notes', () => {
       maxOutputTokens: 1024,
       requestCompletion: request,
     });
-    await expect.poll(() => runtime.state$.get().notes.pendingTurnCount).toBe(0);
+    await expect.poll(() => runtime.pendingTurns$.get().length).toBe(0);
     expect(request).toHaveBeenCalledOnce();
     for (let index = 0; index < 12; index++)
       expect(request.mock.calls[0]![0].body).toContain(`Retain idea ${index}.`);
-    expect(runtime.state$.get().turns).toHaveLength(12);
+    expect(runtime.cursor$.get()).toBe(12);
     runtime.close();
   });
 
@@ -150,15 +249,15 @@ describe('structured notes', () => {
     request.mockImplementation(async () =>
       completion({
         additions: [],
-        rewords: [{ id: demo.state.get().notes[0]!.id, text: 'Meet Jon on Tuesday.' }],
+        rewords: [{ id: demo.outline$.get()[0]!.id, text: 'Meet Jon on Tuesday.' }],
       })
     );
     pending.resolve(completion({ additions: [{ text: 'Meet John on Tuesday.' }], rewords: [] }));
-    await expect.poll(() => demo.state.get().notes[0]?.text).toBe('Meet Jon on Tuesday.');
+    await expect.poll(() => demo.outline$.get()[0]?.text).toBe('Meet Jon on Tuesday.');
     expect(request).toHaveBeenCalledTimes(2);
     expect(request.mock.calls[1]![0].body).toContain('J O N');
-    expect(demo.state.get().notes).toHaveLength(1);
-    expect(demo.state.get().pendingTurnCount).toBe(0);
+    expect(demo.outline$.get()).toHaveLength(1);
+    expect(demo.pendingTurns$.get()).toHaveLength(0);
     demo.close();
   });
 
@@ -175,8 +274,8 @@ describe('structured notes', () => {
     expect(request.mock.calls[0]![0].signal.aborted).toBe(true);
     demo.turn('New topic');
     pending.resolve(completion({ additions: [{ text: 'Old topic' }], rewords: [] }));
-    await expect.poll(() => demo.state.get().notes[0]?.text).toBe('New topic');
-    expect(demo.state.get().notes).toHaveLength(1);
+    await expect.poll(() => demo.outline$.get()[0]?.text).toBe('New topic');
+    expect(demo.outline$.get()).toHaveLength(1);
     demo.close();
   });
 
@@ -187,16 +286,16 @@ describe('structured notes', () => {
       .mockRejectedValue(new NotesRequestError('Allowance exhausted', { terminal: true }));
     const demo = setup(request);
     demo.turn('A useful idea');
-    await expect.poll(() => demo.state.get().status).toBe('paused');
+    await expect.poll(() => demo.request$.get().status).toBe('paused');
     expect(request).toHaveBeenCalledTimes(2);
     demo.turn('Another useful idea');
     await Promise.resolve();
     expect(request).toHaveBeenCalledTimes(2);
-    await expect.poll(() => demo.state.get().pendingTurnCount).toBe(2);
+    await expect.poll(() => demo.pendingTurns$.get().length).toBe(2);
     demo.methods.clear();
     demo.turn('Clearing cannot restore allowance');
-    await expect.poll(() => demo.state.get().pendingTurnCount).toBe(1);
-    expect(demo.state.get().status).toBe('paused');
+    await expect.poll(() => demo.pendingTurns$.get().length).toBe(1);
+    expect(demo.request$.get().status).toBe('paused');
     expect(request).toHaveBeenCalledTimes(2);
     demo.close();
   });
@@ -207,9 +306,9 @@ describe('structured notes', () => {
       .fn<NotesConnection['requestCompletion']>()
       .mockRejectedValue(new NotesRequestError('Busy', { retryAfterMs: 5_000, retryLimit: 1 }));
     const demo = setup(request);
-    demo.methods.recordTurn({ id: 'one', sourceId: 'test', text: 'A useful idea' });
-    await vi.advanceTimersByTimeAsync(0);
-    expect(demo.state.get().status).toBe('waiting');
+    demo.ingestSegment({ id: 'one', sourceId: 'test', text: 'A useful idea' });
+    await vi.advanceTimersByTimeAsync(1400);
+    expect(demo.request$.get().status).toBe('waiting');
 
     if (action === 'clear') demo.methods.clear();
     else demo.close();
@@ -231,8 +330,8 @@ describe('structured notes', () => {
     const reportFailure = vi.fn();
     const demo = setup(request, reportFailure);
     demo.turn('Keep this pending');
-    await expect.poll(() => demo.state.get().status).toBe('paused');
-    expect(demo.state.get().pendingTurnCount).toBe(1);
+    await expect.poll(() => demo.request$.get().status).toBe('paused');
+    expect(demo.pendingTurns$.get()).toHaveLength(1);
     expect(reportFailure).toHaveBeenCalledWith(expect.objectContaining({ policy: { code } }));
     demo.close();
   });
@@ -244,9 +343,9 @@ describe('structured notes', () => {
     const reportFailure = vi.fn();
     const demo = setup(request, reportFailure);
     demo.turn('Keep this pending');
-    await expect.poll(() => demo.state.get().status, { timeout: 3000 }).toBe('paused');
-    expect(demo.state.get().pendingTurnCount).toBe(1);
-    expect(demo.state.get().notes).toEqual([]);
+    await expect.poll(() => demo.request$.get().status, { timeout: 3000 }).toBe('paused');
+    expect(demo.pendingTurns$.get()).toHaveLength(1);
+    expect(demo.outline$.get()).toEqual([]);
     expect(request).toHaveBeenCalledTimes(3);
     expect(reportFailure).toHaveBeenCalledWith(
       expect.objectContaining({ policy: { code: 'notes_schema' } })
@@ -264,9 +363,9 @@ describe('structured notes', () => {
     const demo = setup(request);
     demo.turn('A thought');
     await expect
-      .poll(() => demo.state.get().notes.map(note => note.text))
+      .poll(() => demo.outline$.get().map(note => note.text))
       .toEqual(['Valid note', 'Invented parent']);
-    expect(demo.state.get().status).toBe('idle');
+    expect(demo.request$.get().status).toBe('idle');
     expect(request).toHaveBeenCalledOnce();
     demo.close();
   });
@@ -274,7 +373,7 @@ describe('structured notes', () => {
   it('keeps blank-note validation out of the provider grammar', () => {
     const { body } = createNotesRequest({
       notes: [],
-      turns: [{ id: 'first', sourceId: 'test', text: 'Meet John on Tuesday.' }],
+      turns: [{ text: 'Meet John on Tuesday.' }],
       cursor: 0,
       connection: {
         model: 'z-ai/glm-5.3',
@@ -308,11 +407,11 @@ describe('structured notes', () => {
     const reportFailure = vi.fn();
     const demo = setup(request, reportFailure);
     demo.turn('A useful idea');
-    await expect.poll(() => demo.state.get().notes.length).toBe(1);
+    await expect.poll(() => demo.outline$.get().length).toBe(1);
     demo.turn('語'.repeat(6000));
-    await expect.poll(() => demo.state.get().status).toBe('paused');
-    expect(demo.state.get().failure?.message).toContain('context limit');
-    expect(demo.state.get().pendingTurnCount).toBe(1);
+    await expect.poll(() => demo.request$.get().status).toBe('paused');
+    expect(demo.request$.get().failure?.message).toContain('context limit');
+    expect(demo.pendingTurns$.get()).toHaveLength(1);
     expect(request).toHaveBeenCalledOnce();
     expect(reportFailure).not.toHaveBeenCalled();
     demo.close();

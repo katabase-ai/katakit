@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { useObservableLatest } from '@katakit/react';
 import Markdown from 'react-markdown';
 import { TranscriptColumn } from './ui/TranscriptColumn';
 import { useNotesConnection } from './useNotesConnection';
@@ -21,18 +22,14 @@ export const NotesDemo = ({
   /** Embedded hosts can supply their own page header. */
   showIntroduction?: boolean;
 }) => {
-  const [state, setState] = useState(() => runtime.state$.get());
-  const { notes, markdown } = state;
+  const outline = useObservableLatest(runtime.outline$);
+  const markdown = useObservableLatest(runtime.markdown$);
+  const request = useObservableLatest(runtime.request$);
   const { connecting, admissionError } = useNotesConnection({ runtime, connect, listening });
-
-  useEffect(() => {
-    const subscription = runtime.state$.subscribe(setState);
-    return () => subscription.unsubscribe();
-  }, [runtime]);
 
   // Retries already ran on their own; what is left is a failure the visitor can only wait out or
   // give another chance by listening again.
-  const failure = admissionError ?? (notes.status === 'paused' ? notes.failure : undefined);
+  const failure = admissionError ?? (request.status === 'paused' ? request.failure : undefined);
   const modelControls = (
     <section className="structured-notes-model-controls" aria-label="Notes connection">
       <div role="status" aria-live="polite">
@@ -67,7 +64,7 @@ export const NotesDemo = ({
         <div>
           <div className="structured-notes-heading">
             <h2>Notes</h2>
-            {(notes.notes.length > 0 || notes.failure?.policy.clearable) && (
+            {(outline.length > 0 || request.failure?.policy.clearable) && (
               <button type="button" onClick={runtime.notes.clear}>
                 Clear notes
               </button>
@@ -75,7 +72,7 @@ export const NotesDemo = ({
           </div>
           {renderModelControls(modelControls)}
           <section className="structured-notes-output" aria-label="Structured notes output">
-            {!notes.notes.length && (
+            {!outline.length && (
               <p className="structured-notes-empty">Your notes will appear here…</p>
             )}
             <div aria-live="polite" aria-relevant="additions text">

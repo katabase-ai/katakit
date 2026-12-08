@@ -22,14 +22,25 @@ and the assets. Audio stays on-device; finalized text goes to the configured mod
 
 `createNotesDemo.ts` owns one visit's runtime. `NotesDemo.tsx` renders it. `useNotesConnection.ts`
 owns admission while the host is listening, retry, and visit cancellation.
-`App.tsx` owns standalone capture through `useMicrophoneTranscriber`; the gallery supplies shared input.
-`notesEvents.ts` defines finalized turns, accepted outlines, and clears. `notesPlugin.ts` derives
-the outline, processed-turn cursor, and Markdown from that log. `applyNotesResult.ts` validates a
+`App.tsx` owns standalone capture through `createNotesCapture.ts`; the gallery supplies shared input.
+The capture owner retains its source callbacks through awaited stop/drain, disposes the microphone,
+then closes the runtime. A pending load or permission request is disposed immediately.
+`createNotesDemo.ts` registers transcript ingestion and Notes in one runtime, in that order.
+Ingestion records source-neutral utterances, provisional text, and completed conversation turns;
+Notes consumes those turns directly. `transcriptInput.ts` adapts source-scoped IDs and audio times
+and deduplicates retransmissions, including restored utterances.
+`notesEvents.ts` defines typed accepted-outline and clear decisions and validates imported history.
+`notesPlugin.ts` exposes independent `outline$` and `cursor$` projections, derived `pendingTurns$`
+and `markdown$`, and transient `request$`. Views use `useObservableLatest`; connection handling
+observes only `request$`. There is no aggregate application snapshot or React content mirror.
+`applyNotesResult.ts` validates a
 whole model result and copies the accepted outline without mutating recorded events. `notesModel.ts` owns the public
 host contract, prompt, schema, and wire sizing.
-`src/ui/TranscriptColumn.tsx` subscribes to transcript streams and frames the sidebar.
-Its locally copied, plain-props `TranscriptTurns.tsx` renders numbered turns; the canonical
-renderer and CSS live in `internal/examples/shared/`. The feature's `style.css` owns the
+`src/ui/TranscriptColumn.tsx` subscribes to transcript streams through `useObservableLatest`
+and passes plain props to the local `TranscriptColumnFrame.tsx` sidebar and `TranscriptTurns.tsx`
+renderer. The public copy retains local transcript and microphone widgets until its pinned npm
+version includes those widgets; `@katakit/react@0.3.0` provides the observable hook.
+The feature's `style.css` owns the
 surrounding notes/transcript layout.
 `App.tsx` also mounts the standalone view with its local transport. `NotesDemo.tsx` imports the feature CSS. Tests live in
 `tests/`. The feature CSS stays scoped so embedding does not import standalone defaults.
@@ -96,13 +107,20 @@ A validated result may legitimately add no visible notes.
 
 `createNotesDemo({ initialEvents })` restores an ordered history from
 `runtime.events$.getAll()`, including metadata. JSON timestamps are converted back to `Date`
-after validation. Accepted outlines include stable IDs and the processed-turn cursor;
+after validation. Older payload-only histories and `transcriptTurn` records are accepted; legacy
+turns are decoded as ingestion conversation turns with their original IDs and text. New exports
+include the entire shared log, including provisional input and recognized utterances. Accepted
+outlines include stable IDs and the processed-turn cursor;
 `notesCleared` records the cursor without rerunning inference. A connected session can process
 turns remaining after the recorded cursor. The history remains in memory for one visit.
 Completed turns remain in the numbered transcript for the visit and are available to inference
 and replay. Requests include the outline, pending turns, and up to six preceding context turns.
-Oversized input pauses instead of dropping content. Unmount aborts admission and requests
-immediately; the input owner then drains capture before runtime close.
+Oversized input pauses instead of dropping content. Replacing a connection invalidates its request
+immediately; recovery does not wait for an aborted transport to settle. Unmount aborts admission and requests
+immediately; the input owner then drains capture before runtime close. Runtime shutdown aborts
+Notes work before ingestion records its final pending turn. That final turn remains available for
+export and later resumption, even when shutdown precedes the silence boundary. `flush()` clears
+provisional text after capture drain; it does not force a turn boundary.
 Standalone unmount releases the recognizer; the gallery can retain its ready recognizer across
 routes. Pending microphone permission and late grants must be cancelled.
 

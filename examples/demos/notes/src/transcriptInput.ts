@@ -1,5 +1,4 @@
-import { makeKatakit, skipReplay } from '@katakit/core';
-import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
+import type { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
 import type { TranscriptionSegment } from '@katakit/transcription';
 import { map } from 'rxjs';
 
@@ -10,14 +9,14 @@ const sourceTimes = (turn: { startMs: number; endMs: number }) => ({
   endMs: turn.endMs < 0 ? undefined : turn.endMs,
 });
 
-/** The capture source supplies IDs scoped to a session. Only accepted turns enter the demo history. */
-export const createTranscriptInput = () => {
-  const turnSilenceMs = 1400;
-  const transcript = makeTranscriptIngestionPlugin({ turnSilenceMs });
-  const kit = makeKatakit({ plugins: [transcript.configure({})] }).start();
-  const input = kit.getMethods(transcript);
-  const views = kit.getObservables(transcript);
-  const seen = new Set<string>();
+type Transcript = ReturnType<ReturnType<typeof makeTranscriptIngestionPlugin>['configure']>;
+
+/** Adapt source-scoped IDs and missing audio times at the producer boundary. */
+export const createTranscriptInput = (
+  input: ReturnType<Transcript['methods']>,
+  views: ReturnType<Transcript['observables']>
+) => {
+  const seen = new Set(views.collectedUtterances$.get().map(utterance => utterance.id));
   let closed = false;
   const flush = () => {
     if (closed) return;
@@ -25,19 +24,15 @@ export const createTranscriptInput = () => {
       input.updateProvisionalUtterance({ speaker: 'input', text: '' });
   };
   return {
-    views,
-    turns$: views.conversationTurns$.pipe(
-      skipReplay(),
-      map(turn => ({
-        ...turn,
-        ...sourceTimes(turn),
-        sourceId: 'transcript',
-      }))
-    ),
-    currentTurn$: views.pendingConversationTurn$.pipe(
-      map(turn => (turn ? { ...turn, ...sourceTimes(turn) } : undefined))
-    ),
-    provisional$: views.provisionalUtterance$.pipe(map(value => value?.text || undefined)),
+    views: {
+      conversationTurns$: views.collectedConversationTurns$.pipe(
+        map(turns => turns.map(turn => ({ ...turn, ...sourceTimes(turn) })))
+      ),
+      currentTurn$: views.pendingConversationTurn$.pipe(
+        map(turn => (turn ? { ...turn, ...sourceTimes(turn) } : undefined))
+      ),
+      provisional$: views.provisionalUtterance$.pipe(map(value => value?.text || undefined)),
+    },
     ingestSegment: (segment: SourceSegment) => {
       const text = segment.text.trim();
       const id = JSON.stringify([segment.sourceId, segment.id]);
@@ -58,7 +53,6 @@ export const createTranscriptInput = () => {
     close: () => {
       if (closed) return;
       closed = true;
-      kit.stop();
     },
   };
 };
