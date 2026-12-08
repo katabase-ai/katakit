@@ -27,6 +27,12 @@ const segment = (
 };
 afterEach(() => vi.useRealTimers());
 
+test('word count and audio duration cannot both size a chunk', () => {
+  const mixed = { maxWords: 2, maxDurationMs: 100 };
+  // @ts-expect-error The same configuration is rejected for TypeScript callers.
+  expect(() => chunkifyTranscript(mixed)).toThrow(/either maxWords or maxDurationMs/);
+});
+
 test('graphemes determine word times, with a small gap for whitespace', () => {
   expect(extractWordsFromSegment(segment(' e\u0301,   猫! ', 10, 235))).toEqual([
     { text: 'e\u0301', startMs: 10, endMs: 110 },

@@ -6,12 +6,12 @@ import { timedWords } from './words';
 /** A disjoint run of words from one speaker, on the input audio clock. */
 export type TranscriptChunk = Omit<TranscriptionSegment, 'id'>;
 
-/** Enable one or more independent chunk boundaries. */
-export type TranscriptChunkOptions = {
-  /** Emit as soon as the chunk contains this many words. */
-  maxWords?: number;
-  /** Maximum audio span in milliseconds; a single longer word stays intact. */
-  maxDurationMs?: number;
+/** Choose a word count or an audio duration, optionally flushing earlier on idle; idle alone is also valid. */
+export type TranscriptChunkOptions = (
+  | { maxWords: number; maxDurationMs?: never }
+  | { maxDurationMs: number; maxWords?: never }
+  | { idleMs: number; maxWords?: never; maxDurationMs?: never }
+) & {
   /** Emit pending words after this many milliseconds without a finalized segment. */
   idleMs?: number;
 };
@@ -22,18 +22,23 @@ export type TranscriptChunkOptions = {
  * and errors discard the remainder and cancel the subscription's idle timer.
  */
 export const chunkifyTranscript = ({
-  maxWords = Infinity,
-  maxDurationMs = Infinity,
+  maxWords,
+  maxDurationMs,
   idleMs,
 }: TranscriptChunkOptions): OperatorFunction<KatakitEvent, TranscriptChunk> => {
-  if (maxWords !== Infinity && (!Number.isSafeInteger(maxWords) || maxWords < 1)) {
+  if (maxWords !== undefined && maxDurationMs !== undefined) {
+    throw new RangeError('Choose either maxWords or maxDurationMs, not both.');
+  }
+  if (maxWords !== undefined && (!Number.isSafeInteger(maxWords) || maxWords < 1)) {
     throw new RangeError('maxWords must be a positive integer.');
   }
-  if (!(maxDurationMs > 0)) throw new RangeError('maxDurationMs must be positive.');
+  if (maxDurationMs !== undefined && (!Number.isFinite(maxDurationMs) || maxDurationMs <= 0)) {
+    throw new RangeError('maxDurationMs must be finite and positive.');
+  }
   if (idleMs !== undefined && (!Number.isFinite(idleMs) || idleMs <= 0 || idleMs > 2_147_483_647)) {
     throw new RangeError('idleMs must be a positive timer interval.');
   }
-  if (maxWords === Infinity && maxDurationMs === Infinity && idleMs === undefined) {
+  if (maxWords === undefined && maxDurationMs === undefined && idleMs === undefined) {
     throw new RangeError('Specify at least one chunk boundary.');
   }
 
@@ -44,25 +49,47 @@ export const chunkifyTranscript = ({
       let deadline = 0;
       let timer: ReturnType<typeof setTimeout> | undefined;
       let replaying = true;
-      const cancelTimer = () => {
-        clearTimeout(timer);
-        timer = undefined;
-      };
       const flush = () => {
-        cancelTimer();
+        clearTimeout(timer);
         const chunk = pending;
         pending = undefined;
         count = 0;
         if (chunk) subscriber.next(chunk);
       };
+      const append = (word: TranscriptChunk, separator: string) => {
+        if (!pending) pending = word;
+        else {
+          pending.text += separator + word.text;
+          pending.startMs = Math.min(pending.startMs, word.startMs);
+          pending.endMs = Math.max(pending.endMs, word.endMs);
+        }
+        return pending;
+      };
+      const acceptWord = (word: TranscriptChunk, separator: string) => {
+        if (maxWords !== undefined) {
+          append(word, separator);
+          if (++count === maxWords) flush();
+        } else if (maxDurationMs !== undefined) {
+          if (
+            pending &&
+            Math.max(pending.endMs, word.endMs) - Math.min(pending.startMs, word.startMs) >
+              maxDurationMs
+          )
+            flush();
+          const chunk = append(word, separator);
+          if (chunk.endMs - chunk.startMs >= maxDurationMs) flush();
+        } else {
+          append(word, separator);
+        }
+      };
       const scheduleIdle = () => {
         if (idleMs === undefined || !pending || subscriber.closed) return;
-        cancelTimer();
+        clearTimeout(timer);
         const delay = deadline - Date.now();
         if (delay <= 0) flush();
         else timer = setTimeout(flush, delay);
       };
-      subscriber.add(cancelTimer);
+      subscriber.add(() => clearTimeout(timer));
       source
         .pipe(
           filter(
@@ -81,30 +108,17 @@ export const chunkifyTranscript = ({
               flush();
             }
             if (idleMs !== undefined) deadline = delivered + idleMs;
-            let firstInSegment = true;
-            for (const word of timedWords(segment)) {
+            for (const [index, word] of timedWords(segment).entries()) {
               if (subscriber.closed) break;
-              if (
-                pending &&
-                Math.max(pending.endMs, word.endMs) - Math.min(pending.startMs, word.startMs) >
-                  maxDurationMs
-              )
-                flush();
-              if (pending) {
-                pending.text += (firstInSegment ? ' ' : word.separator) + word.displayText;
-                pending.startMs = Math.min(pending.startMs, word.startMs);
-                pending.endMs = Math.max(pending.endMs, word.endMs);
-              } else {
-                pending = {
+              acceptWord(
+                {
                   text: word.displayText,
                   speaker: segment.speaker,
                   startMs: word.startMs,
                   endMs: word.endMs,
-                };
-              }
-              count++;
-              firstInSegment = false;
-              if (count === maxWords || pending.endMs - pending.startMs >= maxDurationMs) flush();
+                },
+                index === 0 ? ' ' : word.separator
+              );
             }
             if (!replaying) scheduleIdle();
             return EMPTY;

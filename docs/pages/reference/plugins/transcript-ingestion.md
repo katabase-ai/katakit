@@ -55,9 +55,11 @@ import { chunkifyTranscript } from '@katakit/transcript-ingestion';
 
 const chunks$ = kit
   .getObservables(EventLogPlugin)
-  .events$.pipe(chunkifyTranscript({ maxWords: 40, maxDurationMs: 15_000, idleMs: 2_000 }));
+  .events$.pipe(chunkifyTranscript({ maxWords: 40, idleMs: 2_000 }));
 ```
 
-Set one or more limits. `maxWords` and `maxDurationMs` can split a single segment between words; a word longer than the duration limit is emitted whole. `idleMs` measures time since delivery of the last finalized segment and can flush even when nothing else arrives. The operator uses recorded delivery timestamps during replay. Provisional text and turn events do not contribute words or reset the deadline.
+This emits after 40 words or two seconds without a finalized segment. To size chunks by audio duration instead, use `{ maxDurationMs: 15_000 }`. Choose either `maxWords` or `maxDurationMs`; passing both is an error. Either can split a segment between words, but a word longer than the duration limit stays whole.
+
+Use `idleMs` alone to chunk only on delivery pauses, or add it to either size limit to flush early. The operator uses recorded delivery timestamps during replay. Provisional text and turn events do not contribute words or reset the deadline.
 
 Each message contains `text`, `speaker`, `startMs`, and `endMs`. Chunks preserve punctuation around words, stay within one speaker, and never repeat words from the previous chunk. A speaker change or normal log completion emits any remainder. Unsubscribing cancels the idle timer and discards buffered words.
