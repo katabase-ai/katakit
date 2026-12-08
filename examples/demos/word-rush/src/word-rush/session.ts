@@ -76,14 +76,16 @@ export const createWordRushSession = () => {
     },
     // Browser/gallery adaptation stays outside input and application plugins.
     ingestSegment: (segment =>
-      round.value?.input.ingest({
+      round.value?.ingestUtterance({
         id: `${segment.sourceId}:${segment.id}`,
         text: segment.text,
         speaker: 'microphone',
-        startMs: segment.startMs,
-        endMs: segment.endMs,
+        // Ingestion requires numbers; -1 denotes unavailable audio timing.
+        startMs: segment.startMs ?? -1,
+        endMs: segment.endMs ?? -1,
       })) satisfies MicrophoneOptions['onFinal'],
-    updateProvisional: (text: string) => round.value?.input.updateProvisional(text),
+    updateProvisional: (text: string) =>
+      round.value?.game.updateProvisional({ text, speaker: 'microphone' }),
     flush: () => round.value?.game.sealInput(),
     close: () => {
       if (closed) return;

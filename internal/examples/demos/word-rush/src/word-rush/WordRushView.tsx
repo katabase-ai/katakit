@@ -5,13 +5,13 @@ import { Button } from '../ui/controls';
 import { WordRushSettings } from '../WordRushSettings';
 import type { WordRushRound } from './round';
 import type { RoundContent, RoundSettings } from './plugin';
-import type { Utterance } from './input';
+import type { Utterance, ProvisionalUtterance } from '@katakit/transcript-ingestion';
 import { Countdown } from './Countdown';
 import '../style.css';
 
 const emptyContent$ = of<RoundContent | null>(null);
 const emptyTranscript$ = of<readonly Utterance[]>([]);
-const emptyProvisional$ = of('');
+const emptyProvisional$ = of<ProvisionalUtterance | null>(null);
 const idleJudge$ = of({ busy: false, feedback: '' });
 
 export const WordRushView = ({
@@ -31,8 +31,8 @@ export const WordRushView = ({
 }) => {
   const game = useObservableLatest(round?.content$ ?? emptyContent$);
   const judge = useObservableLatest(round?.judge$ ?? idleJudge$);
-  const segments = useObservableLatest(round?.transcript$ ?? emptyTranscript$);
-  const provisional = useObservableLatest(round?.provisional$ ?? emptyProvisional$);
+  const segments = useObservableLatest(round?.collectedUtterances$ ?? emptyTranscript$);
+  const provisional = useObservableLatest(round?.provisionalUtterance$ ?? emptyProvisional$)?.text;
   const notes = game?.notes ?? [];
 
   return (

@@ -113,7 +113,10 @@ test('the transcript retains rejected text, shows provisional input, and a new r
   const next = session.round$.get()!;
   expect(next).not.toBe(first);
   expect(next.content$.get()?.challenge.id).not.toBe(first.content$.get()?.challenge.id);
-  expect(first.events$.getAll()).toEqual(history);
+  expect(first.events$.getAll().slice(0, history.length)).toEqual(history);
+  expect(first.events$.getAll().slice(history.length)).toMatchObject([
+    { type: 'conversationTurnAdded', text: '  seal and a bicycle.   seal again' },
+  ]);
   expect(next.events$.getAll()).toHaveLength(1);
   expect(transcript.queryAllByRole('article')).toHaveLength(0);
 });
@@ -145,6 +148,7 @@ test.each([
     expect(screen.getByRole('timer').textContent).toBe('0:00');
     expect(screen.getByRole('button', { name: 'Remove seal' })).toBeDefined();
     expect(session.round$.get()?.content$.get()?.phase).toBe('finished');
+    await act(async () => vi.advanceTimersByTimeAsync(1400));
     expect(vi.getTimerCount()).toBe(0);
   }
 );
@@ -193,7 +197,7 @@ test('Start waits for microphone and judge without consuming round time or accep
   expect(screen.queryByText('Name ocean animals.')).toBeNull();
   await act(async () => admission.resolve(judge()));
   expect(screen.getByRole('heading', { name: 'Name ocean animals.' })).toBeDefined();
-  expect(session.round$.get()?.transcript$.get()).toEqual([]);
+  expect(session.round$.get()?.collectedUtterances$.get()).toEqual([]);
 });
 
 test.each(['microphone', 'judge'] as const)(

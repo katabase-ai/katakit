@@ -18,7 +18,8 @@ import {
   type WordRushConnection,
   type WordRushJudgment,
 } from '../wordRushModel';
-import { WordRushInputPlugin } from './input';
+import type { ProvisionalUtterance, Utterance } from '@katakit/transcript-ingestion';
+import { TranscriptIngestionPlugin } from './transcript';
 import type {
   WordRushEvent,
   WordRushNote,
@@ -116,12 +117,15 @@ export const WordRushPlugin = makeKatakitPlugin({
   }),
   methods: ({ getMethods, getObservables, observables: { content$ }, options }) => {
     const { emitEvent } = getMethods(EventLogPlugin);
-    const input = getMethods(WordRushInputPlugin);
-    const { transcript$ } = getObservables(WordRushInputPlugin);
+    const input = getMethods(TranscriptIngestionPlugin);
+    const { collectedUtterances$: transcript$, provisionalUtterance$ } =
+      getObservables(TranscriptIngestionPlugin);
     let connection: WordRushConnection | undefined;
     let controller: AbortController | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let closed = false;
+    // Live admission belongs to the game. Restoring a running round never reopens capture.
+    let accepting = false;
     const status = (update: Partial<JudgeStatus>) =>
       options.status.next({ ...options.status.value, ...update });
     const cancelRequest = () => {
@@ -190,17 +194,27 @@ export const WordRushPlugin = makeKatakitPlugin({
           seconds: settings.seconds,
           deadline,
         } satisfies Omit<RoundStartedEvent, 'meta'>);
-        input.open();
+        accepting = true;
         if (deadline !== null) timer = setTimeout(finish, Math.max(0, deadline - Date.now()));
         connect(next);
       },
       /** Explicit resumption judges recorded pending input, without reopening capture or the clock. */
       connect,
       finish,
+      ingestUtterance: (utterance: Utterance) => {
+        if (closed || !accepting || !utterance.text.trim()) return false;
+        input.ingestUtterance(utterance);
+        return true;
+      },
+      updateProvisional: (utterance: ProvisionalUtterance) => {
+        if (!closed && accepting) input.updateProvisionalUtterance(utterance);
+      },
       sealInput: () => {
         if (closed || !content$.get() || content$.get()?.phase === 'finished') return;
         finish();
-        input.seal();
+        accepting = false;
+        const provisional = provisionalUtterance$.get();
+        if (provisional?.text) input.updateProvisionalUtterance({ ...provisional, text: '' });
         emitEvent({ type: 'roundInputSealed' } satisfies Omit<RoundInputSealedEvent, 'meta'>);
       },
       remove: (id: string) => {
@@ -285,6 +299,7 @@ export const WordRushPlugin = makeKatakitPlugin({
       },
       [START]: () => () => {
         closed = true;
+        accepting = false;
         clearTimeout(timer);
         cancelRequest();
         options.status.complete();
@@ -294,7 +309,10 @@ export const WordRushPlugin = makeKatakitPlugin({
   },
   effects: ({ getObservables, options, methods }) => [
     makeEffect({
-      on: merge(getObservables(WordRushInputPlugin).utterances$.pipe(skipReplay()), options.wake),
+      on: merge(
+        getObservables(TranscriptIngestionPlugin).utterances$.pipe(skipReplay()),
+        options.wake
+      ),
       // The single-flight loop retains every pending utterance. A replaced connection can
       // start immediately even if its old transport never settles after cancellation.
       handler: () => {

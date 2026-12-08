@@ -2,7 +2,7 @@ import { EventLogPlugin } from '@katakit/core';
 import { afterEach, expect, test, vi } from 'vitest';
 import { createWordRushRound, makeWordRushRound, type WordRushRound } from '../src/word-rush/round';
 import { WordRushPlugin } from '../src/word-rush/plugin';
-import { WordRushInputPlugin } from '../src/word-rush/input';
+import { TranscriptIngestionPlugin } from '../src/word-rush/transcript';
 import { WordRushRequestError, type WordRushConnection } from '../src/wordRushModel';
 
 const rounds: WordRushRound[] = [];
@@ -39,7 +39,7 @@ const connection = (
 const begin = (value: WordRushRound, connect = connection(), seconds: number | null = 60) =>
   value.game.begin({ category: '', seconds }, connect);
 const hear = (value: WordRushRound, text = 'seal', id: string = crypto.randomUUID()) =>
-  value.input.ingest({ id, text, speaker: 'microphone', startMs: 0, endMs: 200 });
+  value.ingestUtterance({ id, text, speaker: 'microphone', startMs: 0, endMs: 200 });
 const settled = async (value: WordRushRound, cursor = 1) =>
   vi.waitFor(() => expect(value.content$.get()?.cursor).toBe(cursor));
 afterEach(() => {
@@ -54,7 +54,7 @@ test('an explicit admitted start owns a deadline; final input drains before seal
   hear(value);
   vi.advanceTimersByTime(100000);
   expect(value.content$.get()).toBeNull();
-  expect(value.transcript$.get()).toEqual([]);
+  expect(value.collectedUtterances$.get()).toEqual([]);
   begin(value);
   const started = value.content$.get()!;
   vi.advanceTimersByTime(60000);
@@ -68,7 +68,11 @@ test('an explicit admitted start owns a deadline; final input drains before seal
     notes: [{ text: 'seal' }],
     cursor: 1,
   });
-  expect(value.transcript$.get()).toHaveLength(1);
+  expect(value.collectedUtterances$.get()).toHaveLength(1);
+  // Judging finishes before ingestion's independent silence-based turn grouping.
+  expect(value.collectedConversationTurns$.get()).toEqual([]);
+  await vi.advanceTimersByTimeAsync(1400);
+  expect(value.collectedConversationTurns$.get()).toHaveLength(1);
   expect(vi.getTimerCount()).toBe(0);
 });
 
@@ -77,36 +81,43 @@ test('untimed rounds and provisional input never start a timer or judge provisio
   const value = round();
   const request = vi.fn();
   begin(value, connection(request), null);
-  value.input.updateProvisional('seal');
+  value.game.updateProvisional({ text: 'seal', speaker: 'microphone' });
   vi.advanceTimersByTime(600000);
   expect(value.content$.get()).toMatchObject({ phase: 'running', seconds: null, deadline: null });
-  expect(value.provisional$.get()).toBe('seal');
+  expect(value.provisionalUtterance$.get()?.text).toBe('seal');
   expect(request).not.toHaveBeenCalled();
   expect(vi.getTimerCount()).toBe(0);
   value.game.sealInput();
-  expect(value.provisional$.get()).toBe('');
+  expect(value.provisionalUtterance$.get()?.text).toBe('');
 });
 
 test('complete history restores before and after START without work, including exact challenge, input provenance and removals', async () => {
+  vi.useFakeTimers();
   const live = round();
   begin(live);
+  live.game.updateProvisional({ text: 'a seal', speaker: 'microphone' });
   hear(live, 'seal', 'source:one');
   await settled(live);
   live.game.remove(live.content$.get()!.notes[0]!.id);
   live.game.sealInput();
+  await vi.advanceTimersByTimeAsync(1400);
   const history = live.events$.getAll();
   const id = vi.spyOn(crypto, 'randomUUID');
   const timer = vi.spyOn(globalThis, 'setTimeout');
   const random = vi.spyOn(Math, 'random');
   const kit = makeWordRushRound(history);
   expect(kit.getObservables(WordRushPlugin).content$.get()).toEqual(live.content$.get());
-  expect(kit.getObservables(WordRushInputPlugin).transcript$.get()).toEqual(live.transcript$.get());
+  expect(kit.getObservables(TranscriptIngestionPlugin).collectedUtterances$.get()).toEqual(
+    live.collectedUtterances$.get()
+  );
   const running = kit.start();
   expect(running.getObservables(EventLogPlugin).events$.getAll()).toEqual(history);
   expect(id).not.toHaveBeenCalled();
   expect(timer).not.toHaveBeenCalled();
   expect(random).not.toHaveBeenCalled();
   running.stop();
+  expect(running.getObservables(EventLogPlugin).events$.getAll()).toEqual(history);
+  expect(id).not.toHaveBeenCalled();
 });
 
 test('restored pending input resumes only on connect, without reopening input or repeating processed output', async () => {
@@ -127,7 +138,7 @@ test('restored pending input resumes only on connect, without reopening input or
   restored.game.connect(connection(request));
   hear(restored, 'orca', 'two');
   expect(request).toHaveBeenCalledOnce();
-  expect(restored.transcript$.get()).toHaveLength(1);
+  expect(restored.collectedUtterances$.get()).toHaveLength(1);
 });
 
 test('single-flight judging retains arrivals and deduplicates source-qualified IDs', async () => {
@@ -151,7 +162,7 @@ test('single-flight judging retains arrivals and deduplicates source-qualified I
   resolve(completion('seal'));
   await settled(value, 2);
   expect(value.content$.get()?.notes.map(note => note.text)).toEqual(['seal', 'orca']);
-  expect(value.transcript$.get()).toHaveLength(2);
+  expect(value.collectedUtterances$.get()).toHaveLength(2);
   expect(request).toHaveBeenCalledTimes(2);
 });
 
@@ -269,7 +280,7 @@ test('empty extraction advances without a decision call; oversize input is retai
   hear(value);
   await vi.waitFor(() => expect(value.judge$.get().failure?.policy.code).toBe('context_limit'));
   expect(value.content$.get()?.cursor).toBe(1);
-  expect(value.transcript$.get()).toHaveLength(2);
+  expect(value.collectedUtterances$.get()).toHaveLength(2);
 });
 
 test('terminal failures do not retry and a round cannot reset its own history', async () => {
