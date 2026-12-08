@@ -20,8 +20,11 @@ and the assets. Audio stays on-device; finalized text goes to the configured mod
 
 ## Organization and ownership
 
-`createNotesDemo.ts` owns one visit's runtime. `NotesDemo.tsx` renders it. `useNotesConnection.ts`
-owns admission while the host is listening, retry, and visit cancellation.
+`createNotesDemo.ts` owns one visit's runtime. `NotesDemo.tsx` composes `NotesConnection.tsx`
+with the persistent `NotesView.tsx`. The connection component owns admission when listening begins,
+retry, reconnection, and visit cancellation; it passes connection feedback to the view.
+The view subscribes to focused projections and stays mounted before model readiness and across
+pause/resume. Model readiness enables processing within the existing runtime, not a new document.
 `App.tsx` owns standalone capture through `createNotesCapture.ts`; the gallery supplies shared input.
 The capture owner retains its source callbacks through awaited stop/drain, disposes the microphone,
 then closes the runtime. A pending load or permission request is disposed immediately.
@@ -42,7 +45,7 @@ renderer. The public copy retains local transcript and microphone widgets until 
 version includes those widgets; `@katakit/react@0.3.0` provides the observable hook.
 The feature's `style.css` owns the
 surrounding notes/transcript layout.
-`App.tsx` also mounts the standalone view with its local transport. `NotesDemo.tsx` imports the feature CSS. Tests live in
+`App.tsx` also mounts the standalone view with its local transport. `NotesView.tsx` imports the feature CSS. Tests live in
 `tests/`. The feature CSS stays scoped so embedding does not import standalone defaults.
 `App.tsx` imports the standalone-only theme and renders the local page header
 and capture feedback above the feature view. These UI files are copied with this example
@@ -67,6 +70,10 @@ stopping/restarting capture reuses it. A changed connect function aborts admissi
 without clearing content, then reconnects if still listening. Failed admission and failed requests retry
 twice on their own; a new listening start retries once more. Never fail a whole response for a
 misused note ID: apply the rest (see `applyNotesResult.ts`).
+
+Stopping capture keeps the view, runtime, and admitted connection alive: final recognition can
+drain into the transcript, turn grouping can finish, and delayed inference can update the notes
+while listening is stopped. Resuming keeps the same history and does not reprocess accepted turns.
 
 ## Event model
 
