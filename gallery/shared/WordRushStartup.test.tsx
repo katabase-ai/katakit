@@ -146,13 +146,13 @@ test('the real gallery adapter has one round action, waits for both services, an
     });
   });
   const end = screen.getByRole('button', { name: 'End round' });
-  expect(end).toBe(start);
+  expect(screen.getAllByRole('button', { name: 'End round' })).toHaveLength(1);
   expect(screen.queryByRole('button', { name: /Pause/ })).toBeNull();
   expect(screen.getByRole('heading', { name: 'Name ocean animals.' })).toBeDefined();
   fireEvent.click(end);
   await screen.findByRole('button', { name: 'Remove Seal' });
   expect(mic.stop).toHaveBeenCalledOnce();
-  expect(screen.getByRole('button', { name: 'Next round' })).toBe(start);
+  expect(screen.getByRole('button', { name: 'Next round' })).toBe(end);
   view.unmount();
   await act(async () => {});
 });

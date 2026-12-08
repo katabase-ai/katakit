@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { WordRushDemo } from '../../examples/demos/word-rush/src/WordRushDemo';
-import { createWordRushDemo } from '../../examples/demos/word-rush/src/createWordRushDemo';
+import { createWordRushSession } from '../../examples/demos/word-rush/src/word-rush/session';
 import { WordRushRequestError } from '../../examples/demos/word-rush/src/wordRushModel';
 import { GalleryDemo } from './GalleryDemo';
 import { GalleryModelError, useGalleryModel } from './galleryModel';
@@ -83,53 +83,54 @@ export const WordRushGalleryDemo = () => {
   const input = session?.snapshot.input;
   const microphoneError = session?.snapshot.error ?? input?.error?.message;
   return (
-    <GalleryDemo
-      create={createWordRushDemo}
-      render={runtime => (
-        <WordRushDemo
-          showIntroduction={!hasHeader}
-          runtime={runtime}
-          listening={session?.snapshot.input.phase === 'running'}
-          startListening={startListening}
-          isListening={isListening}
-          stopListening={stopListening}
-          captureDisabled={
-            !session ||
-            session.snapshot.blocked ||
-            session.snapshot.transitioning ||
-            !session.snapshot.attached
-          }
-          setupMessage={
-            input?.phase === 'loading'
-              ? `Downloading speech model…${input.progress === undefined ? '' : ` ${Math.round(input.progress * 100)}%`}`
-              : 'Allow microphone access in your browser.'
-          }
-          connect={connectGallery && connect}
-          controls={
-            microphoneError && (
-              <p role="alert">
-                {microphoneError}
-                {session?.snapshot.blocked && ' Reload this page to try again.'}
-              </p>
-            )
-          }
-          connectionHelp={!model.settingsNotice && <p>Configure a judging connection to play.</p>}
-          renderModelControls={model.renderControls}
-          roundControlClassName="gallery-capture-toggle"
-          renderRoundButton={action => <GalleryCaptureControls action={action} />}
-          renderRoundControls={controls => (
-            <GalleryDemoCapture>
-              <div className="gallery-capture-controls gallery-capture-action">
-                <GalleryMicrophoneIndicator
-                  recording={input?.phase === 'running'}
-                  level={session?.snapshot.level ?? 0}
-                />
-                {controls}
-              </div>
-            </GalleryDemoCapture>
-          )}
-        />
+    <>
+      {!hasHeader && (
+        <>
+          <h1>Word rush</h1>
+          <p>Say your answers. Fill the board.</p>
+        </>
       )}
-    />
+      <GalleryDemo
+        create={createWordRushSession}
+        render={runtime => (
+          <WordRushDemo
+            session={runtime}
+            capture={{
+              state: input ?? { phase: 'idle' },
+              start: startListening,
+              stop: stopListening,
+              isListening,
+              disabled:
+                !session ||
+                session.snapshot.blocked ||
+                session.snapshot.transitioning ||
+                !session.snapshot.attached,
+            }}
+            connect={connectGallery && connect}
+            renderConnection={model.renderControls}
+            renderAction={action => (
+              <GalleryDemoCapture>
+                <div className="gallery-capture-controls gallery-capture-action">
+                  <GalleryMicrophoneIndicator
+                    recording={input?.phase === 'running'}
+                    level={session?.snapshot.level ?? 0}
+                  />
+                  <GalleryCaptureControls
+                    action={{ ...action, className: 'gallery-capture-toggle' }}
+                  />
+                  {action.status && <span role="status">{action.status}</span>}
+                </div>
+              </GalleryDemoCapture>
+            )}
+          />
+        )}
+      />
+      {microphoneError && microphoneError !== input?.error?.message && (
+        <p role="alert">
+          {microphoneError}
+          {session?.snapshot.blocked && ' Reload this page to try again.'}
+        </p>
+      )}
+    </>
   );
 };
