@@ -20,6 +20,22 @@ export const createNotesCapture = (callbacks: Pick<MicrophoneOptions, 'onState' 
     onProvisional: runtime.updateProvisional,
     onStop: runtime.flush,
   });
+  const finishCapture = async () => {
+    try {
+      // stop delivers the final recognition result; dispose suppresses further callbacks.
+      if (phase === 'running' || phase === 'stopping') await microphone.stop();
+    } finally {
+      // For loading/permission-pending starts, dispose cancels immediately.
+      await microphone.dispose();
+    }
+  };
+  const closeVisit = async () => {
+    try {
+      await finishCapture();
+    } finally {
+      runtime.close();
+    }
+  };
   return {
     runtime,
     toggle: async () => {
@@ -33,19 +49,7 @@ export const createNotesCapture = (callbacks: Pick<MicrophoneOptions, 'onState' 
     close: () => {
       if (closing) return closing;
       runtime.notes.pause();
-      closing = (async () => {
-        try {
-          try {
-            // stop delivers the final recognition result; dispose suppresses further callbacks.
-            if (phase === 'running' || phase === 'stopping') await microphone.stop();
-          } finally {
-            // For loading/permission-pending starts, dispose cancels immediately.
-            await microphone.dispose();
-          }
-        } finally {
-          runtime.close();
-        }
-      })();
+      closing = closeVisit();
       return closing;
     },
   };
