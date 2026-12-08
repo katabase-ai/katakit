@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { delay } from 'es-toolkit';
 import type { createNotesDemo } from './createNotesDemo';
-import { NotesRequestError, type NotesConnection } from './notesModel';
+import { NotesRequestError, type NotesConnection as NotesModelConnection } from './notesModel';
 
 type AdmissionState =
   | { type: 'idle' | 'connecting' | 'connected'; error?: never }
@@ -11,19 +11,27 @@ type AdmissionState =
 const RETRY_LIMIT = 2;
 const RETRY_AFTER_MS = 300;
 
+export type NotesConnectionFeedback = {
+  connecting: boolean;
+  admissionError?: NotesRequestError;
+};
+
 /**
- * Remote work follows capture: notes connect while the host is listening, never before. Failures
- * are retried automatically a bounded number of times; starting to listen again retries once more.
+ * Own admission and cancellation for one visit, independently of the document view.
+ * Listening starts admission; stopping capture retains the connection for drained turns and
+ * pending requests. Children remain mounted before readiness and across pause/resume.
  */
-export const useNotesConnection = ({
+export const NotesConnection = ({
   runtime,
   connect,
   listening = false,
+  children,
 }: {
   runtime: ReturnType<typeof createNotesDemo>;
-  connect?: (input: { signal: AbortSignal }) => Promise<NotesConnection>;
+  connect?: (input: { signal: AbortSignal }) => Promise<NotesModelConnection>;
   /** Whether the host is capturing speech. */
   listening?: boolean;
+  children: (feedback: NotesConnectionFeedback) => ReactNode;
 }) => {
   const [admission, setAdmission] = useState<AdmissionState>({ type: 'idle' });
   const owner = useRef<{ lifetime: AbortController; admission: AdmissionState }>(undefined);
@@ -113,8 +121,8 @@ export const useNotesConnection = ({
     return () => subscription.unsubscribe();
   }, [runtime, connectModel]);
 
-  return {
+  return children({
     connecting: admission.type === 'connecting',
     admissionError: admission.error,
-  };
+  });
 };
