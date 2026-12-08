@@ -4,13 +4,13 @@ import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'r
 import { createMicrophoneTranscriber } from '@katakit/transcription/browser';
 import type { TranscriptionState } from '@katakit/transcription';
 import { WordRushDemo } from './WordRushDemo';
-import { createWordRushDemo } from './createWordRushDemo';
-import { MicrophoneIndicator } from './ui/AudioCaptureControls';
+import { createWordRushSession } from './word-rush/session';
+import { MicrophoneIndicator } from './ui/MicrophoneIndicator';
 import { DemoPageWrapper, StandaloneCapture } from './ui/DemoPageWrapper';
 import './standalone.css';
 
 type Capture = {
-  runtime: ReturnType<typeof createWordRushDemo>;
+  runtime: ReturnType<typeof createWordRushSession>;
   helper?: ReturnType<typeof createMicrophoneTranscriber>;
   phase: TranscriptionState['phase'];
   disposal?: Promise<void>;
@@ -23,7 +23,7 @@ const App = ({ connect }: Pick<ComponentProps<typeof WordRushDemo>, 'connect'>) 
   const [level, setLevel] = useState(0);
   const owner = useRef<Capture>(undefined);
   useEffect(() => {
-    const current: Capture = { runtime: createWordRushDemo(), phase: 'idle' };
+    const current: Capture = { runtime: createWordRushSession(), phase: 'idle' };
     owner.current = current;
     setRuntime(current.runtime);
     return () => {
@@ -105,25 +105,22 @@ const App = ({ connect }: Pick<ComponentProps<typeof WordRushDemo>, 'connect'>) 
       description="Race the clock and collect spoken answers on a shared sticky-note board."
     >
       <WordRushDemo
-        runtime={runtime}
-        showIntroduction={false}
-        listening={input.phase === 'running'}
-        startListening={startListening}
-        isListening={isListening}
-        stopListening={stopListening}
+        session={runtime}
+        capture={{ state: input, start: startListening, stop: stopListening, isListening }}
         connect={connect}
-        setupMessage={
-          input.phase === 'loading'
-            ? `Downloading speech model…${input.progress === undefined ? '' : ` ${Math.round(input.progress * 100)}%`}`
-            : 'Allow microphone access in your browser.'
-        }
-        controls={input.error && <p role="alert">{input.error.message}</p>}
-        roundControlClassName="standalone-capture-button"
-        renderRoundControls={controls => (
+        renderAction={action => (
           <StandaloneCapture>
             <div className="standalone-capture">
               <MicrophoneIndicator active={input.phase === 'running'} level={level} />
-              {controls}
+              <button
+                type="button"
+                className="standalone-capture-button"
+                disabled={action.disabled}
+                onClick={action.onClick}
+              >
+                {action.label}
+              </button>
+              {action.status && <span role="status">{action.status}</span>}
             </div>
           </StandaloneCapture>
         )}

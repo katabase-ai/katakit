@@ -47,7 +47,8 @@ then install, build, and test all examples and the gallery against those package
 Real microphone/model and platform behavior still need the manual checks described in each example's guide.
 
 The standalone page and theme are shared by six editable demos; the microphone
-presentation by the five that use it. Edit `internal/examples/shared/` and run
+presentation by the four that use generic capture controls. Word Rush owns its round action
+and a local passive indicator that works with its pinned npm packages. Edit `internal/examples/shared/` and run
 `pnpm demos:ui-sync` to make relative file links in the editable demos;
 `pnpm demos:ui-check` checks the links and runs within `pnpm check`. The
 editable Bingo and Notes demos also link one plain-data transcript column and its

@@ -353,6 +353,9 @@ importers:
       '@katakit/react':
         specifier: 0.3.0
         version: 0.3.0(@katakit/core@0.3.0)(@types/react@19.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@katakit/transcript-ingestion':
+        specifier: 0.3.0
+        version: 0.3.0(@katakit/core@0.3.0)
       '@katakit/transcription':
         specifier: 0.2.0
         version: 0.2.0(react@19.3.1)(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))
@@ -759,6 +762,9 @@ importers:
       '@katakit/react':
         specifier: workspace:*
         version: link:../../../../pkgs/react
+      '@katakit/transcript-ingestion':
+        specifier: workspace:*
+        version: link:../../../../pkgs/transcript-ingestion
       '@katakit/transcription':
         specifier: workspace:*
         version: link:../../../../pkgs/transcription
