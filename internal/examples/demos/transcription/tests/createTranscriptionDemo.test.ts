@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createTranscriptionDemo } from '../src/transcription/createTranscriptionDemo';
-import type { UtteranceAddedEvent } from '@katakit/transcript-ingestion';
+import type { TranscriptionSegmentAddedEvent } from '@katakit/transcript-ingestion';
 
 const segment = {
   sourceId: 'recording-one',
@@ -63,8 +63,8 @@ test('restores deduplication while allowing distinct recordings to reuse segment
   expect(replay.state$.get().currentTurn?.text).toBe('Hello New recording');
   vi.advanceTimersByTime(1400);
   expect(replay.events$.getAll()).toMatchObject([
-    { type: 'utteranceAdded', speaker: 'recording-one' },
-    { type: 'utteranceAdded', speaker: 'recording-two' },
+    { type: 'transcriptionSegmentAdded', speaker: 'recording-one' },
+    { type: 'transcriptionSegmentAdded', speaker: 'recording-two' },
     { type: 'conversationTurnAdded', text: 'Hello New recording' },
   ]);
   replay.close();
@@ -121,7 +121,10 @@ test('close finalizes the pending turn once, completes the view, and ignores lat
   const history = demo.events$.getAll();
   expect(state.completedTurns).toMatchObject([{ text: 'Hello' }]);
   expect(state.currentTurn).toBeNull();
-  expect(history.map(event => event.type)).toEqual(['utteranceAdded', 'conversationTurnAdded']);
+  expect(history.map(event => event.type)).toEqual([
+    'transcriptionSegmentAdded',
+    'conversationTurnAdded',
+  ]);
   demo.close();
   demo.ingestSegment({ ...segment, id: 'late' });
   demo.updateProvisional('late draft');
@@ -160,8 +163,8 @@ test('capture drain clears drafts; runtime close finalizes the last input', () =
 });
 
 test('copies typed seed history instead of retaining caller-owned payloads', () => {
-  const record: UtteranceAddedEvent = {
-    type: 'utteranceAdded',
+  const record: TranscriptionSegmentAddedEvent = {
+    type: 'transcriptionSegmentAdded',
     id: JSON.stringify([segment.sourceId, segment.id]),
     speaker: segment.sourceId,
     text: 'Original',

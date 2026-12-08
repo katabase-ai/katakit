@@ -3,6 +3,7 @@ import mitt from 'mitt';
 import { MicrophoneTranscriberContext } from '@katakit/transcription/react';
 import type { GalleryInputSink } from './createGallerySpeech';
 import { useGallerySpeech } from './GallerySpeechProvider';
+import { finalSegmentEvent, provisionalSegmentEvent } from './microphoneSegmentEvents';
 
 type Microphone = NonNullable<ContextType<typeof MicrophoneTranscriberContext>>;
 
@@ -11,8 +12,8 @@ export const createGalleryMicrophoneInput = () => {
   const emitter: Microphone['emitter'] = mitt();
   return {
     emitter,
-    ingestSegment: segment => emitter.emit('utterance', segment),
-    updateProvisional: text => emitter.emit('provisionalUtterance', text),
+    ingestSegment: segment => emitter.emit(finalSegmentEvent, segment),
+    updateProvisional: text => emitter.emit(provisionalSegmentEvent, text),
     flush: () => emitter.emit('flush'),
     close: () => emitter.emit('close'),
   } satisfies GalleryInputSink & Pick<Microphone, 'emitter'>;

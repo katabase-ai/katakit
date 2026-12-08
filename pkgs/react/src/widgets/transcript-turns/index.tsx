@@ -8,11 +8,11 @@ export type TranscriptTurn = {
   text: string;
   /** Audio time in milliseconds; omit when the caller has no trustworthy timing. */
   startMs?: number;
-  /** Audio end on the same clock as startMs. Duration includes gaps between utterances. */
+  /** Audio end on the same clock as startMs. Duration includes gaps between segments. */
   endMs?: number;
 };
 
-/** Finalized utterances still waiting to become a completed turn. */
+/** Finalized segments still waiting to become a completed turn. */
 export type CurrentTranscriptTurn = Pick<TranscriptTurn, 'text' | 'startMs' | 'endMs'>;
 
 /** Caller-owned transcript content; the widget never acquires a runtime or microphone. */

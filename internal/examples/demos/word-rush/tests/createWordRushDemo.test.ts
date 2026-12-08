@@ -298,7 +298,7 @@ test('a finished round waits for pending judging before starting the next one', 
   expect(runtime.state$.value.phase).toBe('running');
 });
 
-test('long finalized utterances preserve answers across character boundaries', async () => {
+test('long finalized segments preserve answers across character boundaries', async () => {
   const runtime = game();
   const request = vi
     .fn<WordRushConnection['requestCompletion']>()

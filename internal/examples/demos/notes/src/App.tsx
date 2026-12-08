@@ -28,8 +28,8 @@ const App = ({ connect }: Pick<ComponentProps<typeof NotesDemo>, 'connect'>) => 
   }, []);
 
   useMicrophoneTranscriberCallbacks(microphone, {
-    onUtterance: runtime?.ingestSegment,
-    onProvisionalUtterance: runtime?.updateProvisional,
+    onTranscriptionSegment: runtime?.ingestSegment,
+    onProvisionalTranscriptionSegment: runtime?.updateProvisional,
     onFlush: runtime?.flush,
   });
 

@@ -1,11 +1,17 @@
 export { makeTranscriptIngestionPlugin } from './plugin';
+export {
+  chunkifyTranscript,
+  type TranscriptChunk,
+  type TranscriptChunkOptions,
+} from './chunkifyTranscript';
+export { extractWordsFromSegment, type TranscriptionWord } from './words';
 export type {
   ConversationTurn,
   ConversationTurnAddedEvent,
   PendingConversationTurn,
-  ProvisionalUtterance,
-  ProvisionalUtteranceAddedEvent,
+  ProvisionalTranscriptionSegment,
+  ProvisionalTranscriptionSegmentAddedEvent,
   TranscriptIngestionEvent,
-  Utterance,
-  UtteranceAddedEvent,
+  TranscriptionSegment,
+  TranscriptionSegmentAddedEvent,
 } from './events';

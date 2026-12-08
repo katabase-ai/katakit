@@ -267,8 +267,8 @@ export const createWordRushDemo = (existingEvents: KatakitEvent[] = []) => {
       if (seen.has(key)) return;
       seen.add(key);
       transient.provisional = '';
-      // Preserve whole utterances, including answers spanning an arbitrary character boundary.
-      // An oversized utterance pauses at the wire-size check rather than losing words.
+      // Preserve whole segments, including answers spanning an arbitrary character boundary.
+      // An oversized segment pauses at the wire-size check rather than losing words.
       game.recordSegment(key, segment.text);
       void process();
     }) satisfies MicrophoneOptions['onFinal'],

@@ -25,8 +25,8 @@ const App = ({ connect }: Pick<ComponentProps<typeof ListExtractionDemo>, 'conne
   }, []);
 
   useMicrophoneTranscriberCallbacks(microphone, {
-    onUtterance: runtime?.ingestSegment,
-    onProvisionalUtterance: runtime?.updateProvisional,
+    onTranscriptionSegment: runtime?.ingestSegment,
+    onProvisionalTranscriptionSegment: runtime?.updateProvisional,
   });
 
   if (!runtime) return <p role="status">Preparing dictation…</p>;

@@ -49,9 +49,15 @@ test('only a completed turn marks matching squares; Bingo events alone replay th
   expect(Object.values(board.marked$.get()!)).toEqual(Array(25).fill(false));
   checkReplay();
 
-  input.updateProvisionalUtterance({ speaker: 'mic', text: 'phrase 0' });
-  input.ingestUtterance({ id: 'a', speaker: 'mic', text: 'phrase', startMs: 0, endMs: 100 });
-  input.ingestUtterance({
+  input.updateProvisionalTranscriptionSegment({ speaker: 'mic', text: 'phrase 0' });
+  input.ingestTranscriptionSegment({
+    id: 'a',
+    speaker: 'mic',
+    text: 'phrase',
+    startMs: 0,
+    endMs: 100,
+  });
+  input.ingestTranscriptionSegment({
     id: 'b',
     speaker: 'mic',
     text: '0, phrase 1!',
@@ -70,7 +76,7 @@ test('only a completed turn marks matching squares; Bingo events alone replay th
   ).toEqual([0, 1]);
   checkReplay();
 
-  input.ingestUtterance({
+  input.ingestTranscriptionSegment({
     id: 'c',
     speaker: 'mic',
     text: 'phrase 5, phrase 6',

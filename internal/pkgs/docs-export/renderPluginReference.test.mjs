@@ -25,7 +25,7 @@ test('real plugin contracts expose inferred members, optional inputs and empty c
 
   const transcript = render('transcript-ingestion', 'makeTranscriptIngestionPlugin');
   assert.match(transcript, /collectedConversationTurns\$: WithProperty/);
-  assert.match(transcript, /ingestUtterance: \(utterance: Utterance\) => void/);
+  assert.match(transcript, /ingestTranscriptionSegment: \(segment: TranscriptionSegment\) => void/);
   assert.match(transcript, /\[START\]: \(\) => \(\) => void/);
   assert.match(transcript, /### Returns\n\nOriginal linked return type/);
   assert.ok(transcript.indexOf('## Methods') < transcript.indexOf('Full inferred signature'));

@@ -88,7 +88,7 @@ test('restarting from persisted history reconstructs exactly the live derived st
   expect(first.total$.get()).toBe(11);
   first.emitEvent({ type: 'add', amount: 2 });
   first.emitEvent({ type: 'set', value: 5 });
-  first.emitEvent({ type: 'provisionalUtteranceAdded', speaker: 'mic', text: 'draft' });
+  first.emitEvent({ type: 'provisionalTranscriptionSegmentAdded', speaker: 'mic', text: 'draft' });
   first.emitEvent({ type: 'add', amount: 3 });
   expect(first.total$.get()).toBe(8);
   first.stop();

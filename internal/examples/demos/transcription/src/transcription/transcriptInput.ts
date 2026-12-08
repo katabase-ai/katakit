@@ -24,13 +24,13 @@ export const createTranscriptInput = (initialEvents: readonly TranscriptIngestio
     Observable<TranscriptIngestionEvent>
   >;
   // Admission caches are reconstructed from the log, never a second transcript authority.
-  const utterances = views.collectedUtterances$.get();
-  const seen = new Set(utterances.map(utterance => utterance.id));
+  const segments = views.collectedTranscriptionSegments$.get();
+  const seen = new Set(segments.map(segment => segment.id));
   let closed = false;
   const flush = () => {
     if (closed) return;
-    if (views.provisionalUtterance$.get()?.text)
-      input.updateProvisionalUtterance({ speaker: 'input', text: '' });
+    if (views.provisionalTranscriptionSegment$.get()?.text)
+      input.updateProvisionalTranscriptionSegment({ speaker: 'input', text: '' });
   };
   return {
     views,
@@ -46,7 +46,7 @@ export const createTranscriptInput = (initialEvents: readonly TranscriptIngestio
       const endMs = segment.endMs ?? startMs;
       if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || startMs < 0 || endMs < startMs)
         throw new Error('Transcript audio timestamps must be finite, nonnegative, and ordered.');
-      input.ingestUtterance({
+      input.ingestTranscriptionSegment({
         id,
         speaker: segment.sourceId,
         text,
@@ -56,7 +56,7 @@ export const createTranscriptInput = (initialEvents: readonly TranscriptIngestio
       seen.add(id);
     },
     updateProvisional: (text: string) => {
-      if (!closed) input.updateProvisionalUtterance({ text, speaker: 'input' });
+      if (!closed) input.updateProvisionalTranscriptionSegment({ text, speaker: 'input' });
     },
     flush,
     close: () => {

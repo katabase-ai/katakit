@@ -24,18 +24,19 @@ export const useColorClashKatakit = () => {
   if (!microphone) throw new Error('MicrophoneTranscriberContext not found');
 
   useMicrophoneTranscriberCallbacks(microphone, {
-    onUtterance: utterance =>
-      katakit?.getMethods(TranscriptIngestionPlugin).ingestUtterance({
-        id: utterance.id,
-        text: utterance.text,
+    onTranscriptionSegment: segment =>
+      katakit?.getMethods(TranscriptIngestionPlugin).ingestTranscriptionSegment({
+        id: segment.id,
+        text: segment.text,
         speaker: 'microphone',
-        startMs: utterance.startMs ?? 0,
-        endMs: utterance.endMs ?? utterance.startMs ?? 0,
+        startMs: segment.startMs ?? 0,
+        endMs: segment.endMs ?? segment.startMs ?? 0,
       }),
-    onProvisionalUtterance: provisionalUtterance =>
-      katakit
-        ?.getMethods(TranscriptIngestionPlugin)
-        .updateProvisionalUtterance({ text: provisionalUtterance, speaker: 'microphone' }),
+    onProvisionalTranscriptionSegment: provisionalTranscriptionSegment =>
+      katakit?.getMethods(TranscriptIngestionPlugin).updateProvisionalTranscriptionSegment({
+        text: provisionalTranscriptionSegment,
+        speaker: 'microphone',
+      }),
   });
 
   const [remainingTime, setRemainingTime] = useState<number | null>(null);
@@ -59,9 +60,10 @@ export const useColorClashKatakit = () => {
       katakit
         ? {
             katakit,
-            utterances$: katakit.getObservables(TranscriptIngestionPlugin).utterances$,
-            provisionalUtterance$:
-              katakit.getObservables(TranscriptIngestionPlugin).provisionalUtterance$,
+            transcriptionSegments$:
+              katakit.getObservables(TranscriptIngestionPlugin).transcriptionSegments$,
+            provisionalTranscriptionSegment$:
+              katakit.getObservables(TranscriptIngestionPlugin).provisionalTranscriptionSegment$,
             game$: katakit.getObservables(ColorClashPlugin).game$,
             remainingTime,
           }
