@@ -277,7 +277,8 @@ export const createAudioInput = (
         } catch (error) {
           const cancelled =
             controller.signal.aborted ||
-            (error instanceof DOMException &&
+            (state$.value.source === 'tab' &&
+              error instanceof DOMException &&
               ['NotAllowedError', 'AbortError'].includes(error.name));
           if (media) await observe(media.stop(), failure);
           media = undefined;

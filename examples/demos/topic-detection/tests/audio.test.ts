@@ -211,3 +211,14 @@ test('a missing-audio error retains prior accepted content and can be retried', 
   expect(f.events).not.toContain('write');
   await f.input.dispose();
 });
+
+test('blocked local clip playback reports an error rather than appearing cancelled', async () => {
+  const f = fixture();
+  await f.input.select('clip');
+  f.input.setFile(new File(['audio'], 'sample.wav'));
+  f.delayMedia(Promise.reject(new DOMException('Playback was blocked', 'NotAllowedError')));
+  f.input.prepare();
+  await f.input.start();
+  expect(f.input.state$.value.input.error?.message).toContain('Playback was blocked');
+  await f.input.dispose();
+});
