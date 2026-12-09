@@ -5,6 +5,7 @@
 @import url('../../internal/site-ui/styles.css');
 
 .site {
+  --color-accent-ink: var(--color-paper);
   max-width: var(--container);
   margin-inline: auto;
 }

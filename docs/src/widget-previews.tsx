@@ -32,7 +32,11 @@ const TranscriptPreview = () => {
       <div className="widget-preview-options">
         <label>
           Order
-          <select value={order} onChange={event => setOrder(event.target.value as typeof order)}>
+          <select
+            className="site-select"
+            value={order}
+            onChange={event => setOrder(event.target.value as typeof order)}
+          >
             <option value="newest-first">Newest first</option>
             <option value="oldest-first">Oldest first</option>
           </select>
@@ -133,6 +137,7 @@ const CapturePreview = () => {
         <label>
           Scenario
           <select
+            className="site-select"
             value={scenario}
             onChange={event => {
               setScenario(event.target.value);
