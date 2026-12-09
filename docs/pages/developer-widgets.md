@@ -1,4 +1,4 @@
-# Developer components
+# Developer widgets
 
 Developer widgets are ready-to-render React components for building voice-to-visual applications. They cover common interface elements that many voice-to-visual applications need, either directly in the application or in developer tooling.
 

@@ -64,7 +64,7 @@ lifetime.
 
 Developer widgets are ready-to-render views for common interface needs in
 voice-to-visual applications. Supply your application's data and callbacks to use
-them alongside your own interface. See [Developer components](../../developer-components.md)
+them alongside your own interface. See [Developer widgets](../../developer-widgets.md)
 for their scope and architecture, and the individual references below for usage
 and configuration.
 

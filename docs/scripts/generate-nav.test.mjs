@@ -29,7 +29,7 @@ test('navigation follows the section order and uses directory READMEs as landing
         { label: 'Migrate an existing application', slug: 'event-sourcing/migration' },
       ],
     },
-    { label: 'Developer components', slug: 'developer-components' },
+    { label: 'Developer widgets', slug: 'developer-widgets' },
     {
       label: 'Application starters',
       slug: 'starters',

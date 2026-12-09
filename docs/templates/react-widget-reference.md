@@ -5,7 +5,7 @@
      replace every bracketed instruction before publishing. Keep the public API
      contract in source JSDoc, which generates the symbol reference. -->
 
-[In one or two sentences: what the widget renders, who should use it, and what the host owns. Link to the developer-components overview for the general distinction, rather than repeating it.]
+[In one or two sentences: what the widget renders, who should use it, and what the host owns. Link to the developer-widgets overview for the general distinction, rather than repeating it.]
 
 ## Use [component name]
 

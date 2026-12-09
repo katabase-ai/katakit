@@ -10,7 +10,7 @@ const sectionOrder = [
   'getting-started',
   'concepts',
   'event-sourcing',
-  'developer-components.md',
+  'developer-widgets.md',
   'starters',
   'contributing',
   'reference',

@@ -58,7 +58,7 @@ documentation assets. All manifest paths are relative to the bundle directory. P
 `kind: "guide"` covers all authored pages, including handwritten Reference pages;
 `kind: "api"` identifies generated API reference.
 `navigation` contains authored pages, with Event Sourcing after Tutorial,
-Developer components immediately before Application starters, and Contributing
+Developer widgets immediately before Application starters, and Contributing
 between Application starters and the package-named Reference section. Generated
 API pages remain in `pages` for existing links and public-export coverage, without sidebar entries.
 Navigation placement does not change page slugs or relative content links.

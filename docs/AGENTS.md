@@ -1,7 +1,7 @@
 # Documentation
 
 This directory owns Katakit's authored documentation and its local Vite viewer.
-`pages/` contains Quickstart, Tutorial, Event Sourcing, Developer components,
+`pages/` contains Quickstart, Tutorial, Event Sourcing, Developer widgets,
 Starters, Contributing, and package-named Reference pages;
 `src/` renders them; `scripts/` generates navigation and checks links.
 `../internal/pkgs/docs-export/` combines these pages with generated API reference for
@@ -14,7 +14,7 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
 - Write introductions and task instructions in `pages/getting-started/`, guided
   conceptual walkthroughs in `pages/concepts/`, event-sourcing design, implementation
   standards, and migration in `pages/event-sourcing/`, the reusable-UI concept in
-  `pages/developer-components.md`, platform walkthroughs in `pages/starters/`,
+  `pages/developer-widgets.md`, platform walkthroughs in `pages/starters/`,
   and reusable API behavior, lifecycle, configuration, and examples in
   `pages/reference/`. For new React widget pages, start from
   `templates/react-widget-reference.md`, which is not published. The copied
@@ -45,7 +45,7 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   root and commit `src/nav.json`. Root section order is defined in that script;
   Tutorial follows its explicit learning order; other children are ordered by filename,
   with pages before subsections, except for the explicit Contributing order. Event Sourcing
-  follows Tutorial; Developer components sits immediately before Application starters;
+  follows Tutorial; Developer widgets sits immediately before Application starters;
   Contributing sits between Application starters and Reference, with
   How to get started immediately after the section overview, then contributor practices,
   Development (including Style guide), Example demos, and Gallery.
