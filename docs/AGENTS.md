@@ -52,7 +52,9 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   Application starters explicitly orders React, Chrome extension, Electron, and Obsidian directly under
   the section without changing their URLs. The WIP MCP App page is omitted from navigation.
   Reference lists package pages directly under their full `@katakit/*` names, retaining
-  existing plugin URLs.
+  existing plugin URLs. Under `@katakit/react`, React hooks comes first, followed by
+  React-RxJS bindings, KatakitDevTools, and the remaining components alphabetically
+  by public name.
   Keep API contracts in Reference; Tutorial teaches through the message-list example.
   Event Sourcing owns application design, implementation standards, and migration.
 
