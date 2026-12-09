@@ -47,6 +47,8 @@ self.onmessage = async (event: MessageEvent<ReqMessage>) => {
     });
   } else if (event.data.type === 'addAudioChunk') {
     await addAudioChunk(event.data.chunk, event.data.sampleRate);
+  } else if (event.data.type === 'stop') {
+    await stop();
   }
 };
 
@@ -115,4 +117,9 @@ const addAudioChunk = async (chunk: Float32Array, sampleRate: number) => {
   const transcriber = await getTranscriber();
 
   transcriber.addAudio(chunk, sampleRate);
+};
+
+const stop = async () => {
+  const transcriber = await getTranscriber();
+  transcriber.stop();
 };
