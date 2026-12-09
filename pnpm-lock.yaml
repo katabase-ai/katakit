@@ -237,6 +237,9 @@ importers:
       '@katakit/core':
         specifier: 0.3.0
         version: 0.3.0
+      '@katakit/react':
+        specifier: 0.3.0
+        version: 0.3.0(@katakit/core@0.3.0)(@types/react@19.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@katakit/transcript-ingestion':
         specifier: 0.3.0
         version: 0.3.0(@katakit/core@0.3.0)

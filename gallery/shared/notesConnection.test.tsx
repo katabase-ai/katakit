@@ -21,9 +21,52 @@ const connection = (requestCompletion: NotesConnection['requestCompletion']): No
   requestCompletion,
 });
 const turn = (runtime: ReturnType<typeof createNotesDemo>, text: string) => {
-  runtime.notes.recordTurn({ id: crypto.randomUUID(), sourceId: 'microphone', text });
+  vi.useFakeTimers();
+  runtime.ingestSegment({ id: crypto.randomUUID(), sourceId: 'microphone', text });
+  vi.advanceTimersByTime(1400);
+  vi.useRealTimers();
 };
 afterEach(cleanup);
+
+test('focused views switch runtimes immediately and provisional input only updates the transcript', () => {
+  const first = createNotesDemo({
+    initialEvents: [
+      {
+        type: 'notesUpdated',
+        cursor: 0,
+        notes: [{ id: 'first', text: 'First visit', children: [] }],
+      },
+    ],
+  });
+  const second = createNotesDemo({
+    initialEvents: [
+      {
+        type: 'notesUpdated',
+        cursor: 0,
+        notes: [{ id: 'second', text: 'Second visit', children: [] }],
+      },
+    ],
+  });
+  const controls = vi.fn(controls => controls);
+  const view = render(<NotesDemo runtime={first} renderModelControls={controls} />);
+  expect(screen.getByText('First visit')).toBeTruthy();
+  controls.mockClear();
+  act(() => first.updateProvisional('A developing thought'));
+  const transcriptText = () =>
+    (
+      view.container.querySelector('[data-katakit-transcript-turns]')?.shadowRoot ??
+      screen.getByLabelText('Transcript')
+    ).textContent;
+  expect(transcriptText()).toContain('A developing thought');
+  expect(controls).not.toHaveBeenCalled();
+  view.rerender(<NotesDemo runtime={second} renderModelControls={controls} />);
+  expect(screen.getByText('Second visit')).toBeTruthy();
+  expect(screen.queryByText('First visit')).toBeNull();
+  expect(transcriptText()).not.toContain('A developing thought');
+  view.unmount();
+  first.close();
+  second.close();
+});
 
 test('notes connect only while listening; a source change aborts, preserves content and reconnects', async () => {
   const runtime = createNotesDemo();
@@ -50,7 +93,7 @@ test('notes connect only while listening; a source change aborts, preserves cont
   await vi.waitFor(() => expect(firstRequest).toHaveBeenCalledOnce());
   view.rerender(<NotesDemo runtime={runtime} connect={second} listening />);
   expect(signal.aborted).toBe(true);
-  expect(runtime.state$.get().notes.turns).toHaveLength(1);
+  expect(runtime.pendingTurns$.get()).toHaveLength(1);
   await act(async () => {
     finish(completion('Obsolete note'));
   });
@@ -61,7 +104,7 @@ test('notes connect only while listening; a source change aborts, preserves cont
   expect(JSON.parse(secondRequest.mock.calls[0]![0].body).messages[1].content).toContain(
     'Plan the launch.'
   );
-  expect(runtime.state$.get().notes.cursor).toBe(2);
+  await vi.waitFor(() => expect(runtime.cursor$.get()).toBe(2));
   view.unmount();
   runtime.close();
 });
@@ -102,7 +145,7 @@ test('exhaustion leaves capture usable and clear/new turns cannot restart or res
   expect(screen.queryByRole('button', { name: 'Clear notes' })).toBeNull();
   act(() => runtime.notes.clear());
   act(() => turn(runtime, 'Still transcribing.'));
-  expect(runtime.state$.get().notes.turns).toHaveLength(2);
+  expect(runtime.pendingTurns$.get()).toHaveLength(1);
   expect(request).toHaveBeenCalledOnce();
   expect(connect).toHaveBeenCalledOnce();
   view.unmount();

@@ -1,12 +1,8 @@
 import { createRoot } from 'react-dom/client';
 import { NotesRequestError } from './notesModel';
 import { useEffect, useState, type ComponentProps } from 'react';
-import {
-  useMicrophoneLevel,
-  useMicrophoneTranscriber,
-  useMicrophoneTranscriberCallbacks,
-} from '@katakit/transcription/react';
-import { createNotesDemo } from './createNotesDemo';
+import type { TranscriptionState } from '@katakit/transcription';
+import { createNotesCapture } from './createNotesCapture';
 import { NotesDemo } from './NotesDemo';
 import { AudioCaptureControls } from './ui/AudioCaptureControls';
 import { DemoPageWrapper } from './ui/DemoPageWrapper';
@@ -14,44 +10,55 @@ import './standalone.css';
 
 /** Standalone capture stays here; the gallery supplies its own shared input owner. */
 const App = ({ connect }: Pick<ComponentProps<typeof NotesDemo>, 'connect'>) => {
-  const microphone = useMicrophoneTranscriber();
-  const level = useMicrophoneLevel(microphone);
-  const [runtime, setRuntime] = useState<ReturnType<typeof createNotesDemo>>();
+  const [capture, setCapture] = useState<ReturnType<typeof createNotesCapture>>();
+  const [input, setInput] = useState<TranscriptionState>({ phase: 'idle' });
+  const [level, setLevel] = useState(0);
 
   useEffect(() => {
-    const demo = createNotesDemo();
-    setRuntime(demo);
+    let mounted = true;
+    const owner = createNotesCapture({
+      onState: next => {
+        if (mounted) setInput(next);
+      },
+      onLevel: next => {
+        if (mounted) setLevel(next);
+      },
+    });
+    setInput({ phase: 'idle' });
+    setLevel(0);
+    setCapture(owner);
     return () => {
-      demo.flush();
-      demo.close();
+      mounted = false;
+      void (async () => {
+        try {
+          await owner.close();
+        } catch (error) {
+          reportError(error);
+        }
+      })();
     };
   }, []);
 
-  useMicrophoneTranscriberCallbacks(microphone, {
-    onTranscriptionSegment: runtime?.ingestSegment,
-    onProvisionalTranscriptionSegment: runtime?.updateProvisional,
-    onFlush: runtime?.flush,
-  });
-
-  if (!runtime) return <p role="status">Preparing demo…</p>;
+  if (!capture) return <p role="status">Preparing demo…</p>;
+  const listening = input.phase === 'running';
   return (
     <DemoPageWrapper
       title="Structured notes"
       description="Talk through a plan. Notes take shape as you finish each thought."
       controls={
         <AudioCaptureControls
-          input={microphone.state}
-          active={microphone.listening}
+          input={input}
+          active={listening}
           level={level}
-          busy={microphone.busy}
-          onToggle={() => void microphone.toggle()}
+          busy={['loading', 'starting', 'stopping'].includes(input.phase)}
+          onToggle={() => void capture.toggle()}
         />
       }
     >
       <NotesDemo
-        runtime={runtime}
+        runtime={capture.runtime}
         connect={connect}
-        listening={microphone.listening}
+        listening={listening}
         showIntroduction={false}
       />
     </DemoPageWrapper>
