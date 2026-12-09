@@ -1,4 +1,5 @@
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import { useId, useState, type ComponentProps, type ReactNode } from 'react';
+import { Select } from '@base-ui/react/select';
 import { AudioCaptureControls, MicrophoneIndicator, TranscriptTurns } from '@katakit/react';
 import './widget-previews.css';
 
@@ -19,6 +20,98 @@ const PreviewControls = ({ children }: { children: ReactNode }) => (
   </div>
 );
 
+const orderOptions = [
+  { value: 'newest-first', label: 'Newest first' },
+  { value: 'oldest-first', label: 'Oldest first' },
+] as const;
+const scenarioOptions = [
+  { value: 'ready', label: 'Ready' },
+  { value: 'loading', label: 'Loading (disabled)' },
+  { value: 'error', label: 'Permission error' },
+] as const;
+
+const PreviewSelect = <Value extends string>({
+  label,
+  value,
+  items,
+  onValueChange,
+}: {
+  label: string;
+  value: Value;
+  items: readonly { value: Value; label: string }[];
+  onValueChange: (value: Value) => void;
+}) => {
+  const id = useId();
+  return (
+    <div className="widget-preview-select-field">
+      <label htmlFor={id}>{label}</label>
+      <Select.Root<Value>
+        items={items}
+        value={value}
+        onValueChange={next => {
+          if (next !== null) onValueChange(next);
+        }}
+      >
+        <Select.Trigger id={id} className="site-select widget-preview-select-trigger">
+          <span className="widget-preview-select-text">
+            <Select.Value />
+            {/* Reserve the widest option so changing selection never shifts the controls. */}
+            <span className="widget-preview-select-sizer" aria-hidden="true">
+              {items.map(item => (
+                <span key={item.value}>{item.label}</span>
+              ))}
+            </span>
+          </span>
+          <Select.Icon className="widget-preview-select-icon">
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              aria-hidden="true"
+            >
+              <path d="m4 6 4 4 4-4" />
+            </svg>
+          </Select.Icon>
+        </Select.Trigger>
+        <Select.Portal>
+          <Select.Positioner
+            className="widget-preview-select-positioner"
+            align="start"
+            sideOffset={4}
+            alignItemWithTrigger={false}
+          >
+            <Select.Popup className="widget-preview-select-popup">
+              <Select.List>
+                {items.map(item => (
+                  <Select.Item
+                    key={item.value}
+                    value={item.value}
+                    className="widget-preview-select-item"
+                  >
+                    <Select.ItemText>{item.label}</Select.ItemText>
+                    <Select.ItemIndicator className="widget-preview-select-icon">
+                      <svg
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        aria-hidden="true"
+                      >
+                        <path d="m3 8 3 3 7-7" />
+                      </svg>
+                    </Select.ItemIndicator>
+                  </Select.Item>
+                ))}
+              </Select.List>
+            </Select.Popup>
+          </Select.Positioner>
+        </Select.Portal>
+      </Select.Root>
+    </div>
+  );
+};
+
 const TranscriptPreview = () => {
   const [empty, setEmpty] = useState(false);
   const [order, setOrder] = useState<'newest-first' | 'oldest-first'>('newest-first');
@@ -26,17 +119,7 @@ const TranscriptPreview = () => {
   return (
     <section className="widget-preview" aria-label="TranscriptTurns preview">
       <PreviewControls>
-        <label>
-          Order
-          <select
-            className="site-select"
-            value={order}
-            onChange={event => setOrder(event.target.value as typeof order)}
-          >
-            <option value="newest-first">Newest first</option>
-            <option value="oldest-first">Oldest first</option>
-          </select>
-        </label>
+        <PreviewSelect label="Order" value={order} items={orderOptions} onValueChange={setOrder} />
         <label>
           <input
             type="checkbox"
@@ -121,21 +204,15 @@ const CapturePreview = () => {
   return (
     <section className="widget-preview" aria-label="AudioCaptureControls preview">
       <PreviewControls>
-        <label>
-          Scenario
-          <select
-            className="site-select"
-            value={scenario}
-            onChange={event => {
-              setScenario(event.target.value);
-              setActive(false);
-            }}
-          >
-            <option value="ready">Ready</option>
-            <option value="loading">Loading (disabled)</option>
-            <option value="error">Permission error</option>
-          </select>
-        </label>
+        <PreviewSelect
+          label="Scenario"
+          value={scenario}
+          items={scenarioOptions}
+          onValueChange={next => {
+            setScenario(next);
+            setActive(false);
+          }}
+        />
       </PreviewControls>
       <div className="widget-preview-stage" data-widget-screenshot="audio-capture-controls">
         <AudioCaptureControls
