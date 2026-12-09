@@ -14,7 +14,7 @@
   align-items: center;
   gap: var(--space-md) var(--space-lg);
   padding: var(--space-md) var(--space-lg);
-  border-top: 1px solid var(--color-rule);
+  border-bottom: 1px solid var(--color-rule);
   background: var(--color-paper-2);
   font-size: var(--text-sm);
 }

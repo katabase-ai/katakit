@@ -18,17 +18,6 @@ const TranscriptPreview = () => {
   const [showDuration, setShowDuration] = useState(false);
   return (
     <section className="widget-preview" aria-label="TranscriptTurns preview">
-      <div className="widget-preview-stage" data-widget-screenshot="transcript-turns">
-        <TranscriptTurns
-          completedTurns={empty ? [] : turns}
-          currentTurn={empty ? undefined : { text: 'We can stop for coffee', startMs: 8000 }}
-          provisionalText={empty ? undefined : 'near the bridge'}
-          currentLabel="Current turn"
-          provisionalLabel="Provisional text"
-          order={order}
-          showDuration={showDuration}
-        />
-      </div>
       <div className="widget-preview-options">
         <label>
           Order
@@ -58,6 +47,17 @@ const TranscriptPreview = () => {
           Empty transcript
         </label>
       </div>
+      <div className="widget-preview-stage" data-widget-screenshot="transcript-turns">
+        <TranscriptTurns
+          completedTurns={empty ? [] : turns}
+          currentTurn={empty ? undefined : { text: 'We can stop for coffee', startMs: 8000 }}
+          provisionalText={empty ? undefined : 'near the bridge'}
+          currentLabel="Current turn"
+          provisionalLabel="Provisional text"
+          order={order}
+          showDuration={showDuration}
+        />
+      </div>
     </section>
   );
 };
@@ -68,9 +68,6 @@ const MicrophonePreview = () => {
   const [small, setSmall] = useState(false);
   return (
     <section className="widget-preview" aria-label="MicrophoneIndicator preview">
-      <div className="widget-preview-stage" data-widget-screenshot="microphone-indicator">
-        <MicrophoneIndicator active={active} level={level} size={small ? 'small' : 'default'} />
-      </div>
       <div className="widget-preview-options">
         <label>
           <input
@@ -100,6 +97,9 @@ const MicrophonePreview = () => {
           />
         </label>
       </div>
+      <div className="widget-preview-stage" data-widget-screenshot="microphone-indicator">
+        <MicrophoneIndicator active={active} level={level} size={small ? 'small' : 'default'} />
+      </div>
     </section>
   );
 };
@@ -111,6 +111,23 @@ const CapturePreview = () => {
   const failed = scenario === 'error';
   return (
     <section className="widget-preview" aria-label="AudioCaptureControls preview">
+      <div className="widget-preview-options">
+        <label>
+          Scenario
+          <select
+            className="site-select"
+            value={scenario}
+            onChange={event => {
+              setScenario(event.target.value);
+              setActive(false);
+            }}
+          >
+            <option value="ready">Ready</option>
+            <option value="loading">Loading (disabled)</option>
+            <option value="error">Permission error</option>
+          </select>
+        </label>
+      </div>
       <div className="widget-preview-stage" data-widget-screenshot="audio-capture-controls">
         <AudioCaptureControls
           active={active}
@@ -132,23 +149,6 @@ const CapturePreview = () => {
             setActive(!active);
           }}
         />
-      </div>
-      <div className="widget-preview-options">
-        <label>
-          Scenario
-          <select
-            className="site-select"
-            value={scenario}
-            onChange={event => {
-              setScenario(event.target.value);
-              setActive(false);
-            }}
-          >
-            <option value="ready">Ready</option>
-            <option value="loading">Loading (disabled)</option>
-            <option value="error">Permission error</option>
-          </select>
-        </label>
       </div>
     </section>
   );
