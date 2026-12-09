@@ -4,10 +4,10 @@ import {
   ConversationTurn,
   ConversationTurnAddedEvent,
   PendingConversationTurn,
-  ProvisionalUtterance,
-  ProvisionalUtteranceAddedEvent,
-  Utterance,
-  UtteranceAddedEvent,
+  ProvisionalTranscriptionSegment,
+  ProvisionalTranscriptionSegmentAddedEvent,
+  TranscriptionSegment,
+  TranscriptionSegmentAddedEvent,
 } from './events';
 
 export const makeTranscriptIngestionPlugin = ({
@@ -25,14 +25,17 @@ export const makeTranscriptIngestionPlugin = ({
     observables: ({ getObservables }) => {
       const { events$ } = getObservables(EventLogPlugin);
 
-      const utterances$ = events$.pipe(
-        filter((event): event is UtteranceAddedEvent => event.type === 'utteranceAdded'),
-        map(({ meta: _meta, type: _type, ...utterance }) => utterance)
+      const transcriptionSegments$ = events$.pipe(
+        filter(
+          (event): event is TranscriptionSegmentAddedEvent =>
+            event.type === 'transcriptionSegmentAdded'
+        ),
+        map(({ meta: _meta, type: _type, ...segment }) => segment)
       );
-      const collectedUtterances$ = property(
-        utterances$.pipe(
-          scan((utterances, utterance) => [...utterances, utterance], [] as Utterance[]),
-          startWith([] as Utterance[])
+      const collectedTranscriptionSegments$ = property(
+        transcriptionSegments$.pipe(
+          scan((segments, segment) => [...segments, segment], [] as TranscriptionSegment[]),
+          startWith([] as TranscriptionSegment[])
         )
       );
 
@@ -49,32 +52,32 @@ export const makeTranscriptIngestionPlugin = ({
         )
       );
 
-      const provisionalUtterances$ = events$.pipe(
+      const provisionalTranscriptionSegments$ = events$.pipe(
         filter(
-          (event): event is ProvisionalUtteranceAddedEvent =>
-            event.type === 'provisionalUtteranceAdded'
+          (event): event is ProvisionalTranscriptionSegmentAddedEvent =>
+            event.type === 'provisionalTranscriptionSegmentAdded'
         ),
         map(
-          ({ meta: _meta, type: _type, ...provisionalUtterance }) =>
-            provisionalUtterance satisfies ProvisionalUtterance
+          ({ meta: _meta, type: _type, ...provisionalTranscriptionSegment }) =>
+            provisionalTranscriptionSegment satisfies ProvisionalTranscriptionSegment
         )
       );
 
-      const provisionalUtterance$ = property(
+      const provisionalTranscriptionSegment$ = property(
         events$.pipe(
           filter(
             (
               event
             ): event is
-              | ProvisionalUtteranceAddedEvent
-              | UtteranceAddedEvent
+              | ProvisionalTranscriptionSegmentAddedEvent
+              | TranscriptionSegmentAddedEvent
               | ConversationTurnAddedEvent =>
-              event.type === 'provisionalUtteranceAdded' ||
-              event.type === 'utteranceAdded' ||
+              event.type === 'provisionalTranscriptionSegmentAdded' ||
+              event.type === 'transcriptionSegmentAdded' ||
               event.type === 'conversationTurnAdded'
           ),
           map(event => {
-            if (event.type === 'provisionalUtteranceAdded') {
+            if (event.type === 'provisionalTranscriptionSegmentAdded') {
               const { meta: _meta, type: _type, ...provisional } = event;
               return provisional;
             }
@@ -88,29 +91,29 @@ export const makeTranscriptIngestionPlugin = ({
       const pendingConversationTurn$ = property(
         events$.pipe(
           filter(
-            (event): event is UtteranceAddedEvent | ConversationTurnAddedEvent =>
-              event.type === 'utteranceAdded' || event.type === 'conversationTurnAdded'
+            (event): event is TranscriptionSegmentAddedEvent | ConversationTurnAddedEvent =>
+              event.type === 'transcriptionSegmentAdded' || event.type === 'conversationTurnAdded'
           ),
           evolve((acc, event) => {
             if (event.type === 'conversationTurnAdded') {
               return [];
             }
-            const { type: _type, meta: _meta, ...utterance } = event;
-            return [...acc, utterance];
-          }, [] as Utterance[]),
+            const { type: _type, meta: _meta, ...segment } = event;
+            return [...acc, segment];
+          }, [] as TranscriptionSegment[]),
           evolve(
-            (acc, utterances) => {
-              if (utterances.length === 0) {
+            (acc, segments) => {
+              if (segments.length === 0) {
                 return null;
               }
-              const last = utterances[utterances.length - 1]!;
+              const last = segments[segments.length - 1]!;
               if (acc) {
                 return {
                   ...acc,
                   endMs: Math.max(acc.endMs, last.endMs),
                   text: acc.text + ' ' + last.text,
                 } satisfies PendingConversationTurn;
-              } else if (utterances.length === 1) {
+              } else if (segments.length === 1) {
                 return {
                   text: last.text,
                   startMs: last.startMs,
@@ -118,7 +121,7 @@ export const makeTranscriptIngestionPlugin = ({
                 } satisfies PendingConversationTurn;
               } else {
                 throw new Error(
-                  'Unexpected state: multiple utterances without existing accumulators'
+                  'Unexpected state: multiple segments without existing accumulators'
                 );
               }
             },
@@ -129,12 +132,12 @@ export const makeTranscriptIngestionPlugin = ({
       );
 
       return {
-        utterances$,
-        collectedUtterances$,
+        transcriptionSegments$,
+        collectedTranscriptionSegments$,
         conversationTurns$,
         collectedConversationTurns$,
-        provisionalUtterances$,
-        provisionalUtterance$,
+        provisionalTranscriptionSegments$,
+        provisionalTranscriptionSegment$,
         pendingConversationTurn$,
       };
     },
@@ -161,16 +164,18 @@ export const makeTranscriptIngestionPlugin = ({
       };
 
       return {
-        updateProvisionalUtterance: (provisionalUtterance: ProvisionalUtterance) => {
+        updateProvisionalTranscriptionSegment: (
+          provisionalTranscriptionSegment: ProvisionalTranscriptionSegment
+        ) => {
           emitEvent({
-            type: 'provisionalUtteranceAdded',
-            ...provisionalUtterance,
-          } satisfies Omit<ProvisionalUtteranceAddedEvent, 'meta'>);
+            type: 'provisionalTranscriptionSegmentAdded',
+            ...provisionalTranscriptionSegment,
+          } satisfies Omit<ProvisionalTranscriptionSegmentAddedEvent, 'meta'>);
         },
-        ingestUtterance: (utterance: Utterance) => {
+        ingestTranscriptionSegment: (segment: TranscriptionSegment) => {
           emitEvent({
-            type: 'utteranceAdded',
-            ...utterance,
+            type: 'transcriptionSegmentAdded',
+            ...segment,
           });
 
           cancelTimer();

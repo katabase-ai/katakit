@@ -35,7 +35,8 @@ copies. Both are private workspace packages with distinct names. Editable demos
 use `workspace:*` to link local Katakit libraries. Public demos install their
 pinned versions from npm, both inside and outside the workspace.
 
-Standalone copy checks use freshly packed local libraries outside the workspace.
+Standalone copy checks pair editable demos with freshly packed local libraries and
+public snapshots with their declared npm versions. Both run outside the workspace.
 After a package release, we update example dependencies in a reviewed follow-up
 and verify against npm. The [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
 owns the copy checks; the [release guide](https://github.com/katabase-ai/katakit/blob/main/.github/RELEASING.md)

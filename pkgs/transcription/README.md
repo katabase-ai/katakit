@@ -106,7 +106,7 @@ const Recorder = () => {
 
 The hook owns the microphone transcriber and returns `state`, `listening`, `busy`, `toggle`,
 and `emitter`. Pass the returned value to `useMicrophoneTranscriberCallbacks` to handle
-final utterances, provisional text, flush, and close events in the application. Use
+final segments, provisional text, flush, and close events in the application. Use
 `useMicrophoneLevel` for a live activity meter. On unmount, the hook stops capture and
 releases the model; the application owns its transcript and any connected runtime.
 Changing `model` replaces the transcriber without discarding that application state.
@@ -221,14 +221,15 @@ For native-host verification, see the [Electron](../../examples/starters/electro
 ## Connect to the transcript ingestion plugin
 
 The plugin remains optional and has no dependency on this utility. The application adapts
-recognition callbacks to the plugin's utterance methods:
+recognition callbacks to the plugin's segment methods:
 
 ```ts
 const input = createMicrophoneTranscriber({
   model: 'moonshine-small',
-  onProvisional: text => methods.updateProvisionalUtterance({ text, speaker: 'microphone' }),
+  onProvisional: text =>
+    methods.updateProvisionalTranscriptionSegment({ text, speaker: 'microphone' }),
   onFinal: segment =>
-    methods.ingestUtterance({
+    methods.ingestTranscriptionSegment({
       id: JSON.stringify([segment.sourceId, segment.id]),
       speaker: segment.sourceId,
       text: segment.text,

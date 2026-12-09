@@ -66,21 +66,17 @@ const latestPublishedVersion = async name => {
   return metadata.version;
 };
 
-const planDemo = async (root, name, resolveVersion) => {
+// Promotion and packed-package checks must materialize the same standalone files.
+export const demoSnapshotFiles = async (root, name, resolveVersion) => {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) throw new Error(`Invalid demo name: ${name}`);
   const source = join(root, 'internal/examples/demos', name);
-  const target = join(root, 'examples/demos', name);
   const sourceManifest = join(source, 'package.json');
   if (
     !lstatSync(source, { throwIfNoEntry: false })?.isDirectory() ||
     !lstatSync(sourceManifest, { throwIfNoEntry: false })?.isFile()
   )
     throw new Error(`Unknown development demo: ${name}`);
-  const targetStat = lstatSync(target, { throwIfNoEntry: false });
-  if (targetStat && !targetStat.isDirectory())
-    throw new Error(`Public demo must be a regular directory: ${target}`);
   const next = files(source, root, true);
-  const old = files(target, root);
   // Public and editable demos are distinct private workspace packages.
   const manifest = JSON.parse(next.get('package.json').toString());
   manifest.name = `@katakit/public-demo-${name}`;
@@ -100,6 +96,16 @@ const planDemo = async (root, name, resolveVersion) => {
     }
   }
   next.set('package.json', Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`));
+  return next;
+};
+
+const planDemo = async (root, name, resolveVersion) => {
+  const next = await demoSnapshotFiles(root, name, resolveVersion);
+  const target = join(root, 'examples/demos', name);
+  const targetStat = lstatSync(target, { throwIfNoEntry: false });
+  if (targetStat && !targetStat.isDirectory())
+    throw new Error(`Public demo must be a regular directory: ${target}`);
+  const old = files(target, root);
   const changes = [
     ...[...next]
       .filter(([path, content]) => !old.get(path)?.equals(content))

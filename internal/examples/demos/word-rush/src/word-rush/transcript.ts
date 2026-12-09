@@ -1,10 +1,13 @@
-import { makeTranscriptIngestionPlugin, type Utterance } from '@katakit/transcript-ingestion';
+import {
+  makeTranscriptIngestionPlugin,
+  type TranscriptionSegment,
+} from '@katakit/transcript-ingestion';
 import { mergeMap, type Observable } from 'rxjs';
 
 export const TranscriptIngestionPlugin = makeTranscriptIngestionPlugin();
 
 export type FinalizedWord = {
-  utteranceId: string;
+  segmentId: string;
   index: number;
   text: string;
   startOffset: number;
@@ -12,23 +15,25 @@ export type FinalizedWord = {
 };
 
 /**
- * Word deliveries derived from finalized utterances, not separately recorded facts.
+ * Word deliveries derived from finalized segments, not separately recorded facts.
  * Positions are UTF-16 text offsets, not word-level audio times. English segmentation
  * matches the demo's recognizer. Synchronous history is retained; live-only consumers
  * can use skipReplay(). Provisional revisions and turn grouping produce no words.
  */
-export const finalizedWords = (utterances$: Observable<Utterance>): Observable<FinalizedWord> => {
+export const finalizedWords = (
+  transcriptionSegments$: Observable<TranscriptionSegment>
+): Observable<FinalizedWord> => {
   const segmenter = new Intl.Segmenter('en', { granularity: 'word' });
-  return utterances$.pipe(
-    mergeMap(utterance =>
-      [...segmenter.segment(utterance.text)]
-        .filter(segment => segment.isWordLike)
-        .map((segment, index) => ({
-          utteranceId: utterance.id,
+  return transcriptionSegments$.pipe(
+    mergeMap(segment =>
+      [...segmenter.segment(segment.text)]
+        .filter(word => word.isWordLike)
+        .map((word, index) => ({
+          segmentId: segment.id,
           index,
-          text: segment.segment,
-          startOffset: segment.index,
-          endOffset: segment.index + segment.segment.length,
+          text: word.segment,
+          startOffset: word.index,
+          endOffset: word.index + word.segment.length,
         }))
     )
   );

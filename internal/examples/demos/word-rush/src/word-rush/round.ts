@@ -1,5 +1,5 @@
 import { EventLogPlugin, makeKatakit, type KatakitEvent } from '@katakit/core';
-import type { Utterance } from '@katakit/transcript-ingestion';
+import type { TranscriptionSegment } from '@katakit/transcript-ingestion';
 import { TranscriptIngestionPlugin, finalizedWords } from './transcript';
 import { WordRushPlugin } from './plugin';
 
@@ -15,17 +15,17 @@ export const createWordRushRound = (existingEvents: KatakitEvent[] = []) => {
   const game = running.getMethods(WordRushPlugin);
   const transcript = running.getObservables(TranscriptIngestionPlugin);
   // Producer-side retransmission protection, scoped to this round's input adapter.
-  const seen = new Set(transcript.collectedUtterances$.get().map(utterance => utterance.id));
+  const seen = new Set(transcript.collectedTranscriptionSegments$.get().map(segment => segment.id));
   return {
     game,
-    ingestUtterance: (utterance: Utterance) => {
-      if (seen.has(utterance.id)) return;
-      seen.add(utterance.id);
-      if (!game.ingestUtterance(utterance)) seen.delete(utterance.id);
+    ingestTranscriptionSegment: (segment: TranscriptionSegment) => {
+      if (seen.has(segment.id)) return;
+      seen.add(segment.id);
+      if (!game.ingestTranscriptionSegment(segment)) seen.delete(segment.id);
     },
     ...running.getObservables(WordRushPlugin),
     ...transcript,
-    words$: finalizedWords(transcript.utterances$),
+    words$: finalizedWords(transcript.transcriptionSegments$),
     events$: running.getObservables(EventLogPlugin).events$,
     stop: running.stop,
   };

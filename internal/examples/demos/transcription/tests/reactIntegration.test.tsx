@@ -164,21 +164,30 @@ test('transcription bindings render empty, pending and completed turns across re
   const kit = makeKatakit({ plugins: [TranscriptIngestionPlugin.configure({})] });
   const runtime = kit.start();
   const methods = runtime.getMethods(TranscriptIngestionPlugin);
-  const { collectedConversationTurns$, pendingConversationTurn$, provisionalUtterance$ } =
-    kit.getObservables(TranscriptIngestionPlugin);
+  const {
+    collectedConversationTurns$,
+    pendingConversationTurn$,
+    provisionalTranscriptionSegment$,
+  } = kit.getObservables(TranscriptIngestionPlugin);
   const View = () => {
     const turns = useObservableLatest(collectedConversationTurns$);
     const current = useObservableLatest(pendingConversationTurn$);
-    const provisional = useObservableLatest(provisionalUtterance$);
+    const provisional = useObservableLatest(provisionalTranscriptionSegment$);
     return <output>{`${turns.length}|${current?.text ?? '-'}|${provisional?.text ?? '-'}`}</output>;
   };
   const view = render(<View />);
 
   expect(view.getByRole('status').textContent).toBe('0|-|-');
-  act(() => methods.updateProvisionalUtterance({ text: 'Hello', speaker: 'mic' }));
+  act(() => methods.updateProvisionalTranscriptionSegment({ text: 'Hello', speaker: 'mic' }));
   expect(view.getByRole('status').textContent).toBe('0|-|Hello');
   act(() =>
-    methods.ingestUtterance({ id: '1', speaker: 'mic', text: 'Hello.', startMs: 0, endMs: 100 })
+    methods.ingestTranscriptionSegment({
+      id: '1',
+      speaker: 'mic',
+      text: 'Hello.',
+      startMs: 0,
+      endMs: 100,
+    })
   );
   expect(view.getByRole('status').textContent).toBe('0|Hello.|-');
   act(() => runtime.stop());

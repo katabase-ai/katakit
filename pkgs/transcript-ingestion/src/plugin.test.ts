@@ -1,6 +1,6 @@
 import { EventLogPlugin, type KatakitEvent, makeKatakit } from '@katakit/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { makeTranscriptIngestionPlugin, type Utterance } from './index';
+import { makeTranscriptIngestionPlugin, type TranscriptionSegment } from './index';
 
 const create = (existingEvents: KatakitEvent[] = []) => {
   const transcript = makeTranscriptIngestionPlugin({ turnSilenceMs: 1000 });
@@ -15,7 +15,13 @@ const create = (existingEvents: KatakitEvent[] = []) => {
   };
 };
 
-const first: Utterance = { id: 'one', text: 'Good', speaker: 'mic', startMs: 10, endMs: 40 };
+const first: TranscriptionSegment = {
+  id: 'one',
+  text: 'Good',
+  speaker: 'mic',
+  startMs: 10,
+  endMs: 40,
+};
 beforeEach(() => {
   vi.useFakeTimers();
 });
@@ -23,31 +29,37 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-test('records interim input and clears the current draft on an utterance or completed turn', () => {
+test('records interim input and clears the current draft on a segment or completed turn', () => {
   const { state, start, history } = create();
   const { input, stop } = start();
   expect(state.pendingConversationTurn$.get()).toBeNull();
-  expect(state.provisionalUtterance$.get()).toBeNull();
-  input.updateProvisionalUtterance({ speaker: 'mic', text: 'Go' });
-  expect(state.provisionalUtterance$.get()?.text).toBe('Go');
-  input.ingestUtterance(first);
-  expect(state.provisionalUtterance$.get()).toBeNull();
+  expect(state.provisionalTranscriptionSegment$.get()).toBeNull();
+  input.updateProvisionalTranscriptionSegment({ speaker: 'mic', text: 'Go' });
+  expect(state.provisionalTranscriptionSegment$.get()?.text).toBe('Go');
+  input.ingestTranscriptionSegment(first);
+  expect(state.provisionalTranscriptionSegment$.get()).toBeNull();
   vi.advanceTimersByTime(900);
-  input.ingestUtterance({ ...first, id: 'two', text: 'morning', startMs: 50, endMs: 90 });
-  input.updateProvisionalUtterance({ speaker: 'mic', text: 'next' });
+  input.ingestTranscriptionSegment({
+    ...first,
+    id: 'two',
+    text: 'morning',
+    startMs: 50,
+    endMs: 90,
+  });
+  input.updateProvisionalTranscriptionSegment({ speaker: 'mic', text: 'next' });
   vi.advanceTimersByTime(999);
   expect(state.collectedConversationTurns$.get()).toEqual([]);
   const pending = { text: 'Good morning', startMs: 10, endMs: 90 };
   expect(state.pendingConversationTurn$.get()).toEqual(pending);
   vi.advanceTimersByTime(1);
   expect(state.collectedConversationTurns$.get()).toEqual([{ ...pending, id: expect.any(String) }]);
-  expect(state.provisionalUtterance$.get()).toBeNull();
+  expect(state.provisionalTranscriptionSegment$.get()).toBeNull();
   expect(state.pendingConversationTurn$.get()).toBeNull();
   expect(history.getAll().map(e => e.type)).toEqual([
-    'provisionalUtteranceAdded',
-    'utteranceAdded',
-    'utteranceAdded',
-    'provisionalUtteranceAdded',
+    'provisionalTranscriptionSegmentAdded',
+    'transcriptionSegmentAdded',
+    'transcriptionSegmentAdded',
+    'provisionalTranscriptionSegmentAdded',
     'conversationTurnAdded',
   ]);
   stop();
@@ -56,11 +68,11 @@ test('records interim input and clears the current draft on an utterance or comp
 test('draining and the silence timer cannot complete the same pending turn twice', () => {
   const { start, state, history } = create();
   const { input, stop } = start();
-  input.ingestUtterance(first);
+  input.ingestTranscriptionSegment(first);
   stop();
   vi.advanceTimersByTime(2000);
   expect(history.getAll().map(event => event.type)).toEqual([
-    'utteranceAdded',
+    'transcriptionSegmentAdded',
     'conversationTurnAdded',
   ]);
   expect(state.pendingConversationTurn$.get()).toBeNull();
@@ -69,12 +81,14 @@ test('draining and the silence timer cannot complete the same pending turn twice
 test('reconstructs finalized and pending turns before start without rearming the live detector', () => {
   const live = create();
   const { input, stop } = live.start();
-  input.ingestUtterance(first);
+  input.ingestTranscriptionSegment(first);
   vi.advanceTimersByTime(1000);
-  input.ingestUtterance({ ...first, id: 'two', text: 'Later' });
+  input.ingestTranscriptionSegment({ ...first, id: 'two', text: 'Later' });
   const saved = live.history.getAll();
   const replay = create(saved);
-  expect(replay.state.collectedUtterances$.get()).toEqual(live.state.collectedUtterances$.get());
+  expect(replay.state.collectedTranscriptionSegments$.get()).toEqual(
+    live.state.collectedTranscriptionSegments$.get()
+  );
   expect(replay.state.collectedConversationTurns$.get()).toEqual(
     live.state.collectedConversationTurns$.get()
   );

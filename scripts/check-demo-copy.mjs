@@ -1,18 +1,31 @@
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runPnpm as run, withExamplePackages } from './example-test-packages.mjs';
+import { demoSnapshotFiles } from './promote-demos.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const args = process.argv.slice(2);
 const selected = args.find(arg => arg !== '--registry');
+const registry = args.includes('--registry');
+const editable = !registry && selected !== 'gallery';
 if (args.some(arg => arg.startsWith('--') && arg !== '--registry'))
   throw new Error('Usage: pnpm demos:copy-check [name] [--registry]');
 const names = selected
   ? [selected]
-  : readdirSync(join(root, 'examples/demos'), { withFileTypes: true })
+  : readdirSync(join(root, editable ? 'internal/examples/demos' : 'examples/demos'), {
+      withFileTypes: true,
+    })
       .filter(entry => entry.isDirectory())
       .map(entry => entry.name);
 const checkServer = async (cwd, gallery) => {
@@ -90,12 +103,24 @@ const checkServer = async (cwd, gallery) => {
 };
 
 await withExamplePackages(
-  async useLocalPackages => {
+  async (useLocalPackages, archives) => {
     for (const name of names) {
       const temporary = mkdtempSync(join(tmpdir(), 'katakit-demo-copy-'));
       const target = join(temporary, name);
       try {
-        run(root, ['examples:copy', name === 'gallery' ? 'gallery' : `demos/${name}`, target]);
+        if (editable) {
+          const files = await demoSnapshotFiles(root, name, dependency => {
+            if (!archives[dependency]) throw new Error(`Missing packed dependency: ${dependency}`);
+            return archives[dependency];
+          });
+          for (const [path, content] of files) {
+            const destination = join(target, path);
+            mkdirSync(dirname(destination), { recursive: true });
+            writeFileSync(destination, content);
+          }
+        } else {
+          run(root, ['examples:copy', name === 'gallery' ? 'gallery' : `demos/${name}`, target]);
+        }
         useLocalPackages(target);
         run(target, ['install', '--no-frozen-lockfile']);
         run(target, ['build']);
@@ -119,5 +144,5 @@ await withExamplePackages(
       }
     }
   },
-  { registry: args.includes('--registry') }
+  { registry }
 );

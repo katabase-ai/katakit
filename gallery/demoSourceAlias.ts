@@ -10,6 +10,13 @@ export const developmentDemoAlias = existsSync(
         find: /^\.\.\/\.\.\/examples\/demos\//,
         replacement: `${resolve(import.meta.dirname, '../internal/examples/demos')}/`,
       },
+      {
+        find: /^\.\/microphoneSegmentEvents$/,
+        replacement: resolve(
+          import.meta.dirname,
+          '../internal/examples/shared/microphoneSegmentEvents.ts'
+        ),
+      },
     ]
   : [];
 

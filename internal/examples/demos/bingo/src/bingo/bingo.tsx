@@ -138,7 +138,7 @@ const BingoBody = ({
   const winningLines = useObservableLatest(board.winningLanes$);
   const completed = useObservableLatest(transcript.collectedConversationTurns$);
   const current = useObservableLatest(transcript.pendingConversationTurn$);
-  const provisional = useObservableLatest(transcript.provisionalUtterance$);
+  const provisional = useObservableLatest(transcript.provisionalTranscriptionSegment$);
 
   const microphone = use(MicrophoneTranscriberContext);
   if (!microphone) {
@@ -146,8 +146,8 @@ const BingoBody = ({
   }
 
   useMicrophoneTranscriberCallbacks(microphone, {
-    onUtterance: bingoKatakit.ingestUtterance,
-    onProvisionalUtterance: bingoKatakit.updateProvisionalUtterance,
+    onTranscriptionSegment: bingoKatakit.ingestTranscriptionSegment,
+    onProvisionalTranscriptionSegment: bingoKatakit.updateProvisionalTranscriptionSegment,
   });
 
   if (!squares || !marked) return null;

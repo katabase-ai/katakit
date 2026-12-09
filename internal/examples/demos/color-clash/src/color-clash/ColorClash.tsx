@@ -260,10 +260,12 @@ const Transcript = ({
 }) => {
   const transcriptRef = useRef<HTMLDivElement>(null);
 
-  const utterances = useObservable(colorClashKatakit.utterances$);
-  const provisionalUtterance = useObservableLatest(colorClashKatakit.provisionalUtterance$);
+  const segments = useObservable(colorClashKatakit.transcriptionSegments$);
+  const provisionalTranscriptionSegment = useObservableLatest(
+    colorClashKatakit.provisionalTranscriptionSegment$
+  );
 
-  const transcript = utterances.map(u => u.text).join(' ');
+  const transcript = segments.map(u => u.text).join(' ');
 
   useLayoutEffect(() => {
     if (transcriptRef.current) transcriptRef.current.scrollLeft = transcriptRef.current.scrollWidth;
@@ -280,8 +282,8 @@ const Transcript = ({
       {transcript ? (
         <>
           <span>{transcript} </span>
-          {provisionalUtterance && (
-            <span className="color-clash-provisional">{provisionalUtterance.text}</span>
+          {provisionalTranscriptionSegment && (
+            <span className="color-clash-provisional">{provisionalTranscriptionSegment.text}</span>
           )}
         </>
       ) : undefined}
