@@ -20,7 +20,7 @@ you're changing.
 - [Prepare a package release](https://github.com/katabase-ai/katakit/blob/main/.agents/skills/release/SKILL.md)
   — propose versions and changelogs, then prepare a release PR after agreement.
 - [Update examples after a release](https://github.com/katabase-ai/katakit/blob/main/.agents/skills/update-examples/SKILL.md)
-  — update demo and starter dependency versions and verify independent installs against npm.
+  — promote editable demos and verify independent installs against npm.
 
 Scoped `AGENTS.md` files hold the rules for an area of the repository; skills describe
 how to carry out a particular kind of work. Follow both when they apply.

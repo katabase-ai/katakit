@@ -1,12 +1,11 @@
 import { expect, test, vi } from 'vitest';
-import type { MicrophoneOptions } from '@katakit/transcription/browser';
 import { TranscriptionError } from '@katakit/transcription';
-import { createGallerySpeech } from './createGallerySpeech';
+import { createGallerySpeech, type GalleryMicrophoneOptions } from './createGallerySpeech';
 
 const fixture = () => {
   const events: string[] = [];
   const inputs: {
-    callbacks: MicrophoneOptions;
+    callbacks: GalleryMicrophoneOptions;
     sourceId?: string;
     disposed: boolean;
     tail?: Promise<void>;
@@ -264,7 +263,7 @@ test('downloads without a demo attachment or microphone start, then retains the 
 test('reports load, microphone, and recording outcomes to the host without recognized text', async () => {
   const reported: Record<string, unknown>[] = [];
   let demoId = 'bingo';
-  let callbacks: MicrophoneOptions | undefined;
+  let callbacks: GalleryMicrophoneOptions | undefined;
   let sourceId: string | undefined;
   const owner = createGallerySpeech({
     onEvent: event => reported.push(event),
@@ -310,6 +309,14 @@ test('reports load, microphone, and recording outcomes to the host without recog
   expect(reported[0]).toMatchObject({ outcome: 'completed', model: 'moonshine-small' });
   expect(reported[2]).toMatchObject({ outcome: 'granted' });
   expect(reported[4]).toMatchObject({ segmentCount: 2 });
+  await owner.start();
+  await Promise.all([owner.stop(), owner.stop('tabHidden')]);
+  expect(reported.some(event => event.type === 'capturePausedOnTabHidden')).toBe(false);
+  await owner.start();
+  await Promise.all([owner.stop('tabHidden'), owner.stop('tabHidden')]);
+  expect(reported.filter(event => event.type === 'capturePausedOnTabHidden')).toEqual([
+    { type: 'capturePausedOnTabHidden', demoId: 'notes' },
+  ]);
   expect(JSON.stringify(reported)).not.toContain('spoken');
   await owner.select('whisper-tiny');
   expect(reported.at(-1)).toEqual({

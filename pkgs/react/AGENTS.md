@@ -6,7 +6,7 @@ Re-export the observable timeline from the package's `src/index.ts` barrel.
   React views. The former accumulates deliveries since subscription; the latter
   requires a synchronous value on every subscription. Both release their view
   subscription on unmount, not the runtime or microphone. See the
-  [observable hook reference](../../docs/pages/reference/react.md#observable-message-history).
+  [observable hook reference](../../docs/pages/reference/react/README.md#observable-message-history).
 - The home for DevTools is this package. Keep their UI components
   internal to DevTools rather than exposing a public design system or duplicating them
   into examples.

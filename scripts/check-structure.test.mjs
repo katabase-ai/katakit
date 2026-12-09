@@ -20,7 +20,7 @@ const fixture = t => {
   };
   write(
     'pnpm-workspace.yaml',
-    "packages:\n  - 'pkgs/*'\n  - 'internal/pkgs/*'\n  - 'examples/demos/*'\n  - 'docs'\n  - 'gallery'\n\nlinkWorkspacePackages: true\n"
+    "packages:\n  - 'pkgs/*'\n  - 'internal/pkgs/*'\n  - 'internal/examples/demos/*'\n  - 'internal/examples/shared'\n  - 'examples/demos/*'\n  - 'docs'\n  - 'gallery'\n\nlinkWorkspacePackages: false\n"
   );
   write(
     'pkgs/core/package.json',
@@ -33,13 +33,22 @@ const fixture = t => {
   );
   write('pkgs/core/src/index.ts', 'export const value = 1;');
   write(
+    'internal/examples/shared/package.json',
+    JSON.stringify({
+      name: '@katakit/demo-shared',
+      private: true,
+      dependencies: { '@katakit/core': 'workspace:*' },
+    })
+  );
+  write(
     'internal/pkgs/docs-export/package.json',
     JSON.stringify({ name: '@katakit/docs-export', private: true })
   );
   write('internal/site-ui/styles.css', "@import './components.css';");
   write('internal/site-ui/components.css', '.site-button { display: block; }');
   for (const [path, name] of [
-    ['examples/demos/bingo', '@katakit/demo-bingo'],
+    ['internal/examples/demos/bingo', '@katakit/demo-bingo'],
+    ['examples/demos/bingo', '@katakit/public-demo-bingo'],
     ['gallery', '@katakit/gallery'],
     ['examples/starters/react-web', '@katakit/react-starter'],
   ]) {
@@ -49,7 +58,7 @@ const fixture = t => {
         name,
         private: true,
         scripts: { build: 'vite build' },
-        dependencies: { '@katakit/core': '0.0.0' },
+        dependencies: { '@katakit/core': path.startsWith('internal/') ? 'workspace:*' : '0.0.0' },
       })
     );
     write(`${path}/README.md`, '# Example');
@@ -57,6 +66,7 @@ const fixture = t => {
     write(`${path}/src/main.ts`, 'export const value = 1;');
   }
   write('gallery/shared/view.ts', "import '../../examples/demos/bingo/src/main';");
+  write('gallery/shared/dev-view.ts', "import '../../internal/examples/demos/bingo/src/main';");
   write('gallery/shared/style.css', "@import '../../internal/site-ui/components.css';");
   return { root, write, manifest };
 };
@@ -81,6 +91,24 @@ test('private packages cannot live under pkgs', t =>
         value.private = true;
       }),
     /pkgs\/ requires/
+  ));
+test('every editable demo must provide the shared source dependencies', t =>
+  rejects(
+    t,
+    ({ manifest }) =>
+      manifest('internal/examples/shared', shared => {
+        shared.dependencies.react = '^19.0.0';
+      }),
+    /must declare react to use inlined shared files/
+  ));
+test('demos must not depend on the shared package itself', t =>
+  rejects(
+    t,
+    ({ manifest }) =>
+      manifest('internal/examples/demos/bingo', demo => {
+        demo.dependencies['@katakit/demo-shared'] = 'workspace:*';
+      }),
+    /@katakit\/demo-shared cannot depend on a private workspace package/
   ));
 test('internal build tools must stay private', t =>
   rejects(
@@ -125,12 +153,21 @@ test('literal template-string imports cannot escape an example', t =>
     t,
     ({ write }) =>
       write(
-        'examples/demos/bingo/src/main.ts',
+        'internal/examples/demos/bingo/src/main.ts',
         'void import(`../../../../gallery/shared/view`);'
       ),
     /escapes its demo directory/
   ));
-test('demo manifests reject workspace protocols', t =>
+test('editable demos reject registry pins for Katakit packages', t =>
+  rejects(
+    t,
+    ({ manifest }) =>
+      manifest('internal/examples/demos/bingo', value => {
+        value.dependencies['@katakit/core'] = '0.0.0';
+      }),
+    /must use workspace:\*/
+  ));
+test('public demo manifests reject workspace protocols', t =>
   rejects(
     t,
     ({ manifest }) =>
@@ -153,6 +190,26 @@ test('gallery composition does not allow arbitrary repository imports', t =>
     t,
     ({ write }) => write('gallery/shared/view.ts', "import '../../pkgs/core/src/index';"),
     /escapes its gallery directory/
+  ));
+test('development demos cannot import public snapshots', t =>
+  rejects(
+    t,
+    ({ write }) =>
+      write(
+        'internal/examples/demos/bingo/src/main.ts',
+        "import '../../../../../examples/demos/bingo/src/main';"
+      ),
+    /escapes its demo directory/
+  ));
+test('public demos cannot import development demos', t =>
+  rejects(
+    t,
+    ({ write }) =>
+      write(
+        'examples/demos/bingo/src/main.ts',
+        "import '../../../../internal/examples/demos/bingo/src/main';"
+      ),
+    /escapes its demo directory/
   ));
 test('gallery copies still require registry dependency versions', t =>
   rejects(
@@ -199,4 +256,26 @@ test('symlinks in example sources are rejected', { skip: process.platform === 'w
     ({ root }) => symlinkSync('main.ts', join(root, 'examples/demos/bingo/src/linked.ts')),
     /must be regular files, not symlinks/
   )
+);
+test(
+  'editable demos may link regular shared files, while public demos may not',
+  { skip: process.platform === 'win32' },
+  t => {
+    const { root, write } = fixture(t);
+    write('internal/examples/shared/ui.ts', 'export const shared = 1;');
+    symlinkSync('../../../shared/ui.ts', join(root, 'internal/examples/demos/bingo/src/ui.ts'));
+    assert.deepEqual(checkStructure(root), []);
+    symlinkSync('main.ts', join(root, 'examples/demos/bingo/src/link.ts'));
+    assert.ok(checkStructure(root).some(problem => /must be regular files/.test(problem)));
+  }
+);
+test(
+  'editable demo links cannot escape the internal shared directory',
+  { skip: process.platform === 'win32' },
+  t =>
+    rejects(
+      t,
+      ({ root }) => symlinkSync('main.ts', join(root, 'internal/examples/demos/bingo/src/link.ts')),
+      /escapes internal\/examples\/shared/
+    )
 );

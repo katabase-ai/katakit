@@ -57,7 +57,7 @@ export const GallerySpeechProvider = ({
     const update = () => setSession({ owner, snapshot: owner.getSnapshot() });
     const unsubscribe = owner.subscribe(update);
     const hidden = () => {
-      if (document.hidden) void owner.stop();
+      if (document.hidden) void owner.stop('tabHidden');
     };
     document.addEventListener('visibilitychange', hidden);
     update();

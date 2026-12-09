@@ -8,10 +8,13 @@ const apacheLicense = readFileSync(join(root, 'LICENSE'), 'utf8');
 
 // pnpm supplies the workspace paths, so new packages and workspace globs are
 // checked without maintaining a second list here.
+const cli = process.env.npm_execpath;
+const args = ['-r', 'list', '--depth', '-1', '--json'];
 const packages = JSON.parse(
-  execFileSync('pnpm', ['-r', 'list', '--depth', '-1', '--json'], {
+  execFileSync(cli ? process.execPath : 'pnpm', cli ? [cli, ...args] : args, {
     cwd: root,
     encoding: 'utf8',
+    shell: !cli && process.platform === 'win32',
   }),
 );
 

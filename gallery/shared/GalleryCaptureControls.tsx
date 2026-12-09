@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { GalleryDemoCapture } from './GalleryDemoHeader';
+import { useGalleryEvents } from './galleryEvents';
 import { useGallerySpeech } from './GallerySpeechProvider';
 import { GalleryMicrophoneIndicator } from './GalleryMicrophoneIndicator';
 import { GalleryTermsContext } from './GalleryTermsContext';
@@ -88,9 +89,22 @@ export const GalleryCaptureControls = (
         };
       }
 ) => {
+  const { report } = useGalleryEvents();
   if ('action' in props) {
-    const { label, ...button } = props.action;
-    return <CaptureButton {...button}>{label}</CaptureButton>;
+    const { label, onClick, ...button } = props.action;
+    return (
+      <CaptureButton
+        {...button}
+        onClick={() => {
+          // A game's primary action starts a round; secondary actions cancel setup or end it.
+          if (!button.secondary && !button['aria-disabled'])
+            report({ type: 'captureStartClicked' });
+          onClick();
+        }}
+      >
+        {label}
+      </CaptureButton>
+    );
   }
   return <SpeechCaptureControls {...props} />;
 };
@@ -102,6 +116,7 @@ const SpeechCaptureControls = ({
   presentation = 'default',
 }: SpeechCaptureProps) => {
   const session = useGallerySpeech();
+  const { report } = useGalleryEvents();
   const statusId = useId();
   // Raw levels jump between silence and full ten times a second. Rise at once but fall gradually,
   // so the glyph's fill reads as speech rather than flickering between empty and full.
@@ -121,7 +136,11 @@ const SpeechCaptureControls = ({
   const failure = snapshot.error ?? snapshot.input.error?.message;
   const disabled =
     snapshot.blocked || (!preparing && (snapshot.transitioning || !snapshot.attached));
-  const toggle = () => void (preparing ? owner.cancel() : recording ? owner.stop() : owner.start());
+  const toggle = () => {
+    if (preparing) return void owner.cancel();
+    report({ type: recording ? 'capturePauseClicked' : 'captureStartClicked' });
+    void (recording ? owner.stop() : owner.start());
+  };
 
   if (presentation === 'welcome')
     return (

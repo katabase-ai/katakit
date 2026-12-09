@@ -8,6 +8,9 @@ import type { TranscriptionModelId } from '@katakit/transcription/browser';
  * model output, or any other visitor-entered content; keep it that way when adding one.
  */
 export type GalleryEventDetail =
+  | { type: 'captureStartClicked' }
+  | { type: 'capturePauseClicked' }
+  | { type: 'capturePausedOnTabHidden' }
   | { type: 'speechModelChanged'; model: TranscriptionModelId }
   | {
       type: 'speechModelLoadFinished';

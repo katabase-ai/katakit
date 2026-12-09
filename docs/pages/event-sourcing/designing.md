@@ -85,29 +85,29 @@ every in-memory event.
 
 An event must contain enough information for the application to understand the
 accepted input when it reads the history later. Leaving out a supplied identity or
-speaker can make it impossible to distinguish utterances or determine who spoke.
+speaker can make it impossible to distinguish segments or determine who spoke.
 Include information that matters to the application, not every field available
 from the source.
 
-Suppose a finalized utterance arrives with an ID, speaker, text, and audio timestamps:
+Suppose a finalized segment arrives with an ID, speaker, text, and audio timestamps:
 
 ```ts
 // Do: retain the supplied identity and speaker along with the content.
 emitEvent({
-  type: 'utteranceAdded',
-  id: utterance.id,
-  speaker: utterance.speaker,
-  text: utterance.text,
-  startMs: utterance.startMs,
-  endMs: utterance.endMs,
+  type: 'transcriptionSegmentAdded',
+  id: segment.id,
+  speaker: segment.speaker,
+  text: segment.text,
+  startMs: segment.startMs,
+  endMs: segment.endMs,
 });
 ```
 
 ```ts
 // Don't: design a text-only event when identity and speaker matter.
 emitEvent({
-  type: 'utteranceAdded',
-  text: utterance.text,
+  type: 'transcriptionSegmentAdded',
+  text: segment.text,
 });
 ```
 

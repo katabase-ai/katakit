@@ -76,7 +76,15 @@ test('navigation follows the section order and uses directory READMEs as landing
       children: [
         { label: '@katakit/core', slug: 'reference/core' },
         { label: '@katakit/persistence', slug: 'reference/plugins/persistence' },
-        { label: '@katakit/react', slug: 'reference/react' },
+        {
+          label: '@katakit/react',
+          slug: 'reference/react',
+          children: [
+            { label: 'Audio capture controls', slug: 'reference/react/audio-capture-controls' },
+            { label: 'Microphone indicator', slug: 'reference/react/microphone-indicator' },
+            { label: 'Transcript turns', slug: 'reference/react/transcript-turns' },
+          ],
+        },
         { label: '@katakit/transcript-ingestion', slug: 'reference/plugins/transcript-ingestion' },
         { label: '@katakit/transcription', slug: 'reference/transcription' },
       ],

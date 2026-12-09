@@ -48,7 +48,7 @@ test('unmount while listening stops capture, emits the final segment and flush, 
   const { order } = setup();
   const view = renderHook(() => useMicrophoneTranscriber());
   const { emitter } = view.result.current;
-  emitter.on('utterance', segment => order.push(segment.text));
+  emitter.on('transcriptionSegment', segment => order.push(segment.text));
   emitter.on('flush', () => order.push('flush'));
   emitter.on('close', () => order.push('close'));
   expect(view.result.current.listening).toBe(false);
@@ -64,21 +64,21 @@ test('unmount while listening stops capture, emits the final segment and flush, 
 
 test('toggle stops a running session and forwards level, provisional text, and state', async () => {
   const { transcribers } = setup();
-  const onProvisionalUtterance = vi.fn();
+  const onProvisionalTranscriptionSegment = vi.fn();
   const view = renderHook(() => {
     const microphone = useMicrophoneTranscriber();
     const level = useMicrophoneLevel(microphone);
-    useMicrophoneTranscriberCallbacks(microphone, { onProvisionalUtterance });
+    useMicrophoneTranscriberCallbacks(microphone, { onProvisionalTranscriptionSegment });
     return { microphone, level };
   });
   await act(() => view.result.current.microphone.toggle());
   act(() => transcribers[0]!.options.onLevel?.(0.5));
   expect(view.result.current.level).toBe(0.5);
   act(() => transcribers[0]!.options.onProvisional?.('partial words'));
-  expect(onProvisionalUtterance).toHaveBeenCalledWith('partial words');
+  expect(onProvisionalTranscriptionSegment).toHaveBeenCalledWith('partial words');
   const segment = { sourceId: 'test', id: 'draft', text: 'timed words', startMs: 0, endMs: 500 };
   act(() => transcribers[0]!.options.onProvisional?.(segment.text, segment));
-  expect(onProvisionalUtterance).toHaveBeenLastCalledWith(segment.text, segment);
+  expect(onProvisionalTranscriptionSegment).toHaveBeenLastCalledWith(segment.text, segment);
 
   await act(() => view.result.current.microphone.toggle());
   expect(transcribers[0]!.stop).toHaveBeenCalledOnce();

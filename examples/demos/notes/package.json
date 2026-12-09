@@ -1,5 +1,5 @@
 {
-  "name": "@katakit/demo-notes",
+  "name": "@katakit/public-demo-notes",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@katakit/core": "0.3.0",
+    "@katakit/react": "0.3.0",
     "@katakit/transcript-ingestion": "0.3.0",
     "@katakit/transcription": "0.2.0",
     "@toon-format/toon": "2.1.0",

@@ -23,21 +23,53 @@ inside a gallery that presents it alongside other demos:
   taking that host along in a standalone copy. The Gallery page explains how the
   host composes, publishes, and switches between demos.
 
-Both hosts use the same demo implementation.
+These are hosting choices, not separate implementations of the feature. Which
+version of a demo each host uses is a separate question.
 
-## Checking standalone copies
+## Development and published versions
 
-`examples/demos/` holds both the demos we edit in the workspace and the
-directories people copy. Workspace linking uses local Katakit libraries, but a
-copied demo installs the package versions declared in its manifest from npm.
-A workspace build therefore cannot prove that the copy works with those
-published versions.
+### Current state
 
-Standalone copy checks use freshly packed local libraries outside the workspace.
+`internal/examples/demos/` holds editable demos; `examples/demos/` holds public
+copies. Both are private workspace packages with distinct names. Editable demos
+use `workspace:*` to link local Katakit libraries. Public demos install their
+pinned versions from npm, both inside and outside the workspace.
+
+Standalone copy checks pair editable demos with freshly packed local libraries and
+public snapshots with their declared npm versions. Both run outside the workspace.
 After a package release, we update example dependencies in a reviewed follow-up
 and verify against npm. The [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
 owns the copy checks; the [release guide](https://github.com/katabase-ai/katakit/blob/main/.github/RELEASING.md)
 owns package publication and version updates.
+
+### Split directories and promotion
+
+The demo directories are now separate:
+
+```text
+internal/
+  examples/demos/<name>/   editable development authority
+examples/
+  demos/<name>/            reviewed, independently copyable public snapshot
+  starters/                unchanged; no second starter tree
+gallery/                   one host, selecting development or public demos
+```
+
+- **Development:** Maintainers edit internal demos against local packages without
+  changing the copies visitors download. The two trees need not match.
+- **Copying:** `pnpm demos:promote <name>` previews additions, updates and removals;
+  `--write` copies a committed development demo into its public directory. Review
+  and commit the resulting public diff separately. The tool excludes credentials
+  and generated output and preserves the public copy's distinct private package name.
+- **Published dependencies:** Promotion resolves each Katakit package's `latest` tag
+  on npm before writing any snapshot and pins the exact version returned. After a
+  release, promote all demos with `pnpm demos:promote --all --write`. Verify the
+  promoted copies with `pnpm demos:copy-check --registry`.
+- **Gallery and website:** Local gallery development uses development demos;
+  normal builds and standalone gallery copies use public copies. A website still chooses
+  demos from a pinned Katakit revision, so promotion will not update it
+  automatically. Public source links and copy commands will point to the promoted
+  snapshots at the revision the website adopts.
 
 ## Reusing code across demos
 
@@ -60,25 +92,30 @@ The reuse approach must satisfy these requirements:
 - A demo never depends on gallery-specific code.
 
 Some common ways to share code do not work for independently copyable
-demos. Importing from a sibling demo or using symlinks would make a standalone
-copy depend on the checkout's layout. A shared UI package would add a dependency
+demos. Importing from a sibling demo or leaving symlinks in public demos would
+make a standalone copy depend on the checkout's layout. A shared UI package would add a dependency
 for code the recipient should be able to edit locally.
 
-Instead, we copy deliberately shared files into each demo and provide utility
-scripts to check that those copies stay in sync. The scripts copy whole files.
+Instead, editable demos link deliberately shared files and promotion inlines
+their contents into public copies. Shared files remain whole: there is no templating
+or partial-file rewriting.
 
 That leaves us with three types of code:
 
 - **Demo code** stays in the owning demo, including components that merely look
   similar to another demo's. A standalone demo cannot import files from a sibling
   directory.
-- **Shared files** live as ordinary local files in each demo. Canonical
-  sources under `scripts/standalone-ui/` are copied in full, and a read-only check
-  detects drift in those intentional copies.
+- **Shared files** live in the private `internal/examples/shared/` workspace package,
+  whose dependencies must already be declared by every editable demo. Editable demos may use
+  relative file symlinks to this directory; the UI sync/check commands maintain
+  the current three links. Promotion resolves approved links to regular files.
+  Public copies change only through promotion and contain no symlinks.
 - **Gallery code** stays in `gallery/`, which can import demos but is not imported
   by them. A standalone gallery copy carries the demo sources and styles it
   composes as regular files.
 
 The [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
-lists the sync and check commands. The [copy-maintenance proposal](https://github.com/katabase-ai/katakit/issues/21#issuecomment-7322251430)
-tracks the design discussion.
+owns the current sync and check commands.
+
+Directory links, chained links, and links outside the shared-source directory
+are rejected. Public snapshots remain regular, independently copyable files.

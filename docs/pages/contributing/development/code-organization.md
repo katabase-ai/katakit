@@ -2,38 +2,80 @@
 
 Choose placement by what the code ships and who owns its behavior:
 
-| Location                    | Role and publication intent                                                      | Dependency boundary                                                                                 |
-| --------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `pkgs/<name>/`              | Libraries intended for publication as `@katakit/<name>`, even while unpublished. | Public libraries and registry dependencies at runtime; private build tools may be dev dependencies. |
-| `internal/pkgs/<name>/`     | Private workspace build tools with their own dependency manifests.               | May read repository source and docs; expose build commands rather than application APIs.            |
-| `internal/<purpose>/`       | Plain assets, with no workspace manifest. `internal/site-ui/` is CSS-only.       | Assets stay in their directory; consumers own markup and behavior.                                  |
-| `examples/demos/<name>/`    | Private feature applications in the root workspace.                              | Ordinary library versions and local application files; no private workspace package dependencies.   |
-| `examples/starters/<name>/` | Private, independently installed platform starters outside the root workspace.   | Registry dependencies and local application files; no outside files.                                |
-| `docs/`                     | Authored guides and a private workspace viewer.                                  | Public APIs and plain internal CSS; the exporter owns the portable bundle.                          |
-| `gallery/`                  | Private gallery host and portable gallery modules in the root workspace.         | Composes demo source and internal CSS; standalone copies materialize those inputs.                  |
+| Location                          | Role and publication intent                                                      | Dependency boundary                                                                                 |
+| --------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `pkgs/<name>/`                    | Libraries intended for publication as `@katakit/<name>`, even while unpublished. | Public libraries and registry dependencies at runtime; private build tools may be dev dependencies. |
+| `internal/pkgs/<name>/`           | Private workspace build tools with their own dependency manifests.               | May read repository source and docs; expose build commands rather than application APIs.            |
+| `internal/<purpose>/`             | Plain assets, with no workspace manifest. `internal/site-ui/` is CSS-only.       | Assets stay in their directory; consumers own markup and behavior.                                  |
+| `internal/examples/demos/<name>/` | Editable feature applications in the root workspace.                             | Local library links and local application files; no sibling or gallery imports.                     |
+| `internal/examples/shared/`       | Private workspace package owning the linked demo source files.                   | Declares only dependencies the editable demos also provide.                                         |
+| `examples/demos/<name>/`          | Private workspace packages holding independently copyable public snapshots.      | Ordinary library versions and local application files; no private workspace package dependencies.   |
+| `examples/starters/<name>/`       | Private, independently installed platform starters outside the root workspace.   | Registry dependencies and local application files; no outside files.                                |
+| `docs/`                           | Authored guides and a private workspace viewer.                                  | Public APIs and plain internal CSS; the exporter owns the portable bundle.                          |
+| `gallery/`                        | Private gallery host and portable gallery modules in the root workspace.         | Composes demo source and internal CSS; standalone copies materialize those inputs.                  |
 
 Root `scripts/` orchestrates repository checks and copying; use a private tool package when a
 build tool needs its own dependencies. Do not turn an asset directory into a package merely to
 share it. Public library source must not import applications, private tools, or internal assets.
 Import other libraries through their public entry points, not relative sibling source paths.
 
-Examples own their code, configuration, permissions, and small local UI. Use registry versions
-in example manifests. Root workspace linking and root-only `workspace:*` overrides keep
-local demo development on the checkout's libraries, including between a library release and
-the follow-up update to example dependency versions. Add new public libraries to these
-root overrides. Independent starters and standalone copies do not inherit the root settings.
-The root build completes public libraries before building consumers, because pnpm's
-recursive ordering can miss local dependency edges when registry pins differ from local versions.
-No example source or asset may be a symlink. A feature demo or starter must not import sibling
+Examples own their code, configuration, permissions, and small local UI. Editable demos
+use `workspace:*` for Katakit libraries. Public demos, starters and the gallery install
+their declared registry versions; the workspace does not override them with local libraries.
+Public demos and starters may not contain symlinks. Editable demos may link regular files
+under `internal/examples/shared/`; promotion inlines those files into public snapshots.
+Other symlinks remain prohibited. A feature demo or starter must not import sibling
 examples or files elsewhere in the repository.
 
-The root `gallery/` host is an explicit composition exception: it imports feature demos' `src/`
-directories and plain internal CSS. Its copy workflow carries those inputs as regular files and
+The root `gallery/` host is an explicit composition exception: its development server uses
+editable demos, while normal builds use public copies. It imports public demo `src/`
+directories and plain internal CSS; development-only resolution redirects these imports to
+the internal demos. Its copy workflow carries public inputs as regular files and
 rewrites the copied imports. When adding another gallery source input, update the gallery's
 own dependencies, the copy inputs in `scripts/copy-example.mjs`, and the corresponding narrow
 allowance in `scripts/check-structure.mjs`, then verify a standalone gallery copy.
 See [Example demos](../example-demos.md) for the rationale behind standalone demos,
 gallery composition, and development versus published copies.
+
+## Dependency decisions
+
+Agents must not add a new dependency to any package manifest unless the user explicitly
+instructs them to add it. This includes `dependencies`, `devDependencies`,
+`peerDependencies`, and `optionalDependencies` in public libraries, private tools,
+examples, starters, the gallery, and other workspace packages. A request to build a
+feature or add a test does not, by itself, authorize a new package. If the work cannot
+be done correctly using the package's declared dependencies or platform APIs, stop and
+ask which dependency, if any, to add. Do not silently import an undeclared transitive
+package instead; a workspace install may hide that missing declaration.
+
+For example, suppose a demo already depends on React and React DOM and needs a test
+that its transcript frame renders a heading on the server. The test can use the
+declared `react-dom/server` entry point without adding a DOM environment:
+
+**Do** (illustrative, when server rendering covers the behavior under test):
+
+```ts
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+const html = renderToStaticMarkup(createElement('aside', { 'aria-label': 'Transcript' }, 'Hello'));
+if (!html.includes('Transcript')) throw new Error('Missing transcript label');
+```
+
+**Don't** add a DOM test dependency without an explicit request:
+
+```json
+{
+  "devDependencies": {
+    "happy-dom": "^18.0.1"
+  }
+}
+```
+
+Server rendering does not replace a DOM interaction test. If the behavior actually
+requires a browser-like DOM and the package has no declared test environment for it,
+ask before introducing one. This rule governs _new_ dependencies; it does not prohibit
+using dependencies already declared by a package.
 
 ## Add or change a library
 
@@ -92,11 +134,15 @@ Vite consumers can select workspace source through `resolve.conditions` and, for
 packages. There is no root TypeScript config or workspace source-path alias; each project owns
 its configuration.
 
-Use the [React observable hooks](../../reference/react.md#observable-message-history)
+Use the [React observable hooks](../../reference/react/README.md#observable-message-history)
 for runtime views when the installed `@katakit/react` version includes them;
-[React-RxJS](../../reference/react.md#react-rxjs-bindings) remains an alternative.
+[React-RxJS](../../reference/react/README.md#react-rxjs-bindings) remains an alternative.
 The optional microphone ownership hook is exported from
 `@katakit/transcription/react`; the observable timeline is available from `@katakit/react`.
+The [Transcript Turns widget](../../reference/react/transcript-turns.md) is a
+Katakit-styled, shadow-root-isolated view of caller-owned plain data; demo components
+own their page layout, input sources, and runtime lifecycle instead of duplicating
+widget styling or moving domain-specific orchestration into the React package.
 
 ## Stateful plugins
 
@@ -121,10 +167,14 @@ local capture helper. Feature demos and starters continue to own their small loc
 For standalone gallery copies, `examples:copy` materializes the CSS under `styles/` and rewrites
 only the copied imports. Straightforward duplication keeps feature examples directly usable;
 the composed gallery's copy workflow carries its extra inputs. Symlinks require checkout support
-and are not a portable download contract; a shared React package would add a UI dependency to
-examples intended to be modified independently. The three canonical files under
-`scripts/standalone-ui/` are an intentional exception to manual duplication:
-`pnpm demos:ui-sync` copies them into demos and `pnpm demos:ui-check` detects drift.
+and are not a portable download contract, so they are confined to editable demos and inlined
+by promotion. The page, capture, and theme files under `internal/examples/shared/` are linked
+into development demos by `pnpm demos:ui-sync`; `pnpm demos:ui-check` detects missing or changed links.
+The same directory retains the temporary renderer and CSS copied into four public demos
+until their pinned npm version includes the Transcript Turns widget.
+Shared TSX resolves React and transcription through its own package manifest. Every editable
+demo declares the dependencies its inlined copy will need. Neither editable nor public demos
+depend on the shared package by name.
 See the [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
 for those commands.
 

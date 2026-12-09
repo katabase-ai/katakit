@@ -28,59 +28,64 @@ it again; dependencies and speech assets are declared locally.
 Choose **Play** and grant microphone access. The first play downloads an English
 speech model. Say the ink color of the displayed word, not the written word. The
 20-second round scores matching answers; **Play again** starts a fresh round.
-Microphone audio and recognized text stay on your device. Cancel setup or leave
-the page to stop and dispose of the standalone microphone owner.
+Microphone audio and recognized text stay on your device. Leave the page to stop
+and dispose of the standalone microphone owner.
 
 ## Code organization
 
 - `src/App.tsx` mounts React and imports `src/standalone.css`, which contains standalone
   theme defaults and global resets. Do not import it from gallery-owned code.
-- `src/color-clash/ColorClashApp.tsx` owns the standalone microphone hook and its
-  callbacks. Cancellation remounts a keyed session: the hook stops and disposes
-  the previous transcriber asynchronously after pending results drain.
-  Its page header is a local copy of the standalone presentation; Play remains
-  in the game and no gallery capture provider is imported.
-- `src/color-clash/ColorClash.tsx` renders the game from its runtime and host-owned
-  input state. Its timer is cleared on phase change or unmount; it asks its host to
-  stop capture when the round finishes.
-- `src/color-clash/events.ts` defines typed `KatakitEvent` domain facts. The local
-  `plugin.ts` projects the board, score, mistake and phase from the event log and
-  admits game commands. `createColorClash.ts` owns a transient live-capture phase
-  (including instructions and cancellation), recognition positions, transcript
-  display, and the read-only view snapshot. That phase tracks capture eligibility,
-  not a second writable game board; the view can show replayed game content without
-  owning a live round.
-  `events$.getAll()` returns the accepted typed history (including metadata);
-  supply it as `initialEvents` for in-memory replay. No serialized history is
-  accepted by this demo. Replay does not draw targets, start capture, or arm a
-  clock. The visit's `close()` releases game subscriptions and stops Katakit; it does not
-  dispose capture. The standalone hook owns capture disposal on unmount; gallery
-  lease release stops and drains capture before closing the runtime. The view
-  unsubscribes from the runtime on unmount. `src/color-clash/style.css` styles only
-  the game, so the gallery can embed it without importing a standalone reset.
-- `tests/` covers timing, provisional/final speech, retries, cancellation, and
-  the capture-stop boundary. Keep tests on behavior, not file placement.
+- `src/color-clash/ColorClashApp.tsx` owns the standalone microphone hook and
+  provides `MicrophoneTranscriberContext`. Its keyed game remounts for Play Again;
+  the microphone owner stays outside that game. Its page header is a local copy of
+  the standalone presentation; no gallery capture provider is imported.
+- `src/color-clash/ColorClash.tsx` shows setup and permission recovery from the
+  host-owned microphone state. It mounts the game runtime only while capture is
+  running, reads game and transcript observables, and renders Play Again after expiry.
+  `src/color-clash/style.css` styles only the game, so the gallery can embed it
+  without importing a standalone reset.
+- `src/color-clash/events.ts` defines typed `KatakitEvent` game facts. The local
+  `plugin.ts` projects phase, target, score, and mistakes from the event log; it
+  chooses targets and accepts spoken colors. Its `[START]` records the first target
+  and deadline, arms the 20-second expiry timer, and returns timer cleanup. An
+  effect consumes speech from `TranscriptIngestionPlugin`. The plugin does not own
+  microphone capture.
+- `src/color-clash/useColorClashKatakit.ts` creates one runtime for the mounted
+  game, connects microphone callbacks to transcript ingestion, and computes the
+  remaining time for display on a separate interval. Unmount releases that interval
+  and stops the runtime through `useKatakitInit`; the host still owns capture.
+- `tests/` covers speech ingestion, history restoration, expiry and cleanup,
+  capture-state changes, and permission recovery. Keep tests on behavior, not file placement.
 
 ## Modification rules
 
 Keep application code, styles, and assets inside this directory and import Katakit
 through public package entry points. Host-specific microphone and action controls
 belong in the standalone app or the gallery adapter, not in a shared package.
-The game log belongs to one runtime visit. The standalone microphone hook and gallery
-lease own capture, while the view owns and clears its 50ms display clock. Neither is
-recreated by a replayed event; no persistent storage is chosen by this example.
+The gallery adapts its microphone lease to `MicrophoneTranscriberContext` and supplies
+its own consent-bearing Play control; the copied demo does not import gallery code.
+The game log belongs to one mounted game. Keep game content in the event projection,
+not a second writable snapshot. The standalone microphone hook and gallery lease own
+capture, while the plugin owns its deadline timer and the hook owns its 100ms display
+clock. None is recreated by reconstructing the event history; no persistent storage
+is chosen by this example. Follow the [shared event-sourcing design guide](https://github.com/katabase-ai/katakit/blob/main/docs/pages/event-sourcing/designing.md)
+for replay and resource ownership.
 
 ## Event model
 
-The 1.6-second instruction screen is transient setup. Only after it completes with
-live capture does `roundStarted` record the first chosen target and a 20-second
-deadline. Leaving during instructions creates no round history. Each accepted
-color records `targetMatched` (including the next chosen target) or `targetMissed`;
-`roundEnded` records expiry or interrupted capture. `game$` is a projection of
-those facts, not a second writable board. Provisional revisions, the final text
-shown in the live transcript, word-position deduplication, and clock ticks are
-transient. A new Play after a finished round resets the board through another
-`roundStarted`, without inventing events while replaying earlier rounds.
+Microphone setup precedes the game: once capture is running and the runtime starts,
+`gameStarted` records the first chosen target and a 20-second deadline. Each
+recognized color records `targetMatched` (including the next chosen target) or
+`targetMissed`; `gameEnded` records deadline expiry or an explicit capture-stop
+reason. Expiry ends the game but does not itself stop microphone capture; the
+host releases capture when its page or gallery lease ends. `game$` projects
+those facts, not a second writable board. Transcript
+ingestion also records accepted final and provisional utterances; the current
+provisional text and the countdown display are transient views. Reconstruct game
+and transcript content from the complete typed in-memory event history before
+starting live work. Do not draw replacement targets, start capture, or arm a timer
+as part of replay. The demo does not decode serialized history or persist events.
+Play Again remounts the game with a fresh log, rather than resetting the old one.
 
 ## Hosting and verification
 
@@ -95,9 +100,9 @@ speech, or capture, also check in a supported browser:
 
 - Grant microphone access, speak an ink color, and verify the score increments;
   saying the written word does not score.
-- Let the 20-second clock expire and confirm capture stops. Replay should start a
-  clean round, without stopping the newly acquired microphone.
-- Cancel during model download and recover from denied microphone permission.
+- Let the 20-second clock expire, confirm Time’s up and Play Again, then start a
+  fresh round without restarting capture. Confirm the old game timer is cleared.
+- Recover from denied microphone permission and check model-download feedback.
 - Check a narrow layout and keyboard access; navigate away while listening and
   confirm that capture stops and releases its resources.
 

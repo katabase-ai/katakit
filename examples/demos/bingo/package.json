@@ -1,5 +1,5 @@
 {
-  "name": "@katakit/demo-bingo",
+  "name": "@katakit/public-demo-bingo",
   "private": true,
   "type": "module",
   "scripts": {

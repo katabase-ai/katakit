@@ -1,7 +1,9 @@
 # Demo gallery
 
 `gallery/` is the repository's gallery host, separate from the feature demos under
-`examples/demos/`. It composes their source and supplies shared host behavior.
+`examples/demos/`. The local development server serves editable demos from
+`internal/examples/demos/`; normal builds and gallery copies compose public demo
+source. It supplies shared host behavior.
 
 For why the gallery composes standalone demos, see [Gallery](../docs/pages/contributing/gallery.md).
 For adding or updating demos, follow the [shared gallery contributor guidance](shared/AGENTS.md)
@@ -58,7 +60,7 @@ finalized transcript to the selected model. Audio remains local. The demo suppor
 quote mode, item corrections/removal/undo, Markdown copying, and a labeled offline sample.
 Capture and setup changes never start model work. Its numbered Transcript column matches the
 other speech demos, and **Use my own dictation** exits the sample without starting capture.
-The header's **Run locally** panel copies its standalone example. See [the copyable example](../examples/demos/list-extraction/README.md).
+The header's **Get the code** panel copies its standalone example from public `main`. See [the copyable example](../examples/demos/list-extraction/README.md).
 Its sources are included in the gallery copy workflow. Hosts that select demos explicitly
 can include List Extraction in their selection.
 
@@ -79,7 +81,7 @@ enable decisions or send their keys to OpenRouter. Chat-only hosts continue supp
 text-generation demos; Word rush reports the missing Jev connection before revealing a challenge.
 Changing the
 inference source or preview mode aborts judging and ends the current round while retaining its
-board. The next explicit Start prepares the new connection. **Run locally** offers a pinned copy
+board. The next explicit Start prepares the new connection. **Get the code** offers a copy from public `main`
 of the standalone example. The named
 `wordRushGalleryDemo` export is available to embedding hosts; standalone gallery copies carry
 the game's source and challenge library.
@@ -171,21 +173,21 @@ verify endpoint security, retention, or model-provider policies.
 Entries with their own example directory also declare `copyDirectory`. `Gallery` gives those demos
 a **Get the code** control beside the data-handling badge: a **View the source code for this example** link, an `npx degit`
 command that copies the example directory and starts it, and a prompt that asks a coding agent to do the same. For demos with the
-`remoteModel` capability its panel says the copy needs your own model API key. Pass `sourceRevision`
-with the Katakit commit the host's demos come from, so the source link and local copy match the demo
-the visitor used. The panel supplies the source link. Copying reports `runLocallyCopied` with which
-text was copied. Color Clash lives inside the gallery and has no control.
-
-The reference host passes the build-time `VITE_GALLERY_SOURCE_REVISION` setting through this prop.
-PR builds set it to the PR head commit, so new or changed demos can be copied before merging.
-Set it to a published commit or branch when building a local review artifact; unset copies use
-the default branch.
+`remoteModel` capability its panel says the copy needs your own model API key. The source link,
+copy command, and agent prompt point to public `main`, which may be newer than the demo running
+on a host pinned to a Katakit commit. The panel supplies the source link. Copying reports
+`runLocallyCopied` with which text was copied.
 
 A host can select metadata and render `shared/Gallery.tsx` without importing recognizers or this
 app's bootstrap. Import `shared/gallery.css` for the scoped presentation. It owns the gallery’s
 inner type scale, spacing, control styles, and demo layout resets while using the host’s font and
 palette tokens. It does not import a global reset.
-The shell uses the host's available width, with a collapsible navigation rail, a full-height
+
+`Gallery` keeps its demo sidebar open at every viewport width and ignores any previously saved
+top-level collapse state. Basics/Games/Meetings disclosures remain independent; a website host's
+mobile **Choose a demo** control is separate.
+
+The shell uses the host's available width, with a navigation rail, a full-height
 sidebar divider, and a footer divider across the gallery's width. Welcome alone centers its
 header and body in a bounded column; demo content keeps the remaining width. To make the footer
 span the _window_, an embedding host must also remove its own outer gallery container width cap.
@@ -359,6 +361,18 @@ their account summary and **Manage account**. The reference host links to
 `https://katabase.com/waitlist`; embedding hosts own their destination. Pass `settingsPage` to render this shared page, and
 `onOpenSettings` for mode-appropriate host navigation; developer operation recovery keeps its
 separate `onConfigureOperation` callback. Neither the public page nor its navigation enables BYOK.
+
+When the current host reports a valid allowance with zero remaining, the shared footer shows a
+right-aligned exhaustion icon that opens an interactive popover on click. It links to the
+host-owned waitlist destination when supplied, without inventing one otherwise; guests retain
+the existing waitlist icon without an additional invitation. Only demos
+declaring `remoteModel` receive sidebar markers; their links remain usable and on-device demos
+remain unmarked. Unknown or invalid allowance, partial usage, and personal-key token counts do
+not imply exhaustion. Word rush retains its existing inline allowance and judging errors; removing
+the inline exhausted-allowance error (U12) is deferred. Embedding hosts must adopt this gallery
+source revision, continue forwarding authoritative `onAllowance` reports, and supply their own
+waitlist destination. A fresh page without a report remains unknown; this change does not request
+or infer an allowance on load or change the host's budget policy.
 
 Plain hover text uses `GalleryTooltip` for custom triggers (including the header switch), or
 `GalleryTooltipButton` for buttons. Both share hover, focus, tap, Escape, and outside-pointer

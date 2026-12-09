@@ -21,9 +21,24 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./transcript-ingestion": {
+      "source": "./src/transcript-ingestion.tsx",
+      "types": "./dist/transcript-ingestion.d.ts",
+      "default": "./dist/transcript-ingestion.js"
     }
   },
   "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./transcript-ingestion": {
+        "types": "./dist/transcript-ingestion.d.ts",
+        "default": "./dist/transcript-ingestion.js"
+      }
+    },
     "access": "public"
   },
   "scripts": {
@@ -43,6 +58,7 @@
   "devDependencies": {
     "@iconify-json/lucide": "^1.2.158",
     "@katakit/core": "workspace:*",
+    "@katakit/transcript-ingestion": "workspace:*",
     "@testing-library/react": "^16.1.0",
     "@types/react": "19.0.0",
     "@types/react-dom": "19.0.0",
@@ -53,7 +69,13 @@
   },
   "peerDependencies": {
     "@katakit/core": "workspace:^",
+    "@katakit/transcript-ingestion": "workspace:^",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@katakit/transcript-ingestion": {
+      "optional": true
+    }
   }
 }

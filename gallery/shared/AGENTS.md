@@ -12,8 +12,8 @@ source checkout. They do not own application bootstraps, routing, or private ser
 - Keep common hosting and custom adapters gallery-owned. Reuse `GalleryDemo` leases/readiness;
   preserve Notes error adaptation, transcription introductions, and game capture coordination.
   Catalogue imports must not invoke loaders or create runtimes. Preserve explicit host selection.
-- `GalleryRunLocally` copies a demo with `npx degit` from its `sourcePath` at the host's
-  `sourceRevision`. Give an entry `copyDirectory` only when that path is a standalone example a
+- `GalleryRunLocally` copies a demo with `npx degit` from its `sourcePath` on public `main`.
+  Give an entry `copyDirectory` only when that path is a standalone example a
   plain `pnpm install` and `pnpm dev` can run; check a real `degit` copy before adding one.
   The prompt must not ask an agent to handle an API key without asking the person first.
   `#gallery-run-locally`
