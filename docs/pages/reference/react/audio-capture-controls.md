@@ -4,8 +4,6 @@
 [microphone indicator](microphone-indicator.md) with a button, status, and optional
 error. The application supplies their state and handles button clicks.
 
-## Preview
-
 ![Inactive microphone indicator beside a Start button and Microphone off status.](/widgets/audio-capture-controls.png)
 
 In the local docs viewer, click Start or Pause to change simulated capture state.

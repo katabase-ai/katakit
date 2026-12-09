@@ -8,8 +8,6 @@
 
 [In one or two sentences: what the widget renders, who should use it, and what the host owns. Link to the developer-widgets overview for the general distinction, rather than repeating it.]
 
-## Preview
-
 ![Describe the visible widget state, not just its name.](/widgets/[component-name].png)
 
 [Explain what the preview illustrates and whether its input is fixture data, simulated state, or real capture. Identify useful controls when the viewer provides an interactive preview.]
@@ -17,7 +15,8 @@
 <!-- Capture the actual exported component, not a hand-drawn approximation. Keep
      the screenshot in docs/public/widgets/ so it also works in exported Markdown.
      The local viewer enhances the three existing screenshot paths through
-     docs/src/widget-previews.tsx. Use deterministic fixtures and user-driven
+     docs/src/widget-previews.tsx, with a Preview tag in the controls rather than
+     a separate page heading. Use deterministic fixtures and user-driven
      controls to demonstrate meaningful states without permissions or downloads.
      Include empty, inactive, loading, or error states where they teach something;
      do not add a state the component cannot render. See docs/EXPORT.md for the

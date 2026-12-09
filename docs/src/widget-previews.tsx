@@ -1,4 +1,4 @@
-import { useState, type ComponentProps } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { AudioCaptureControls, MicrophoneIndicator, TranscriptTurns } from '@katakit/react';
 import './widget-previews.css';
 
@@ -12,13 +12,20 @@ const turns = [
   },
 ];
 
+const PreviewControls = ({ children }: { children: ReactNode }) => (
+  <div className="widget-preview-toolbar">
+    <div className="widget-preview-options">{children}</div>
+    <span className="widget-preview-tag">Preview</span>
+  </div>
+);
+
 const TranscriptPreview = () => {
   const [empty, setEmpty] = useState(false);
   const [order, setOrder] = useState<'newest-first' | 'oldest-first'>('newest-first');
   const [showDuration, setShowDuration] = useState(false);
   return (
     <section className="widget-preview" aria-label="TranscriptTurns preview">
-      <div className="widget-preview-options">
+      <PreviewControls>
         <label>
           Order
           <select
@@ -46,7 +53,7 @@ const TranscriptPreview = () => {
           />{' '}
           Empty transcript
         </label>
-      </div>
+      </PreviewControls>
       <div className="widget-preview-stage" data-widget-screenshot="transcript-turns">
         <TranscriptTurns
           completedTurns={empty ? [] : turns}
@@ -68,7 +75,7 @@ const MicrophonePreview = () => {
   const [small, setSmall] = useState(false);
   return (
     <section className="widget-preview" aria-label="MicrophoneIndicator preview">
-      <div className="widget-preview-options">
+      <PreviewControls>
         <label>
           <input
             type="checkbox"
@@ -96,7 +103,7 @@ const MicrophonePreview = () => {
             onChange={event => setLevel(Number(event.target.value))}
           />
         </label>
-      </div>
+      </PreviewControls>
       <div className="widget-preview-stage" data-widget-screenshot="microphone-indicator">
         <MicrophoneIndicator active={active} level={level} size={small ? 'small' : 'default'} />
       </div>
@@ -111,7 +118,7 @@ const CapturePreview = () => {
   const failed = scenario === 'error';
   return (
     <section className="widget-preview" aria-label="AudioCaptureControls preview">
-      <div className="widget-preview-options">
+      <PreviewControls>
         <label>
           Scenario
           <select
@@ -127,7 +134,7 @@ const CapturePreview = () => {
             <option value="error">Permission error</option>
           </select>
         </label>
-      </div>
+      </PreviewControls>
       <div className="widget-preview-stage" data-widget-screenshot="audio-capture-controls">
         <AudioCaptureControls
           active={active}

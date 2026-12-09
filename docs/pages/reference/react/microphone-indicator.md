@@ -3,8 +3,6 @@
 `MicrophoneIndicator` from `@katakit/react` shows microphone activity and input
 level. It is a passive display of state supplied by the application.
 
-## Preview
-
 ![Active microphone indicator with a partially filled blue level glyph.](/widgets/microphone-indicator.png)
 
 The preview supplies an active state and a level of `0.36`. In the local docs
