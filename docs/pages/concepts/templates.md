@@ -35,7 +35,7 @@ function MessageList() {
 createRoot(document.getElementById('root')!).render(<MessageList />);
 ```
 
-Click **Add message** to append one item. Each emission already contains the full list, so [`useObservableLatest`](../reference/react/hooks.md#useobservablelatest) renders the current list and releases the view's subscription on unmount. Because `main.tsx` starts Katakit outside React, the application calls `running.stop()` when its session ends.
+Click **Add message** to append one item. Each emission already contains the full list, so [`useObservableLatest`](../reference/react/use-observable-latest.md) renders the current list and releases the view's subscription on unmount. Because `main.tsx` starts Katakit outside React, the application calls `running.stop()` when its session ends.
 
 ## Connect speech
 

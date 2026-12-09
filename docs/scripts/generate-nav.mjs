@@ -112,7 +112,13 @@ export const buildNav = (directory = pages) => {
 
   // Put React integration and diagnostics first, then widgets by public name.
   if (directory === join(pages, 'reference/react')) {
-    const first = ['reference/react/hooks', 'reference/react/katakit-dev-tools'];
+    const first = [
+      'reference/react/use-katakit',
+      'reference/react/use-katakit-init',
+      'reference/react/use-observable',
+      'reference/react/use-observable-latest',
+      'reference/react/katakit-dev-tools',
+    ];
     return items.toSorted((a, b) => {
       const left = first.indexOf(a.slug);
       const right = first.indexOf(b.slug);

@@ -15,9 +15,9 @@ When developing in the workspace, run `pnpm -F @katakit/react build` before
 starting a consumer. UnoCSS compiles utilities directly from JSX `className`
 attributes into the distributed bundle. Consumers need no styling plugin.
 
-Use [`useObservable(source$)`](../../docs/pages/reference/react/hooks.md#useobservable)
+Use [`useObservable(source$)`](../../docs/pages/reference/react/use-observable.md)
 to render an array of all values delivered to a component, or
-[`useObservableLatest(source$)`](../../docs/pages/reference/react/hooks.md#useobservablelatest)
+[`useObservableLatest(source$)`](../../docs/pages/reference/react/use-observable-latest.md)
 to render the latest value from a source that emits immediately on subscription.
 The optional microphone lifecycle hook is available from `@katakit/transcription/react`
 as `useMicrophoneTranscriber`.

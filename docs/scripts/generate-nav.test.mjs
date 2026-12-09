@@ -81,7 +81,10 @@ test('navigation follows the section order and uses directory READMEs as landing
           label: '@katakit/react',
           slug: 'reference/react',
           children: [
-            { label: 'React hooks', slug: 'reference/react/hooks' },
+            { label: 'useKatakit', slug: 'reference/react/use-katakit' },
+            { label: 'useKatakitInit', slug: 'reference/react/use-katakit-init' },
+            { label: 'useObservable', slug: 'reference/react/use-observable' },
+            { label: 'useObservableLatest', slug: 'reference/react/use-observable-latest' },
             { label: 'KatakitDevTools', slug: 'reference/react/katakit-dev-tools' },
             { label: 'AudioCaptureControls', slug: 'reference/react/audio-capture-controls' },
             { label: 'MicrophoneIndicator', slug: 'reference/react/microphone-indicator' },

@@ -111,7 +111,7 @@ platform setup, permissions, and current verification.
 
 The transcription utility works independently of the plugin runtime. Add persistent storage
 through your own adapter when you need events to survive a reload.
-React applications render runtime observables with [Katakit's observable hooks](https://katabase.com/docs/reference/react/hooks).
+React applications render runtime observables with [Katakit's observable hooks](https://katabase.com/docs/reference/react#react-integration-hooks).
 
 ## Documentation
 

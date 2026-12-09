@@ -147,8 +147,20 @@
         "slug": "reference/react",
         "children": [
           {
-            "label": "React hooks",
-            "slug": "reference/react/hooks"
+            "label": "useKatakit",
+            "slug": "reference/react/use-katakit"
+          },
+          {
+            "label": "useKatakitInit",
+            "slug": "reference/react/use-katakit-init"
+          },
+          {
+            "label": "useObservable",
+            "slug": "reference/react/use-observable"
+          },
+          {
+            "label": "useObservableLatest",
+            "slug": "reference/react/use-observable-latest"
           },
           {
             "label": "KatakitDevTools",
