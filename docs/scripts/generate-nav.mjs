@@ -10,6 +10,7 @@ const sectionOrder = [
   'getting-started',
   'concepts',
   'event-sourcing',
+  'developer-widgets.md',
   'starters',
   'contributing',
   'reference',
@@ -107,6 +108,23 @@ export const buildNav = (directory = pages) => {
           !clientStarters.some(starter => starter.slug === item.slug)
       ),
     ];
+  }
+
+  // Put React integration and diagnostics first, then widgets by public name.
+  if (directory === join(pages, 'reference/react')) {
+    const first = [
+      'reference/react/use-katakit',
+      'reference/react/use-katakit-init',
+      'reference/react/use-observable',
+      'reference/react/use-observable-latest',
+      'reference/react/katakit-dev-tools',
+    ];
+    return items.toSorted((a, b) => {
+      const left = first.indexOf(a.slug);
+      const right = first.indexOf(b.slug);
+      if (left !== right) return (left < 0 ? Infinity : left) - (right < 0 ? Infinity : right);
+      return a.label.localeCompare(b.label, 'en');
+    });
   }
 
   // Package pages are peers in Reference; existing plugin URLs remain valid.

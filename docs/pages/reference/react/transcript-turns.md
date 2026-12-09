@@ -1,4 +1,4 @@
-# Transcript turns
+# TranscriptTurns
 
 `TranscriptTurns` from `@katakit/react` is an embeddable DevTools-style view of a
 conversation transcript. Its input is plain data; it does not require a Katakit runtime,

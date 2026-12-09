@@ -1,4 +1,4 @@
-# Microphone indicator
+# MicrophoneIndicator
 
 `MicrophoneIndicator` from `@katakit/react` is a passive, styled microphone-status
 widget. The application owns microphone capture, permission requests, audio-level
