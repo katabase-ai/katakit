@@ -82,7 +82,6 @@ test('navigation follows the section order and uses directory READMEs as landing
           slug: 'reference/react',
           children: [
             { label: 'React hooks', slug: 'reference/react/hooks' },
-            { label: 'React-RxJS bindings', slug: 'reference/react/react-rxjs' },
             { label: 'KatakitDevTools', slug: 'reference/react/katakit-dev-tools' },
             { label: 'AudioCaptureControls', slug: 'reference/react/audio-capture-controls' },
             { label: 'MicrophoneIndicator', slug: 'reference/react/microphone-indicator' },

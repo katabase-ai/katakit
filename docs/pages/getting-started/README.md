@@ -46,7 +46,7 @@ The starter keeps audio processing and transcript text on your computer. Model d
 
 ## Keep building
 
-Follow the [Tutorial](../concepts/README.md) to build a message list from events and learn how plugins fit together. Use [Reference](../reference/README.md) for package contracts, or [React-RxJS bindings](../reference/react/react-rxjs.md) to connect runtime observables to a React view.
+Follow the [Tutorial](../concepts/README.md) to build a message list from events and learn how plugins fit together. Use [Reference](../reference/README.md) for package contracts, or [Katakit's observable hooks](../reference/react/hooks.md#observable-message-history) to connect runtime observables to a React view.
 
 For a new application, use [Designing event-sourced applications](../event-sourcing/designing.md)
 to choose its event model. If an existing application currently keeps mutable state, follow

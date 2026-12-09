@@ -111,13 +111,13 @@ platform setup, permissions, and current verification.
 
 The transcription utility works independently of the plugin runtime. Add persistent storage
 through your own adapter when you need events to survive a reload.
-React applications render runtime observables with [React-RxJS](https://katabase.com/docs/reference/react/react-rxjs).
+React applications render runtime observables with [Katakit's observable hooks](https://katabase.com/docs/reference/react/hooks).
 
 ## Documentation
 
 - [Quickstart](https://katabase.com/docs) — build from a starter with your coding agent.
 - [Tutorial](https://katabase.com/docs/concepts) — build an event-driven message list, add a plugin, and save its history.
-- [@katakit/react](https://katabase.com/docs/reference/react) — runtime hooks, observable DevTools, and React-RxJS guidance.
+- [@katakit/react](https://katabase.com/docs/reference/react) — runtime and observable hooks, DevTools, and reusable widgets.
 - [Transcription](https://katabase.com/docs/reference/transcription) — configure recognition and its resources.
 - [Reference](https://katabase.com/docs/reference) — explore the reusable building blocks and API guidance.
 

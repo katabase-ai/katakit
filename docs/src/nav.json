@@ -151,10 +151,6 @@
             "slug": "reference/react/hooks"
           },
           {
-            "label": "React-RxJS bindings",
-            "slug": "reference/react/react-rxjs"
-          },
-          {
             "label": "KatakitDevTools",
             "slug": "reference/react/katakit-dev-tools"
           },

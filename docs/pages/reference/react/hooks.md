@@ -116,6 +116,5 @@ The observable hooks release their view subscriptions. They do not call
 Keep those resources under their runtime or application owner; see
 [ownership and shutdown](../core.md#ownership-and-shutdown).
 
-[React-RxJS bindings](react-rxjs.md) are an alternative for view subscriptions.
 For microphone ownership, use the separate
 [`@katakit/transcription/react` hooks](../transcription.md#react-ownership).
