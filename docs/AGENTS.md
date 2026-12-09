@@ -55,7 +55,8 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   existing plugin URLs. Under `@katakit/react`, list `useKatakit`, `useKatakitInit`,
   `useObservable`, and `useObservableLatest` first, followed by KatakitDevTools and
   the remaining components alphabetically by public name. Each hook has its own
-  reference page; shared runtime and subscription ownership belongs on the React landing page.
+  reference page; the React landing page explains how to choose hooks and who owns
+  the runtime and view subscriptions. Detailed lifecycle behavior belongs on each hook's page.
   Keep API contracts in Reference; Tutorial teaches through the message-list example.
   Event Sourcing owns application design, implementation standards, and migration.
 

@@ -27,5 +27,5 @@ limit. A source error is thrown during rendering. Server rendering returns an
 empty history without subscribing to the source.
 
 The hook owns only its view subscription; see
-[subscription ownership](README.md#subscription-ownership) for the application's
+[Subscribe to observable values](README.md#subscribe-to-observable-values) for the application's
 resource responsibilities.

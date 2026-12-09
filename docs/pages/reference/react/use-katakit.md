@@ -2,8 +2,8 @@
 
 `useKatakit(kit)` starts and stops a component-owned Katakit runtime. Pass a stable,
 unstarted instance. The hook returns `null` until startup and the running instance
-afterward. See [runtime ownership](README.md#runtime-ownership) for the shared
-startup, cleanup, and Strict Mode behavior of Katakit's runtime hooks.
+afterward. See [Manage a runtime](README.md#manage-a-runtime) to choose between
+Katakit's runtime hooks.
 
 ## Usage
 
@@ -26,3 +26,12 @@ also create the instance.
 Passing a fresh instance stops the previous one and starts the replacement.
 Do not create a new instance on every render or share one instance between
 runtime-owning components. A stopped instance cannot be reused.
+
+## Lifecycle
+
+The hook starts the instance in an effect and passes its `stop` function to React
+as cleanup. Do not stop that same instance a second time. Katakit determines the
+order of [plugin cleanups](../core.md#ownership-and-shutdown).
+
+Startup waits until after the initial mount effects, so Strict Mode's
+development-only effect replay leaves the runtime running. Unmounting stops it once.

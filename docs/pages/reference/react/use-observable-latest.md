@@ -35,5 +35,5 @@ more than once. Switching sources reads the replacement immediately; completion
 retains the last value, and unmounting releases the live subscription.
 
 The hook owns only its view subscription; see
-[subscription ownership](README.md#subscription-ownership) for the application's
+[Subscribe to observable values](README.md#subscribe-to-observable-values) for the application's
 resource responsibilities.
