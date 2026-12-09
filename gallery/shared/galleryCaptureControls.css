@@ -19,6 +19,9 @@
   order: 2;
   padding-inline-start: calc(var(--gallery-capture-icon-size, 44px) + var(--gallery-capture-gap, 12px));
 }
+.katakit-gallery .gallery-topic-capture {
+  --gallery-capture-gap: 8px;
+}
 .katakit-gallery .gallery-welcome-capture-actions > .gallery-capture-consent {
   grid-column: 2 / -1;
   grid-row: 2;

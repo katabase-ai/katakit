@@ -13,6 +13,7 @@ The collection currently includes:
 - [Transcript turns](reference/react/transcript-turns.md) displays completed, current, and provisional conversation text. If you use transcript ingestion, its optional adapter can supply the widget's data.
 - [Microphone indicator](reference/react/microphone-indicator.md) displays a host-supplied active state and audio level without acquiring audio.
 - [Audio capture controls](reference/react/audio-capture-controls.md) combines the indicator with a host-wired button, status, and optional error.
+- [Audio source picker](reference/react/audio-source-picker.md) previews one source from a described list without opening capture or granting permission.
 
 This list may grow as new needs emerge. If you have a request, [open a GitHub issue](https://github.com/katabase-ai/katakit/issues/new?template=feature_request.md).
 
@@ -40,4 +41,4 @@ Katakit’s observables and hooks let developers build their own views. The widg
 
 The distinction extends beyond reading data: reusable behavior can also include interaction logic such as selection, focus, or navigation. When that behavior warrants a shared API, it can be exposed independently of a widget's markup and styles. Each component's reference documents the APIs available today.
 
-The current widgets bundle their styles inside shadow roots, which isolate their internal styling from the surrounding application. Applications can embed them without adopting the widgets' styling toolchain. The microphone widgets inherit supported host color variables; Transcript turns uses a fixed dark palette. See each widget's reference for its presentation options.
+The current widgets bundle their styles inside shadow roots, which isolate their internal styling from the surrounding application. Applications can embed them without adopting the widgets' styling toolchain. The audio widgets inherit supported host color variables; Transcript turns uses a fixed dark palette. See each widget's reference for its presentation options.

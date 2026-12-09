@@ -1,9 +1,16 @@
+import {
+  topicDescription,
+  topicSubtitle,
+} from '../../examples/demos/topic-detection/src/topic/copy';
+
 /**
- * Requirements for the current microphone/text demos, not connection readiness or active capture.
+ * Required operations and alternative input sources, not readiness or active capture.
  * Remote inference explicitly declares text processing; it never implies sending microphone audio.
  */
 export type GalleryRequiredCapabilities = {
-  readonly microphone: true;
+  readonly microphone?: true;
+  /** One of these inputs suffices; microphone permission is not mandatory. */
+  readonly audioInput?: { readonly oneOf: readonly ('microphone' | 'clip' | 'tab')[] };
   readonly localTranscription: { readonly audio: 'device' };
   readonly remoteModel?: { readonly transcribedText: 'cloud' };
 };
@@ -37,6 +44,7 @@ export type GalleryDemoMetadata = {
   readonly title: string;
   readonly section: GalleryDemoSection;
   readonly description: string;
+  readonly subtitle?: string;
   readonly requiredCapabilities: GalleryRequiredCapabilities;
   readonly tags: readonly ('game' | 'transcription' | 'productivity')[];
   /** Directory name for a local copy; only demos with their own example directory have one. */
@@ -132,6 +140,23 @@ export const listExtractionDemoDetails = {
   }),
 } as const satisfies GalleryDemoMetadata;
 
+export const topicDemoDetails = {
+  id: 'topic-detection',
+  sourcePath: 'examples/demos/topic-detection',
+  copyDirectory: 'topic-detection',
+  title: 'Topic detection',
+  section: 'Meetings',
+  description: topicDescription,
+  subtitle: topicSubtitle,
+  requiredCapabilities: {
+    audioInput: { oneOf: ['microphone', 'clip', 'tab'] },
+    localTranscription: { audio: 'device' },
+    remoteModel: { transcribedText: 'cloud' },
+  },
+  tags: ['productivity'],
+  load: async () => ({ default: (await import('./TopicGalleryDemo')).TopicGalleryDemo }),
+} as const satisfies GalleryDemoMetadata;
+
 /** Ordered directory for gallery hosts; the named loaders do not depend on these positions. */
 export const galleryDemoDetails = [
   transcriptionDemoDetails,
@@ -139,5 +164,6 @@ export const galleryDemoDetails = [
   colorClashDemoDetails,
   wordRushDemoDetails,
   notesDemoDetails,
+  topicDemoDetails,
   listExtractionDemoDetails,
 ] as const satisfies readonly GalleryDemoMetadata[];

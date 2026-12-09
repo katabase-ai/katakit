@@ -16,6 +16,19 @@ export type GalleryInputSink = {
   close: () => void;
 };
 
+/** An alternate input participates in the same lease, drain and navigation lifecycle. */
+export type GalleryInput = MicrophoneTranscriber & {
+  cancelStart?: (source?: string) => void;
+  isMicrophone?: () => boolean;
+  /** Alternate sources can be awaiting a browser grant before their model is loaded. */
+  isModelLoaded?: () => boolean;
+  captureWhileHidden?: () => boolean;
+};
+export type GalleryInputFactory<T extends GalleryInputSink> = (
+  options: MicrophoneOptions,
+  sink: T
+) => GalleryInput;
+
 type Snapshot = {
   model: TranscriptionModelId;
   input: TranscriptionState;
@@ -64,9 +77,15 @@ export const createGallerySpeech = ({
     listeners.forEach(listener => listener());
   };
   let queue = Promise.resolve();
-  let helper: MicrophoneTranscriber | undefined;
-  let active: { sink: GalleryInputSink; cancelled: boolean } | undefined;
-  let capture: { sink: GalleryInputSink; sourceId: string } | undefined;
+  let helper: GalleryInput | undefined;
+  let active:
+    | {
+        sink: GalleryInputSink;
+        cancelled: boolean;
+        createInput?: (options: MicrophoneOptions) => GalleryInput;
+      }
+    | undefined;
+  let capture: { sink: GalleryInputSink; sourceIds: Set<string> } | undefined;
   let disposed = false;
   let wantsRecording = false;
   let pendingDisposal: Promise<void> | undefined;
@@ -95,7 +114,7 @@ export const createGallerySpeech = ({
       });
       loadStartedAt = undefined;
     }
-    if (next.phase === 'starting') {
+    if (next.phase === 'starting' && (helper?.isMicrophone?.() ?? true)) {
       if (!microphoneRequest) {
         microphoneRequest = { demoId };
         onEvent({ type: 'microphoneRequested', model, demoId });
@@ -153,25 +172,27 @@ export const createGallerySpeech = ({
   };
   const getHelper = () => {
     if (helper) return helper;
-    const current = createTranscriber({
+    const current: GalleryInput = (active?.createInput ?? createTranscriber)({
       model: snapshot.model,
       onState: input => {
         if (helper === current) reportPhase(input);
         if (helper === current)
           update({
             input,
-            modelDownloaded:
-              ['ready', 'starting', 'running', 'stopping'].includes(input.phase) ||
-              snapshot.modelDownloaded,
+            modelDownloaded: current.isModelLoaded
+              ? current.isModelLoaded()
+              : ['ready', 'starting', 'running', 'stopping'].includes(input.phase) ||
+                snapshot.modelDownloaded,
             microphoneVerified:
-              input.phase === 'running' || (input.phase !== 'error' && snapshot.microphoneVerified),
+              (input.phase === 'running' && (current.isMicrophone?.() ?? true)) ||
+              (input.phase !== 'error' && snapshot.microphoneVerified),
           });
       },
       onLevel: level => {
         if (helper === current) update({ level });
       },
       onFinal: segment => {
-        if (helper === current && capture?.sourceId === segment.sourceId) {
+        if (helper === current && capture?.sourceIds.has(segment.sourceId)) {
           if (recording) recording.segmentCount += 1;
           capture.sink.ingestSegment(segment);
         }
@@ -190,6 +211,11 @@ export const createGallerySpeech = ({
   // so navigating away during model download cannot later request microphone permission.
   const cancelLoading = () => {
     if (!helper || !['loading', 'starting'].includes(snapshot.input.phase)) return;
+    if (helper.cancelStart) {
+      reportPhase({ phase: 'idle' }, true);
+      helper.cancelStart();
+      return;
+    }
     const current = helper;
     helper = undefined;
     reportPhase({ phase: 'idle' }, true);
@@ -213,17 +239,33 @@ export const createGallerySpeech = ({
       update({ level: 0 });
     }
   };
+  const releaseHelper = async () => {
+    const current = helper;
+    helper = undefined;
+    try {
+      await current?.dispose();
+    } catch (error) {
+      update({ blocked: true });
+      throw error;
+    }
+    update({ input: { phase: 'idle' }, modelDownloaded: false });
+  };
   const leave = async () => {
     const outgoing = active;
     try {
       await finish();
     } finally {
-      outgoing?.sink.close();
-      active = undefined;
-      update({ attached: false });
+      try {
+        if (outgoing?.createInput) {
+          await releaseHelper();
+        }
+      } finally {
+        outgoing?.sink.close();
+        active = undefined;
+        update({ attached: false });
+      }
     }
   };
-
   return {
     getSnapshot: () => snapshot,
     subscribe: (listener: () => void) => {
@@ -232,14 +274,30 @@ export const createGallerySpeech = ({
         listeners = listeners.filter(current => current !== listener);
       };
     },
-    attach: <T extends GalleryInputSink>(create: () => T) => {
+    attach: <T extends GalleryInputSink>(create: () => T, createInput?: GalleryInputFactory<T>) => {
       const lease = { cancelled: false, sink: undefined as T | undefined };
       const ready = enqueue(async () => {
         await leave();
         if (disposed || lease.cancelled || snapshot.blocked) return undefined;
+        if (createInput && helper) {
+          await releaseHelper();
+        }
         const sink = create();
         lease.sink = sink;
-        active = { sink, cancelled: false };
+        active = {
+          sink,
+          cancelled: false,
+          createInput: createInput && (options => createInput(options, sink)),
+        };
+        if (createInput) {
+          try {
+            getHelper();
+          } catch (error) {
+            sink.close();
+            active = undefined;
+            throw error;
+          }
+        }
         update({ attached: true });
         return sink;
       });
@@ -251,7 +309,7 @@ export const createGallerySpeech = ({
             active.cancelled = true;
             update({ attached: false });
             wantsRecording = false;
-            if (snapshot.starting) cancelLoading();
+            cancelLoading();
           }
           return enqueue(async () => {
             if (lease.sink && active?.sink === lease.sink) await leave();
@@ -286,10 +344,11 @@ export const createGallerySpeech = ({
         if (snapshot.input.phase === 'running') return;
         update({ error: undefined });
         const current = getHelper();
-        capture = { sink: requested.sink, sourceId: crypto.randomUUID() };
+        const sourceId = crypto.randomUUID();
+        capture = { sink: requested.sink, sourceIds: new Set([sourceId]) };
         update({ starting: true });
         try {
-          await current.start({ sourceId: capture.sourceId });
+          await current.start({ sourceId });
         } catch (error) {
           if (helper === current) throw error;
         } finally {
@@ -301,15 +360,18 @@ export const createGallerySpeech = ({
       // The first stop wins even while the transcriber is still draining a manual pause.
       if (
         reason === 'tabHidden' &&
+        !helper?.captureWhileHidden?.() &&
         wantsRecording &&
         recording &&
         snapshot.input.phase === 'running'
       )
         onEvent?.({ type: 'capturePausedOnTabHidden', demoId: recording.demoId });
+      if (reason === 'tabHidden' && helper?.captureWhileHidden?.()) return Promise.resolve();
       wantsRecording = false;
-      if (snapshot.starting) cancelLoading();
+      if (snapshot.starting || helper?.cancelStart) cancelLoading();
       return enqueue(finish);
     },
+    captureWhileHidden: () => helper?.captureWhileHidden?.() ?? false,
     // Explicit cancellation also covers preload; ordinary navigation may retain a preload.
     cancel: () => {
       wantsRecording = false;
@@ -342,6 +404,7 @@ export const createGallerySpeech = ({
           modelDownloaded: false,
         });
         onEvent?.({ type: 'speechModelChanged', model, demoId: getDemoId?.() });
+        if (active?.createInput) getHelper();
       }),
     dispose: () => {
       disposed = true;

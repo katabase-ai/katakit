@@ -347,7 +347,7 @@ export const Gallery = ({
                     .map(demo => (
                       <li key={demo.id}>
                         {renderLink({ demo, children: demo.title, current: false })}
-                        <p>{demo.description}</p>
+                        <p>{'subtitle' in demo ? demo.subtitle : demo.description}</p>
                       </li>
                     ))}
                 </ul>

@@ -1,0 +1,37 @@
+{
+  "name": "@katakit/demo-topic-detection",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "tsc": "tsc --noEmit",
+    "test:ci": "vitest run"
+  },
+  "dependencies": {
+    "@katakit/core": "workspace:*",
+    "@katakit/transcript-ingestion": "workspace:*",
+    "@katakit/transcription": "workspace:*",
+    "es-toolkit": "^1.39.8",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "rxjs": "^7.8.2",
+    "valibot": "1.4.1"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.1.0",
+    "@types/node": "24.13.3",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.4.0",
+    "happy-dom": "^18.0.1",
+    "typescript": "^7.0.2",
+    "vite": "^6.0.0",
+    "vitest": "^3.2.4"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@11.9.0"
+}

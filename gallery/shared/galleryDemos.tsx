@@ -7,6 +7,7 @@ import {
   colorClashDemoDetails,
   listExtractionDemoDetails,
   wordRushDemoDetails,
+  topicDemoDetails,
   type GalleryDemoMetadata,
 } from './galleryDemoDetails';
 
@@ -21,6 +22,7 @@ export const transcriptionGalleryDemo =
   /* @__PURE__ */ registerGalleryDemo(transcriptionDemoDetails);
 export const bingoGalleryDemo = /* @__PURE__ */ registerGalleryDemo(bingoDemoDetails);
 export const notesGalleryDemo = /* @__PURE__ */ registerGalleryDemo(notesDemoDetails);
+export const topicGalleryDemo = /* @__PURE__ */ registerGalleryDemo(topicDemoDetails);
 export const colorClashGalleryDemo = /* @__PURE__ */ registerGalleryDemo(colorClashDemoDetails);
 export const listExtractionGalleryDemo =
   /* @__PURE__ */ registerGalleryDemo(listExtractionDemoDetails);

@@ -171,6 +171,10 @@
             "slug": "reference/react/audio-capture-controls"
           },
           {
+            "label": "AudioSourcePicker",
+            "slug": "reference/react/audio-source-picker"
+          },
+          {
             "label": "MicrophoneIndicator",
             "slug": "reference/react/microphone-indicator"
           },

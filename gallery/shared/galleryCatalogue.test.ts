@@ -2,7 +2,13 @@ import { expect, test, vi } from 'vitest';
 import { build, normalizePath } from 'vite';
 import { isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { galleryDemoDetails, bingoDemoDetails, galleryDataHandling } from './galleryDemoDetails';
+import {
+  galleryDemoDetails,
+  bingoDemoDetails,
+  galleryDataHandling,
+  topicDemoDetails,
+  requiresGalleryCapability,
+} from './galleryDemoDetails';
 import { galleryDemos, registerGalleryDemo } from './galleryDemos';
 
 // These factories fail if metadata or registration eagerly evaluates a browser demo.
@@ -37,12 +43,27 @@ test('requirements preserve the existing privacy claims and game classification'
   const cloudIds = galleryDemoDetails
     .filter(demo => galleryDataHandling(demo.requiredCapabilities).transcribedText === 'cloud')
     .map(demo => demo.id);
-  expect(cloudIds).toEqual(['word-rush', 'notes', 'list-extraction']);
+  expect(cloudIds).toEqual(['word-rush', 'notes', 'topic-detection', 'list-extraction']);
   expect(
     galleryDemoDetails
       .filter(demo => (demo.tags as readonly string[]).includes('game'))
       .map(demo => demo.id)
   ).toEqual(['bingo', 'color-clash', 'word-rush']);
+});
+
+test('topic input alternatives do not require microphone permission and keep audio local', () => {
+  expect(topicDemoDetails.requiredCapabilities.audioInput.oneOf).toEqual([
+    'microphone',
+    'clip',
+    'tab',
+  ]);
+  expect(requiresGalleryCapability(topicDemoDetails.requiredCapabilities, 'microphone')).toBe(
+    false
+  );
+  expect(galleryDataHandling(topicDemoDetails.requiredCapabilities)).toEqual({
+    audio: 'device',
+    transcribedText: 'cloud',
+  });
 });
 
 test('a host selecting Bingo retains its lazy chunk but no unselected demo modules', async () => {

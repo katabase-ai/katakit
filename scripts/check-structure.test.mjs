@@ -92,15 +92,25 @@ test('private packages cannot live under pkgs', t =>
       }),
     /pkgs\/ requires/
   ));
-test('every editable demo must provide the shared source dependencies', t =>
+test('an editable demo using shared files must provide their dependencies', t =>
   rejects(
     t,
-    ({ manifest }) =>
+    ({ manifest, root, write }) => {
+      write('internal/examples/shared/view.ts', 'export const value = 1;');
+      symlinkSync('../../../shared/view.ts', join(root, 'internal/examples/demos/bingo/src/view.ts'));
       manifest('internal/examples/shared', shared => {
         shared.dependencies.react = '^19.0.0';
-      }),
+      });
+    },
     /must declare react to use inlined shared files/
   ));
+test('an editable demo without shared files need not declare their dependencies', t => {
+  const { root, manifest } = fixture(t);
+  manifest('internal/examples/shared', shared => {
+    shared.dependencies.react = '^19.0.0';
+  });
+  assert.deepEqual(checkStructure(root), []);
+});
 test('demos must not depend on the shared package itself', t =>
   rejects(
     t,

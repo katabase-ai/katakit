@@ -49,6 +49,11 @@ For catalogue fields, adapter contracts, and integration steps, follow the
 [gallery contributor guidance](https://github.com/katabase-ai/katakit/blob/main/gallery/shared/AGENTS.md)
 and [gallery README](https://github.com/katabase-ai/katakit/blob/main/gallery/README.md).
 
+When microphone access is optional, omit `microphone` and declare alternatives as
+`audioInput: { oneOf: ['microphone', 'clip', 'tab'] }`. Topic detection uses this declaration:
+any one source supplies on-device transcription, and only transcribed text goes to inference.
+Its picker explains the browser permissions for the selected input.
+
 ## Adding and verifying a demo
 
 1. Build the independently runnable demo, then register its description, requirements,
@@ -113,3 +118,8 @@ This handoff avoids losing final transcript results or letting input from one
 demo appear in another. The [gallery's lifecycle guidance](https://github.com/katabase-ai/katakit/blob/main/gallery/shared/AGENTS.md)
 and [runtime setup](https://github.com/katabase-ai/katakit/blob/main/gallery/README.md#shared-input-and-separate-demo-runtimes)
 own the exact implementation and checks.
+
+Topic detection supplies `createInput` to its `GalleryDemo` lease so microphone, clip,
+and shared-tab audio use the same stop/drain boundary. Selection never starts capture;
+the selected shared tab can continue while the visitor views it. The gallery adapter
+owns this policy and the consent-bearing capture action, not the copyable demo.

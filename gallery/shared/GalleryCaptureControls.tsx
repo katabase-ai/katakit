@@ -26,13 +26,19 @@ type SpeechCaptureProps = {
 /** One button presentation for shared speech capture and host-owned actions such as timed games. */
 const CaptureButton = ({
   secondary,
+  showNotice = true,
   className = '',
   ...button
-}: ButtonHTMLAttributes<HTMLButtonElement> & { secondary?: boolean; children: string }) => {
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  secondary?: boolean;
+  showNotice?: boolean;
+  children: string;
+}) => {
   const termsUrl = useContext(GalleryTermsContext);
   const consent = useGalleryConsent();
   const consentId = useId();
-  const showConsent = !!termsUrl && !secondary && !consent?.accepted;
+  const needsConsent = !!termsUrl && !secondary && !consent?.accepted;
+  const showConsent = needsConsent && showNotice;
   return (
     <>
       <button
@@ -40,7 +46,7 @@ const CaptureButton = ({
         type="button"
         onClick={event => {
           // The primary click accepts the notice even if model/microphone setup later fails.
-          if (showConsent)
+          if (needsConsent)
             consent?.accept({
               buttonLabel: button.children,
               termsUrl,
@@ -70,6 +76,22 @@ const CaptureButton = ({
   );
 };
 
+/** The topic picker keeps the notice below its compact control row, not inside the card. */
+export const GalleryConsentNotice = () => {
+  const termsUrl = useContext(GalleryTermsContext);
+  const consent = useGalleryConsent();
+  if (!termsUrl || consent?.accepted) return null;
+  return (
+    <span className="gallery-capture-consent">
+      {galleryTermsNotice.beforeLink}
+      <a href={termsUrl} target="_blank" rel="noopener noreferrer">
+        {galleryTermsNotice.linkText}
+      </a>
+      {galleryTermsNotice.afterLink}
+    </span>
+  );
+};
+
 /**
  * Capture actions belong to the active demo, never the shared setup footer. Listening demos use
  * the shared speech owner and header placement. A controlled action stays where its host renders
@@ -86,6 +108,7 @@ export const GalleryCaptureControls = (
           'aria-disabled'?: boolean;
           secondary?: boolean;
           className?: string;
+          showNotice?: boolean;
         };
       }
 ) => {

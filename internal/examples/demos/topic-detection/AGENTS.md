@@ -1,0 +1,160 @@
+# Working on topic detection
+
+The [README](README.md) introduces the demo. Use Node.js 24+ and pnpm 11.9.0.
+
+## Setup
+
+```sh
+npx degit katabase-ai/katakit/examples/demos/topic-detection topic-detection
+cd topic-detection
+pnpm install
+pnpm dev
+```
+
+Within Katakit, run `pnpm build:pkgs`, then `pnpm -F @katakit/demo-topic-detection dev`.
+Run `pnpm build`, `pnpm tsc`, and `pnpm test:ci` from a standalone copy.
+
+For local standalone inference, configure `VITE_TOPIC_ENDPOINT` and
+`VITE_TOPIC_CREDENTIAL` in an ignored `.env.local`. The endpoint must accept browser CORS
+and OpenAI-compatible chat completions with JSON-schema output. The standalone host selects
+`z-ai/glm-5.3`; change the host connection in `src/App.tsx` to use another model. Vite variables
+are visible to the browser, so use this credential configuration only locally. Public hosts
+should provide a proxy and admission. With no connection, local transcription still works.
+
+Choose one audio source in the picker, then use its separate action:
+
+- **Microphone → Start:** grant microphone permission and speak.
+- **Upload clip → Choose file:** choose browser-supported audio/video (for example WAV, MP3,
+  MP4 or WebM). The clip plays audibly and transcribes at playback speed. Pause/Play continues
+  from its position; completion drains the last words. File selection stays local.
+- **Tab audio → Share tab:** in desktop Chrome/Edge, select a tab playing spoken audio and
+  enable **Share tab audio**. YouTube videos and livestreams work through playback in that tab;
+  there is no channel/URL downloader. Cancellation keeps the conversation; sharing without
+  audio gives retry guidance. Stop or the browser's stop-sharing action ends capture.
+
+Selecting a source does not start capture, request permission, or accept gallery consent.
+Changing sources stops and drains the previous one before switching, while preserving the
+same transcript and topic. Only one source runs at a time. The speech model downloads on first
+use. Audio stays on-device; finalized text is sent to the configured model. Topic prompts
+consider all completed turns, asking for a description of at most seven words or an unknown
+result. Oversized requests pause instead of silently discarding earlier conversation.
+
+Confirm freezes the title while transcription continues. Edit and Save confirms your wording;
+Cancel leaves the title unchanged. Resume updates reassesses the full conversation. Each
+page visit has its own history; reloading starts fresh. Nothing is saved across reloads.
+
+## Organization and ownership
+
+- `src/App.tsx` mounts the standalone page and owns its audio input and model transport.
+  Unmount pauses inference immediately, stops/drains recognition before disposal while final
+  callbacks remain attached, then flushes and closes its runtime.
+- `src/audio/createAudioInput.ts` owns transient source selection, its recognizer,
+  clip position, and cancellable setup. Sources use the same final-segment contract and
+  fresh source IDs per capture. Switching drains and disposes the previous recognizer.
+- `src/audio/mediaCapture.ts` owns tab tracks or a local media element, object URL, AudioContext,
+  audio nodes and worklet for one capture. Preparation runs in the user gesture (before model
+  downloads). Late grants are released after cancellation. Stop pauses media, disconnects input,
+  flushes the worklet's final buffer, releases tracks/nodes/URL/context, then recognition drains.
+  Clip resume creates a fresh graph at the retained playback position. Video frames are unused.
+- `src/audio/AudioControls.tsx` provides the source picker and action. Gallery adapters retain
+  the existing microphone-shaped level indicator for every source and host consent action.
+  Clip/tab levels come from the captured PCM, using the microphone's RMS scale at roughly ten
+  updates per second; pause/stop clears the level. Selecting a source alone neither
+  requests permission nor accepts consent. Its observable tracks transient setup/playback
+  state; replay never reopens a file or sharing dialog.
+- `src/ui/SelectField.tsx` opens a single-choice card with a description preview. Hover
+  and keyboard navigation change only the preview; choosing an option switches sources
+  without starting capture. Escape, moving focus outside, and outside clicks dismiss the card. The widget owns its
+  temporary preview and positioning listeners.
+- `src/topic/createTopicDemo.ts` owns one conversation's core runtime, transcript admission,
+  source/segment deduplication, and the observable view. Ingestion and topic detection share
+  core's built-in log. Its close method cancels the ingestion timer and remote work and completes
+  local combined streams; it neither stops the host microphone nor implicitly flushes input.
+- `src/topic/plugin.ts` projects accepted titles and confirmations and serializes live requests.
+  New speech stays in the transcript during a request and triggers a catch-up assessment.
+  Confirm, edit, connection replacement, and close abort requests and reject late responses,
+  including transports that ignore abort. A bounded retry policy pauses on failure; subsequent
+  speech does not bypass that pause. Terminal allowance errors cannot be retried locally.
+- `src/topic/model.ts` owns the prompt, request sizing, boundary validation, and host contract.
+- `src/topic/useTopicConnection.ts` owns admission for the mounted view. Listening starts
+  admission; stopping retains it so the final drained turn can be assessed. Connection changes
+  or unmount abort admission and inference. An expired host session may be readmitted twice.
+- `src/topic/TopicDemo.tsx` subscribes to the observable view with `useSyncExternalStore`.
+  The edit draft is transient UI state. Model updates never overwrite
+  an open draft. `topic.module.css` owns the feature layout and controls.
+- `src/ui/TranscriptTurns.tsx` is the same local, plain-props widget pattern as Bingo: newest-first
+  numbered turns, times under the text, and provisional speech. It owns no runtime subscription.
+  The transcript stays on the right above 640px and stacks below the topic on smaller screens.
+  The standalone page/control/theme files are real local copies, synchronized by Katakit's
+  contributor tooling. No demo file imports sibling examples or the gallery.
+
+The gallery adapter registers its selectable input factory with the gallery speech lease.
+The lease drains and disposes this visit's audio owner before closing its runtime or creating
+the next. Ordinary microphone-only gallery demos retain their shared model; this custom input
+is released on exit. Microphone and clip capture pause when the demo becomes hidden; tab capture
+continues so the visitor can switch to the playing tab.
+Route exit and root teardown always
+release all inputs. Host credentials, service URLs, admission,
+and allowance always remain host-owned. Core provides no universal runtime disposal API;
+ingestion's internal eager projections remain reachable while the runtime itself is retained.
+
+## Events and replay
+
+`events.ts` declares TypeScript `KatakitEvent` types. Transcript input reuses the exported
+`TranscriptIngestionEvent` union, with no second transcript history. Source IDs scope segment
+IDs; incoming duplicates are ignored, including after replay. Audio times are finite,
+nonnegative and ordered. Source changes, long audio gaps, or reset timestamps flush pending
+turns before accepting the next segment. Delivery silence also completes turns.
+
+| Event                     | Accepted fact                                                                |
+| ------------------------- | ---------------------------------------------------------------------------- |
+| Ingestion events          | Final utterances, completed turns with stable IDs, and recognition drafts    |
+| `topicAssessed`           | Validated title or null, plus the number of completed turns it covers        |
+| `topicConfirmed`          | The user froze the title identified by its event sequence                    |
+| `topicEditedAndConfirmed` | User wording and its source-title sequence, confirmed atomically             |
+| `topicUpdatesResumed`     | Automatic updates resumed; the next assessment covers the whole conversation |
+
+Unknown assessments advance coverage while preserving any earlier usable title. Confirmation
+rejects a stale title sequence. Manual Save deliberately wins over concurrent model results.
+One projection derives title, provenance, confirmation, and processed-turn cursor. Connection,
+request status, retries and cancellation are transient resources, not writable content stores.
+
+Pass a complete typed in-memory `runtime.events$.getAll()` history to
+`createTopicDemo({ initialEvents })`. No JSON import or persistence format is provided. Replay
+restores content, stable IDs, pending text, drafts, and source deduplication without starting
+capture, timers, inference, or generating replacement facts. An explicit model connection can
+process uncovered completed turns if the topic is unconfirmed. A restored pending turn waits
+for live input or an explicit flush. Do not mutate accepted records.
+
+See [Designing event-sourced applications](https://github.com/katabase-ai/katakit/blob/main/docs/pages/event-sourcing/designing.md)
+for the shared design rules.
+
+## Hosting and verification
+
+Capture requires a secure, cross-origin-isolated page. Tab audio sharing depends on browser/OS
+support and an audio-enabled grant. Clip formats depend on the browser's media decoders;
+unsupported/corrupt files report a playback error. Long transcripts can reach the topic request
+budget and pause inference; this demo does not silently summarize or truncate them.
+Vite's transcription-assets
+plugin serves the worker/WASM files and local isolation headers. Deploy `dist/transcription-assets`
+and serve document COOP `same-origin`, plus document/worker COEP `require-corp` in production.
+
+Run focused tests/types/build, `pnpm check`, `pnpm demos:copy-check topic-detection`, and
+`pnpm gallery:copy-check` from Katakit when changing gallery consumption. The gallery manifest
+already includes this demo's runtime dependencies; align it if adding another dependency.
+
+Tests use controlled speech/model responses for replay, unknown results, catch-up, stale
+responses, edit/confirm/resume, input deduplication, context limits, admission, and cancellation.
+They do not establish physical microphone behavior or model quality. Manually check:
+
+- First model download and microphone grant/denial; meaningful speech versus greetings.
+- Local clip selection, audible playback, Pause/Play without duplicate words, completion, invalid
+  formats, and another file after completion. Test the bundled PCM worklet in a built copy too.
+- Browser tab sharing: cancel, missing audio, YouTube playback, switching to the shared tab,
+  browser stop-sharing, switching sources, and navigation during picker/download/playback.
+- Consent notice remains underneath the single control row; selecting a source does not accept it.
+- Topic evolution, confirm while updating, edit during a request, resume after more speech.
+- Stop delivering its last words, pause/resume, repeated visits, and navigation during admission.
+- Model errors, retry, exhausted allowance, and desktop/mobile keyboard interactions.
+
+Record live-browser/model observations separately from mocked tests and build checks.

@@ -6,6 +6,11 @@ import { GallerySpeechProvider } from './GallerySpeechProvider';
 import { galleryDemos } from './galleryDemos';
 import { galleryDataHandling } from './galleryDemoDetails';
 
+// These rendering tests do not run Web Audio. Real worklet loading is checked in browser/copy builds.
+vi.mock('../../examples/demos/topic-detection/src/audio/pcm-worklet.ts?worker&url', () => ({
+  default: '/test-worklet.js',
+}));
+
 afterEach(cleanup);
 
 test.each(galleryDemos)(
@@ -24,7 +29,8 @@ test.each(galleryDemos)(
       </GallerySpeechProvider>
     );
     const heading = screen.getByRole('heading', { level: 1 });
-    const description = screen.getByText(demo.description);
+    const headerCopy = 'subtitle' in demo ? demo.subtitle : demo.description;
+    const description = screen.getByText(headerCopy);
     expect(heading.textContent).toBe(demo.title);
     expect(
       screen.getByRole('button', {
@@ -41,11 +47,13 @@ test.each(galleryDemos)(
           ? 'Play'
           : demo.id === 'word-rush'
             ? 'Start round'
-            : 'Start listening',
+            : demo.id === 'topic-detection'
+              ? 'Start'
+              : 'Start listening',
     });
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('heading', { level: 1 })).toBe(heading);
-    expect(screen.getByText(demo.description)).toBe(description);
+    expect(screen.getByText(headerCopy)).toBe(description);
     expect(document.querySelector('.gallery-demo-stage')?.getAttribute('aria-busy')).toBe('false');
     expect(screen.queryByText('Loading demo…')).toBeNull();
     view.unmount();
