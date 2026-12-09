@@ -51,7 +51,7 @@ unrelated work.
   package exports, docs coverage, examples, and affected links together when APIs change.
 - For React views, `@katakit/react` provides `useObservableLatest`
   for a current value that emits synchronously on every subscription and `useObservable`
-  for deliveries since subscription. React-RxJS remains an alternative. Keep
+  for deliveries since subscription. Keep
   microphone ownership separate from view subscriptions.
 - Put plugin-owned setup in `methods[START]` and return its cleanup. The runtime owner
   drains host inputs and calls `running.stop()` once; do not require callers to shut down

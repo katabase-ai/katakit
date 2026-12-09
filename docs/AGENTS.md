@@ -1,7 +1,8 @@
 # Documentation
 
 This directory owns Katakit's authored documentation and its local Vite viewer.
-`pages/` contains Quickstart, Tutorial, Event Sourcing, Starters, Contributing, and package-named Reference pages;
+`pages/` contains Quickstart, Tutorial, Event Sourcing, Developer widgets,
+Starters, Contributing, and package-named Reference pages;
 `src/` renders them; `scripts/` generates navigation and checks links.
 `../internal/pkgs/docs-export/` combines these pages with generated API reference for
 website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contract.
@@ -12,10 +13,13 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   leave release history and publishing status out of API references, tutorials, and READMEs.
 - Write introductions and task instructions in `pages/getting-started/`, guided
   conceptual walkthroughs in `pages/concepts/`, event-sourcing design, implementation
-  standards, and migration in `pages/event-sourcing/`, platform walkthroughs in
-  `pages/starters/`, and reusable API behavior, lifecycle, configuration, and examples in
-  `pages/reference/`. The copied `examples/starters/*/README.md` files own the exact
-  install and run commands; docs pages explain how and why to adapt them.
+  standards, and migration in `pages/event-sourcing/`, the reusable-UI concept in
+  `pages/developer-widgets.md`, platform walkthroughs in `pages/starters/`,
+  and reusable API behavior, lifecycle, configuration, and examples in
+  `pages/reference/`. For new React widget pages, start from
+  `templates/react-widget-reference.md`, which is not published. The copied
+  `examples/starters/*/README.md` files own the exact install and run commands;
+  docs pages explain how and why to adapt them.
 - The Contributing section in `pages/contributing/` contains a getting-started path,
   contributor practices, and the `development/` subsection for repository-wide code
   organization, scripts, agent skills, and documentation style. The Example demos and Gallery pages
@@ -41,13 +45,18 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   root and commit `src/nav.json`. Root section order is defined in that script;
   Tutorial follows its explicit learning order; other children are ordered by filename,
   with pages before subsections, except for the explicit Contributing order. Event Sourcing
-  follows Tutorial; Contributing sits between Application starters and Reference, with
+  follows Tutorial; Developer widgets sits immediately before Application starters;
+  Contributing sits between Application starters and Reference, with
   How to get started immediately after the section overview, then contributor practices,
   Development (including Style guide), Example demos, and Gallery.
   Application starters explicitly orders React, Chrome extension, Electron, and Obsidian directly under
   the section without changing their URLs. The WIP MCP App page is omitted from navigation.
   Reference lists package pages directly under their full `@katakit/*` names, retaining
-  existing plugin URLs.
+  existing plugin URLs. Under `@katakit/react`, list `useKatakit`, `useKatakitInit`,
+  `useObservable`, and `useObservableLatest` first, followed by KatakitDevTools and
+  the remaining components alphabetically by public name. Each hook has its own
+  reference page; the React landing page explains how to choose hooks and who owns
+  the runtime and view subscriptions. Detailed lifecycle behavior belongs on each hook's page.
   Keep API contracts in Reference; Tutorial teaches through the message-list example.
   Event Sourcing owns application design, implementation standards, and migration.
 

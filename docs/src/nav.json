@@ -53,6 +53,10 @@
     ]
   },
   {
+    "label": "Developer widgets",
+    "slug": "developer-widgets"
+  },
+  {
     "label": "Application starters",
     "slug": "starters",
     "children": [
@@ -143,15 +147,39 @@
         "slug": "reference/react",
         "children": [
           {
-            "label": "Audio capture controls",
+            "label": "useKatakit",
+            "slug": "reference/react/use-katakit"
+          },
+          {
+            "label": "useKatakitInit",
+            "slug": "reference/react/use-katakit-init"
+          },
+          {
+            "label": "useObservable",
+            "slug": "reference/react/use-observable"
+          },
+          {
+            "label": "useObservableLatest",
+            "slug": "reference/react/use-observable-latest"
+          },
+          {
+            "label": "KatakitDevTools",
+            "slug": "reference/react/katakit-dev-tools"
+          },
+          {
+            "label": "AudioCaptureControls",
             "slug": "reference/react/audio-capture-controls"
           },
           {
-            "label": "Microphone indicator",
+            "label": "KatakitDurationTimeline",
+            "slug": "reference/react/katakit-duration-timeline"
+          },
+          {
+            "label": "MicrophoneIndicator",
             "slug": "reference/react/microphone-indicator"
           },
           {
-            "label": "Transcript turns",
+            "label": "TranscriptTurns",
             "slug": "reference/react/transcript-turns"
           }
         ]

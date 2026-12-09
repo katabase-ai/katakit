@@ -1,4 +1,4 @@
-# Audio capture controls
+# AudioCaptureControls
 
 `AudioCaptureControls` from `@katakit/react` composes the passive
 [microphone indicator](microphone-indicator.md) with a button, status and optional
