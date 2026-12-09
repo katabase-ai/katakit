@@ -75,3 +75,15 @@ Markdown links are relative to other exported Markdown files; GitHub source link
 revision. Consumers choose their URL prefix, presentation, HTML compiler, search, and deployment.
 No Fumadocs component, private website primitive, source checkout, or credential belongs in this
 bundle. Exporting one revision does not establish historical-release publication.
+
+## Widget previews
+
+React widget pages use Markdown images from `docs/public/widgets/`. The exporter
+copies these to `content/assets/widgets/`, lists them in `manifest.assets`, and
+rewrites image links relative to each page, just like other documentation assets.
+
+The local viewer enhances those images with fixture-driven React previews from
+`docs/src/widget-previews.tsx`. That code is part of the viewer build, not the
+portable Markdown bundle. Website consumers render the screenshot by default;
+interactive embeds require an explicit consumer integration. No custom Markdown
+syntax or executable asset is required to display the references.

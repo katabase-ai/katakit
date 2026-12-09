@@ -41,6 +41,9 @@ importers:
 
   docs:
     dependencies:
+      '@katakit/react':
+        specifier: workspace:*
+        version: link:../pkgs/react
       '@tanstack/react-router':
         specifier: ^1.120.0
         version: 1.170.46(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
