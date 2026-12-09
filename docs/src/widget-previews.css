@@ -26,8 +26,12 @@
   font-size: var(--text-sm);
 }
 .widget-preview-tag {
+  position: relative;
+  inset-block-start: calc(-1 * var(--space-xs));
+  inset-inline-end: calc(-1 * var(--space-md));
   flex-shrink: 0;
   padding: var(--space-2xs) var(--space-xs);
+  border: 1px solid var(--color-rule-2);
   border-radius: var(--radius-input);
   background: var(--color-paper-3);
   color: var(--color-muted);
