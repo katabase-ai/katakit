@@ -25,7 +25,7 @@
     "templates:copy-check": "node scripts/check-template-copy.mjs",
     "examples:copy": "node scripts/copy-example.mjs",
     "examples:check": "node --test scripts/copy-example.test.mjs scripts/promote-demos.test.mjs",
-    "examples:copy-check": "pnpm demos:copy-check && pnpm gallery:copy-check && pnpm templates:copy-check",
+    "examples:copy-check": "pnpm demos:copy-check && pnpm demos:copy-check --registry && pnpm gallery:copy-check --registry && pnpm templates:copy-check --registry",
     "demos:copy-check": "node scripts/check-demo-copy.mjs",
     "demos:promote": "node scripts/promote-demos.mjs",
     "gallery:copy-check": "node scripts/check-demo-copy.mjs gallery",
