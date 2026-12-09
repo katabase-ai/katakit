@@ -111,7 +111,7 @@ platform setup, permissions, and current verification.
 
 The transcription utility works independently of the plugin runtime. Add persistent storage
 through your own adapter when you need events to survive a reload.
-React applications render runtime observables with [React-RxJS](https://katabase.com/docs/reference/react#react-rxjs-bindings).
+React applications render runtime observables with [React-RxJS](https://katabase.com/docs/reference/react/react-rxjs).
 
 ## Documentation
 

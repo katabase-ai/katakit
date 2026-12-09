@@ -134,9 +134,9 @@ Vite consumers can select workspace source through `resolve.conditions` and, for
 packages. There is no root TypeScript config or workspace source-path alias; each project owns
 its configuration.
 
-Use the [React observable hooks](../../reference/react/README.md#observable-message-history)
+Use the [React observable hooks](../../reference/react/hooks.md#observable-message-history)
 for runtime views when the installed `@katakit/react` version includes them;
-[React-RxJS](../../reference/react/README.md#react-rxjs-bindings) remains an alternative.
+[React-RxJS](../../reference/react/react-rxjs.md) remains an alternative.
 The optional microphone ownership hook is exported from
 `@katakit/transcription/react`; the observable timeline is available from `@katakit/react`.
 The [Transcript Turns widget](../../reference/react/transcript-turns.md) is a

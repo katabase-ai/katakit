@@ -147,15 +147,27 @@
         "slug": "reference/react",
         "children": [
           {
-            "label": "Audio capture controls",
+            "label": "AudioCaptureControls",
             "slug": "reference/react/audio-capture-controls"
           },
           {
-            "label": "Microphone indicator",
+            "label": "React hooks",
+            "slug": "reference/react/hooks"
+          },
+          {
+            "label": "KatakitDevTools",
+            "slug": "reference/react/katakit-dev-tools"
+          },
+          {
+            "label": "MicrophoneIndicator",
             "slug": "reference/react/microphone-indicator"
           },
           {
-            "label": "Transcript turns",
+            "label": "React-RxJS bindings",
+            "slug": "reference/react/react-rxjs"
+          },
+          {
+            "label": "TranscriptTurns",
             "slug": "reference/react/transcript-turns"
           }
         ]
