@@ -1,11 +1,17 @@
 # TranscriptTurns
 
-`TranscriptTurns` from `@katakit/react` is an embeddable DevTools-style view of a
-conversation transcript. Its input is plain data; it does not require a Katakit runtime,
-event log, microphone, or recognition provider. The host owns those inputs and the
-surrounding layout, while the widget bundles its own styles in a shadow root.
+`TranscriptTurns` from `@katakit/react` displays completed conversation turns,
+the current turn, and provisional recognition text from host-supplied data.
 
-## Render plain data
+## Preview
+
+![Two completed turns, a current turn, and provisional text in the dark transcript panel.](/widgets/transcript-turns.png)
+
+The preview uses sample text and audio offsets. In the local docs viewer, change
+the ordering, show durations, or switch to an empty transcript. Current and
+provisional labels make the different kinds of text explicit.
+
+## Use TranscriptTurns
 
 ```tsx
 import { TranscriptTurns } from '@katakit/react';
@@ -14,19 +20,19 @@ import { TranscriptTurns } from '@katakit/react';
   completedTurns={[{ id: 'first', text: 'Hello.', startMs: 1000, endMs: 1800 }]}
   currentTurn={{ text: 'A finalized segment still in progress', startMs: 2200 }}
   provisionalText="Revisable recognition draft"
-  order="oldest-first"
-  layout="full"
-  showDuration
 />;
 ```
 
 Supply completed turns in chronological order, each with a stable ID. The default
-presentation is a compact scrolling view, newest first; numbers still follow
-chronological order. The full layout grows with its contents. A current turn contains
-finalized segments that have not yet become a completed turn. Provisional text can
-change on every recognition update; it appears separately and has no turn number.
-Only newly completed turns are politely announced; mounting an existing transcript
-and revising draft text do not repeatedly announce it.
+ordering does not change that input contract. A current turn contains finalized
+segments that have not yet become a completed turn. Provisional text can change on
+every recognition update; it appears separately and has no turn number.
+
+## Configuration
+
+The default presentation is a compact scrolling view, newest first; numbers still
+follow chronological order. Use `order="oldest-first"` to read from the beginning,
+and `layout="full"` to let the panel grow with its contents.
 
 `startMs` and `endMs` are optional audio offsets. If there is no trustworthy timing,
 omit them. By default starting timestamps appear when supplied; `showTimestamps={false}`
@@ -36,9 +42,24 @@ can include pauses between segments; it is not speaking time. `formatTime` overr
 starting-time formatting and can return `undefined` to hide a time. It receives
 `undefined` for an untimed turn, so callers can explicitly label missing times.
 
-The widget also accepts `label` for its accessible name, `emptyMessage` when there
-is no transcript, and `currentLabel` and `provisionalLabel` for optional status text.
-The host should supply its own heading outside the widget.
+`emptyMessage` replaces “No turns yet.” when all content inputs are empty.
+`currentLabel` and `provisionalLabel` add optional status text beneath those entries.
+
+## Presentation and accessibility
+
+The widget bundles its styles in a shadow root and uses a fixed dark palette.
+The host supplies the surrounding layout and any visible heading. `label` sets the
+accessible name of the transcript region; its default is “Transcript”.
+
+Only newly appended completed turns are politely announced. Mounting an existing
+transcript and revising draft text do not repeatedly announce it.
+
+## Ownership and lifecycle
+
+The host supplies plain data and owns recognition, storage, and runtime lifetime.
+Mounting the widget requires no Katakit runtime, event log, or microphone.
+Unmounting releases the view without stopping application resources. See
+[Developer widgets](../../developer-widgets.md) for the shared ownership model.
 
 ## Bind transcript ingestion
 

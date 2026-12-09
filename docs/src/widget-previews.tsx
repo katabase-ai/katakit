@@ -54,9 +54,6 @@ const TranscriptPreview = () => {
           Empty transcript
         </label>
       </div>
-      <p className="widget-preview-note">
-        Sample transcript data. Change the order, show durations, or clear the view.
-      </p>
     </section>
   );
 };
@@ -99,9 +96,6 @@ const MicrophonePreview = () => {
           />
         </label>
       </div>
-      <p className="widget-preview-note">
-        Simulated level and capture state. This preview never opens your microphone.
-      </p>
     </section>
   );
 };
@@ -151,10 +145,6 @@ const CapturePreview = () => {
           </select>
         </label>
       </div>
-      <p className="widget-preview-note">
-        Click the widget’s button to toggle simulated capture, or choose a loading or error state.
-        No microphone is opened.
-      </p>
     </section>
   );
 };
