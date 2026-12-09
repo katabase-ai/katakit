@@ -4,9 +4,9 @@
 
 1. Provide hooks for integrating a Katakit runtime and its observable values into a React application.
 2. Provide developer tools for inspecting a running Katakit application.
-3. Export reusable widgets you can embed in your own application. See [Developer components](../../developer-components.md) for their scope and architecture.
+3. Export developer widgets you can embed in your own application.
 
-The developer tools and widgets share a focus on presenting application data. The
+The developer tools and developer widgets share a focus on presenting application data. The
 DevTools panel connects to observable-delivery capture; the standalone widgets
 accept host-supplied data and callbacks.
 
@@ -53,13 +53,20 @@ For microphone ownership, use the separate
 
 ## Developer tools
 
-### Observable timeline
-
+We provide a standard developer tool for debugging Katakit applications.
 [`KatakitDevTools`](katakit-dev-tools.md) displays observable deliveries and their
-stacks in a development-only panel. Its reference explains capture setup,
-inspection, navigation, and recording lifetime.
+call stacks in a panel you mount during development. It helps you see which
+streams are delivering values, when those deliveries happen, and where they come
+from. Its reference explains capture setup, inspection, navigation, and recording
+lifetime.
 
-## Reusable widgets
+## Developer widgets
+
+Developer widgets are ready-to-render views for common interface needs in
+voice-to-visual applications. Supply your application's data and callbacks to use
+them alongside your own interface. See [Developer components](../../developer-components.md)
+for their scope and architecture, and the individual references below for usage
+and configuration.
 
 - [`TranscriptTurns`](transcript-turns.md): show completed, current, and provisional conversation text; optionally connect it to transcript ingestion.
 - [`MicrophoneIndicator`](microphone-indicator.md): show host-supplied capture state and audio level.
