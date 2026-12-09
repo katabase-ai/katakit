@@ -71,6 +71,4 @@ them alongside your own interface.
 - [`AudioCaptureControls`](audio-capture-controls.md): add a host-wired button, status, and error display to the indicator.
 
 See [Developer widgets](../../developer-widgets.md) for their scope and architecture,
-and the individual references above for usage and configuration. You can also find
-examples of how these components are used in the example gallery and in the
-developer tools themselves.
+and the individual references above for usage and configuration.

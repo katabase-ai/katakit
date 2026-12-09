@@ -2,7 +2,7 @@
 
 Developer widgets are ready-to-render React components for building voice-to-visual applications. They cover common interface elements that many voice-to-visual applications need, either directly in the application or in developer tooling.
 
-Katakit's example demos use these widgets, including when those demos run in the gallery. They’re exported from the `@katakit/react` package so that you can use them in your own applications, too.
+Katakit's copyable example demos include local counterparts to these widgets, including when those demos run in the gallery. The widgets exported from `@katakit/react` are available for your own applications.
 
 ## Scope
 
