@@ -6,10 +6,6 @@
 2. Provide developer tools for inspecting a running Katakit application.
 3. Export developer widgets you can embed in your own application.
 
-The developer tools and developer widgets share a focus on presenting application data. The
-DevTools panel connects to observable-delivery capture; the standalone widgets
-accept host-supplied data and callbacks.
-
 ## React integration hooks
 
 Katakit provides hooks for managing a runtime from React and subscribing to its
