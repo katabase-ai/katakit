@@ -1,7 +1,14 @@
 # @katakit/react
 
-`@katakit/react` supplies reusable [developer components](../../developer-components.md),
-runtime and observable hooks, and a browser timeline for inspecting observable deliveries.
+`@katakit/react` has three responsibilities:
+
+1. Provide hooks for integrating a Katakit runtime and its observable values into a React application.
+2. Provide developer tools for inspecting a running Katakit application.
+3. Export reusable widgets you can embed in your own application. See [Developer components](../../developer-components.md) for their scope and architecture.
+
+The developer tools and widgets share a focus on presenting application data. The
+DevTools panel connects to observable-delivery capture; the standalone widgets
+accept host-supplied data and callbacks.
 
 ## In this section
 
