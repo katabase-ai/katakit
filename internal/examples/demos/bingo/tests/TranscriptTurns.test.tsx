@@ -49,7 +49,13 @@ test('replay preserves pending and completed transcript content without starting
   const ingestion = makeTranscriptIngestionPlugin();
   const live = makeKatakit({ plugins: [ingestion.configure({})] }).start();
   const input = live.getMethods(ingestion);
-  input.ingestUtterance({ id: 'one', speaker: 'mic', text: 'Hello', startMs: 2000, endMs: 2100 });
+  input.ingestTranscriptionSegment({
+    id: 'one',
+    speaker: 'mic',
+    text: 'Hello',
+    startMs: 2000,
+    endMs: 2100,
+  });
   const pending = live.getObservables(EventLogPlugin).events$.getAll();
   vi.advanceTimersByTime(1400);
   const completed = live.getObservables(EventLogPlugin).events$.getAll();

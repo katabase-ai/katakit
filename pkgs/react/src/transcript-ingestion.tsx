@@ -32,7 +32,7 @@ export const TranscriptTurnsFromIngestion = ({
   const views = runtime.getObservables(plugin);
   const completedTurns = useObservableLatest(views.collectedConversationTurns$);
   const currentTurn = useObservableLatest(views.pendingConversationTurn$);
-  const provisional = useObservableLatest(views.provisionalUtterance$);
+  const provisional = useObservableLatest(views.provisionalTranscriptionSegment$);
   return (
     <TranscriptTurns
       {...options}

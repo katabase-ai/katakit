@@ -37,14 +37,14 @@ ticket. `src/WordRushDemo.tsx` uses that ticket to mount a keyed round, then com
 draining and the view. The game lives in `src/word-rush/`:
 
 - `session.ts` owns one visit's settings, admitted connection and current round handle. It adapts
-  microphone callbacks into source-neutral utterances, with source-qualified IDs and audio times.
+  microphone callbacks into source-neutral segments, with source-qualified IDs and audio times.
 - `round.ts` constructs one Katakit runtime per round, registering `@katakit/transcript-ingestion`
-  before the game. Its producer-facing `ingestUtterance` adapter deduplicates utterance IDs.
+  before the game. Its producer-facing `ingestTranscriptionSegment` adapter deduplicates segment IDs.
 - `transcript.ts` instantiates the shared ingestion plugin and derives `words$` from its finalized
-  utterances. Each word carries its utterance ID, zero-based word index and UTF-16 text offsets;
+  segments. Each word carries its segment ID, zero-based word index and UTF-16 text offsets;
   these are not per-word audio timestamps. English word segmentation excludes punctuation-only
-  segments. Words arrive when the utterance finalizes, never from provisional revisions. The
-  stream replays recorded utterances; live-only consumers can apply core's `skipReplay()`.
+  segments. Words arrive when the segment finalizes, never from provisional revisions. The
+  stream replays recorded segments; live-only consumers can apply core's `skipReplay()`.
 - `events.ts` defines typed game facts. `plugin.ts` chooses the challenge, projects the board,
   runs single-flight extraction/judging and owns expiry. Its `[START]` returns request/timer cleanup.
 - `WordRushView.tsx` subscribes directly to game and input projections; `Countdown.tsx` owns
@@ -63,10 +63,10 @@ adapters in `gallery/`, never in the copied demo.
 Category and duration are visit-level draft settings, not events. Once both services are ready,
 the game selects a challenge. `roundStarted` records its actual prompt/rule/examples, duration,
 round ID and deadline, so replay does not depend on a later edit to the challenge library.
-Ingestion's `utteranceAdded` preserves finalized text, identity, speaker and supplied audio times.
+Ingestion's `transcriptionSegmentAdded` preserves finalized text, identity, speaker and supplied audio times.
 The microphone adapter uses -1 for unavailable timestamps, as ingestion requires numeric values.
 Ingestion also records provisional updates and silence-grouped conversation turns. The game judges
-individual utterances immediately; it does not wait for grouping or judge provisional text.
+individual segments immediately; it does not wait for grouping or judge provisional text.
 `judgmentsAccepted` records accepted/rejected decisions, stable note IDs and the processed cursor
 together; `answerRemoved` retains exclusions. `roundEndingStarted` freezes play time and
 `roundInputSealed` closes speech admission. Judging may finish after input is sealed.
@@ -88,9 +88,9 @@ the current phase and live changes, never replayed historical finishing phases.
 model calls, IDs and timers. Explicit `round.game.connect(connection)` resumes pending recorded
 speech without reopening capture or restarting the deadline. Decode externally serialized history
 at the application boundary. Ingestion's normal shutdown can append a conversation turn and its ID
-when restored history contains ungrouped utterances; this neither rejudges input nor changes the
+when restored history contains ungrouped segments; this neither rejudges input nor changes the
 board. The shared plugin owns grouping timers and finalizes pending turns when the runtime stops.
-The view reads its `collectedUtterances$` and `provisionalUtterance$` directly. Judge status remains
+The view reads its `collectedTranscriptionSegments$` and `provisionalTranscriptionSegment$` directly. Judge status remains
 transient; the game plugin's `content$` is the board authority. There is no second input plugin or
 separate word history. Round admission opens only on a fresh `begin`, stays open during final
 capture draining, and closes on `sealInput`. Sealing also clears any unfinished provisional text.

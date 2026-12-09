@@ -1,5 +1,5 @@
 import { skipReplay } from '@katakit/core';
-import type { Utterance } from '@katakit/transcript-ingestion';
+import type { TranscriptionSegment } from '@katakit/transcript-ingestion';
 import { afterEach, expect, test, vi } from 'vitest';
 import { createWordRushRound, type WordRushRound } from '../src/word-rush/round';
 import type { FinalizedWord } from '../src/word-rush/transcript';
@@ -21,41 +21,41 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-test('finalized words retain utterance identity and text positions without provisional, duplicate or grouped-turn deliveries', async () => {
+test('finalized words retain segment identity and text positions without provisional, duplicate or grouped-turn deliveries', async () => {
   vi.useFakeTimers();
   const round = createWordRushRound();
   rounds.push(round);
   const words: FinalizedWord[] = [];
   const subscription = round.words$.subscribe(word => words.push(word));
-  const utterance: Utterance = {
+  const segment: TranscriptionSegment = {
     id: 'mic:one',
     speaker: 'microphone',
     text: "  Seal, seal!\nDon't rush.  ",
     startMs: 10,
     endMs: 120,
   };
-  round.ingestUtterance(utterance);
+  round.ingestTranscriptionSegment(segment);
   round.game.updateProvisional({ text: 'ignored before start', speaker: 'microphone' });
   expect(round.events$.getAll()).toEqual([]);
   round.game.begin({ category: '', seconds: null }, connection);
   round.game.updateProvisional({ text: 'Seal', speaker: 'microphone' });
   round.game.updateProvisional({ text: 'Seal, whale', speaker: 'microphone' });
   expect(words).toEqual([]);
-  round.ingestUtterance(utterance);
-  round.ingestUtterance({ ...utterance, text: 'a retransmission' });
-  expect(words.map(({ utteranceId, index, text }) => ({ utteranceId, index, text }))).toEqual([
-    { utteranceId: 'mic:one', index: 0, text: 'Seal' },
-    { utteranceId: 'mic:one', index: 1, text: 'seal' },
-    { utteranceId: 'mic:one', index: 2, text: "Don't" },
-    { utteranceId: 'mic:one', index: 3, text: 'rush' },
+  round.ingestTranscriptionSegment(segment);
+  round.ingestTranscriptionSegment({ ...segment, text: 'a retransmission' });
+  expect(words.map(({ segmentId, index, text }) => ({ segmentId, index, text }))).toEqual([
+    { segmentId: 'mic:one', index: 0, text: 'Seal' },
+    { segmentId: 'mic:one', index: 1, text: 'seal' },
+    { segmentId: 'mic:one', index: 2, text: "Don't" },
+    { segmentId: 'mic:one', index: 3, text: 'rush' },
   ]);
   for (const word of words)
-    expect(utterance.text.slice(word.startOffset, word.endOffset)).toBe(word.text);
-  expect(round.provisionalUtterance$.get()).toBeNull();
-  expect(round.collectedUtterances$.get()).toEqual([utterance]);
-  round.ingestUtterance({ ...utterance, id: 'other:one', text: 'whale' });
+    expect(segment.text.slice(word.startOffset, word.endOffset)).toBe(word.text);
+  expect(round.provisionalTranscriptionSegment$.get()).toBeNull();
+  expect(round.collectedTranscriptionSegments$.get()).toEqual([segment]);
+  round.ingestTranscriptionSegment({ ...segment, id: 'other:one', text: 'whale' });
   expect(words.at(-1)).toEqual({
-    utteranceId: 'other:one',
+    segmentId: 'other:one',
     index: 0,
     text: 'whale',
     startOffset: 0,
@@ -63,8 +63,8 @@ test('finalized words retain utterance identity and text positions without provi
   });
   round.game.updateProvisional({ text: 'discard this unfinished text', speaker: 'microphone' });
   round.game.sealInput();
-  expect(round.provisionalUtterance$.get()?.text).toBe('');
-  round.ingestUtterance({ ...utterance, id: 'late' });
+  expect(round.provisionalTranscriptionSegment$.get()?.text).toBe('');
+  round.ingestTranscriptionSegment({ ...segment, id: 'late' });
   round.game.updateProvisional({ text: 'late provisional', speaker: 'microphone' });
   await vi.advanceTimersByTimeAsync(1400);
   expect(words).toHaveLength(5);
@@ -95,7 +95,7 @@ test('shutdown completes a restored pending turn without rejudging or redeliveri
   const original = createWordRushRound();
   rounds.push(original);
   original.game.begin({ category: '', seconds: null }, connection);
-  original.ingestUtterance({
+  original.ingestTranscriptionSegment({
     id: 'one',
     text: 'seal',
     speaker: 'microphone',

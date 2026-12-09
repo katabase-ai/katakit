@@ -97,7 +97,7 @@ describe('structured notes', () => {
     expect(vi.getTimerCount()).toBe(0);
     expect(demo.pendingTurns$.get()).toMatchObject([{ text: 'The final thought.' }]);
     expect(demo.events$.getAll().map(event => event.type)).toEqual([
-      'utteranceAdded',
+      'transcriptionSegmentAdded',
       'conversationTurnAdded',
     ]);
     const replay = createNotesDemo({
@@ -142,6 +142,29 @@ describe('structured notes', () => {
     expect(() =>
       createNotesDemo({ initialEvents: [{ type: 'notesUpdated', notes: [], cursor: -1 }] })
     ).toThrow(v.ValiError);
+  });
+
+  it('restores pre-rename ingestion histories without losing recognized or provisional input', () => {
+    const runtime = createNotesDemo({
+      initialEvents: [
+        { type: 'provisionalUtteranceAdded', text: 'Working', speaker: 'input' },
+        {
+          type: 'utteranceAdded',
+          id: '["mic","one"]',
+          speaker: 'mic',
+          text: 'First thought',
+          startMs: 0,
+          endMs: 120,
+        },
+      ],
+    });
+    expect(runtime.events$.getAll().map(event => event.type)).toEqual([
+      'provisionalTranscriptionSegmentAdded',
+      'transcriptionSegmentAdded',
+    ]);
+    expect(runtime.transcript.currentTurn$).toBeDefined();
+    runtime.close();
+    expect(runtime.pendingTurns$.get()).toMatchObject([{ text: 'First thought' }]);
   });
 
   it('replays accepted outlines, corrections and clears without generating IDs or model calls', async () => {

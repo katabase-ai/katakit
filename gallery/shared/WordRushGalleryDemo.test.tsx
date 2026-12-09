@@ -199,7 +199,12 @@ test('Start waits for microphone and judge without consuming round time or accep
   expect(screen.queryByText('Name ocean animals.')).toBeNull();
   await act(async () => admission.resolve(judge()));
   expect(screen.getByRole('heading', { name: 'Name ocean animals.' })).toBeDefined();
-  expect(session.round$.get()?.collectedUtterances$.get()).toEqual([]);
+  expect(
+    session.round$
+      .get()
+      ?.events$.getAll()
+      .map(event => event.type)
+  ).toEqual(['roundStarted']);
 });
 
 test.each(['microphone', 'judge'] as const)(

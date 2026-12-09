@@ -15,14 +15,17 @@ export const createTranscriptionDemo = ({
   initialEvents = [],
 }: { initialEvents?: readonly TranscriptIngestionEvent[] } = {}) => {
   const input = createTranscriptInput(initialEvents);
-  const { collectedConversationTurns$, pendingConversationTurn$, provisionalUtterance$ } =
-    input.views;
+  const {
+    collectedConversationTurns$,
+    pendingConversationTurn$,
+    provisionalTranscriptionSegment$,
+  } = input.views;
   const closed = new Subject<void>();
   const state$ = property(
     combineLatest([
       collectedConversationTurns$,
       pendingConversationTurn$,
-      provisionalUtterance$,
+      provisionalTranscriptionSegment$,
     ]).pipe(
       map(([completedTurns, currentTurn, provisional]) => ({
         completedTurns,

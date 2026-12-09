@@ -54,7 +54,7 @@ jobs:
       - name: Check and build the release commit
         if: steps.plan.outputs.count != '0'
         run: pnpm check
-      - name: Check standalone examples against packed packages
+      - name: Check editable demos against tarballs and public copies against npm
         if: steps.plan.outputs.count != '0'
         run: pnpm examples:copy-check
       - name: Lint release tarballs, publish, tag the merge, and create GitHub releases

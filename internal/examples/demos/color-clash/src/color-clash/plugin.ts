@@ -137,13 +137,13 @@ export const ColorClashPlugin = makeKatakitPlugin({
   effects: ({ getObservables, observables, methods, options }) => [
     makeEffect({
       on: merge(
-        getObservables(options.TranscriptIngestionPlugin).utterances$,
-        getObservables(options.TranscriptIngestionPlugin).provisionalUtterances$
+        getObservables(options.TranscriptIngestionPlugin).transcriptionSegments$,
+        getObservables(options.TranscriptIngestionPlugin).provisionalTranscriptionSegments$
       ),
-      handler: utterance => {
+      handler: segment => {
         if (observables.game$.get()?.phase !== 'playing') return;
 
-        const words = utterance.text.toLowerCase().match(/[a-z]+/g) ?? [];
+        const words = segment.text.toLowerCase().match(/[a-z]+/g) ?? [];
         for (const word of words) {
           if (!colorClashColors.includes(word as any)) continue;
           methods.acceptAnswer(word as Color);

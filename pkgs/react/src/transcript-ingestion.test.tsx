@@ -24,12 +24,18 @@ test('the optional adapter follows ingestion projections, revisions, replay, and
     <TranscriptTurnsFromIngestion runtime={runtime} plugin={plugin} showDuration />
   );
   expect(rows(view.container)).toEqual([]);
-  act(() => methods.updateProvisionalUtterance({ speaker: 'mic', text: 'dra' }));
+  act(() => methods.updateProvisionalTranscriptionSegment({ speaker: 'mic', text: 'dra' }));
   expect(rows(view.container)[0]?.textContent).toContain('dra');
-  act(() => methods.updateProvisionalUtterance({ speaker: 'mic', text: 'draft' }));
+  act(() => methods.updateProvisionalTranscriptionSegment({ speaker: 'mic', text: 'draft' }));
   expect(rows(view.container)[0]?.textContent).toContain('draft');
   act(() =>
-    methods.ingestUtterance({ id: 'one', speaker: 'mic', text: 'Final', startMs: -1, endMs: -1 })
+    methods.ingestTranscriptionSegment({
+      id: 'one',
+      speaker: 'mic',
+      text: 'Final',
+      startMs: -1,
+      endMs: -1,
+    })
   );
   expect(rows(view.container)[0]?.getAttribute('data-state')).toBe('current');
   expect(rows(view.container)[0]?.textContent).not.toContain('00:00');
@@ -41,7 +47,7 @@ test('the optional adapter follows ingestion projections, revisions, replay, and
   const other = makeKatakit({ plugins: [otherPlugin.configure({})] }).start();
   view.rerender(<TranscriptTurnsFromIngestion runtime={other} plugin={otherPlugin} />);
   expect(rows(view.container)).toEqual([]);
-  act(() => methods.updateProvisionalUtterance({ speaker: 'mic', text: 'stale' }));
+  act(() => methods.updateProvisionalTranscriptionSegment({ speaker: 'mic', text: 'stale' }));
   expect(rows(view.container)).toEqual([]);
   view.unmount();
   runtime.stop();

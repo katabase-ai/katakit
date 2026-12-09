@@ -39,7 +39,7 @@ const connection = (
 const begin = (value: WordRushRound, connect = connection(), seconds: number | null = 60) =>
   value.game.begin({ category: '', seconds }, connect);
 const hear = (value: WordRushRound, text = 'seal', id: string = crypto.randomUUID()) =>
-  value.ingestUtterance({ id, text, speaker: 'microphone', startMs: 0, endMs: 200 });
+  value.ingestTranscriptionSegment({ id, text, speaker: 'microphone', startMs: 0, endMs: 200 });
 const settled = async (value: WordRushRound, cursor = 1) =>
   vi.waitFor(() => expect(value.content$.get()?.cursor).toBe(cursor));
 afterEach(() => {
@@ -54,7 +54,7 @@ test('an explicit admitted start owns a deadline; final input drains before seal
   hear(value);
   vi.advanceTimersByTime(100000);
   expect(value.content$.get()).toBeNull();
-  expect(value.collectedUtterances$.get()).toEqual([]);
+  expect(value.collectedTranscriptionSegments$.get()).toEqual([]);
   begin(value);
   const started = value.content$.get()!;
   vi.advanceTimersByTime(60000);
@@ -68,7 +68,7 @@ test('an explicit admitted start owns a deadline; final input drains before seal
     notes: [{ text: 'seal' }],
     cursor: 1,
   });
-  expect(value.collectedUtterances$.get()).toHaveLength(1);
+  expect(value.collectedTranscriptionSegments$.get()).toHaveLength(1);
   // Judging finishes before ingestion's independent silence-based turn grouping.
   expect(value.collectedConversationTurns$.get()).toEqual([]);
   await vi.advanceTimersByTimeAsync(1400);
@@ -84,11 +84,11 @@ test('untimed rounds and provisional input never start a timer or judge provisio
   value.game.updateProvisional({ text: 'seal', speaker: 'microphone' });
   vi.advanceTimersByTime(600000);
   expect(value.content$.get()).toMatchObject({ phase: 'running', seconds: null, deadline: null });
-  expect(value.provisionalUtterance$.get()?.text).toBe('seal');
+  expect(value.provisionalTranscriptionSegment$.get()?.text).toBe('seal');
   expect(request).not.toHaveBeenCalled();
   expect(vi.getTimerCount()).toBe(0);
   value.game.sealInput();
-  expect(value.provisionalUtterance$.get()?.text).toBe('');
+  expect(value.provisionalTranscriptionSegment$.get()?.text).toBe('');
 });
 
 test('complete history restores before and after START without work, including exact challenge, input provenance and removals', async () => {
@@ -107,9 +107,9 @@ test('complete history restores before and after START without work, including e
   const random = vi.spyOn(Math, 'random');
   const kit = makeWordRushRound(history);
   expect(kit.getObservables(WordRushPlugin).content$.get()).toEqual(live.content$.get());
-  expect(kit.getObservables(TranscriptIngestionPlugin).collectedUtterances$.get()).toEqual(
-    live.collectedUtterances$.get()
-  );
+  expect(
+    kit.getObservables(TranscriptIngestionPlugin).collectedTranscriptionSegments$.get()
+  ).toEqual(live.collectedTranscriptionSegments$.get());
   const running = kit.start();
   expect(running.getObservables(EventLogPlugin).events$.getAll()).toEqual(history);
   expect(id).not.toHaveBeenCalled();
@@ -138,7 +138,7 @@ test('restored pending input resumes only on connect, without reopening input or
   restored.game.connect(connection(request));
   hear(restored, 'orca', 'two');
   expect(request).toHaveBeenCalledOnce();
-  expect(restored.collectedUtterances$.get()).toHaveLength(1);
+  expect(restored.collectedTranscriptionSegments$.get()).toHaveLength(1);
 });
 
 test('single-flight judging retains arrivals and deduplicates source-qualified IDs', async () => {
@@ -162,7 +162,7 @@ test('single-flight judging retains arrivals and deduplicates source-qualified I
   resolve(completion('seal'));
   await settled(value, 2);
   expect(value.content$.get()?.notes.map(note => note.text)).toEqual(['seal', 'orca']);
-  expect(value.collectedUtterances$.get()).toHaveLength(2);
+  expect(value.collectedTranscriptionSegments$.get()).toHaveLength(2);
   expect(request).toHaveBeenCalledTimes(2);
 });
 
@@ -280,7 +280,7 @@ test('empty extraction advances without a decision call; oversize input is retai
   hear(value);
   await vi.waitFor(() => expect(value.judge$.get().failure?.policy.code).toBe('context_limit'));
   expect(value.content$.get()?.cursor).toBe(1);
-  expect(value.collectedUtterances$.get()).toHaveLength(2);
+  expect(value.collectedTranscriptionSegments$.get()).toHaveLength(2);
 });
 
 test('terminal failures do not retry and a round cannot reset its own history', async () => {
@@ -331,7 +331,7 @@ test('accepted judgments retain rejections and stable evidence, independently of
   expect(value.content$.get()?.notes.map(note => note.id)).toEqual(ids);
 });
 
-test('long utterances preserve complete evidence across the batch boundary', async () => {
+test('long segments preserve complete evidence across the batch boundary', async () => {
   const value = round();
   const request = vi.fn<WordRushConnection['requestCompletion']>(async () =>
     completion('Hammerhead shark', 'hammerhead shark')

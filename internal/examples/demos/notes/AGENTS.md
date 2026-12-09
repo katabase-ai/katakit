@@ -33,9 +33,9 @@ pause/resume. Model readiness enables processing within the existing runtime, no
 The capture owner retains its source callbacks through awaited stop/drain, disposes the microphone,
 then closes the runtime. A pending load or permission request is disposed immediately.
 `createNotesDemo.ts` registers transcript ingestion and Notes in one runtime, in that order.
-Ingestion records source-neutral utterances, provisional text, and completed conversation turns;
+Ingestion records source-neutral transcription segments, provisional text, and completed conversation turns;
 Notes consumes those turns directly. `transcriptInput.ts` adapts source-scoped IDs and audio times
-and deduplicates retransmissions, including restored utterances.
+and deduplicates retransmissions, including restored segments.
 `notesEvents.ts` defines typed accepted-outline and clear decisions and validates imported history.
 `notesPlugin.ts` exposes independent `outline$` and `cursor$` projections, derived `pendingTurns$`
 and `markdown$`, and transient `request$`. Views use `useObservableLatest`; connection handling
@@ -123,8 +123,9 @@ A validated result may legitimately add no visible notes.
 `createNotesDemo({ initialEvents })` restores an ordered history from
 `runtime.events$.getAll()`, including metadata. JSON timestamps are converted back to `Date`
 after validation. Older payload-only histories and `transcriptTurn` records are accepted; legacy
-turns are decoded as ingestion conversation turns with their original IDs and text. New exports
-include the entire shared log, including provisional input and recognized utterances. Accepted
+turns are decoded as ingestion conversation turns with their original IDs and text. Pre-rename
+utterance events are decoded as transcription-segment events. New exports include the entire
+shared log, including provisional input and recognized segments. Accepted
 outlines include stable IDs and the processed-turn cursor;
 `notesCleared` records the cursor without rerunning inference. A connected session can process
 turns remaining after the recorded cursor. The history remains in memory for one visit.

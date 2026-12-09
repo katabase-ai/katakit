@@ -76,7 +76,7 @@ export const createWordRushSession = () => {
     },
     // Browser/gallery adaptation stays outside input and application plugins.
     ingestSegment: (segment =>
-      round.value?.ingestUtterance({
+      round.value?.ingestTranscriptionSegment({
         id: `${segment.sourceId}:${segment.id}`,
         text: segment.text,
         speaker: 'microphone',

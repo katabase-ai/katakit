@@ -16,8 +16,8 @@ export type MicrophoneSink = {
 
 type MicrophoneEvents = {
   level: number;
-  utterance: TranscriptionSegment;
-  provisionalUtterance: string;
+  transcriptionSegment: TranscriptionSegment;
+  provisionalTranscriptionSegment: string;
   flush: void;
   close: void;
 };
@@ -56,11 +56,11 @@ export const useMicrophoneTranscriber = ({
             emitterRef.current.emit('level', next);
           }
         },
-        onFinal: utterance => {
-          emitterRef.current.emit('utterance', utterance);
+        onFinal: segment => {
+          emitterRef.current.emit('transcriptionSegment', segment);
         },
         onProvisional: text => {
-          emitterRef.current.emit('provisionalUtterance', text);
+          emitterRef.current.emit('provisionalTranscriptionSegment', text);
         },
         onStop: () => {
           emitterRef.current.emit('flush');
@@ -119,34 +119,42 @@ export const useMicrophoneTranscriberCallbacks = (
   microphoneTranscriber: ReturnType<typeof useMicrophoneTranscriber>,
   {
     onLevelChange,
-    onUtterance,
-    onProvisionalUtterance,
+    onTranscriptionSegment,
+    onProvisionalTranscriptionSegment,
     onFlush,
     onClose,
   }: {
     onLevelChange?: (level: number) => void;
-    onUtterance?: (utterance: TranscriptionSegment) => void;
-    onProvisionalUtterance?: MicrophoneOptions['onProvisional'];
+    onTranscriptionSegment?: (segment: TranscriptionSegment) => void;
+    onProvisionalTranscriptionSegment?: MicrophoneOptions['onProvisional'];
     onFlush?: () => void;
     onClose?: () => void;
   }
 ) => {
   const stableOnLevelChange = useStableFn(onLevelChange ?? (() => {}));
-  const stableOnUtterance = useStableFn(onUtterance ?? (() => {}));
-  const stableOnProvisionalUtterance = useStableFn(onProvisionalUtterance ?? (() => {}));
+  const stableOnTranscriptionSegment = useStableFn(onTranscriptionSegment ?? (() => {}));
+  const stableOnProvisionalTranscriptionSegment = useStableFn(
+    onProvisionalTranscriptionSegment ?? (() => {})
+  );
   const stableOnFlush = useStableFn(onFlush ?? (() => {}));
   const stableOnClose = useStableFn(onClose ?? (() => {}));
 
   useEffect(() => {
     microphoneTranscriber.emitter.on('level', stableOnLevelChange);
-    microphoneTranscriber.emitter.on('utterance', stableOnUtterance);
-    microphoneTranscriber.emitter.on('provisionalUtterance', stableOnProvisionalUtterance);
+    microphoneTranscriber.emitter.on('transcriptionSegment', stableOnTranscriptionSegment);
+    microphoneTranscriber.emitter.on(
+      'provisionalTranscriptionSegment',
+      stableOnProvisionalTranscriptionSegment
+    );
     microphoneTranscriber.emitter.on('flush', stableOnFlush);
     microphoneTranscriber.emitter.on('close', stableOnClose);
     return () => {
       microphoneTranscriber.emitter.off('level', stableOnLevelChange);
-      microphoneTranscriber.emitter.off('utterance', stableOnUtterance);
-      microphoneTranscriber.emitter.off('provisionalUtterance', stableOnProvisionalUtterance);
+      microphoneTranscriber.emitter.off('transcriptionSegment', stableOnTranscriptionSegment);
+      microphoneTranscriber.emitter.off(
+        'provisionalTranscriptionSegment',
+        stableOnProvisionalTranscriptionSegment
+      );
       microphoneTranscriber.emitter.off('flush', stableOnFlush);
       microphoneTranscriber.emitter.off('close', stableOnClose);
     };

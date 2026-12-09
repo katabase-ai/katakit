@@ -81,20 +81,20 @@ Unmounting the view releases its UI subscription; the host owns microphone shutd
 One session spans recording pauses and model changes. Leaving the page closes the session;
 a new visit starts empty. Ingestion's existing event log owns the transcript:
 
-| Event                       | Accepted fact                                               | Projection                                     |
-| --------------------------- | ----------------------------------------------------------- | ---------------------------------------------- |
-| `utteranceAdded`            | Final text, source-scoped ID, and audio times               | Pending turn and accepted utterances           |
-| `conversationTurnAdded`     | Completed turn with its assigned ID, text, and times        | Completed turns; clears pending text and draft |
-| `provisionalUtteranceAdded` | Latest recognition draft, including an empty draft on flush | Provisional text, cleared by finalized input   |
+| Event                                  | Accepted fact                                               | Projection                                     |
+| -------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------- |
+| `transcriptionSegmentAdded`            | Final text, source-scoped ID, and audio times               | Pending turn and accepted segments             |
+| `conversationTurnAdded`                | Completed turn with its assigned ID, text, and times        | Completed turns; clears pending text and draft |
+| `provisionalTranscriptionSegmentAdded` | Latest recognition draft, including an empty draft on flush | Provisional text, cleared by finalized input   |
 
 These are TypeScript `KatakitEvent` declarations exported by `@katakit/transcript-ingestion`
-as `UtteranceAddedEvent`, `ConversationTurnAddedEvent`, and `ProvisionalUtteranceAddedEvent`
+as `TranscriptionSegmentAddedEvent`, `ConversationTurnAddedEvent`, and `ProvisionalTranscriptionSegmentAddedEvent`
 (the `TranscriptIngestionEvent` union). Reuse those types and projections. The demo has no
 second event model, writable transcript mirror, or runtime event schemas.
 
 `transcriptInput.ts` trims final text, ignores blank input, and deduplicates the pair of
-recording `sourceId` and recognizer-local segment `id`. The encoded pair is the utterance ID;
-`speaker` retains the source ID on each utterance. Turns finish after 1,400 ms without
+recording `sourceId` and recognizer-local segment `id`. The encoded pair is the segment ID;
+`speaker` retains the source ID on each segment. Turns finish after 1,400 ms without
 a delivery or at runtime stop. Segments from different recordings or audio timestamps can
 share a turn. Missing start time defaults to zero; missing end time defaults to the start.
 The turn keeps the first start and greatest end timestamp. The adapter checks segment IDs

@@ -33,28 +33,28 @@ export const useBingoKatakit = (squares: string[]) => {
       katakit
         ? ({
             katakit,
-            ingestUtterance: (utterance: TranscriptionSegment) => {
-              katakit.getMethods(TranscriptIngestionPlugin).ingestUtterance({
-                id: utterance.id,
-                text: utterance.text,
+            ingestTranscriptionSegment: (segment: TranscriptionSegment) => {
+              katakit.getMethods(TranscriptIngestionPlugin).ingestTranscriptionSegment({
+                id: segment.id,
+                text: segment.text,
                 speaker: 'microphone',
-                startMs: utterance.startMs ?? 0,
-                endMs: utterance.endMs ?? utterance.startMs ?? 0,
+                startMs: segment.startMs ?? 0,
+                endMs: segment.endMs ?? segment.startMs ?? 0,
               });
             },
-            ingestSegment: (utterance: TranscriptionSegment) => {
-              katakit.getMethods(TranscriptIngestionPlugin).ingestUtterance({
-                id: utterance.id,
-                text: utterance.text,
+            ingestSegment: (segment: TranscriptionSegment) => {
+              katakit.getMethods(TranscriptIngestionPlugin).ingestTranscriptionSegment({
+                id: segment.id,
+                text: segment.text,
                 speaker: 'microphone',
-                startMs: utterance.startMs ?? 0,
-                endMs: utterance.endMs ?? utterance.startMs ?? 0,
+                startMs: segment.startMs ?? 0,
+                endMs: segment.endMs ?? segment.startMs ?? 0,
               });
             },
-            updateProvisionalUtterance: (text: string) =>
+            updateProvisionalTranscriptionSegment: (text: string) =>
               katakit
                 .getMethods(TranscriptIngestionPlugin)
-                .updateProvisionalUtterance({ text, speaker: 'microphone' }),
+                .updateProvisionalTranscriptionSegment({ text, speaker: 'microphone' }),
             board: katakit.getObservables(BingoPlugin),
             transcript: katakit.getObservables(TranscriptIngestionPlugin),
           } as const)

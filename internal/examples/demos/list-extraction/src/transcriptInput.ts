@@ -33,14 +33,16 @@ export const createTranscriptInput = () => {
     currentTurn$: views.pendingConversationTurn$.pipe(
       map(turn => (turn ? { ...turn, ...sourceTimes(turn) } : undefined))
     ),
-    provisional$: views.provisionalUtterance$.pipe(map(value => value?.text || undefined)),
+    provisional$: views.provisionalTranscriptionSegment$.pipe(
+      map(value => value?.text || undefined)
+    ),
     ingestSegment: (segment: SourceSegment) => {
       const text = segment.text.trim();
       const id = JSON.stringify([segment.sourceId, segment.id]);
       if (closed || !text || seen.has(id)) return;
       seen.add(id);
 
-      input.ingestUtterance({
+      input.ingestTranscriptionSegment({
         id,
         speaker: segment.speaker ?? segment.sourceId,
         text,
@@ -49,7 +51,7 @@ export const createTranscriptInput = () => {
       });
     },
     updateProvisional: (text: string) => {
-      input.updateProvisionalUtterance({ text: text.trim(), speaker: 'input' });
+      input.updateProvisionalTranscriptionSegment({ text: text.trim(), speaker: 'input' });
     },
     close: () => {
       if (closed) return;

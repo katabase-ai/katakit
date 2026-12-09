@@ -104,10 +104,13 @@ describe('published packages', () => {
         import assert from 'node:assert/strict';
         import { EventLogPlugin, makeKatakit } from '@katakit/core';
         import { makeEventPersistencePlugin } from '@katakit/persistence';
-        import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
+        import { chunkifyTranscript, extractWordsFromSegment, makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
         import { KatakitDevTools, useObservable, useObservableLatest } from '@katakit/react';
         const seed = { type: 'started', meta: { seq: 0, timestamp: new Date(0) } };
         const Transcript = makeTranscriptIngestionPlugin();
+        const segment = { id: 'one', speaker: 'mic', text: 'Hi!', startMs: 0, endMs: 80 };
+        assert.deepEqual(extractWordsFromSegment(segment), [{ text: 'Hi', startMs: 0, endMs: 80 }]);
+        const chunks = [];
         const appended = Promise.withResolvers();
         const PersistencePlugin = makeEventPersistencePlugin({
           appendEvents: events => appended.resolve(events),
@@ -116,11 +119,14 @@ describe('published packages', () => {
           existingEvents: [seed],
           plugins: [PersistencePlugin.configure({}), Transcript.configure({})],
         }).start();
-        runtime.getMethods(Transcript).updateProvisionalUtterance({ speaker: 'mic', text: 'hello' });
+        runtime.getMethods(Transcript).updateProvisionalTranscriptionSegment({ speaker: 'mic', text: 'hello' });
+        runtime.getObservables(EventLogPlugin).events$.pipe(chunkifyTranscript({ maxWords: 1 })).subscribe(chunk => chunks.push(chunk));
+        runtime.getMethods(Transcript).ingestTranscriptionSegment(segment);
         runtime.stop();
+        assert.deepEqual(chunks, [{ text: 'Hi!', speaker: 'mic', startMs: 0, endMs: 80 }]);
         const saved = await appended.promise;
-        assert.equal(saved.length, 1);
-        assert.equal(saved[0].type, 'provisionalUtteranceAdded');
+        assert.equal(saved.length, 3);
+        assert.equal(saved[0].type, 'provisionalTranscriptionSegmentAdded');
         assert.equal(saved[0].meta.seq, 1);
         assert.ok(saved[0].meta.timestamp instanceof Date);
         assert.deepEqual(runtime.getObservables(EventLogPlugin).events$.getAll(), [seed, ...saved]);
@@ -134,7 +140,7 @@ describe('published packages', () => {
       `
         import { EventLogPlugin, makeEffect, makeKatakit, makeKatakitPlugin, type Effect, type KatakitEvent } from '@katakit/core';
         import { makeEventPersistencePlugin } from '@katakit/persistence';
-        import { makeTranscriptIngestionPlugin, type Utterance } from '@katakit/transcript-ingestion';
+        import { makeTranscriptIngestionPlugin, type TranscriptionSegment } from '@katakit/transcript-ingestion';
         import { KatakitDevTools, useObservable, useObservableLatest } from '@katakit/react';
         import { of, type Observable } from 'rxjs';
         const component = KatakitDevTools;
@@ -149,8 +155,8 @@ describe('published packages', () => {
         const runtime = makeKatakit({
           plugins: [PersistencePlugin.configure({}), Transcript.configure({})],
         }).start();
-        const write = (e: Utterance) => runtime.getMethods(Transcript).ingestUtterance(e);
-        // @ts-expect-error Transcript input needs the complete utterance.
+        const write = (e: TranscriptionSegment) => runtime.getMethods(Transcript).ingestTranscriptionSegment(e);
+        // @ts-expect-error Transcript input needs the complete segment.
         write({ text: 'incomplete' });
         const events$: Observable<KatakitEvent> = runtime.getObservables(EventLogPlugin).events$;
         const useEvents = (): readonly KatakitEvent[] => useObservable(events$);
