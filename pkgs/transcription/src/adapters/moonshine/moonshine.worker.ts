@@ -42,9 +42,7 @@ export type ResMessage =
 
 self.onmessage = async (event: MessageEvent<ReqMessage>) => {
   if (event.data.type === 'load') {
-    await loadTranscriber(event.data.arch, (loaded, total) => {
-      self.postMessage({ type: 'progress', loaded, total });
-    });
+    await loadTranscriber(event.data.arch);
   } else if (event.data.type === 'addAudioChunk') {
     await addAudioChunk(event.data.chunk, event.data.sampleRate);
   } else if (event.data.type === 'stop') {
@@ -64,10 +62,7 @@ let sdk = import(sdkUrl) as Promise<Moonshine>;
 
 let transcriber: Transcriber | Promise<Transcriber> | undefined;
 
-const loadTranscriber = async (
-  arch: ModelArch,
-  onProgress: (loaded: number, total: number) => void
-) => {
+const loadTranscriber = async (arch: ModelArch) => {
   const { Transcriber } = await sdk;
 
   if (transcriber) {
@@ -79,7 +74,7 @@ const loadTranscriber = async (
     modelArch: arch,
     onProgress: (loaded, total) => {
       if (total) {
-        onProgress(loaded, total);
+        self.postMessage({ type: 'loading', loaded, total } satisfies ResMessage);
       }
     },
   });
