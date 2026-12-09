@@ -1,8 +1,22 @@
 # @katakit/react
 
-`@katakit/react` provides a browser timeline for inspecting observable deliveries,
-[Transcript Turns](transcript-turns.md) for embedding a transcript widget, and
-observable hooks for rendering runtime state.
+`@katakit/react` supplies reusable [developer components](../../developer-components.md),
+runtime and observable hooks, and a browser timeline for inspecting observable deliveries.
+
+## In this section
+
+### Reusable widgets
+
+- [Transcript turns](transcript-turns.md): show completed and in-progress conversation text; optionally bind it to transcript ingestion.
+- [Microphone indicator](microphone-indicator.md): show host-supplied capture state and audio level.
+- [Audio capture controls](audio-capture-controls.md): add a host-wired button, status, and error display to the indicator.
+
+### Runtime and diagnostics
+
+- [Runtime ownership](#runtime-ownership): start and stop a component-owned Katakit instance with `useKatakit` or `useKatakitInit`.
+- [Observable message history](#observable-message-history) and [latest observable message](#latest-observable-message): subscribe to runtime values from React.
+- [Observable timeline](#observable-timeline): inspect deliveries with `KatakitDevTools` during development.
+- [React-RxJS bindings](#react-rxjs-bindings) and [microphone input](#connect-microphone-input): alternative subscriptions and a separately owned input hook.
 
 ## Runtime ownership
 
