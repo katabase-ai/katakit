@@ -1,9 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { WordRushRequestError, type WordRushConnection } from './wordRushModel';
-import type { createWordRushDemo } from './createWordRushDemo';
+import type { WordRushSession } from './word-rush/session';
+import type { TranscriptionState } from '@katakit/transcription';
+
+/** The host owns capture and exposes explicit, cancellable operations. */
+export type WordRushCapture = {
+  state: TranscriptionState;
+  start: (signal: AbortSignal) => Promise<boolean>;
+  stop: () => Promise<unknown>;
+  isListening: () => boolean;
+  disabled?: boolean;
+};
 
 /** Stop waiting immediately on cancellation, even if a host ignores its signal. */
-const untilAborted = async <T>(work: Promise<T>, signal: AbortSignal): Promise<T> => {
+const untilAborted = async <T,>(work: Promise<T>, signal: AbortSignal): Promise<T> => {
   signal.throwIfAborted();
   let cancel!: () => void;
   const aborted = new Promise<never>((_resolve, reject) => {
@@ -17,27 +27,40 @@ const untilAborted = async <T>(work: Promise<T>, signal: AbortSignal): Promise<T
   }
 };
 
-/** A visit owns admission; each Start owns cancellable setup, never a running clock. */
-export const useRoundSetup = ({
+/** Readiness authorizes one mount; it remains valid through capture drain and result display. */
+export type ReadyRound = {
+  key: number;
+  signal: AbortSignal;
+  reject: (error: WordRushRequestError) => void;
+};
+
+export type WordRushReadinessControls = {
+  ready?: ReadyRound;
+  step?: 'microphone' | 'judge' | 'cancelling';
+  error?: WordRushRequestError;
+  start: () => void;
+  cancel: () => void;
+};
+
+/** Own host readiness for a visit. Ready children, rather than setup, mount the game runtime. */
+export const WordRushReadiness = ({
   runtime,
   connect,
-  listening,
-  startListening,
-  isListening,
-  stopListening,
+  capture,
+  children,
 }: {
-  runtime: ReturnType<typeof createWordRushDemo>;
+  runtime: WordRushSession;
   connect?: (input: { signal: AbortSignal }) => Promise<WordRushConnection>;
-  listening: boolean;
-  startListening?: (signal: AbortSignal) => Promise<boolean>;
-  isListening?: () => boolean;
-  stopListening?: () => Promise<unknown>;
+  capture: WordRushCapture;
+  children: (controls: WordRushReadinessControls) => ReactNode;
 }) => {
+  const [ready, setReady] = useState<ReadyRound>();
   const [step, setStep] = useState<'microphone' | 'judge' | 'cancelling'>();
   const [error, setError] = useState<WordRushRequestError>();
   const lifetime = useRef<AbortController>(undefined);
   const admission = useRef<AbortController>(undefined);
   const pending = useRef<AbortController>(undefined);
+  const generation = useRef(0);
 
   useEffect(() => {
     const current = new AbortController();
@@ -52,32 +75,25 @@ export const useRoundSetup = ({
     };
   }, [runtime, connect]);
 
-  const start = (prepare: () => void) => {
+  const start = () => {
     const visit = lifetime.current;
-    if (
-      !visit ||
-      pending.current ||
-      (runtime.state$.value.phase === 'finished' && runtime.state$.value.busy)
-    )
-      return;
+    if (!visit || pending.current || runtime.round$.get()?.judge$.get().busy) return;
     const controller = new AbortController();
     pending.current = controller;
     setError(undefined);
-    prepare();
     let microphoneRequested = false;
     let preparingMicrophone = true;
-    let began = false;
+    let prepared = false;
+    let admitted = false;
     void (async () => {
       try {
         setStep('microphone');
         microphoneRequested = true;
-        const ready = startListening
-          ? await untilAborted(startListening(controller.signal), controller.signal)
-          : listening;
+        const ready = await untilAborted(capture.start(controller.signal), controller.signal);
         if (!ready) throw new WordRushRequestError('The microphone could not start. Try again.');
         controller.signal.throwIfAborted();
         preparingMicrophone = false;
-        const state = runtime.state$.value;
+        const state = runtime.service$.get();
         if (!state.connected || state.failure?.policy.restart) {
           if (!connect) throw new WordRushRequestError('Answer judging is unavailable.');
           setStep('judge');
@@ -87,17 +103,32 @@ export const useRoundSetup = ({
           const connection = await untilAborted(connect({ signal }), signal);
           signal.throwIfAborted();
           runtime.connect(connection);
+          admitted = true;
         }
         controller.signal.throwIfAborted();
         if (visit.signal.aborted) return;
-        if (!(isListening?.() ?? listening))
+        if (!capture.isListening())
           throw new WordRushRequestError('The microphone stopped during setup. Try again.');
-        runtime.begin();
-        began = runtime.state$.value.phase === 'running';
-        if (!began)
-          throw (
-            runtime.state$.value.failure ?? new WordRushRequestError('The round could not start.')
-          );
+        prepared = true;
+        setReady({
+          key: ++generation.current,
+          signal: AbortSignal.any([controller.signal, visit.signal]),
+          reject: error => {
+            controller.abort();
+            if (admitted) runtime.disconnect();
+            setError(error);
+            setStep('cancelling');
+            void (async () => {
+              try {
+                await capture.stop();
+              } catch {
+                // The host presents capture cleanup failures.
+              } finally {
+                if (!visit.signal.aborted) setStep(undefined);
+              }
+            })();
+          },
+        });
       } catch (error_) {
         if (!controller.signal.aborted && !visit.signal.aborted)
           setError(
@@ -110,10 +141,15 @@ export const useRoundSetup = ({
                 )
           );
       } finally {
-        if (!began) controller.abort();
-        if (!began && microphoneRequested) {
+        if (!prepared) {
+          controller.abort();
+          // A connection admitted by this setup carries its cancellation signal.
+          // Never reuse it after failed microphone verification or cancellation.
+          if (admitted) runtime.disconnect();
+        }
+        if (!prepared && microphoneRequested) {
           try {
-            await stopListening?.();
+            await capture.stop();
           } catch {
             // The microphone host presents capture/cleanup failures.
           }
@@ -126,7 +162,8 @@ export const useRoundSetup = ({
     })();
   };
 
-  return {
+  return children({
+    ready,
     step,
     error,
     start,
@@ -134,5 +171,5 @@ export const useRoundSetup = ({
       setStep('cancelling');
       pending.current?.abort();
     },
-  };
+  });
 };
