@@ -1,13 +1,10 @@
 import { defineConfig } from 'tsdown';
+import workerPlugin from 'tsdown-plugin-worker';
+
 export default defineConfig({
   entry: [
-    'src/index.ts',
-    'src/moonshine.ts',
-    'src/whisper.ts',
-    'src/browser.ts',
-    'src/react.ts',
-    'src/assets.ts',
-    'src/vite.ts',
+    // 'src/index.ts',
+    'src/adapters/moonshine/moonshine.ts',
   ],
   format: 'esm',
   platform: 'neutral',
@@ -16,4 +13,5 @@ export default defineConfig({
   sourcemap: true,
   clean: true,
   deps: { neverBundle: true },
+  plugins: [workerPlugin({ format: 'es' })],
 });
