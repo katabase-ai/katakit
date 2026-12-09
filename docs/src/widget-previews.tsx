@@ -93,7 +93,9 @@ const MicrophonePreview = () => {
           Small
         </label>
         <label>
-          Level: {level.toFixed(2)}
+          <span>
+            Level: <span className="widget-preview-level-value">{level.toFixed(2)}</span>
+          </span>
           <input
             type="range"
             min="0"

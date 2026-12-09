@@ -43,3 +43,9 @@
 .widget-preview-options input {
   accent-color: var(--color-accent);
 }
+.widget-preview-level-value {
+  display: inline-block;
+  width: 4ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
