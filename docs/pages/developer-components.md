@@ -2,7 +2,7 @@
 
 Developer widgets are ready-to-render React components for building voice-to-visual applications. They cover common interface elements that many voice-to-visual applications need, either directly in the application or in developer tooling.
 
-We use developer widgets extensively within the Katakit gallery and developer tools. They’re exported from the `@katakit/react` package so that you can use them in your own applications, too.
+Katakit's example demos use these widgets, including when those demos run in the gallery. They’re exported from the `@katakit/react` package so that you can use them in your own applications, too.
 
 ## Scope
 
@@ -40,4 +40,4 @@ Katakit’s observables and hooks let developers build their own views. The widg
 
 The distinction extends beyond reading data: reusable behavior can also include interaction logic such as selection, focus, or navigation. When that behavior warrants a shared API, it can be exposed independently of a widget's markup and styles. Each component's reference documents the APIs available today.
 
-The current widgets bundle their styles inside shadow roots, which isolate their internal styling from the surrounding application. Applications can embed them without adopting the widgets' styling toolchain. Supported styling and theme options are documented in each widget's reference.
+The current widgets bundle their styles inside shadow roots, which isolate their internal styling from the surrounding application. Applications can embed them without adopting the widgets' styling toolchain. The microphone widgets inherit supported host color variables; Transcript turns uses a fixed dark palette. See each widget's reference for its presentation options.
