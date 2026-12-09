@@ -54,7 +54,7 @@ For microphone ownership, use the separate
 ## Developer tools
 
 We provide a standard developer tool for debugging Katakit applications.
-[`KatakitDevTools`](katakit-dev-tools.md) displays observable deliveries and their
+[`KatakitDevTools`](katakit-dev-tools.md) displays observables and their
 call stacks in a panel you mount during development. It helps you see which
 streams are delivering values, when those deliveries happen, and where they come
 from. Its reference explains capture setup, inspection, navigation, and recording
