@@ -19,10 +19,10 @@ test('orders numbered turns chronologically without counting revisable text', ()
   };
   const view = render(<TranscriptTurns {...props} />);
   expect(entries(view.container).map(row => row.textContent)).toEqual([
-    '··draft',
+    'draft',
     '0300:03third',
     '02second',
-    '0100:01first1.5s',
+    '0100:011.5sfirst',
   ]);
   expect(entries(view.container).map(row => row.getAttribute('data-state'))).toEqual([
     'provisional',
@@ -30,12 +30,23 @@ test('orders numbered turns chronologically without counting revisable text', ()
     'completed',
     'completed',
   ]);
+  // Untimed and provisional rows retain the same cells as timed rows.
+  expect(entries(view.container).map(row => [...row.children].map(cell => cell.className))).toEqual(
+    Array.from({ length: 4 }, () => ['index', 'time', 'duration', 'body'])
+  );
+  expect(entries(view.container)[0]?.querySelector('.index')?.textContent).toBe('');
+  expect(entries(view.container)[2]?.querySelector('.time')?.getAttribute('aria-hidden')).toBe(
+    'true'
+  );
+  expect(entries(view.container)[1]?.querySelector('.duration')?.getAttribute('aria-hidden')).toBe(
+    'true'
+  );
   view.rerender(<TranscriptTurns {...props} provisionalText="changed" order="oldest-first" />);
   expect(entries(view.container).map(row => row.textContent)).toEqual([
-    '0100:01first1.5s',
+    '0100:011.5sfirst',
     '02second',
     '0300:03third',
-    '··changed',
+    'changed',
   ]);
   expect(shadow(view.container).querySelector('[aria-live]')?.textContent).toBe('');
   view.rerender(
@@ -49,6 +60,41 @@ test('orders numbered turns chronologically without counting revisable text', ()
     'completed',
   ]);
   expect(shadow(view.container).querySelector('[aria-live]')?.textContent).toBe('Turn 3: third');
+});
+
+test('hides and restores chronological indices independently of the timing columns', () => {
+  const props = {
+    completedTurns: [
+      { id: 'first', text: 'first', startMs: 0, endMs: 1200 },
+      { id: 'second', text: 'second' },
+    ],
+    currentTurn: { text: 'current' },
+    provisionalText: 'draft',
+    showDuration: true,
+  };
+  const view = render(<TranscriptTurns {...props} showIndices={false} showTimestamps={false} />);
+  expect(shadow(view.container).querySelectorAll('.index, .time')).toHaveLength(0);
+  expect(entries(view.container).map(row => row.textContent)).toEqual([
+    'draft',
+    'current',
+    'second',
+    '1.2sfirst',
+  ]);
+  expect(entries(view.container).map(row => row.querySelector('.duration')?.textContent)).toEqual([
+    '',
+    '',
+    '',
+    '1.2s',
+  ]);
+
+  view.rerender(<TranscriptTurns {...props} order="oldest-first" />);
+  expect(entries(view.container).map(row => row.querySelector('.index')?.textContent)).toEqual([
+    '01',
+    '02',
+    '03',
+    '',
+  ]);
+  expect(shadow(view.container).querySelector('[aria-live]')?.textContent).toBe('');
 });
 
 test('supports missing time, labels, formatting and empty content without making up durations', () => {
@@ -110,7 +156,7 @@ test('does not turn invalid audio offsets into zero timestamps or durations', ()
     />
   );
   expect(entries(view.container).map(row => row.textContent)).toEqual([
-    '0200:00timed0.0s',
+    '0200:000.0stimed',
     '01untimed',
   ]);
   view.rerender(

@@ -29,9 +29,11 @@ export type TranscriptTurnsProps = TranscriptTurnsContent & {
   order?: 'newest-first' | 'oldest-first';
   /** Compact scrolling panel by default; full grows with its contents. */
   layout?: 'compact' | 'full';
+  /** Show the chronological turn-number column; defaults to true. */
+  showIndices?: boolean;
   /** Show the turn's starting audio time; defaults to true. */
   showTimestamps?: boolean;
-  /** Show elapsed start-to-end audio time, including pauses; defaults to false. */
+  /** Show elapsed audio time in a column after the start time; includes pauses, defaults to false. */
   showDuration?: boolean;
   /** Return undefined for absent or deliberately hidden timestamps. */
   formatTime?: (ms?: number) => string | undefined;
@@ -63,6 +65,7 @@ const TranscriptTurnsView = ({
   provisionalText,
   order = 'newest-first',
   layout = 'compact',
+  showIndices = true,
   showTimestamps = true,
   showDuration = false,
   formatTime = defaultTime,
@@ -96,11 +99,10 @@ const TranscriptTurnsView = ({
   if (currentTurn) turns.push({ turn: currentTurn, number: turns.length + 1, state: 'current' });
   const ordered = order === 'newest-first' ? turns.toReversed() : turns;
   const draft = provisionalText && (
-    <article className="entry" data-state="provisional" data-no-time={!showTimestamps}>
-      <span className="index" aria-hidden="true">
-        ··
-      </span>
+    <article className="entry" data-state="provisional">
+      {showIndices && <span className="index" aria-hidden="true" />}
       {showTimestamps && <span className="time" aria-hidden="true" />}
+      {showDuration && <span className="duration" aria-hidden="true" />}
       <div className="body">
         <p>{provisionalText}</p>
         {provisionalLabel && <span className="meta">{provisionalLabel}</span>}
@@ -108,7 +110,21 @@ const TranscriptTurnsView = ({
     </article>
   );
   return (
-    <section className="transcript" data-layout={layout} aria-label={label}>
+    <section
+      className="transcript"
+      data-layout={layout}
+      aria-label={label}
+      style={{
+        gridTemplateColumns: [
+          showIndices && 'max-content',
+          showTimestamps && 'max-content',
+          showDuration && 'max-content',
+          'minmax(0, 1fr)',
+        ]
+          .filter(Boolean)
+          .join(' '),
+      }}
+    >
       <span className="sr-only" role="status" aria-live="polite">
         {announcement}
       </span>
@@ -123,25 +139,30 @@ const TranscriptTurnsView = ({
           <article
             className="entry"
             data-state={state}
-            data-no-time={!showTimestamps}
             key={state === 'current' ? 'current' : 'id' in turn ? turn.id : number}
           >
-            <span className="index" aria-label={`Turn ${number}`}>
-              {String(number).padStart(2, '0')}
-            </span>
-            {showTimestamps && <span className="time">{start}</span>}
+            {showIndices && (
+              <span className="index" aria-label={`Turn ${number}`}>
+                {String(number).padStart(2, '0')}
+              </span>
+            )}
+            {showTimestamps && (
+              <span className="time" aria-hidden={start === undefined}>
+                {start}
+              </span>
+            )}
+            {showDuration && (
+              <span
+                className="duration"
+                aria-label={duration ? `Duration ${duration}` : undefined}
+                aria-hidden={duration === undefined}
+              >
+                {duration}
+              </span>
+            )}
             <div className="body">
               <p>{turn.text}</p>
-              {(duration || (state === 'current' && currentLabel)) && (
-                <span className="meta">
-                  {duration && (
-                    <span className="duration" aria-label={`Duration ${duration}`}>
-                      {duration}
-                    </span>
-                  )}
-                  {state === 'current' && currentLabel && <span>{currentLabel}</span>}
-                </span>
-              )}
+              {state === 'current' && currentLabel && <span className="meta">{currentLabel}</span>}
             </div>
           </article>
         );
@@ -154,6 +175,7 @@ const TranscriptTurnsView = ({
 /**
  * Render caller-supplied turns as a Katakit-styled widget inside an isolated shadow root.
  * The host owns data, capture, and runtime lifetime; unmounting releases only this view.
+ * Enabled metadata columns align across rows; missing values leave empty cells.
  * Draft revisions are intentionally not live-announced on every update.
  */
 export const TranscriptTurns = (props: TranscriptTurnsProps) => {
