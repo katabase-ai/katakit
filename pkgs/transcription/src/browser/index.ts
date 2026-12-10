@@ -1,1 +1,1 @@
-export { createMicrophoneStream as createMicrophoneHandle } from './microphone';
+export { createMicrophoneHandle } from './microphone';

@@ -59,7 +59,7 @@ export const createMicrophoneStream = async () => {
       cancel: stop,
     });
 
-    return { stream, sampleRate: audioContext.sampleRate };
+    return { stream, sampleRate: audioContext.sampleRate, stop };
   } catch (error) {
     for (const track of mic?.getTracks() ?? []) {
       track.stop();

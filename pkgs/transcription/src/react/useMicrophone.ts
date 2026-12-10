@@ -1,0 +1,29 @@
+import { useState } from 'react';
+import { createMicrophoneStream } from '../browser/microphone';
+
+export const useMicrophone = () => {
+  const [handle, setHandle] = useState<Awaited<ReturnType<typeof createMicrophoneStream>> | null>(
+    null
+  );
+
+  /**
+   * Creates a new microphone stream everytime it gets
+   * enabled.
+   */
+  const enable = async () => {
+    const stream = await createMicrophoneStream();
+    setHandle(stream);
+  };
+
+  const disable = () => {
+    handle?.stop();
+    setHandle(null);
+  };
+
+  return {
+    stream: handle?.stream,
+    sampleRate: handle?.sampleRate,
+    enable,
+    disable,
+  };
+};
