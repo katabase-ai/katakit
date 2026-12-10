@@ -98,6 +98,61 @@ test('single-source mode previews and selects without starting capture', () => {
   expect(onToggle).toHaveBeenCalledOnce();
 });
 
+test('card actions require selected source and are separate from selection and capture', () => {
+  const upload = vi.fn();
+  const share = vi.fn();
+  const change = vi.fn();
+  const toggle = vi.fn();
+  const options = [
+    sources[0],
+    { ...sources[1], action: { label: 'Upload file', onClick: upload } },
+    { ...sources[2], action: { label: 'Choose tab', onClick: share } },
+  ];
+  const props = {
+    mode: 'single-source' as const,
+    active: false,
+    buttonText: 'Start',
+    status: 'Ready',
+    sources: options,
+    sourceLabel: 'Audio source',
+    value: 'microphone' as (typeof sources)[number]['value'],
+    onSourceChange: change,
+    onToggle: toggle,
+  };
+  const view = render(<AudioCaptureControls {...props} />);
+  const root = view.container.firstElementChild!.shadowRoot!;
+  const { shadow, trigger, option } = picker(root);
+  fireEvent.click(trigger);
+  fireEvent.pointerEnter(option('Upload clip'));
+  const cardAction = () => shadow.querySelector<HTMLButtonElement>('.source-action')!;
+  expect(cardAction().textContent).toBe('Upload file');
+  expect(cardAction().disabled).toBe(true);
+  fireEvent.click(cardAction());
+  expect(upload).not.toHaveBeenCalled();
+  fireEvent.click(option('Upload clip'));
+  expect(change).toHaveBeenCalledExactlyOnceWith('clip');
+  expect(upload).not.toHaveBeenCalled();
+  view.rerender(<AudioCaptureControls {...props} value="clip" />);
+  fireEvent.click(trigger);
+  expect(cardAction().disabled).toBe(false);
+  fireEvent.click(cardAction());
+  expect(upload).toHaveBeenCalledOnce();
+  expect(toggle).not.toHaveBeenCalled();
+  expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  fireEvent.click(trigger);
+  fireEvent.pointerEnter(option('Tab audio'));
+  expect(cardAction().textContent).toBe('Choose tab');
+  expect(cardAction().disabled).toBe(true);
+  fireEvent.click(option('Tab audio'));
+  view.rerender(<AudioCaptureControls {...props} value="tab" disabled />);
+  fireEvent.click(trigger);
+  expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  view.rerender(<AudioCaptureControls {...props} value="tab" />);
+  fireEvent.click(trigger);
+  fireEvent.click(cardAction());
+  expect(share).toHaveBeenCalledOnce();
+});
+
 test('multiple-sources mode toggles selections independently and leaves the menu open', () => {
   const onSourcesChange = vi.fn();
   const onToggle = vi.fn();

@@ -325,6 +325,18 @@ const CapturePreview = () => {
   const [disabled, setDisabled] = useState(false);
   const busy = scenario === 'loading';
   const failed = scenario === 'error';
+  const presentedSources = audioSourceOptions.map(option =>
+    option.value === 'microphone'
+      ? option
+      : {
+          ...option,
+          action: {
+            label: option.value === 'clip' ? 'Upload file' : 'Choose tab',
+            disabled: active,
+            onClick: () => setActive(true), // Simulated action; the host owns real pickers.
+          },
+        }
+  );
   const common = {
     active,
     level: 0.36,
@@ -395,7 +407,7 @@ const CapturePreview = () => {
             <AudioCaptureControls
               {...common}
               mode="single-source"
-              sources={audioSourceOptions}
+              sources={presentedSources}
               sourceLabel="Audio source"
               value={source}
               onSourceChange={next => {
@@ -407,7 +419,7 @@ const CapturePreview = () => {
             <AudioCaptureControls
               {...common}
               mode="multiple-sources"
-              sources={audioSourceOptions}
+              sources={presentedSources}
               sourceLabel="Audio sources"
               values={sources}
               onSourcesChange={next => {

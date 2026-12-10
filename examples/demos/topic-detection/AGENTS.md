@@ -24,10 +24,10 @@ should provide a proxy and admission. With no connection, local transcription st
 Choose one audio source in the picker, then use its separate action:
 
 - **Microphone → Start:** grant microphone permission and speak.
-- **Upload clip → Choose file:** choose browser-supported audio/video (for example WAV, MP3,
+- **Upload clip → Upload file in the selected card:** choose browser-supported audio/video (for example WAV, MP3,
   MP4 or WebM). The clip plays audibly and transcribes at playback speed. Pause/Play continues
   from its position; completion drains the last words. File selection stays local.
-- **Tab audio → Share tab:** in desktop Chrome/Edge, select a tab playing spoken audio and
+- **Tab audio → Choose tab in the selected card:** in desktop Chrome/Edge, select a tab playing spoken audio and
   enable **Share tab audio**. YouTube videos and livestreams work through playback in that tab;
   there is no channel/URL downloader. Cancellation keeps the conversation; sharing without
   audio gives retry guidance. Stop or the browser's stop-sharing action ends capture.
@@ -62,7 +62,8 @@ page visit has its own history; reloading starts fresh. Nothing is saved across 
   updates per second; pause/stop clears the level. Selecting a source alone neither
   requests permission nor accepts consent. Its observable tracks transient setup/playback
   state; replay never reopens a file or sharing dialog.
-- `src/ui/SelectField.tsx` opens a single-choice card with a description preview. Hover
+- `src/ui/SelectField.tsx` opens a single-choice card with a description preview and a
+  host-wired action for the selected clip/tab source. Hover
   and keyboard navigation change only the preview; choosing an option switches sources
   without starting capture. Escape, moving focus outside, and outside clicks dismiss the card. The widget owns its
   temporary preview and positioning listeners.

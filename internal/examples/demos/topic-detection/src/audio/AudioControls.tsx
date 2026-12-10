@@ -18,7 +18,7 @@ type Props = {
   disabled?: boolean;
   error?: string;
   renderMicrophone?: (state: { active: boolean; level: number }) => ReactNode;
-  /** Gallery supplies its consent-aware button and keeps the notice below the control row. */
+  /** Gallery supplies consent-aware buttons, including the actions inside source cards. */
   renderAction?: (action: AudioAction) => ReactNode;
   renderControls?: (sourceControls: ReactNode, action: ReactNode) => ReactNode;
 };
@@ -87,6 +87,10 @@ const Controls = ({
       input.prepare();
       await start();
     });
+  const needsChoice =
+    !preparing &&
+    !running &&
+    (state.source === 'tab' || (state.source === 'clip' && (!state.filename || state.finished)));
   const action: AudioAction = {
     label: preparing
       ? 'Cancel'
@@ -94,32 +98,28 @@ const Controls = ({
         ? state.source === 'tab'
           ? 'Stop sharing'
           : 'Pause'
-        : state.source === 'tab'
-          ? 'Share tab'
-          : state.source === 'clip'
-            ? state.filename && !state.finished
-              ? 'Play'
-              : 'Choose file'
-            : 'Start',
+        : state.source === 'clip'
+          ? 'Play'
+          : 'Start',
     secondary: preparing || running,
     disabled: disabled || switching || waiting,
     onClick: () => {
       if (preparing || running) void run(stop);
-      else if (state.source === 'clip' && (!state.filename || state.finished))
-        fileInput.current?.click();
       else void begin();
     },
   };
-  const button = renderAction?.(action) ?? (
-    <button
-      type="button"
-      className={styles.action}
-      disabled={action.disabled}
-      onClick={action.onClick}
-    >
-      {action.label}
-    </button>
-  );
+  const button = needsChoice
+    ? null
+    : (renderAction?.(action) ?? (
+        <button
+          type="button"
+          className={styles.action}
+          disabled={action.disabled}
+          onClick={action.onClick}
+        >
+          {action.label}
+        </button>
+      ));
   const sourceControls = (
     <>
       <div
@@ -139,6 +139,26 @@ const Controls = ({
         disabled={disabled || switching}
         value={state.source}
         options={sources}
+        renderAction={(source, selected, dismiss) => {
+          if (source === 'microphone') return null;
+          const choice: AudioAction = {
+            label: source === 'clip' ? 'Upload file' : 'Choose tab',
+            disabled: disabled || switching || waiting || preparing || running || !selected,
+            secondary: false,
+            onClick: () => {
+              if (source === 'clip') fileInput.current?.click();
+              else void begin(); // prepare() requests tab sharing synchronously in this click.
+              dismiss();
+            },
+          };
+          return (
+            renderAction?.(choice) ?? (
+              <button type="button" disabled={choice.disabled} onClick={choice.onClick}>
+                {choice.label}
+              </button>
+            )
+          );
+        }}
         onChange={source => {
           setSwitching(true);
           void run(async () => {
@@ -188,19 +208,6 @@ const Controls = ({
           {state.filename} · {time(state.position)}
           {state.duration ? ` / ${time(state.duration)}` : ''}
           {state.finished ? ' · Complete' : ''}
-          {!running && !preparing && !waiting && !state.finished && (
-            <>
-              {' '}
-              ·{' '}
-              <button
-                type="button"
-                className={styles.replace}
-                onClick={() => fileInput.current?.click()}
-              >
-                Choose another clip
-              </button>
-            </>
-          )}
         </p>
       )}
       {(state.input.error || actionError || error) && (

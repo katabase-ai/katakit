@@ -9,13 +9,19 @@ import { createTopicDemo } from '../../examples/demos/topic-detection/src/topic/
 import { GalleryConsentProvider } from './GalleryConsentProvider';
 import { GalleryTermsContext } from './GalleryTermsContext';
 
-const capture = vi.hoisted(() => ({ create: vi.fn() }));
+const capture = vi.hoisted(() => ({ create: vi.fn(), prepare: vi.fn() }));
 vi.mock('../../examples/demos/topic-detection/src/audio/pcm-worklet.ts?worker&url', () => ({
   default: '/test-worklet.js',
 }));
 vi.mock('@katakit/transcription/browser', async importOriginal => ({
   ...(await importOriginal<typeof import('@katakit/transcription/browser')>()),
   createMicrophoneTranscriber: capture.create,
+}));
+vi.mock('../../examples/demos/topic-detection/src/audio/mediaCapture', async importOriginal => ({
+  ...(await importOriginal<
+    typeof import('../../examples/demos/topic-detection/src/audio/mediaCapture')
+  >()),
+  prepareMediaCapture: (...args: unknown[]) => capture.prepare(...args),
 }));
 vi.mock('../../examples/demos/topic-detection/src/topic/createTopicDemo', async importOriginal => {
   const original =
@@ -25,7 +31,7 @@ vi.mock('../../examples/demos/topic-detection/src/topic/createTopicDemo', async 
   return { createTopicDemo: vi.fn(original.createTopicDemo) };
 });
 
-test('switching the source does not start capture or accept consent; Choose file does', async () => {
+test('switching the source does not start capture or accept consent; Upload file does', async () => {
   capture.create.mockClear();
   const accept = vi.fn();
   let session: ReturnType<typeof useGallerySpeech>;
@@ -52,14 +58,15 @@ test('switching the source does not start capture or accept consent; Choose file
   expect(accept).not.toHaveBeenCalled();
   await act(async () => fireEvent.click(clip));
   expect(source.textContent).toContain('Upload clip');
-  expect(screen.getByRole('button', { name: 'Choose file' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Upload file' })).toBeNull();
   expect(capture.create).not.toHaveBeenCalled();
   expect(session!.snapshot.modelDownloaded).toBe(false);
   expect(accept).not.toHaveBeenCalled();
   expect(screen.getByText(/By continuing/)).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Choose file' }));
+  fireEvent.click(source);
+  fireEvent.click(screen.getByRole('button', { name: 'Upload file' }));
   expect(accept).toHaveBeenCalledWith(
-    expect.objectContaining({ buttonLabel: 'Choose file', termsUrl: 'https://example.com/terms' })
+    expect.objectContaining({ buttonLabel: 'Upload file', termsUrl: 'https://example.com/terms' })
   );
   expect(screen.queryByText(/By continuing/)).toBeNull();
   view.unmount();
@@ -120,11 +127,47 @@ test('switching sources drains the old capture before making the next source ava
   expect(dispose).not.toHaveBeenCalled();
   expect(picker.textContent).toContain('Microphone');
   await act(async () => finish());
-  await screen.findByRole('button', { name: 'Choose file' });
+  await act(async () => fireEvent.click(picker));
+  await screen.findByRole('button', { name: 'Upload file' });
   expect(picker.textContent).toContain('Upload clip');
   expect(stop).toHaveBeenCalledOnce();
   expect(dispose).toHaveBeenCalledOnce();
   expect(runtime.state$.get().completed[0]?.text).toBe('Words from the microphone.');
+  view.unmount();
+  await act(async () => {});
+});
+
+test('Choose tab requests sharing in the card click and accepts consent only on that action', async () => {
+  const accept = vi.fn();
+  capture.prepare.mockImplementation(() => ({
+    ready: Promise.reject(new DOMException('Cancelled', 'NotAllowedError')),
+    start: vi.fn(),
+    stop: async () => {},
+  }));
+  const view = render(
+    <GallerySpeechProvider>
+      <GalleryConsentProvider acceptanceKey="topic-tab-test" onAccept={accept}>
+        <GalleryTermsContext value="https://example.com/terms">
+          <TopicGalleryDemo />
+        </GalleryTermsContext>
+      </GalleryConsentProvider>
+    </GallerySpeechProvider>
+  );
+  const picker = await screen.findByRole('combobox', { name: 'Audio source' });
+  fireEvent.click(picker);
+  fireEvent.pointerEnter(screen.getByRole('option', { name: 'Tab audio' }));
+  expect(screen.getByRole('button', { name: 'Choose tab' }).hasAttribute('disabled')).toBe(true);
+  expect(accept).not.toHaveBeenCalled();
+  expect(capture.prepare).not.toHaveBeenCalled();
+  await act(async () => fireEvent.click(screen.getByRole('option', { name: 'Tab audio' })));
+  expect(capture.prepare).not.toHaveBeenCalled();
+  expect(accept).not.toHaveBeenCalled();
+  fireEvent.click(picker);
+  fireEvent.click(screen.getByRole('button', { name: 'Choose tab' }));
+  expect(capture.prepare).toHaveBeenCalledOnce();
+  expect(picker.getAttribute('aria-expanded')).toBe('false');
+  expect(accept).toHaveBeenCalledWith(expect.objectContaining({ buttonLabel: 'Choose tab' }));
+  await act(async () => {});
   view.unmount();
   await act(async () => {});
 });

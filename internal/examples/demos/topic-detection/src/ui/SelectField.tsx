@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import styles from './selectField.module.css';
 
 type Option<Value extends string> = { value: Value; label: string; description: string };
@@ -11,6 +11,7 @@ export const SelectField = <Value extends string>({
   value,
   options,
   onChange,
+  renderAction,
 }: {
   label: string;
   className?: string;
@@ -18,6 +19,8 @@ export const SelectField = <Value extends string>({
   value: Value;
   options: readonly Option<Value>[];
   onChange: (value: Value) => void;
+  /** The host renders its selected-source action (including gallery consent) in the card. */
+  renderAction?: (value: Value, selected: boolean, dismiss: () => void) => ReactNode;
 }) => {
   const id = useId();
   const field = useRef<HTMLDivElement>(null);
@@ -166,6 +169,7 @@ export const SelectField = <Value extends string>({
           <div className={styles.description}>
             <strong>{current.label}</strong>
             <p>{current.description}</p>
+            {renderAction?.(current.value, current.value === value, dismiss)}
           </div>
         </div>
       )}

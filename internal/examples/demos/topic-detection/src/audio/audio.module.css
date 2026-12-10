@@ -56,16 +56,6 @@
   color: var(--color-error);
   font-size: 0.875rem;
 }
-.replace {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-link);
-  text-decoration: underline;
-  font: inherit;
-  font-size: 0.85rem;
-  cursor: pointer;
-}
 @media (max-width: 640px) {
   .row {
     gap: 8px;
@@ -76,8 +66,7 @@
   .action {
     padding-inline: 12px;
   }
-  .status,
-  .replace {
+  .status {
     margin-left: 52px;
   }
 }

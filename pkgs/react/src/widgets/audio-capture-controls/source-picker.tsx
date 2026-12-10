@@ -7,6 +7,8 @@ export type AudioCaptureSourceOption<Value extends string = string> = {
   label: string;
   /** Shown beside the options on hover or keyboard preview; never triggers selection. */
   description: string;
+  /** Optional host-wired action in this source's card, available only when selected. */
+  action?: { label: string; onClick: () => void; disabled?: boolean };
 };
 
 type SourcePickerProps<Value extends string> = {
@@ -225,6 +227,19 @@ export const SourcePicker = <Value extends string>(props: SourcePickerProps<Valu
                   <div className="description">
                     <strong>{current.label}</strong>
                     <p>{current.description}</p>
+                    {current.action && (
+                      <button
+                        type="button"
+                        className="source-action"
+                        disabled={disabled || current.action.disabled || !selected(current.value)}
+                        onClick={() => {
+                          current.action?.onClick();
+                          setOpen(false);
+                        }}
+                      >
+                        {current.action.label}
+                      </button>
+                    )}
                   </div>
                 </div>
               )}

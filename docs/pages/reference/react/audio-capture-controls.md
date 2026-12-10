@@ -10,7 +10,8 @@ owns every input.
 
 In the local docs viewer, choose a mode, then click Start or Pause to change
 simulated capture state. In the source modes, open the selector to preview options;
-choosing an option changes selection, not capture. Choose Loading or Permission
+choosing an option changes selection, not capture. The selected clip or tab card
+offers a simulated Upload file or Choose tab action. Choose Loading or Permission
 error to see disabled and alert states, or toggle Disabled. The fixture never
 requests audio access or starts capture.
 
@@ -92,6 +93,14 @@ option; `values` must not repeat a source. Selection callbacks fire only for a d
 preview or dismissal. In a real application, stop and drain the previous input
 before updating the selection; keep the capture action separate. Selecting a
 source does not request permission, open a file or tab picker, or accept consent.
+
+Optionally give a source an `action` with a `label`, `onClick`, and optional
+`disabled` to put a host-wired button inside its description card. The button is
+disabled until that source is selected, and its click closes the card. Use it for
+Upload file or Choose tab after the previous source has stopped and drained. The
+host must open the file picker or request tab sharing directly in `onClick` to
+preserve the browser's user gesture. The outer capture button remains a separate
+host-wired control; omit redundant chooser behavior there.
 
 The host determines `buttonText`, `status`, and what `onToggle` does during
 downloading, permission requests, cancellation, and retries. Set `disabled` while

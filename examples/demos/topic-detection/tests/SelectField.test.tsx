@@ -54,3 +54,26 @@ test('keyboard previews, commits on Enter, and Escape/outside focus dismiss with
   view.rerender(<SelectField {...props} disabled />);
   expect(trigger.hasAttribute('disabled')).toBe(true);
 });
+
+test('only a selected card can invoke its host-wired action', () => {
+  const { trigger, change, view, props } = fixture();
+  const action = vi.fn();
+  const renderAction = (source: string, selected: boolean) =>
+    source === 'microphone' ? null : (
+      <button type="button" disabled={!selected} onClick={action}>
+        {source === 'clip' ? 'Upload file' : 'Choose tab'}
+      </button>
+    );
+  view.rerender(<SelectField {...props} renderAction={renderAction} />);
+  fireEvent.click(trigger);
+  fireEvent.pointerEnter(screen.getByRole('option', { name: 'Upload clip' }));
+  expect(screen.getByRole('button', { name: 'Upload file' }).hasAttribute('disabled')).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Upload file' }));
+  expect(action).not.toHaveBeenCalled();
+  expect(change).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('option', { name: 'Upload clip' }));
+  view.rerender(<SelectField {...props} value="clip" renderAction={renderAction} />);
+  fireEvent.click(trigger);
+  fireEvent.click(screen.getByRole('button', { name: 'Upload file' }));
+  expect(action).toHaveBeenCalledOnce();
+});
