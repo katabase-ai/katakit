@@ -13,9 +13,32 @@ const turns = [
   },
 ];
 
-const PreviewControls = ({ children }: { children: ReactNode }) => (
+const PreviewControls = ({
+  configuration,
+  scenario,
+}: {
+  configuration?: ReactNode;
+  scenario?: ReactNode;
+}) => (
   <div className="widget-preview-toolbar">
-    <div className="widget-preview-options">{children}</div>
+    <div className="widget-preview-groups">
+      {configuration && (
+        <div className="widget-preview-group" role="group" aria-label="Configuration">
+          <span className="widget-preview-group-title" aria-hidden="true">
+            Configuration
+          </span>
+          <div className="widget-preview-options">{configuration}</div>
+        </div>
+      )}
+      {scenario && (
+        <div className="widget-preview-group" role="group" aria-label="Scenario">
+          <span className="widget-preview-group-title" aria-hidden="true">
+            Scenario
+          </span>
+          <div className="widget-preview-options">{scenario}</div>
+        </div>
+      )}
+    </div>
     <span className="widget-preview-tag">Preview</span>
   </div>
 );
@@ -120,41 +143,52 @@ const TranscriptPreview = () => {
   const [showIndices, setShowIndices] = useState(true);
   return (
     <section className="widget-preview" aria-label="TranscriptTurns preview">
-      <PreviewControls>
-        <PreviewSelect label="Order" value={order} items={orderOptions} onValueChange={setOrder} />
-        <label>
-          <input
-            type="checkbox"
-            checked={showIndices}
-            onChange={event => setShowIndices(event.target.checked)}
-          />{' '}
-          Show indices
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={showTimestamps}
-            onChange={event => setShowTimestamps(event.target.checked)}
-          />{' '}
-          Show start times
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={showDuration}
-            onChange={event => setShowDuration(event.target.checked)}
-          />{' '}
-          Show duration
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={empty}
-            onChange={event => setEmpty(event.target.checked)}
-          />{' '}
-          Empty transcript
-        </label>
-      </PreviewControls>
+      <PreviewControls
+        configuration={
+          <>
+            <PreviewSelect
+              label="Order"
+              value={order}
+              items={orderOptions}
+              onValueChange={setOrder}
+            />
+            <label>
+              <input
+                type="checkbox"
+                checked={showIndices}
+                onChange={event => setShowIndices(event.target.checked)}
+              />{' '}
+              Show indices
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={showTimestamps}
+                onChange={event => setShowTimestamps(event.target.checked)}
+              />{' '}
+              Show start times
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={showDuration}
+                onChange={event => setShowDuration(event.target.checked)}
+              />{' '}
+              Show duration
+            </label>
+          </>
+        }
+        scenario={
+          <label>
+            <input
+              type="checkbox"
+              checked={empty}
+              onChange={event => setEmpty(event.target.checked)}
+            />{' '}
+            Empty transcript
+          </label>
+        }
+      />
       <div className="widget-preview-stage" data-widget-screenshot="transcript-turns">
         <TranscriptTurns
           completedTurns={empty ? [] : turns}
@@ -176,37 +210,43 @@ const MicrophonePreview = () => {
   const [small, setSmall] = useState(false);
   return (
     <section className="widget-preview" aria-label="MicrophoneIndicator preview">
-      <PreviewControls>
-        <label>
-          <input
-            type="checkbox"
-            checked={active}
-            onChange={event => setActive(event.target.checked)}
-          />{' '}
-          Active
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={small}
-            onChange={event => setSmall(event.target.checked)}
-          />{' '}
-          Small
-        </label>
-        <label>
-          <span>
-            Level: <span className="widget-preview-level-value">{level.toFixed(2)}</span>
-          </span>
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            value={level}
-            onChange={event => setLevel(Number(event.target.value))}
-          />
-        </label>
-      </PreviewControls>
+      <PreviewControls
+        configuration={
+          <label>
+            <input
+              type="checkbox"
+              checked={small}
+              onChange={event => setSmall(event.target.checked)}
+            />{' '}
+            Small
+          </label>
+        }
+        scenario={
+          <>
+            <label>
+              <input
+                type="checkbox"
+                checked={active}
+                onChange={event => setActive(event.target.checked)}
+              />{' '}
+              Active
+            </label>
+            <label>
+              <span>
+                Level: <span className="widget-preview-level-value">{level.toFixed(2)}</span>
+              </span>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.01"
+                value={level}
+                onChange={event => setLevel(Number(event.target.value))}
+              />
+            </label>
+          </>
+        }
+      />
       <div className="widget-preview-stage" data-widget-screenshot="microphone-indicator">
         <MicrophoneIndicator active={active} level={level} size={small ? 'small' : 'default'} />
       </div>
@@ -221,17 +261,19 @@ const CapturePreview = () => {
   const failed = scenario === 'error';
   return (
     <section className="widget-preview" aria-label="AudioCaptureControls preview">
-      <PreviewControls>
-        <PreviewSelect
-          label="Scenario"
-          value={scenario}
-          items={scenarioOptions}
-          onValueChange={next => {
-            setScenario(next);
-            setActive(false);
-          }}
-        />
-      </PreviewControls>
+      <PreviewControls
+        scenario={
+          <PreviewSelect
+            label="State"
+            value={scenario}
+            items={scenarioOptions}
+            onValueChange={next => {
+              setScenario(next);
+              setActive(false);
+            }}
+          />
+        }
+      />
       <div className="widget-preview-stage" data-widget-screenshot="audio-capture-controls">
         <AudioCaptureControls
           active={active}

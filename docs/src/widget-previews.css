@@ -16,9 +16,24 @@
   border-bottom: 1px solid var(--color-rule);
   background: var(--color-paper-2);
 }
+.widget-preview-groups {
+  flex: 1;
+  min-width: 0;
+}
+.widget-preview-group + .widget-preview-group {
+  margin-block-start: var(--space-sm);
+  padding-block-start: var(--space-sm);
+  border-block-start: 1px solid var(--color-rule-2);
+}
+.widget-preview-group-title {
+  display: block;
+  margin-block-end: var(--space-xs);
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
 .widget-preview-options {
   display: flex;
-  flex: 1;
   min-width: 0;
   flex-wrap: wrap;
   align-items: center;
