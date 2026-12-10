@@ -5,7 +5,7 @@ export const transcriptTurnsStyles = `
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .transcript { display: grid; column-gap: .6rem; min-width: 0; color: #e7e9ee; background: #1b1c20; border: 1px solid #383b44; border-radius: 8px; font: 13px/1.5 system-ui, sans-serif; }
 .transcript[data-layout="compact"] { max-height: 24rem; overflow-y: auto; scrollbar-width: thin; }
-.entry { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: start; padding: .6rem .8rem; border-bottom: 1px solid #30323a; }
+.entry { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: baseline; padding: .6rem .8rem; border-bottom: 1px solid #30323a; }
 .entry:last-child { border-bottom: 0; }
 .transcript[data-layout="full"] { column-gap: 1rem; }
 .transcript[data-layout="full"] .entry { padding: .8rem 1rem; }
