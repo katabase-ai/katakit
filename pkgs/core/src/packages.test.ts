@@ -105,7 +105,7 @@ describe('published packages', () => {
         import { EventLogPlugin, makeKatakit } from '@katakit/core';
         import { makeEventPersistencePlugin } from '@katakit/persistence';
         import { chunkifyTranscript, extractWordsFromSegment, makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
-        import { KatakitDevTools, TranscriptTurns, useObservable, useObservableLatest } from '@katakit/react';
+        import { KatakitDevTools, MicrophoneIndicator, TranscriptTurns, useObservable, useObservableLatest } from '@katakit/react';
         const seed = { type: 'started', meta: { seq: 0, timestamp: new Date(0) } };
         const Transcript = makeTranscriptIngestionPlugin();
         const segment = { id: 'one', speaker: 'mic', text: 'Hi!', startMs: 0, endMs: 80 };
@@ -132,6 +132,7 @@ describe('published packages', () => {
         assert.deepEqual(runtime.getObservables(EventLogPlugin).events$.getAll(), [seed, ...saved]);
         assert.equal(typeof KatakitDevTools, 'function');
         assert.equal(typeof TranscriptTurns, 'function');
+        assert.equal(typeof MicrophoneIndicator, 'function');
         assert.equal(typeof useObservable, 'function');
         assert.equal(typeof useObservableLatest, 'function');
       `
@@ -142,7 +143,7 @@ describe('published packages', () => {
         import { EventLogPlugin, makeEffect, makeKatakit, makeKatakitPlugin, type Effect, type KatakitEvent } from '@katakit/core';
         import { makeEventPersistencePlugin } from '@katakit/persistence';
         import { makeTranscriptIngestionPlugin, type TranscriptionSegment } from '@katakit/transcript-ingestion';
-        import { KatakitDevTools, TranscriptTurns, useObservable, useObservableLatest } from '@katakit/react';
+        import { KatakitDevTools, MicrophoneIndicator, TranscriptTurns, useObservable, useObservableLatest } from '@katakit/react';
         import { of, type Observable } from 'rxjs';
         const component = KatakitDevTools;
         const transcriptOptions: Parameters<typeof TranscriptTurns>[0] = {
@@ -151,6 +152,9 @@ describe('published packages', () => {
           showTimestamps: false,
           showDuration: true,
         };
+        const indicatorSizes: NonNullable<Parameters<typeof MicrophoneIndicator>[0]['size']>[] = [
+          'default', 'medium', 'large', 'small', 'tiny',
+        ];
         const Transcript = makeTranscriptIngestionPlugin();
         const PersistencePlugin = makeEventPersistencePlugin({
           appendEvents: events => {
