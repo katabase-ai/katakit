@@ -1,14 +1,53 @@
 # Timeline
 
-`Timeline` from `@katakit/react` plots point events, duration intervals, and revisable
-time-anchored text. The caller supplies lanes and items on one millisecond clock; the widget
-owns its viewport and basic selection UI, not the runtime or input source. See
-[Developer widgets](../../developer-widgets.md) for the view boundary.
+`Timeline` from `@katakit/react` renders caller-supplied point events, duration
+intervals, and revisable text on one millisecond clock. Use it to inspect timed
+application data; the host owns the data source and clock. See
+[Developer widgets](../../developer-widgets.md) for that ownership boundary.
+
+![An audio-time timeline with Utterances and Turns lanes, point events, completed utterances, provisional text, and a pending turn.](/widgets/timeline.png)
+
+The preview uses fixed sample data, not a microphone or live recognizer. In the
+local docs viewer, change the scenario to see an empty plot, a revisable draft,
+or a finalized interval; toggle the independent playhead. Select an item to
+inspect its text and timing, or try Lanes, Fit, Follow, and zoom in the widget.
 
 ## Use Timeline
 
 ```tsx
-import { Timeline } from '@katakit/react';
+import { Timeline, type TimelineItem } from '@katakit/react';
+
+const items: TimelineItem[] = [
+  { kind: 'point', id: 'capture:1', laneId: 'utterances', label: 'Capture started', timeMs: 0 },
+  {
+    kind: 'interval',
+    id: 'utterance:1',
+    laneId: 'utterances',
+    label: 'Utterance 1',
+    text: 'Hello.',
+    startMs: 1000,
+    endMs: 1800,
+  },
+  {
+    kind: 'text',
+    id: 'utterance:2',
+    laneId: 'utterances',
+    label: 'Utterance 2',
+    text: 'And…',
+    timeMs: 2200,
+    endMs: 2500,
+  },
+  {
+    kind: 'interval',
+    id: 'turn:1',
+    laneId: 'turns',
+    label: 'Turn 1',
+    text: 'Hello.',
+    startMs: 1000,
+    endMs: 1800,
+    pending: true,
+  },
+];
 
 <Timeline
   timeLabel="Audio time"
@@ -16,74 +55,62 @@ import { Timeline } from '@katakit/react';
     { id: 'utterances', label: 'Utterances' },
     { id: 'turns', label: 'Turns' },
   ]}
-  items={[
-    { kind: 'point', id: 'capture:1', laneId: 'utterances', label: 'Capture started', timeMs: 0 },
-    {
-      kind: 'interval',
-      id: 'utterance:one',
-      laneId: 'utterances',
-      label: 'Utterance 1',
-      text: 'Hello.',
-      startMs: 1000,
-      endMs: 2000,
-    },
-    {
-      kind: 'interval',
-      id: 'turn:one',
-      laneId: 'turns',
-      label: 'Turn 1',
-      text: 'Hello.',
-      startMs: 1000,
-      endMs: 2000,
-      pending: true,
-    },
-  ]}
+  items={items}
 />;
 ```
 
-`lanes` and `items` are required. Lane IDs are unique within the timeline; **item IDs must
-be unique across all lanes**, including when a draft becomes final. Items with a missing lane,
-invalid time, or an endpoint before their start are omitted. Equal interval endpoints render
-a marker. Points within 16 pixels on one lane cluster; clicking a cluster cycles its items.
-Overlapping interval hit areas stack, and empty lanes remain visible.
+The host supplies `lanes` and `items` and updates items when its data changes.
+Lane IDs identify tracks; item IDs must be unique **across all lanes**. To
+finalize Utterance 2, replace its `kind: 'text'` item with an interval using
+the same ID and the recognizer's actual `startMs` and `endMs`. That preserves
+selection. The widget never subscribes to the recognizer or infers audio
+timing from delivery timestamps.
 
-`originMs` defaults to zero. Item timestamps, `playheadMs`, and `originMs` must be in the
-same coordinate system. The plot shows nonnegative offsets from origin; keep that origin
-stable when items are filtered or old data is discarded. The transcription demo currently
-uses a separate audio clock for each recording, selecting one recording at a time. DevTools
-uses a fixed origin from its first captured delivery rather than resetting zero when its
-retained buffer drops older entries. Neither adapter treats delivery time as audio time.
+## Configuration
 
-## Presentation and interaction
+All timestamps, `originMs`, and optional `playheadMs` use the same caller-owned
+millisecond coordinates. `originMs` defaults to zero; keep it stable when old
+items are discarded. Items before origin, with a missing lane, non-finite time,
+or an end before their start are omitted. Equal endpoints render a marker.
+The transcription demo selects one recording's audio clock at a time; DevTools
+uses an independent delivery clock. The widget does not align recordings.
 
-Pending intervals have dashed outlines and retain their supplied endpoints; the widget
-never extends a bar to wall-clock time. A `kind: 'text'` item uses `timeMs` as an anchor,
-not as the width of a duration bar. It may include `endMs` for accessible timing. Revise
-its text as recognition changes, then replace it with a `kind: 'interval'` item using the
-same ID to preserve selection.
+A point marks a single instant. Nearby points on one lane cluster and can be
+cycled. An interval spans its supplied endpoints, including while `pending`;
+pending bars never grow to wall-clock time. Text anchors at `timeMs` without a
+duration-shaped bar; optional `endMs` supplies its timing detail. Overlapping
+items stack so each remains selectable, and empty lanes remain visible.
 
-Fit shows zero through the latest supplied endpoint and enables Follow. Zooming or selecting an item pauses
-Follow; manual panning away from the latest edge pauses it too. The Lanes control searches and toggles
-visibility without changing the input. `visibleLaneIds` makes visibility externally
-controlled; `onVisibleLanesChange` reports the new list. Lane order follows `lanes`.
+Fit shows zero through the latest supplied endpoint and enables Follow. Zooming,
+selecting an item, or panning away pauses Follow. Lanes searches and toggles
+visibility without changing the data. Pass `visibleLaneIds` and
+`onVisibleLanesChange` to control visibility externally; otherwise it is local
+to the widget. Selection is likewise local unless `selectedId` is supplied;
+`null` explicitly selects nothing, and `onSelect` reports an ID or `null`.
+`showDetails={false}` hides the basic item inspector for callers with their
+own. `playheadMs` is independent of selection.
 
-Selection is internal unless `selectedId` is supplied; use `null` to explicitly select
-nothing. `onSelect` receives an item ID or `null` when details close. `onPreview` receives
-an ID on pointer hover or keyboard focus, and `null` when it ends. `showDetails={false}`
-hides basic selected-item details for callers with their own inspector. `playheadMs` draws
-an independent marker; selecting an item does not move it. `label` sets the accessible
-name, `timeLabel` names the clock, and `emptyLabel` replaces "No items yet."
+## Presentation and accessibility
 
-Styles are bundled inside a shadow root; no consumer stylesheet or utility framework is
-needed. The widget uses system fonts and inherits host `--color-paper`, `--color-paper-2`,
-`--color-ink`, `--color-muted`, `--color-rule`, `--color-accent`, `--color-accent-wash`, and
-`--color-success` tokens with light fallbacks. Lanes can set their own `color`.
+The widget bundles its styles inside a shadow root. It inherits the host's
+`--color-paper`, `--color-paper-2`, `--color-ink`, `--color-muted`,
+`--color-rule`, `--color-accent`, `--color-accent-wash`, and `--color-success`
+tokens with light fallbacks; each lane may also set `color`. No consumer CSS
+toolchain or external font is needed.
+
+`label` names the timeline region (default “Timeline”); `timeLabel` names its
+clock (default “Time”); `emptyLabel` replaces “No items yet.” Item buttons,
+point clusters, and controls are keyboard operable. `onPreview` reports an
+item ID on hover or focus and `null` when preview ends. The host supplies any
+visible heading and labels meaningful to its data. For the exact prop types,
+see the `TimelineProps`, `TimelineItem`, and `TimelineLane` declarations exported
+by `@katakit/react`.
 
 ## Ownership and lifecycle
 
-`Timeline` subscribes to no observable and installs no capture recorder. It releases
-its resize observer and input listeners on unmount, but never stops the runtime or
-microphone. Subscribe to your projections outside the widget and pass the current
-`lanes` and `items`. The transcription demo's `TranscriptTimeline` and DevTools' delivery
-adapter illustrate two source-specific mappings. Key the widget when switching
-independent clocks or sessions to reset selection and zoom.
+`Timeline` installs no recorder and subscribes to no observable. Unmounting
+releases its resize observer and input listeners; it does not stop a runtime or
+microphone. The host owns subscriptions, input, and storage. Key the widget when
+switching independent clocks or sessions to reset zoom and selection. The
+transcription demo's `TranscriptTimeline` and DevTools' delivery adapter show
+source-specific mappings outside the renderer.

@@ -1,6 +1,12 @@
 import { useId, useState, type ComponentProps, type ReactNode } from 'react';
 import { Select } from '@base-ui/react/select';
-import { AudioCaptureControls, MicrophoneIndicator, TranscriptTurns } from '@katakit/react';
+import {
+  AudioCaptureControls,
+  MicrophoneIndicator,
+  Timeline,
+  TranscriptTurns,
+  type TimelineItem,
+} from '@katakit/react';
 import './widget-previews.css';
 
 const transcriptLines = [
@@ -360,10 +366,145 @@ const CapturePreview = () => {
   );
 };
 
+const timelineScenarios = [
+  { value: 'mixed', label: 'Mixed items' },
+  { value: 'draft', label: 'Draft' },
+  { value: 'final', label: 'Finalized' },
+  { value: 'empty', label: 'Empty' },
+] as const;
+
+const TimelinePreview = () => {
+  const [scenario, setScenario] = useState<(typeof timelineScenarios)[number]['value']>('mixed');
+  const [playhead, setPlayhead] = useState(false);
+  const utterance: TimelineItem =
+    scenario !== 'draft'
+      ? {
+          kind: 'interval',
+          id: 'utterance:2',
+          laneId: 'utterances',
+          label: 'Utterance 2',
+          text: 'We can begin.',
+          startMs: 1600,
+          endMs: 2600,
+        }
+      : {
+          kind: 'text',
+          id: 'utterance:2',
+          laneId: 'utterances',
+          label: 'Utterance 2',
+          text: 'We can begin…',
+          timeMs: 1600,
+          endMs: 2600,
+        };
+  const items: TimelineItem[] =
+    scenario === 'empty'
+      ? []
+      : [
+          {
+            kind: 'point',
+            id: 'capture:1',
+            laneId: 'utterances',
+            label: 'Capture started',
+            timeMs: 0,
+          },
+          {
+            kind: 'point',
+            id: 'capture:2',
+            laneId: 'utterances',
+            label: 'Model ready',
+            timeMs: 30,
+          },
+          {
+            kind: 'interval',
+            id: 'utterance:1',
+            laneId: 'utterances',
+            label: 'Utterance 1',
+            text: 'Good morning.',
+            startMs: 400,
+            endMs: 1400,
+          },
+          utterance,
+          ...(scenario === 'mixed'
+            ? [
+                {
+                  kind: 'text' as const,
+                  id: 'utterance:3',
+                  laneId: 'utterances',
+                  label: 'Utterance 3',
+                  text: 'After this…',
+                  timeMs: 3000,
+                  endMs: 4200,
+                },
+              ]
+            : []),
+          {
+            kind: 'interval',
+            id: 'turn:1',
+            laneId: 'turns',
+            label: 'Turn 1',
+            text: 'Good morning.',
+            startMs: 400,
+            endMs: 1400,
+          },
+          ...(scenario === 'draft'
+            ? []
+            : [
+                {
+                  kind: 'interval' as const,
+                  id: 'turn:2',
+                  laneId: 'turns',
+                  label: 'Turn 2',
+                  text: 'We can begin.',
+                  startMs: 1600,
+                  endMs: 2600,
+                  pending: true,
+                },
+              ]),
+        ];
+  return (
+    <section className="widget-preview" aria-label="Timeline preview">
+      <PreviewControls
+        configuration={
+          <label>
+            <input
+              type="checkbox"
+              checked={playhead}
+              onChange={event => setPlayhead(event.target.checked)}
+            />{' '}
+            Playhead
+          </label>
+        }
+        scenario={
+          <PreviewSelect
+            label="Items"
+            value={scenario}
+            items={timelineScenarios}
+            onValueChange={setScenario}
+          />
+        }
+      />
+      <div className="widget-preview-stage" data-widget-screenshot="timeline">
+        <Timeline
+          lanes={[
+            { id: 'utterances', label: 'Utterances' },
+            { id: 'turns', label: 'Turns' },
+          ]}
+          items={items}
+          label="Sample utterances and turns"
+          timeLabel="Audio time · sample recording"
+          playheadMs={playhead ? 3000 : undefined}
+        />
+      </div>
+    </section>
+  );
+};
+
 // Ordinary Markdown images remain the portable fallback for website consumers.
-// Only these three documentation assets gain interactive previews in this viewer.
+// Only these documentation assets gain interactive previews in this viewer.
 export const WidgetPreviewImage = (props: ComponentProps<'img'>) => {
   switch (props.src) {
+    case '/widgets/timeline.png':
+      return <TimelinePreview />;
     case '/widgets/transcript-turns.png':
       return <TranscriptPreview />;
     case '/widgets/microphone-indicator.png':
