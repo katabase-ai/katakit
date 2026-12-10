@@ -56,7 +56,7 @@ export const SourcePicker = <Value extends string>(props: SourcePickerProps<Valu
   const selectionText =
     props.mode === 'single'
       ? options.find(option => option.value === props.value)!.label
-      : 'Add source';
+      : 'Add audio source';
   const expanded = open && !disabled;
   const setHost = useCallback((node: HTMLDivElement | null) => {
     host.current = node;

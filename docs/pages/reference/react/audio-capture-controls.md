@@ -10,8 +10,8 @@ supplies the state and owns every input.
 
 In the local docs viewer, choose a mode. Microphone and One source have a
 simulated Start/Pause button; choosing an option in One source changes selection,
-not capture. Multiple sources shows separate source meters and menus. Open Add
-source and preview an option without adding it; the card's explicit action
+not capture. Multiple sources shows separate icon-only indicators and source cards.
+Open Add audio source and preview an option without adding it; the card's explicit action
 simulates adding another instance. Try Ignore/Resume on a tab without changing a
 playing clip. Choose Loading or Permission error for disabled and alert states.
 The fixture never requests audio access or starts capture.
@@ -83,7 +83,7 @@ For `mode="multiple-sources"`, provide `sources` with a required host-wired
 `action` for each Add source card, and an `instances` array. An instance has a
 stable, unique `id`, a `source` matching an option, a visible `label` and `status`,
 `active`, optional `ignored`, `level` and `error`, and host-wired `actions` for its
-menu. Two instances can have the same source type (for example, two files or two
+card. Two instances can have the same source type (for example, two files or two
 tabs); they must have different IDs. This mode has no shared meter, Start button,
 `values`, or `onSourcesChange`. The widget does not open files, capture audio, mix
 streams, or create instances by itself.
@@ -94,6 +94,13 @@ that click; add an instance only after a valid file or audio-enabled tab grant.
 Cancellation leaves `instances` unchanged. An add error can be shown through
 `error`. Keep file and tab instances independent, including their resource
 lifetimes and transcript admission.
+
+With no instances, the widget shows a crossed-out microphone indicator beside
+the **Add audio source** selector. Each added instance replaces that empty state
+with an icon-only microphone-shaped indicator, reflecting its own activity and
+level regardless of whether the source is a file, tab, or microphone. Click an
+indicator to reveal its name, status, and horizontal action buttons in a card;
+the Add audio source selector stays available for further instances.
 
 For a file instance, supply Play/Pause and Remove actions; for a microphone,
 Start/Pause and Remove. A tab offers Ignore/Resume and Remove, not Pause or
@@ -124,7 +131,7 @@ user gesture. The outer capture button belongs only to Microphone and One source
 For Microphone and One source, the host determines `buttonText`, `status`, and
 what `onToggle` does during downloads, permission requests, cancellation, and
 retries. Set `disabled` when the whole widget is unavailable; it disables the
-selector, capture action, and source menus. Disable one instance action using
+selector, capture action, and source cards. Disable one instance action using
 that action's own `disabled` property instead. Pass `error` for a host error,
 and clear it when the problem is resolved.
 
@@ -141,10 +148,13 @@ an alert when present.
 In source modes, `sourceLabel` names the combobox. Arrow keys, Home/End, and
 initial-letter keys preview options; Enter chooses the single source or previews
 an Add source card without invoking its action. Escape or moving focus outside
-dismisses without a change. Each source instance's named button opens its own
-menu. Arrow keys and Home/End move among enabled actions; Escape closes the
-menu and returns focus to that instance. The menu's button labels and `status`
-describe what the host will do; an ignored tab must not be described as stopped.
+dismisses without a change. Each icon-only instance button has an accessible
+name including its source name and status. Activating it opens a card beneath
+the indicator (above it if needed to remain visible) with the source's name,
+status, and ordinary action buttons in a horizontal row. Tab between buttons;
+Escape closes the card and returns focus to its indicator. The button labels
+and `status` describe what the host will do; an ignored tab must not be
+described as stopped.
 
 The controls bundle their styles in a shadow root. They inherit the host's
 supported color, font, and radius variables with fallbacks. The nested

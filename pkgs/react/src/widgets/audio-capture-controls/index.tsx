@@ -100,9 +100,15 @@ export const AudioCaptureControls = <Value extends string>(
                     ))}
                   </ul>
                 ) : (
-                  <p className="empty-status" role="status">
-                    No sources added
-                  </p>
+                  <span
+                    className="empty-indicator"
+                    role="status"
+                    aria-label="No audio sources added"
+                  >
+                    <span aria-hidden="true">
+                      <MicrophoneIndicator active={false} />
+                    </span>
+                  </span>
                 )}
                 <SourcePicker
                   mode="add"

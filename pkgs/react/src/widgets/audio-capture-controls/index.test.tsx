@@ -178,8 +178,22 @@ test('add-source preview is passive and repeated actions can add instances of th
   const root = view.container.firstElementChild!.shadowRoot!;
   const { shadow, trigger, option } = picker(root);
   expect(root.querySelector('.capture-action')).toBeNull();
-  expect(root.querySelector('[data-katakit-microphone-indicator]')).toBeNull();
-  expect(root.querySelector('.empty-status')?.textContent).toBe('No sources added');
+  expect(
+    root.querySelector('.empty-indicator [data-recording]')?.getAttribute('data-recording')
+  ).toBe('false');
+  expect(root.querySelector('.empty-indicator')?.getAttribute('aria-label')).toBe(
+    'No audio sources added'
+  );
+  const emptyIcon = root.querySelector<HTMLElement>(
+    '.empty-indicator [data-katakit-microphone-indicator]'
+  )!;
+  expect(emptyIcon.shadowRoot?.querySelector('svg path:last-child')?.getAttribute('d')).toContain(
+    'M2 2l20 20'
+  );
+  expect(trigger.textContent).toContain('Add audio source');
+  expect(root.querySelector('.multi-controls')?.firstElementChild?.className).toBe(
+    'empty-indicator'
+  );
   fireEvent.click(trigger);
   fireEvent.pointerEnter(option('Upload clip'));
   expect(shadow.querySelector('.source-action')?.textContent).toBe('Upload file');
@@ -217,6 +231,20 @@ test('add-source preview is passive and repeated actions can add instances of th
     />
   );
   expect(root.querySelectorAll('.source-instance')).toHaveLength(2);
+  expect(root.querySelector('.empty-indicator')).toBeNull();
+  expect(
+    root
+      .querySelector('.source-list')
+      ?.nextElementSibling?.hasAttribute('data-katakit-source-picker')
+  ).toBe(true);
+  expect(root.querySelector('[data-source-id="clip-1"] .source-trigger')?.textContent).toBe('');
+  expect(root.querySelector('[data-source-id="clip-2"] .source-trigger')?.textContent).toBe('');
+  expect(
+    root.querySelector('[data-source-id="clip-1"] [data-recording]')?.getAttribute('data-recording')
+  ).toBe('true');
+  expect(
+    root.querySelector('[data-source-id="clip-2"] [data-recording]')?.getAttribute('data-recording')
+  ).toBe('false');
   fireEvent.click(trigger);
   fireEvent.pointerEnter(option('Tab audio'));
   expect(chooseTab).not.toHaveBeenCalled();
@@ -271,7 +299,13 @@ test('each instance has independent controls; ignored tabs stay shared until Rem
   expect(fileTile.querySelector('[data-recording]')?.getAttribute('data-recording')).toBe('true');
   const tabTrigger = tabTile.querySelector<HTMLButtonElement>('.source-trigger')!;
   fireEvent.click(tabTrigger);
-  fireEvent.click(tabTile.querySelector<HTMLButtonElement>('[role="menuitem"]')!);
+  const tabCard = tabTile.querySelector<HTMLElement>('.source-card')!;
+  expect(tabTrigger.getAttribute('aria-controls')).toBe(tabCard.id);
+  expect(tabCard.querySelector('.source-card-name')?.textContent).toBe('Shared tab');
+  expect(
+    [...tabCard.querySelectorAll('.source-card-action')].map(button => button.textContent)
+  ).toEqual(['Ignore', 'Remove']);
+  fireEvent.click(tabCard.querySelector<HTMLButtonElement>('.source-card-action')!);
   expect(ignore).toHaveBeenCalledOnce();
   expect(remove).not.toHaveBeenCalled();
   expect(pause).not.toHaveBeenCalled();
@@ -296,18 +330,18 @@ test('each instance has independent controls; ignored tabs stay shared until Rem
   expect(tabTile.querySelector('[data-recording]')?.getAttribute('data-recording')).toBe('false');
   expect(fileTile.querySelector('[data-recording]')?.getAttribute('data-recording')).toBe('true');
   fireEvent.click(tabTrigger);
-  fireEvent.click(tabTile.querySelector<HTMLButtonElement>('[role="menuitem"]')!);
+  fireEvent.click(tabTile.querySelector<HTMLButtonElement>('.source-card-action')!);
   expect(resume).toHaveBeenCalledOnce();
   fireEvent.click(fileTile.querySelector('.source-trigger')!);
-  fireEvent.click(fileTile.querySelector('[role="menuitem"]')!);
+  fireEvent.click(fileTile.querySelector('.source-card-action')!);
   expect(pause).toHaveBeenCalledOnce();
   fireEvent.click(tabTrigger);
-  fireEvent.click([...tabTile.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')][1]!);
+  fireEvent.click([...tabTile.querySelectorAll<HTMLButtonElement>('.source-card-action')][1]!);
   expect(remove).toHaveBeenCalledOnce();
   expect(resume).toHaveBeenCalledOnce();
 });
 
-test('instance menus support keyboard navigation, dismissal and per-action disabling', () => {
+test('source cards use native buttons, Escape dismissal and per-action disabling', () => {
   const disabledAction = vi.fn();
   const remove = vi.fn();
   const options = [{ ...sources[2], action: { label: 'Choose tab', onClick: vi.fn() } }];
@@ -335,14 +369,14 @@ test('instance menus support keyboard navigation, dismissal and per-action disab
   const trigger = root.querySelector<HTMLButtonElement>('.source-trigger')!;
   expect(trigger.getAttribute('aria-label')).toContain('Ignored — still shared');
   fireEvent.click(trigger);
-  const menu = root.querySelector<HTMLElement>('[role="menu"]')!;
-  expect(menu.getAttribute('aria-label')).toBe('Shared tab controls');
-  const items = menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]');
+  const card = root.querySelector<HTMLElement>('[role="group"]')!;
+  expect(card.getAttribute('aria-label')).toBe('Shared tab controls');
+  expect(card.querySelector('.source-card-status')?.textContent).toBe('Ignored — still shared');
+  const items = card.querySelectorAll<HTMLButtonElement>('.source-card-action');
   expect(items[0]!.disabled).toBe(true);
   fireEvent.click(items[0]!);
   expect(disabledAction).not.toHaveBeenCalled();
   items[1]!.focus();
-  fireEvent.keyDown(items[1]!, { key: 'ArrowDown' });
   expect(root.activeElement).toBe(items[1]);
   fireEvent.keyDown(items[1]!, { key: 'Escape' });
   expect(trigger.getAttribute('aria-expanded')).toBe('false');
@@ -355,7 +389,7 @@ test('instance menus support keyboard navigation, dismissal and per-action disab
   expect(picker(root).trigger.disabled).toBe(true);
 });
 
-test('instance menu stays within the viewport beside short tiles', () => {
+test('instance card stays within the viewport beside icon-only indicators', () => {
   const view = render(
     <AudioCaptureControls
       mode="multiple-sources"
@@ -384,10 +418,10 @@ test('instance menu stays within the viewport beside short tiles', () => {
     width: 100,
   } as DOMRect);
   fireEvent.click(trigger);
-  const menu = tile.querySelector<HTMLElement>('.source-menu')!;
-  vi.spyOn(menu, 'getBoundingClientRect').mockReturnValue({ height: 100, width: 180 } as DOMRect);
+  const card = tile.querySelector<HTMLElement>('.source-card')!;
+  vi.spyOn(card, 'getBoundingClientRect').mockReturnValue({ height: 100, width: 180 } as DOMRect);
   fireEvent(window, new Event('resize'));
-  expect(menu.style.left).toBe('0px');
+  expect(card.style.left).toBe('0px');
 
   vi.spyOn(tile, 'getBoundingClientRect').mockReturnValue({
     left: 260,
@@ -396,7 +430,7 @@ test('instance menu stays within the viewport beside short tiles', () => {
     width: 70,
   } as DOMRect);
   fireEvent(window, new Event('resize'));
-  expect(menu.style.left).toBe('-136px');
+  expect(card.style.left).toBe('-136px');
 });
 
 test('disabled source modes prevent both selection and action', () => {
