@@ -340,18 +340,11 @@ const CapturePreview = () => {
   const [disabled, setDisabled] = useState(false);
   const busy = scenario === 'loading';
   const failed = scenario === 'error';
-  const presentedSources = audioSourceOptions.map(option =>
-    option.value === 'microphone'
-      ? option
-      : {
-          ...option,
-          action: {
-            label: option.value === 'clip' ? 'Upload file' : 'Choose tab',
-            disabled: active,
-            onClick: () => {}, // Simulated chooser; onSourceChange updates the displayed selection.
-          },
-        }
-  );
+  const presentedSources = [
+    audioSourceOptions[0],
+    audioSourceOptions[2],
+    audioSourceOptions[1],
+  ] as const;
   const updateInstance = (id: string, change: Partial<PreviewInstance>) =>
     setInstances(current =>
       current.map(instance => (instance.id === id ? { ...instance, ...change } : instance))

@@ -57,8 +57,8 @@ import { AudioCaptureControls } from '@katakit/react';
 
 const sources = [
   { value: 'microphone', label: 'Microphone', description: 'Speak into your microphone.' },
-  { value: 'clip', label: 'Upload clip', description: 'Choose a recording from this device.' },
   { value: 'tab', label: 'Tab audio', description: 'Share a browser tab playing speech.' },
+  { value: 'clip', label: 'Upload clip', description: 'Choose a recording from this device.' },
 ] as const;
 
 function SimulatedSourceCapture() {

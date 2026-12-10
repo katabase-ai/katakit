@@ -6,8 +6,8 @@ import { SelectField } from '../src/ui/SelectField';
 afterEach(cleanup);
 const options = [
   { value: 'microphone', label: 'Microphone', description: 'Speak into your microphone.' },
-  { value: 'clip', label: 'Upload clip', description: 'Play a local recording.' },
   { value: 'tab', label: 'Tab audio', description: 'Share a playing browser tab.' },
+  { value: 'clip', label: 'Upload clip', description: 'Play a local recording.' },
 ];
 const fixture = (startOnSelect = true) => {
   const change = vi.fn();
@@ -27,6 +27,11 @@ test('initial prompt, passive preview and direct click activation', () => {
   const { trigger, change, view, props } = fixture();
   expect(trigger.textContent).toContain('Choose audio source');
   fireEvent.click(trigger);
+  expect(screen.getAllByRole('option').map(option => option.getAttribute('aria-label'))).toEqual([
+    'Microphone',
+    'Tab audio',
+    'Upload clip',
+  ]);
   const clip = screen.getByRole('option', { name: 'Upload clip' });
   fireEvent.pointerEnter(clip);
   expect(screen.getByText('Play a local recording.', { selector: 'p' })).toBeTruthy();
@@ -57,7 +62,7 @@ test('keyboard navigation is passive until Enter; Escape and outside clicks dism
   fireEvent.click(trigger);
   fireEvent.keyDown(trigger, { key: 'End' });
   fireEvent.keyDown(trigger, { key: 'Enter' });
-  expect(change).toHaveBeenCalledExactlyOnceWith('tab', { start: true });
+  expect(change).toHaveBeenCalledExactlyOnceWith('clip', { start: true });
   view.rerender(<SelectField {...props} disabled />);
   expect(trigger.hasAttribute('disabled')).toBe(true);
 });
