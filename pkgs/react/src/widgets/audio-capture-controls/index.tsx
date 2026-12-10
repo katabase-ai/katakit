@@ -8,6 +8,7 @@ import {
   type AudioCaptureSourceOption,
 } from './source-picker';
 import { audioCaptureControlsStyles } from './styles';
+import stylesheet from 'virtual:katakit-stylesheet';
 
 export type { AudioCaptureSourceOption, AudioCaptureAddSourceOption } from './source-picker';
 export type {
@@ -91,6 +92,7 @@ export const AudioCaptureControls = <Value extends string>(
   return (
     <ShadowRootHost data-katakit-audio-capture-controls="" data-mode={props.mode ?? 'microphone'}>
       <>
+        <link rel="stylesheet" href={stylesheet} />
         <style>{audioCaptureControlsStyles}</style>
         {props.mode === 'multiple-sources' ? (
           <div className="multi-controls">
@@ -116,7 +118,7 @@ export const AudioCaptureControls = <Value extends string>(
             />
           </div>
         ) : (
-          <div className="controls">
+          <div className="controls flex flex-wrap items-center gap-2">
             <MicrophoneIndicator active={props.active} level={props.level} />
             {props.mode === 'single-source' && (
               <SourcePicker
@@ -132,7 +134,7 @@ export const AudioCaptureControls = <Value extends string>(
             )}
             <button
               type="button"
-              className="capture-action"
+              className="capture-action min-h-11 min-w-24 cursor-pointer border rounded-[var(--radius-input,6px)] px-[0.85rem] font-inherit font-semibold disabled:(cursor-default opacity-60)"
               disabled={disabled || (props.mode === 'single-source' && props.value === null)}
               onClick={props.onToggle}
               aria-label={props.buttonLabel}
@@ -140,13 +142,17 @@ export const AudioCaptureControls = <Value extends string>(
             >
               {props.buttonText}
             </button>
-            <span id={statusId} className="status" role="status">
+            <span
+              id={statusId}
+              className="text-[0.8125rem] text-[var(--color-muted,#667085)]"
+              role="status"
+            >
               {props.status}
             </span>
           </div>
         )}
         {error && (
-          <p className="error" role="alert">
+          <p className="my-3 text-[var(--color-error,#b42318)]" role="alert">
             {error}
           </p>
         )}
