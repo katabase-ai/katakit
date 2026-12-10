@@ -72,7 +72,8 @@ are absent; zero-length intervals render as points.
   `useObservableLatest`.
 - `src/transcription/projectTranscriptTimeline.ts` derives recording-scoped segment and
   turn intervals from that log. `TranscriptTimeline.tsx` renders them with the public
-  `KatakitDurationTimeline` component.
+  `Timeline` component. The adapter namespaces utterance and turn IDs to keep item IDs
+  unique across lanes.
 - `src/transcription/models.ts` describes model choices; `src/transcription/createModelSwitcher.ts` serializes
   model disposal and replacement.
 - `src/ui/` contains local controls, the standalone page header and passive microphone

@@ -171,12 +171,12 @@
             "slug": "reference/react/audio-capture-controls"
           },
           {
-            "label": "KatakitDurationTimeline",
-            "slug": "reference/react/katakit-duration-timeline"
-          },
-          {
             "label": "MicrophoneIndicator",
             "slug": "reference/react/microphone-indicator"
+          },
+          {
+            "label": "Timeline",
+            "slug": "reference/react/timeline"
           },
           {
             "label": "TranscriptTurns",

@@ -1,9 +1,5 @@
 import { useId, useState } from 'react';
-import {
-  KatakitDurationTimeline,
-  useObservableLatest,
-  type DurationTimelineLane,
-} from '@katakit/react';
+import { Timeline, useObservableLatest, type TimelineItem } from '@katakit/react';
 import type { createTranscriptionDemo } from './createTranscriptionDemo';
 import styles from './transcription.module.css';
 
@@ -18,24 +14,46 @@ export const TranscriptTimeline = ({ runtime }: Props) => {
   const recording =
     (choice?.runtime === runtime && recordings.find(item => item.id === choice.id)) ||
     recordings.at(-1);
-  const lanes: DurationTimelineLane[] = [
-    {
-      id: 'utterances',
-      label: 'Utterances',
-      intervals: [
-        ...(recording?.utterances ?? []),
-        ...(recording?.provisional ? [recording.provisional] : []),
-      ].map((item, index) => ({
-        ...item,
-        label: `Utterance ${index + 1}`,
-      })),
-    },
-    {
-      id: 'turns',
-      label: 'Turns',
-      intervals:
-        recording?.turns.map((item, index) => ({ ...item, label: `Turn ${index + 1}` })) ?? [],
-    },
+  const lanes = [
+    { id: 'utterances', label: 'Utterances' },
+    { id: 'turns', label: 'Turns' },
+  ];
+  const utterances = [
+    ...(recording?.utterances ?? []),
+    ...(recording?.provisional ? [recording.provisional] : []),
+  ];
+  const items: TimelineItem[] = [
+    ...utterances.map((item, index): TimelineItem =>
+      item.provisional
+        ? {
+            kind: 'text',
+            id: `utterance:${item.id}`,
+            laneId: 'utterances',
+            label: `Utterance ${index + 1}`,
+            text: item.text,
+            timeMs: item.startMs,
+            endMs: item.endMs,
+          }
+        : {
+            kind: 'interval',
+            id: `utterance:${item.id}`,
+            laneId: 'utterances',
+            label: `Utterance ${index + 1}`,
+            text: item.text,
+            startMs: item.startMs,
+            endMs: item.endMs,
+          }
+    ),
+    ...(recording?.turns ?? []).map((item, index): TimelineItem => ({
+      kind: 'interval',
+      id: `turn:${item.id}`,
+      laneId: 'turns',
+      label: `Turn ${index + 1}`,
+      text: item.text,
+      startMs: item.startMs,
+      endMs: item.endMs,
+      pending: item.pending,
+    })),
   ];
   return (
     <section className={styles.timeline} aria-labelledby={heading}>
@@ -58,11 +76,13 @@ export const TranscriptTimeline = ({ runtime }: Props) => {
           </select>
         )}
       </div>
-      <KatakitDurationTimeline
+      <Timeline
         key={recording?.id ?? 'empty'}
         lanes={lanes}
+        items={items}
         label="Utterances and turns"
         timeLabel={`Audio time${recording ? ` · recording ${recordings.indexOf(recording) + 1}` : ''}`}
+        emptyLabel="No intervals yet."
       />
     </section>
   );

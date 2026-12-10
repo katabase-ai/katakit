@@ -13,7 +13,7 @@ test('provisional text is replaced by its own utterance bar, retaining selection
   vi.useFakeTimers();
   const runtime = createTranscriptionDemo();
   const view = render(<TranscriptView runtime={runtime} />);
-  const plot = () => view.container.querySelector('[data-katakit-duration-timeline]')!.shadowRoot!;
+  const plot = () => view.container.querySelector('[data-katakit-timeline]')!.shadowRoot!;
   const segment = { sourceId: 'mic', id: 'one', text: '', startMs: 0, endMs: 2000 };
   const draft = () => plot().querySelector<HTMLButtonElement>('[data-provisional="true"]')!;
   act(() => runtime.updateProvisional('The mourning train is late', segment));
@@ -81,7 +81,7 @@ test('timeline follows new recordings and can inspect an older recording while i
   vi.useFakeTimers();
   const runtime = createTranscriptionDemo();
   const view = render(<TranscriptView runtime={runtime} />);
-  const plot = () => view.container.querySelector('[data-katakit-duration-timeline]')!.shadowRoot!;
+  const plot = () => view.container.querySelector('[data-katakit-timeline]')!.shadowRoot!;
   expect(plot().textContent).toContain('No intervals yet.');
   act(() =>
     runtime.ingestSegment({

@@ -4,6 +4,8 @@
 deliveries. Mount it alongside your application to inspect values and their
 delivery stacks. It captures deliveries to existing subscribers rather than
 subscribing to sources or taking ownership of the runtime.
+Its capture adapter supplies point items to the same [Timeline](timeline.md) widget
+used for application-owned data; the value/stack inspector remains DevTools-owned.
 
 ## Observable timeline
 
