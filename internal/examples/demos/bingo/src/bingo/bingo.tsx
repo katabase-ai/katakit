@@ -1,6 +1,5 @@
 import { use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useObservableLatest } from '@katakit/react';
-import { SelectField } from '../ui/controls';
 import { useBingoKatakit } from './useBingoKatakit';
 import './style.css';
 import {
@@ -36,10 +35,26 @@ export const Bingo = ({
   const [round, setRound] = useState<{ id: BingoWordListId; squares: string[] }>();
   const [playRequested, setPlayRequested] = useState(false);
   const changingWordList = useRef(false);
+  const settings = useRef<HTMLDetailsElement>(null);
   const [wordListBusy, setWordListBusy] = useState(false);
   const [wordListError, setWordListError] = useState<string>();
   const microphone = use(MicrophoneTranscriberContext);
   if (!microphone) throw new Error('MicrophoneTranscriberContext is not available');
+  const closeSettings = () => {
+    if (!settings.current) return;
+    settings.current.open = false;
+    settings.current.querySelector('summary')?.focus();
+  };
+
+  useEffect(() => {
+    const dismiss = (event: PointerEvent) => {
+      if (settings.current?.open && !settings.current.contains(event.target as Node)) {
+        settings.current.open = false;
+      }
+    };
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, []);
 
   // A card is dealt only after the visitor's Play has obtained live capture.
   useEffect(() => {
@@ -102,7 +117,15 @@ export const Bingo = ({
             {action.label}
           </button>
         )}
-        <details className="bingo-settings">
+        <details
+          ref={settings}
+          className="bingo-settings"
+          onKeyDown={event => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            closeSettings();
+          }}
+        >
           <summary title="Settings">
             <svg
               viewBox="0 0 24 24"
@@ -118,10 +141,11 @@ export const Bingo = ({
             </svg>
             <span className="bingo-settings-label">Settings</span>
           </summary>
-          <div className="bingo-settings-panel">
-            <WordListPicker
+          <div className="bingo-settings-menu" role="group" aria-label="Word list">
+            <WordListChoices
               value={wordList}
               disabled={wordListBusy || (preparing && !onCancel)}
+              onCurrentChoice={closeSettings}
               onChange={async id => {
                 if (changingWordList.current) return;
                 changingWordList.current = true;
@@ -132,6 +156,7 @@ export const Bingo = ({
                   setRound(undefined);
                   setWordList(id);
                   setWordListError(undefined);
+                  closeSettings();
                 } catch (error) {
                   setWordListError(error instanceof Error ? error.message : String(error));
                 } finally {
@@ -180,36 +205,33 @@ const BingoKatakitWrapper = ({ squares }: { squares: string[] }) => {
   return <BingoBody bingoKatakit={bingoKatakit} />;
 };
 
-const WordListPicker = ({
+const WordListChoices = ({
   value,
   onChange,
+  onCurrentChoice,
   disabled,
 }: {
   value: BingoWordListId;
   onChange: (next: BingoWordListId) => void | Promise<void>;
+  onCurrentChoice: () => void;
   disabled: boolean;
 }) => {
-  return (
-    <div className="bingo-word-list-picker">
-      <SelectField
-        id="bingo-word-list"
-        label="Word list"
-        value={value}
-        disabled={disabled}
-        onChange={event => {
-          const wordList = event.target.value as BingoWordListId;
-          if (wordList === value) return;
-          void onChange(wordList);
-        }}
-      >
-        {wordLists.map(wordList => (
-          <option key={wordList.id} value={wordList.id}>
-            {wordList.label}
-          </option>
-        ))}
-      </SelectField>
-    </div>
-  );
+  return wordLists.map(wordList => (
+    <button
+      key={wordList.id}
+      type="button"
+      className="bingo-word-list-choice"
+      aria-pressed={value === wordList.id}
+      disabled={disabled}
+      onClick={() => {
+        if (wordList.id === value) onCurrentChoice();
+        else void onChange(wordList.id);
+      }}
+    >
+      {wordList.label}
+      {value === wordList.id && <span aria-hidden="true">✓</span>}
+    </button>
+  ));
 };
 
 const BingoBody = ({

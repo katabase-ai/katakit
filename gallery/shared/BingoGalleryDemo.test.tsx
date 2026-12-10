@@ -50,14 +50,23 @@ test('changing Bingo word lists stops and drains capture before dealing a new ca
   const settings = screen.getByText('Settings').closest('summary')!;
   expect(settings.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
   fireEvent.click(settings);
+  const choices = within(screen.getByRole('group', { name: 'Word list' }));
+  expect(settings.closest('details')?.querySelector('.bingo-settings-menu')).not.toBeNull();
+  expect(screen.queryByRole('combobox', { name: 'Word list' })).toBeNull();
+  expect(choices.getAllByRole('button')).toHaveLength(7);
+  expect(
+    choices.getByRole('button', { name: /Meeting phrases/ }).getAttribute('aria-pressed')
+  ).toBe('true');
   await act(async () => {
-    fireEvent.change(screen.getByLabelText('Word list'), { target: { value: 'animals' } });
+    fireEvent.click(choices.getByRole('button', { name: 'Animals' }));
   });
   expect(stop).toHaveBeenCalledTimes(1);
+  expect(settings.closest('details')?.open).toBe(false);
   expect(await screen.findByRole('button', { name: 'Play' })).toBeDefined();
   expect(screen.queryByRole('group', { name: 'Click squares to mark or correct them' })).toBeNull();
+  fireEvent.click(settings);
   await act(async () => {
-    fireEvent.change(screen.getByLabelText('Word list'), { target: { value: 'us-states' } });
+    fireEvent.click(choices.getByRole('button', { name: 'US states' }));
   });
   expect(stop).toHaveBeenCalledTimes(1);
   expect(await screen.findByRole('button', { name: 'Play' })).toBeDefined();
@@ -93,19 +102,24 @@ test('a pending stop keeps the old Bingo card until capture drains', async () =>
   fireEvent.click(await screen.findByRole('button', { name: 'Play' }));
   await screen.findByRole('button', { name: 'Pause' });
   fireEvent.click(screen.getByText('Settings'));
-  const picker = screen.getByLabelText('Word list') as HTMLSelectElement;
-  expect(picker.value).toBe('meeting');
-  fireEvent.change(picker, { target: { value: 'animals' } });
+  const choices = within(screen.getByRole('group', { name: 'Word list' }));
+  expect(
+    choices.getByRole('button', { name: /Meeting phrases/ }).getAttribute('aria-pressed')
+  ).toBe('true');
+  fireEvent.click(choices.getByRole('button', { name: 'Animals' }));
   await act(async () => {
     await Promise.resolve();
   });
   expect(stop).toHaveBeenCalledTimes(1);
-  expect(picker.disabled).toBe(true);
+  expect(choices.getByRole('button', { name: 'Animals' }).hasAttribute('disabled')).toBe(true);
   expect(
     screen.getByRole('group', { name: 'Click squares to mark or correct them' })
   ).toBeDefined();
   await act(async () => resolveStop());
-  expect((screen.getByLabelText('Word list') as HTMLSelectElement).value).toBe('animals');
+  fireEvent.click(screen.getByText('Settings'));
+  expect(choices.getByRole('button', { name: /Animals/ }).getAttribute('aria-pressed')).toBe(
+    'true'
+  );
   expect(screen.getByRole('button', { name: 'Play' })).toBeDefined();
   expect(screen.queryByRole('group', { name: 'Click squares to mark or correct them' })).toBeNull();
 });
@@ -135,11 +149,12 @@ test('changing word lists cancels a pending microphone start', async () => {
   expect(screen.queryByRole('group', { name: 'Click squares to mark or correct them' })).toBeNull();
   fireEvent.click(screen.getByText('Settings'));
   await act(async () => {
-    fireEvent.change(screen.getByLabelText('Word list'), { target: { value: 'animals' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Animals' }));
   });
   expect(dispose).toHaveBeenCalledTimes(1);
   expect(screen.getByRole('button', { name: 'Play' })).toBeDefined();
-  expect((screen.getByLabelText('Word list') as HTMLSelectElement).value).toBe('animals');
+  fireEvent.click(screen.getByText('Settings'));
+  expect(screen.getByRole('button', { name: /Animals/ }).getAttribute('aria-pressed')).toBe('true');
 });
 
 test('pausing and playing again preserves the current card and its marks', async () => {
@@ -167,4 +182,25 @@ test('pausing and playing again preserves the current card and its marks', async
   await screen.findByRole('button', { name: 'Pause' });
   expect(screen.getByRole('group', { name: 'Click squares to mark or correct them' })).toBe(card);
   expect(square.getAttribute('aria-pressed')).toBe('true');
+});
+
+test('the settings menu dismisses on Escape or an outside click', async () => {
+  render(
+    <GallerySpeechProvider>
+      <BingoGalleryDemo />
+    </GallerySpeechProvider>
+  );
+  const settings = (await screen.findByText('Settings')).closest('details')!;
+  const trigger = settings.querySelector('summary')!;
+  fireEvent.click(trigger);
+  expect(settings.open).toBe(true);
+  fireEvent.keyDown(settings, { key: 'Escape' });
+  expect(settings.open).toBe(false);
+  expect(document.activeElement).toBe(trigger);
+  fireEvent.click(trigger);
+  fireEvent.pointerDown(document.body);
+  expect(settings.open).toBe(false);
+  fireEvent.click(trigger);
+  fireEvent.click(screen.getByRole('button', { name: /Meeting phrases/ }));
+  expect(settings.open).toBe(false);
 });
