@@ -6,6 +6,8 @@ import { transcriptTurnsStyles } from './styles';
 export type TranscriptTurn = {
   id: string | number;
   text: string;
+  /** Caller-supplied display name; omit when no participant is known. */
+  participantName?: string;
   /** Audio time in milliseconds; omit when the caller has no trustworthy timing. */
   startMs?: number;
   /** Audio end on the same clock as startMs. Duration includes gaps between segments. */
@@ -13,7 +15,10 @@ export type TranscriptTurn = {
 };
 
 /** Finalized segments still waiting to become a completed turn. */
-export type CurrentTranscriptTurn = Pick<TranscriptTurn, 'text' | 'startMs' | 'endMs'>;
+export type CurrentTranscriptTurn = Pick<
+  TranscriptTurn,
+  'text' | 'startMs' | 'endMs' | 'participantName'
+>;
 
 /** Caller-owned transcript content; the widget never acquires a runtime or microphone. */
 export type TranscriptTurnsContent = {
@@ -21,6 +26,8 @@ export type TranscriptTurnsContent = {
   currentTurn?: CurrentTranscriptTurn;
   /** Revisable recognition text, not a numbered turn and not necessarily timed. */
   provisionalText?: string;
+  /** Caller-supplied display name for provisional text, when known. */
+  provisionalParticipantName?: string;
 };
 
 /** Bounded display options for Katakit's isolated transcript widget. */
@@ -35,6 +42,8 @@ export type TranscriptTurnsProps = TranscriptTurnsContent & {
   showTimestamps?: boolean;
   /** Show elapsed audio time in a column after the start time; includes pauses, defaults to false. */
   showDuration?: boolean;
+  /** Show caller-supplied participant names in an aligned column; defaults to false. */
+  showParticipants?: boolean;
   /** Return undefined for absent or deliberately hidden timestamps. */
   formatTime?: (ms?: number) => string | undefined;
   /** Accessible name inside the shadow root; defaults to Transcript. */
@@ -63,11 +72,13 @@ const TranscriptTurnsView = ({
   completedTurns,
   currentTurn,
   provisionalText,
+  provisionalParticipantName,
   order = 'newest-first',
   layout = 'compact',
   showIndices = true,
   showTimestamps = true,
   showDuration = false,
+  showParticipants = false,
   formatTime = defaultTime,
   label = 'Transcript',
   emptyMessage = 'No turns yet.',
@@ -85,12 +96,15 @@ const TranscriptTurnsView = ({
       setAnnouncement(
         completedTurns
           .slice(previous.length)
-          .map((turn, index) => `Turn ${previous.length + index + 1}: ${turn.text}`)
+          .map(
+            (turn, index) =>
+              `Turn ${previous.length + index + 1}: ${showParticipants && turn.participantName ? `${turn.participantName}: ` : ''}${turn.text}`
+          )
           .join(' ')
       );
     else if (!appended || completedTurns.length < previous.length) setAnnouncement('');
     previousCompletedIds.current = completedTurns.map(turn => turn.id);
-  }, [completedTurns]);
+  }, [completedTurns, showParticipants]);
   const turns: {
     turn: TranscriptTurn | CurrentTranscriptTurn;
     number: number;
@@ -103,6 +117,11 @@ const TranscriptTurnsView = ({
       {showIndices && <span className="index" aria-hidden="true" />}
       {showTimestamps && <span className="time" aria-hidden="true" />}
       {showDuration && <span className="duration" aria-hidden="true" />}
+      {showParticipants && (
+        <span className="participant" aria-hidden={!provisionalParticipantName}>
+          {provisionalParticipantName}
+        </span>
+      )}
       <div className="body">
         <p>{provisionalText}</p>
         {provisionalLabel && <span className="meta">{provisionalLabel}</span>}
@@ -119,6 +138,7 @@ const TranscriptTurnsView = ({
           showIndices && 'max-content',
           showTimestamps && 'max-content',
           showDuration && 'max-content',
+          showParticipants && 'minmax(0, max-content)',
           'minmax(0, 1fr)',
         ]
           .filter(Boolean)
@@ -158,6 +178,11 @@ const TranscriptTurnsView = ({
                 aria-hidden={duration === undefined}
               >
                 {duration}
+              </span>
+            )}
+            {showParticipants && (
+              <span className="participant" aria-hidden={!turn.participantName}>
+                {turn.participantName}
               </span>
             )}
             <div className="body">

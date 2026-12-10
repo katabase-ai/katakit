@@ -7,7 +7,8 @@ the current turn, and provisional recognition text from host-supplied data.
 
 The preview uses sample text and audio offsets. In the local docs viewer, choose
 an empty, short (3 lines), medium (12 lines), or long (50 lines) transcript; change
-the ordering; or toggle indices, start times, and durations independently. The
+the ordering; or toggle indices, start times, durations, and participant names
+independently. The
 nonempty scenarios count the current and provisional rows, with provisional text
 in italics.
 
@@ -17,9 +18,17 @@ in italics.
 import { TranscriptTurns } from '@katakit/react';
 
 <TranscriptTurns
-  completedTurns={[{ id: 'first', text: 'Hello.', startMs: 1000, endMs: 1800 }]}
-  currentTurn={{ text: 'A finalized segment still in progress', startMs: 2200 }}
+  completedTurns={[
+    { id: 'first', text: 'Hello.', participantName: 'Alex', startMs: 1000, endMs: 1800 },
+  ]}
+  currentTurn={{
+    text: 'A finalized segment still in progress',
+    participantName: 'Morgan',
+    startMs: 2200,
+  }}
   provisionalText="Revisable recognition draft"
+  provisionalParticipantName="Morgan"
+  showParticipants
 />;
 ```
 
@@ -36,6 +45,12 @@ and `layout="full"` to let the panel grow with its contents.
 
 `showIndices={false}` hides the turn-number column; it defaults to true. Hiding
 indices does not change the input order or how turns are numbered.
+
+Pass optional `participantName` values on completed and current turns, and
+`provisionalParticipantName` for draft text. Set `showParticipants` to display
+them in an aligned column; it defaults to false, and unknown names leave empty
+cells. Names come from the host, not the widget. The ingestion adapter cannot
+infer completed-turn names because ingestion turns do not retain speakers.
 
 `startMs` and `endMs` are optional audio offsets. If there is no trustworthy timing,
 omit them. By default starting timestamps appear when supplied; `showTimestamps={false}`

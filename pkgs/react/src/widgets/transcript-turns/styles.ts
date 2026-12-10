@@ -13,6 +13,7 @@ export const transcriptTurnsStyles = `
 .index { min-width: 2ch; }
 .time { min-width: 5ch; }
 .duration { min-width: 4ch; text-align: right; }
+.participant { min-width: 0; max-width: 8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #a6aab5; font: 11px/1.5 system-ui, sans-serif; }
 .body { min-width: 0; }
 .body p { margin: 0; overflow-wrap: anywhere; }
 .entry[data-state="current"] .body p, .entry[data-state="provisional"] .body p { color: #aeb3be; }

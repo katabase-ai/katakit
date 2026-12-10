@@ -97,6 +97,47 @@ test('hides and restores chronological indices independently of the timing colum
   expect(shadow(view.container).querySelector('[aria-live]')?.textContent).toBe('');
 });
 
+test('shows caller-supplied participant names with blank aligned cells only when enabled', () => {
+  const props = {
+    completedTurns: [
+      { id: 'a', text: 'first', participantName: 'Alex' },
+      { id: 'b', text: 'second' },
+    ],
+    currentTurn: { text: 'third', participantName: 'Morgan' },
+    provisionalText: 'draft',
+    provisionalParticipantName: 'Morgan',
+  };
+  const view = render(<TranscriptTurns {...props} />);
+  expect(shadow(view.container).querySelectorAll('.participant')).toHaveLength(0);
+  view.rerender(<TranscriptTurns {...props} showParticipants showDuration />);
+  expect(entries(view.container).map(row => [...row.children].map(cell => cell.className))).toEqual(
+    Array.from({ length: 4 }, () => ['index', 'time', 'duration', 'participant', 'body'])
+  );
+  expect(
+    entries(view.container).map(row => row.querySelector('.participant')?.textContent)
+  ).toEqual(['Morgan', 'Morgan', '', 'Alex']);
+  expect(
+    entries(view.container)[2]?.querySelector('.participant')?.getAttribute('aria-hidden')
+  ).toBe('true');
+  view.rerender(<TranscriptTurns {...props} showParticipants order="oldest-first" />);
+  expect(
+    entries(view.container).map(row => row.querySelector('.participant')?.textContent)
+  ).toEqual(['Alex', '', 'Morgan', 'Morgan']);
+  view.rerender(
+    <TranscriptTurns
+      {...props}
+      showParticipants
+      completedTurns={[
+        ...props.completedTurns,
+        { id: 'c', text: 'fourth', participantName: 'Alex' },
+      ]}
+    />
+  );
+  expect(shadow(view.container).querySelector('[aria-live]')?.textContent).toBe(
+    'Turn 3: Alex: fourth'
+  );
+});
+
 test('supports missing time, labels, formatting and empty content without making up durations', () => {
   const view = render(
     <TranscriptTurns completedTurns={[]} label="Audio transcript" emptyMessage="Speak now" />

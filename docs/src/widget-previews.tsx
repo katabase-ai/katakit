@@ -158,6 +158,7 @@ const TranscriptPreview = () => {
   const [showTimestamps, setShowTimestamps] = useState(true);
   const [showDuration, setShowDuration] = useState(false);
   const [showIndices, setShowIndices] = useState(true);
+  const [showParticipants, setShowParticipants] = useState(false);
   const rowCount = transcriptScenarioRows[scenario];
   // The last two rows are current and provisional speech in each nonempty fixture.
   const turns = Array.from({ length: Math.max(0, rowCount - 2) }, (_, index) => {
@@ -165,6 +166,7 @@ const TranscriptPreview = () => {
     return {
       id: `turn-${index + 1}`,
       text: transcriptLines[index % transcriptLines.length]!,
+      participantName: index % 2 === 0 ? 'Alex' : 'Morgan',
       startMs,
       endMs: startMs + 1200 + (index % 3) * 400,
     };
@@ -204,6 +206,14 @@ const TranscriptPreview = () => {
               />{' '}
               Show duration
             </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={showParticipants}
+                onChange={event => setShowParticipants(event.target.checked)}
+              />{' '}
+              Show participants
+            </label>
           </>
         }
         scenario={
@@ -220,14 +230,20 @@ const TranscriptPreview = () => {
           completedTurns={turns}
           currentTurn={
             rowCount
-              ? { text: 'We can stop for coffee', startMs: rowCount * 3000 - 1000 }
+              ? {
+                  text: 'We can stop for coffee',
+                  startMs: rowCount * 3000 - 1000,
+                  participantName: 'Morgan',
+                }
               : undefined
           }
           provisionalText={rowCount ? 'near the bridge' : undefined}
+          provisionalParticipantName={rowCount ? 'Morgan' : undefined}
           order={order}
           showDuration={showDuration}
           showIndices={showIndices}
           showTimestamps={showTimestamps}
+          showParticipants={showParticipants}
         />
       </div>
     </section>

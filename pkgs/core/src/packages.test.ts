@@ -147,7 +147,9 @@ describe('published packages', () => {
         import { of, type Observable } from 'rxjs';
         const component = KatakitDevTools;
         const transcriptOptions: Parameters<typeof TranscriptTurns>[0] = {
-          completedTurns: [{ id: 'first', text: 'Hello', startMs: 0, endMs: 1200 }],
+          completedTurns: [{ id: 'first', text: 'Hello', participantName: 'Alex', startMs: 0, endMs: 1200 }],
+          provisionalParticipantName: 'Morgan',
+          showParticipants: true,
           showIndices: false,
           showTimestamps: false,
           showDuration: true,
