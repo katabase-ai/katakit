@@ -96,7 +96,7 @@ test('every maturity card shows its agreed description', () => {
   }
 });
 
-test('a canonical feature page shows a separate unknown rating without rating symbol pages', () => {
+test('an explicit unknown feature rating renders separately from documentation maturity', () => {
   const html = render('# Core', { level: 'unknown' });
   assert.match(html, /popoverTarget="docs-maturity-card"/);
   assert.match(

@@ -2,7 +2,7 @@
 documentationMaturity:
   level: reviewed
 featureMaturity:
-  level: unknown
+  level: beta
 ---
 
 # @katakit/core

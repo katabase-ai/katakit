@@ -58,14 +58,22 @@ test('export contains authored pages but no generated API pages or files', async
     const starter = manifest.pages.find(
       page => page.sourcePath === 'docs/pages/starters/mcp-app.md'
     );
+    const starterCatalog = manifest.pages.find(
+      page => page.sourcePath === 'docs/pages/starters/README.md'
+    );
     const hook = manifest.pages.find(
       page => page.sourcePath === 'docs/pages/reference/react/use-observable.md'
+    );
+    const reactWidget = manifest.pages.find(
+      page => page.sourcePath === 'docs/pages/reference/react/audio-capture-controls.md'
     );
     const coreTopic = manifest.pages.find(page => page.slug === 'reference/core/make-katakit');
     assert.ok(core);
     assert.ok(widgets);
     assert.ok(starter);
+    assert.ok(starterCatalog);
     assert.ok(hook);
+    assert.ok(reactWidget);
     assert.ok(coreTopic);
     assert.ok(
       manifest.pages.every(
@@ -76,7 +84,7 @@ test('export contains authored pages but no generated API pages or files', async
     assert.ok(manifest.pages.every(page => !page.slug.startsWith('reference/transcription/')));
     assert.match(
       await readFile(join(output, core.file), 'utf8'),
-      /^---\ndocumentationMaturity:\n  level: reviewed\nfeatureMaturity:\n  level: unknown\n---\n/
+      /^---\ndocumentationMaturity:\n  level: reviewed\nfeatureMaturity:\n  level: beta\n---\n/
     );
     assert.match(
       await readFile(join(output, widgets.file), 'utf8'),
@@ -86,11 +94,25 @@ test('export contains authored pages but no generated API pages or files', async
       await readFile(join(output, starter.file), 'utf8'),
       /^---\nfeatureMaturity:\n  level: experimental\n  note: A real chat host has not yet rendered this card\.\n---\n/
     );
+    assert.match(
+      await readFile(join(output, starterCatalog.file), 'utf8'),
+      /^---\nfeatureMaturity:\n  level: experimental\n---\n/
+    );
+    assert.match(
+      await readFile(join(output, hook.file), 'utf8'),
+      /^---\ndocumentationMaturity:\n  level: reviewed\nfeatureMaturity:\n  level: beta\n---\n/
+    );
+    assert.match(
+      await readFile(join(output, reactWidget.file), 'utf8'),
+      /^---\ndocumentationMaturity:\n  level: reviewed\nfeatureMaturity:\n  level: experimental\n---\n/
+    );
+    assert.match(
+      await readFile(join(output, coreTopic.file), 'utf8'),
+      /^---\ndocumentationMaturity:\n  level: reviewed\nfeatureMaturity:\n  level: beta\n---\n/
+    );
     assert.match(await readFile(join(output, core.file), 'utf8'), /## Built-in event log/);
     assert.match(await readFile(join(output, core.file), 'utf8'), /## Ownership and shutdown/);
     assert.match(await readFile(join(output, core.file), 'utf8'), /<a id="makekatakit"><\/a>/);
-    assert.doesNotMatch(await readFile(join(output, hook.file), 'utf8'), /featureMaturity:/);
-    assert.doesNotMatch(await readFile(join(output, coreTopic.file), 'utf8'), /featureMaturity:/);
     assert.ok(
       manifest.packages
         .find(entry => entry.package === '@katakit/core')

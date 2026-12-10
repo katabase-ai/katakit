@@ -29,7 +29,7 @@ documentationMaturity:
 
 ## Feature maturity
 
-<a id="feature-and-starter-maturity"></a>A second, independent badge rates a feature—not the quality of its page. It appears only when that feature's canonical page declares `featureMaturity`. For example, the [Core reference](../reference/core.md) rates the runtime and its built-in event log together; an [application starter](../starters/README.md) guide rates the starter as a feature, not the stability of every Katakit API it uses. Tutorials and reference pages for individual symbols do not inherit these ratings.
+<a id="feature-and-starter-maturity"></a>A second, independent badge rates a feature—not the quality of its page. It appears only when that feature's canonical page declares `featureMaturity`. For example, the [Core reference](../reference/core.md) rates the runtime and its built-in event log together, while its API pages can rate individual symbols. The [application starters overview](../starters/README.md) rates the starter collection; each starter guide rates that starter, not every Katakit API it uses. Tutorial pages do not inherit feature ratings.
 
 ```yaml
 ---
@@ -45,4 +45,4 @@ The same feature rating applies to capabilities and copyable starters. Levels ar
 - **Stable:** The feature’s behavior and interfaces are expected to remain stable.
 - **Unknown:** The feature's maturity has not been assessed. This must be explicit on an eligible page; an absent `featureMaturity` field shows no second badge.
 
-The optional, single-line `note` field explains specific uncertainty or limitations at the bottom of the feature badge's card. The card also links to this guide. Give a feature one canonical rated page and link to it elsewhere rather than copying its rating to multiple pages. This prevents contradictory labels without maintaining a separate inventory. Do not infer a rating from a passing build or from the documentation-maturity label. The local viewer displays both badges; published-site support still requires a website integration.
+The optional, single-line `note` field explains specific uncertainty or limitations at the bottom of the feature badge's card. The card also links to this guide. A package, one of its symbols, a starter collection, and an individual starter may each have a separately assigned rating; none inherits one from its parent. Give each rated feature one canonical page and link to it elsewhere rather than copying its rating to multiple pages. This prevents contradictory labels without maintaining a separate inventory. Do not infer a rating from a passing build or from the documentation-maturity label. The local viewer displays both badges; published-site support still requires a website integration.

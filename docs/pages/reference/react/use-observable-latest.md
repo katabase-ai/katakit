@@ -1,6 +1,8 @@
 ---
 documentationMaturity:
   level: reviewed
+featureMaturity:
+  level: beta
 ---
 
 # useObservableLatest

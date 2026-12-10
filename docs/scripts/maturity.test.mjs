@@ -75,6 +75,52 @@ test('only explicit feature metadata adds a feature rating', () => {
   );
 });
 
+test('canonical feature pages keep their own assigned levels, not their parent rating', () => {
+  const levels = {
+    beta: [
+      'reference/core.md',
+      'reference/core/make-katakit.md',
+      'reference/core/plugins.md',
+      'reference/core/effects.md',
+      'reference/core/reactive-helpers.md',
+      'reference/plugins/persistence.md',
+      'reference/react/README.md',
+      'reference/react/use-katakit.md',
+      'reference/react/use-katakit-init.md',
+      'reference/react/use-observable.md',
+      'reference/react/use-observable-latest.md',
+    ],
+    experimental: [
+      'starters/README.md',
+      'starters/react-web.md',
+      'starters/chrome-extension.md',
+      'starters/electron.md',
+      'starters/obsidian.md',
+      'reference/react/katakit-dev-tools.md',
+      'reference/react/audio-capture-controls.md',
+      'reference/react/microphone-indicator.md',
+      'reference/react/transcript-turns.md',
+      'reference/plugins/transcript-ingestion.md',
+      'reference/transcription.md',
+    ],
+  };
+  for (const [level, files] of Object.entries(levels)) {
+    for (const file of files) {
+      const page = readFileSync(new URL(`../pages/${file}`, import.meta.url), 'utf8');
+      assert.equal(parseMaturity(page).featureMaturity?.level, level, file);
+    }
+  }
+  for (const file of ['reference/README.md', 'concepts/runtime.md']) {
+    const page = readFileSync(new URL(`../pages/${file}`, import.meta.url), 'utf8');
+    assert.equal(parseMaturity(page).featureMaturity, undefined, file);
+  }
+  const mcp = readFileSync(new URL('../pages/starters/mcp-app.md', import.meta.url), 'utf8');
+  assert.deepEqual(parseMaturity(mcp).featureMaturity, {
+    level: 'experimental',
+    note: 'A real chat host has not yet rendered this card.',
+  });
+});
+
 test('invalid or incomplete documentation maturity fails rather than silently defaulting', () => {
   for (const yaml of [
     'documentationMaturity:\n  level: stable',

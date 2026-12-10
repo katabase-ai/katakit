@@ -1,6 +1,6 @@
 ---
 featureMaturity:
-  level: unknown
+  level: experimental
 ---
 
 # React application starter

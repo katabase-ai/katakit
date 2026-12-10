@@ -1,6 +1,8 @@
 ---
 documentationMaturity:
   level: reviewed
+featureMaturity:
+  level: experimental
 ---
 
 # KatakitDevTools

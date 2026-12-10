@@ -28,9 +28,11 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
 - Describe public symbols beside their source declarations with JSDoc. The exporter
   validates public symbols but does not publish generated API pages; explain contracts
   readers need in authored Reference pages, without a separate page for every type.
-- Use `featureMaturity` only on a canonical feature overview or a starter guide. Rate the
-  feature (including a copyable starter) independently of the page's documentation maturity.
-  Do not copy a feature rating into tutorials or individual symbol pages; link to its canonical page.
+- Use `featureMaturity` only on a canonical page for the rated feature, including a
+  package overview, a specific API symbol, a starter collection, or an individual starter.
+  Rate it independently of the page's documentation maturity. A child API page or starter
+  guide does not inherit its parent's rating; add an explicit rating only when assigned.
+  Tutorials do not inherit feature ratings; link to the canonical page instead.
   See [How we track maturity levels](pages/contributing/how-we-track-maturity-levels.md).
 - `reference/core.md` owns the example, built-in event log, and ownership guidance,
   as well as the canonical Core rating. Its API pages live in `reference/core/` beneath
@@ -38,7 +40,7 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   aliases beside the corresponding API links when moving a heading; the local viewer
   renders only that exact empty-anchor form. Link directly to API pages for their
   contracts. `reference/transcription.md` remains a single-page reference.
-  API pages do not inherit a feature rating.
+  API pages may have their own explicitly assigned feature rating, not an inherited Core rating.
 - Keep package README files focused on package setup and entry points; link to
   authored pages for extended explanations instead of maintaining duplicate prose.
 - Each page needs a level-one title. Directories define page URLs; a section's
