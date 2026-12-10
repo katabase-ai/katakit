@@ -1,8 +1,8 @@
 # Conversation bingo
 
 Choose Play to deal a card, then speak into your microphone and watch matching phrases
-light up. Choose a word list in Settings, correct squares by clicking them, and follow
-the transcript in the side panel.
+light up. Choose a word list in Settings and correct squares by clicking them. Follow
+speech in the live bar below the game or the detailed transcript to its right.
 Speech recognition runs in your browser; the first use downloads a model.
 
 This example demonstrates how to connect local speech recognition to transcript

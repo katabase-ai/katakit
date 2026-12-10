@@ -1,4 +1,5 @@
-import { use, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useObservableLatest } from '@katakit/react';
 import { TranscriptColumn } from '../ui/TranscriptColumn';
 import { useBingoKatakit } from './useBingoKatakit';
@@ -34,6 +35,7 @@ export const Bingo = ({
 }) => {
   const [wordList, setWordList] = useState<BingoWordListId>(wordLists[0].id);
   const [round, setRound] = useState<{ id: BingoWordListId; squares: string[] }>();
+  const [transcriptContainer, setTranscriptContainer] = useState<HTMLDivElement | null>(null);
   const [playRequested, setPlayRequested] = useState(false);
   const changingWordList = useRef(false);
   const settings = useRef<HTMLDetailsElement>(null);
@@ -93,12 +95,8 @@ export const Bingo = ({
           },
         };
 
-  return (
-    <section
-      className="browser-bingo"
-      aria-labelledby={showIntroduction ? 'bingo-title' : undefined}
-      aria-label={showIntroduction ? undefined : 'Conversation bingo'}
-    >
+  const gameChrome = (
+    <>
       {showIntroduction && (
         <header className="bingo-intro">
           <h1 id="bingo-title">Conversation bingo</h1>
@@ -186,26 +184,76 @@ export const Bingo = ({
         </p>
       )}
       <div className="bingo-game-info" aria-hidden="true" />
-      {round ? (
-        <BingoKatakitWrapper key={round.id} squares={round.squares} />
-      ) : (
-        <div className="bingo-layout">
-          <div className="bingo-empty-board">Choose Play to deal a card.</div>
-          <div className="bingo-transcript-pane">
-            <TranscriptColumn completed={[]} />
-          </div>
-        </div>
-      )}
-    </section>
+    </>
+  );
+
+  return (
+    <div className="bingo-container">
+      <div className="bingo-layout">
+        <GameShell chrome={gameChrome} showIntroduction={showIntroduction}>
+          {round ? (
+            <Suspense fallback={<EmptyRoundContent transcriptContainer={transcriptContainer} />}>
+              <BingoKatakitWrapper
+                key={round.id}
+                squares={round.squares}
+                transcriptContainer={transcriptContainer}
+              />
+            </Suspense>
+          ) : (
+            <EmptyRoundContent transcriptContainer={transcriptContainer} />
+          )}
+        </GameShell>
+        <div ref={setTranscriptContainer} className="bingo-transcript-pane" />
+      </div>
+    </div>
   );
 };
 
-const BingoKatakitWrapper = ({ squares }: { squares: string[] }) => {
+const GameShell = ({
+  chrome,
+  showIntroduction,
+  children,
+}: {
+  chrome: ReactNode;
+  showIntroduction: boolean;
+  children: ReactNode;
+}) => (
+  <section
+    className="browser-bingo"
+    aria-labelledby={showIntroduction ? 'bingo-title' : undefined}
+    aria-label={showIntroduction ? undefined : 'Conversation bingo'}
+  >
+    {chrome}
+    {children}
+  </section>
+);
+
+const EmptyRoundContent = ({
+  transcriptContainer,
+}: {
+  transcriptContainer: HTMLDivElement | null;
+}) => (
+  <>
+    <div className="bingo-empty-board">Choose Play to deal a card.</div>
+    <LiveTranscript completed="" />
+    {transcriptContainer && createPortal(<TranscriptColumn completed={[]} />, transcriptContainer)}
+  </>
+);
+
+const BingoKatakitWrapper = ({
+  squares,
+  transcriptContainer,
+}: {
+  squares: string[];
+  transcriptContainer: HTMLDivElement | null;
+}) => {
   const bingoKatakit = useBingoKatakit(squares);
 
-  if (!bingoKatakit) return null;
+  if (!bingoKatakit) {
+    return <EmptyRoundContent transcriptContainer={transcriptContainer} />;
+  }
 
-  return <BingoBody bingoKatakit={bingoKatakit} />;
+  return <BingoBody bingoKatakit={bingoKatakit} transcriptContainer={transcriptContainer} />;
 };
 
 const WordListChoices = ({
@@ -239,8 +287,10 @@ const WordListChoices = ({
 
 const BingoBody = ({
   bingoKatakit,
+  transcriptContainer,
 }: {
   bingoKatakit: NonNullable<ReturnType<typeof useBingoKatakit>>;
+  transcriptContainer: HTMLDivElement | null;
 }) => {
   const { board, transcript } = bingoKatakit;
   const squares = useObservableLatest(board.squares$);
@@ -260,10 +310,12 @@ const BingoBody = ({
     onProvisionalTranscriptionSegment: bingoKatakit.updateProvisionalTranscriptionSegment,
   });
 
-  if (!squares || !marked) return null;
+  if (!squares || !marked) {
+    return <EmptyRoundContent transcriptContainer={transcriptContainer} />;
+  }
 
   return (
-    <div className="bingo-layout">
+    <>
       <div className="bingo-board">
         <section aria-label="Bingo card">
           <div
@@ -291,13 +343,47 @@ const BingoBody = ({
           <p role="status">Bingo! {winningLines.length} lines complete.</p>
         )}
       </div>
-      <div className="bingo-transcript-pane">
-        <TranscriptColumn
-          completed={completed}
-          current={current ?? undefined}
-          provisional={provisional?.text}
-        />
-      </div>
+      <LiveTranscript
+        completed={completed.map(turn => turn.text).join(' ')}
+        current={current?.text}
+        provisional={provisional?.text}
+      />
+      {transcriptContainer &&
+        createPortal(
+          <TranscriptColumn
+            completed={completed}
+            current={current ?? undefined}
+            provisional={provisional?.text}
+          />,
+          transcriptContainer
+        )}
+    </>
+  );
+};
+
+const LiveTranscript = ({
+  completed,
+  current,
+  provisional,
+}: {
+  completed: string;
+  current?: string;
+  provisional?: string;
+}) => {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (ref.current) ref.current.scrollLeft = ref.current.scrollWidth;
+  }, [completed, current, provisional]);
+  return (
+    <div
+      ref={ref}
+      className="bingo-live-transcript"
+      role="log"
+      aria-label="Live transcript"
+      aria-live="off"
+    >
+      {[completed, current].filter(Boolean).join(' ')}
+      {provisional && <em> {provisional}</em>}
     </div>
   );
 };

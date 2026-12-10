@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { createMicrophoneTranscriber } from '@katakit/transcription/browser';
 import { GallerySpeechProvider } from './GallerySpeechProvider';
@@ -40,6 +40,8 @@ test('changing Bingo word lists stops and drains capture before dealing a new ca
   );
   expect(screen.queryByRole('group', { name: 'Click squares to mark or correct them' })).toBeNull();
   fireEvent.click(await screen.findByRole('button', { name: 'Play' }));
+  expect(screen.getByText('Settings')).toBeDefined();
+  expect(screen.getByRole('log', { name: 'Live transcript' })).toBeDefined();
   await screen.findByRole('button', { name: 'Pause' });
   const cardElement = await screen.findByRole('group', {
     name: 'Click squares to mark or correct them',
@@ -47,11 +49,14 @@ test('changing Bingo word lists stops and drains capture before dealing a new ca
   const card = within(cardElement);
   const square = card.getAllByRole('button')[0]!;
   expect(card.getAllByRole('button')).toHaveLength(25);
-  const layout = cardElement.closest('.bingo-layout')!;
-  expect(
-    layout.children[1]?.contains(screen.getByRole('complementary', { name: 'Transcript' }))
-  ).toBe(true);
-  expect(screen.queryByRole('log', { name: 'Live transcript' })).toBeNull();
+  const game = cardElement.closest('.browser-bingo')!;
+  const layout = game.closest('.bingo-layout')!;
+  const transcript = screen.getByRole('complementary', { name: 'Transcript' });
+  expect(layout.children[1]?.contains(transcript)).toBe(true);
+  expect(game.contains(transcript)).toBe(false);
+  expect(game.lastElementChild).toBe(
+    within(game as HTMLElement).getByRole('log', { name: 'Live transcript' })
+  );
   finalText = square.textContent!;
   const settings = screen.getByText('Settings').closest('summary')!;
   expect(settings.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
@@ -84,6 +89,51 @@ test('changing Bingo word lists stops and drains capture before dealing a new ca
     </GallerySpeechProvider>
   );
   expect(await screen.findByRole('button', { name: 'Play' })).toBeDefined();
+});
+
+test('live speech appears in the bottom bar and the transcript sidebar', async () => {
+  let sourceId: string | undefined;
+  let provisional: (text: string) => void = () => {};
+  let final: (text: string) => void = () => {};
+  vi.mocked(createMicrophoneTranscriber).mockImplementation(options => {
+    provisional = text => options.onProvisional?.(text);
+    final = text => options.onFinal({ id: 'spoken', sourceId: sourceId!, text });
+    return {
+      load: async () => {},
+      start: async input => {
+        sourceId = input?.sourceId;
+        options.onState?.({ phase: 'running' });
+      },
+      stop: async () => {},
+      dispose: async () => {},
+    };
+  });
+  render(
+    <GallerySpeechProvider>
+      <BingoGalleryDemo />
+    </GallerySpeechProvider>
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Play' }));
+  const card = await screen.findByRole('group', {
+    name: 'Click squares to mark or correct them',
+  });
+  const bar = screen.getByRole('log', { name: 'Live transcript' });
+  const sidebar = screen.getByRole('complementary', { name: 'Transcript' });
+  const widget = sidebar.querySelector('[data-katakit-transcript-turns]')?.shadowRoot;
+  expect(widget).not.toBeNull();
+
+  act(() => provisional('partial phrase'));
+  await waitFor(() => {
+    expect(bar.textContent).toContain('partial phrase');
+    expect(widget?.textContent).toContain('partial phrase');
+  });
+
+  const phrase = within(card).getAllByRole('button')[0]!.textContent!;
+  act(() => final(phrase));
+  await waitFor(() => {
+    expect(bar.textContent).toContain(phrase);
+    expect(widget?.textContent).toContain(phrase);
+  });
 });
 
 test('a pending stop keeps the old Bingo card until capture drains', async () => {

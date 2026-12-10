@@ -39,12 +39,17 @@ Click a square to mark or unmark it, including to correct recognition mistakes.
 - `src/App.tsx` mounts React, loads the standalone base styles, and owns the
   standalone microphone hook and floating DevTools. Import the domain
   component directly when embedding the demo; the app entry mounts the page on load.
-- `src/bingo/bingo.tsx` renders the game box, Play/Settings, card, and transcript
-  sidebar; it imports the Bingo-specific `style.css`.
+- `src/bingo/bingo.tsx` renders the game box with Play/Settings, card, and live
+  transcript bar; it places the detailed transcript widget beside the game.
+  A view-only portal keeps the game controls mounted while the round initializes
+  and places the round-owned transcript in the sibling side panel. It imports
+  the Bingo-specific `style.css`.
 - `src/bingo/` also contains events, the plugin, word lists, and `useBingoKatakit.ts`.
 - `tests/` covers the plugin and word lists.
-- `src/ui/TranscriptColumn.tsx` frames the side panel and renders the shared
-  transcript widget from `@katakit/react` with Bingo's completed and live turns.
+- `src/ui/TranscriptColumn.tsx` frames the side panel outside the game box and
+  renders the shared transcript widget from `@katakit/react` with Bingo's
+  completed and live turns. The bar below the card is a compact live view of
+  the same data and does not announce speech twice.
 - `src/ui/` contains local controls, the standalone page header and passive microphone
   display. The latter two are complete local copies shared with other demos; they do not
   own capture or depend on the gallery. Keep domain components outside this directory.
