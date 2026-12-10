@@ -15,6 +15,7 @@ import rehypeSlug from 'rehype-slug';
 import remarkGfm from 'remark-gfm';
 import { rehypePageLayout } from './page-layout';
 import nav from './nav.json';
+import { WidgetPreviewImage } from './widget-previews';
 import './style.css';
 
 type NavItem = { label: string; slug?: string; children?: NavItem[] };
@@ -348,6 +349,13 @@ const Page = () => {
         components={{
           pre: slug === 'getting-started' ? PromptCodeBlock : CopyableCodeBlock,
           a: ({ href = '', ...props }) => <a {...props} href={pageHref(href, slug)} />,
+          img: ({ node: _node, ...props }) => <WidgetPreviewImage {...props} />,
+          p: ({ node, children, ...props }) =>
+            node?.children.some(child => child.type === 'element' && child.tagName === 'img') ? (
+              <div {...props}>{children}</div>
+            ) : (
+              <p {...props}>{children}</p>
+            ),
           input: props => <input {...props} aria-hidden="true" tabIndex={-1} />,
         }}
       >
