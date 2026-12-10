@@ -552,7 +552,6 @@ const TimelinePreview = () => {
           originMs={origin === 'auto' ? undefined : origin === 'zero' ? 0 : 1000}
           endMs={end === 'auto' ? undefined : end === 'clip' ? 2000 : 5000}
           label="Sample utterances and turns"
-          timeLabel="Audio time · sample recording"
           timeLabelMode={timeLabelMode}
           playheadMs={playhead ? 2000 : undefined}
           showDetails={showDetails}
