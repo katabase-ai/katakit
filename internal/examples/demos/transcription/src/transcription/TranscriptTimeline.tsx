@@ -80,6 +80,7 @@ export const TranscriptTimeline = ({ runtime }: Props) => {
         key={recording?.id ?? 'empty'}
         lanes={lanes}
         items={items}
+        originMs={0}
         label="Utterances and turns"
         timeLabel={`Audio time${recording ? ` · recording ${recordings.indexOf(recording) + 1}` : ''}`}
         emptyLabel="No intervals yet."

@@ -492,7 +492,7 @@ const TimelinePreview = () => {
           items={items}
           label="Sample utterances and turns"
           timeLabel="Audio time · sample recording"
-          playheadMs={playhead ? 3000 : undefined}
+          playheadMs={playhead ? 2000 : undefined}
         />
       </div>
     </section>

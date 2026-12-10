@@ -7,14 +7,13 @@ export const deliveryId = (delivery: Delivery) => `${delivery.lane}:${delivery.m
 
 type Props = {
   events: readonly Delivery[];
-  originMs: number;
   selected?: Delivery;
   onPreview: (event?: Delivery) => void;
   onPin: (event?: Delivery) => void;
 };
 
 /** Map observable deliveries to points; capture and inspection stay DevTools-owned. */
-export const DeliveryTimeline = ({ events, originMs, selected, onPreview, onPin }: Props) => {
+export const DeliveryTimeline = ({ events, selected, onPreview, onPin }: Props) => {
   const { lanes, items, deliveries } = useMemo(() => {
     const known = new Map<string, TimelineLane>();
     const deliveries = new Map<string, Delivery>();
@@ -50,7 +49,6 @@ export const DeliveryTimeline = ({ events, originMs, selected, onPreview, onPin 
       <Timeline
         lanes={lanes}
         items={items}
-        originMs={originMs}
         timeLabel="Observables"
         emptyLabel="Waiting for the first observable delivery…"
         selectedId={selected ? deliveryId(selected) : null}

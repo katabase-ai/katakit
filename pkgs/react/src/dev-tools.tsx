@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useCapture } from './dev-tools/capture';
 import stylesheet, { fontStylesheet } from 'virtual:katakit-stylesheet';
@@ -14,9 +14,8 @@ import type { Delivery } from './dev-tools/deliveries';
  */
 export const KatakitDevTools = () => {
   const events = useCapture();
-  // The inspector and plot share a fixed capture origin, even after retention drops early deliveries.
-  const origin = useRef<number | undefined>(undefined);
-  origin.current ??= events[0]?.time;
+  // Match the plot's first-retained-delivery zero as older captures leave the window.
+  const origin = events[0]?.time ?? 0;
   const [root, setRoot] = useState<ShadowRoot | null>(null);
   const host = useCallback((node: HTMLDivElement | null) => {
     if (node) setRoot(node.shadowRoot ?? node.attachShadow({ mode: 'open' }));
@@ -74,7 +73,6 @@ export const KatakitDevTools = () => {
                   </header>
                   <DeliveryTimeline
                     events={events}
-                    originMs={origin.current ?? 0}
                     selected={pinned ?? preview}
                     onPreview={setPreview}
                     onPin={setPinned}
@@ -83,7 +81,7 @@ export const KatakitDevTools = () => {
                     event={pinned ?? preview}
                     pinned={!!pinned}
                     release={() => setPinned(undefined)}
-                    origin={origin.current ?? 0}
+                    origin={origin}
                   />
                   <footer className="flex items-center justify-between gap-2 border-t border-zinc-800 px-4 py-2 font-mono text-[10px] text-zinc-400">
                     <span>EVENT STREAM</span>

@@ -34,7 +34,7 @@ test('selection follows an interval as it grows and completes, without advancing
   );
   expect(view.queryByText('Turn 1 · Pending')).toBeNull();
   expect(view.queryByText('Pending')).toBeNull();
-  expect(view.getByText('1s–3.5s · 2.5s')).toBeTruthy();
+  expect(view.getByText('0s–2.5s · 2.5s')).toBeTruthy();
   expect(view.getByRole('button', { name: /^Turn 1/ }).getAttribute('aria-pressed')).toBe('true');
   view.rerender(<TimelinePlot lanes={[]} items={[]} />);
   expect(view.queryByRole('button', { name: 'Close item details' })).toBeNull();
@@ -129,6 +129,7 @@ test('points cluster and cycle through stable IDs without moving the independent
       lanes={lanes}
       items={points}
       originMs={1000}
+      endMs={2000}
       playheadMs={1500}
       selectedId={null}
       onSelect={onSelect}
@@ -149,6 +150,7 @@ test('points cluster and cycle through stable IDs without moving the independent
       lanes={lanes}
       items={points}
       originMs={1000}
+      endMs={2000}
       playheadMs={1500}
       selectedId="event:1"
       onSelect={onSelect}
@@ -227,4 +229,121 @@ test('hiding another lane does not change a lane’s default color', () => {
   expect(view.getByRole('group', { name: 'Turns' }).parentElement?.getAttribute('data-color')).toBe(
     '1'
   );
+});
+
+test('derives bounds from item times, not array order or visible lanes, and rebases after retention', () => {
+  const tracks = [
+    { id: 'early', label: 'Early' },
+    { id: 'late', label: 'Late' },
+  ];
+  const early: TimelineItem = {
+    kind: 'point',
+    id: 'early',
+    laneId: 'early',
+    label: 'Early event',
+    timeMs: 1000,
+  };
+  const late: TimelineItem = {
+    kind: 'interval',
+    id: 'late',
+    laneId: 'late',
+    label: 'Late interval',
+    startMs: 2000,
+    endMs: 5000,
+  };
+  const view = render(<TimelinePlot lanes={tracks} items={[late, early]} />);
+  expect(view.getByRole('button', { name: /^Late interval/ }).getAttribute('aria-label')).toContain(
+    '1s–4s'
+  );
+  fireEvent.click(view.getByRole('button', { name: /Lanes/ }));
+  fireEvent.click(view.getByRole('checkbox', { name: 'Early' }));
+  expect(view.getByRole('button', { name: /^Late interval/ }).getAttribute('aria-label')).toContain(
+    '1s–4s'
+  );
+  view.rerender(<TimelinePlot lanes={tracks} items={[late]} />);
+  expect(view.getByRole('button', { name: /^Late interval/ }).getAttribute('aria-label')).toContain(
+    '0s–3s'
+  );
+  view.rerender(<TimelinePlot lanes={tracks} items={[late, early]} originMs={0} />);
+  expect(view.getByRole('button', { name: /^Late interval/ }).getAttribute('aria-label')).toContain(
+    '2s–5s'
+  );
+});
+
+test('explicit bounds reserve space and clip crossing intervals without rewriting their times', () => {
+  const interval: TimelineItem = {
+    kind: 'interval',
+    id: 'long',
+    laneId: 'turns',
+    label: 'Long',
+    startMs: 1000,
+    endMs: 6000,
+  };
+  const point: TimelineItem = {
+    kind: 'point',
+    id: 'outside',
+    laneId: 'turns',
+    label: 'Outside',
+    timeMs: 5000,
+  };
+  const view = render(
+    <TimelinePlot lanes={lanes} items={[interval, point]} originMs={2000} endMs={4000} />
+  );
+  const bar = view.getByRole('button', { name: /^Long/ });
+  expect(bar.style.left).toBe('14px');
+  expect(view.queryByRole('button', { name: /Outside/ })).toBeNull();
+  expect(bar.getAttribute('aria-label')).toContain('-1s–4s');
+  fireEvent.click(bar);
+  expect(view.getByText('-1s–4s · 5s')).toBeTruthy();
+  const clippedWidth = Number.parseFloat(bar.style.width);
+  view.rerender(<TimelinePlot lanes={lanes} items={[interval]} originMs={2000} endMs={7000} />);
+  expect(Number.parseFloat(view.getByRole('button', { name: /^Long/ }).style.width)).toBeLessThan(
+    clippedWidth
+  );
+  expect(view.getByText('-1s–4s · 5s')).toBeTruthy();
+});
+
+test('the latest endpoint sets the right bound until an explicit end reserves the range', () => {
+  const early: TimelineItem = {
+    kind: 'interval',
+    id: 'early',
+    laneId: 'turns',
+    label: 'Early',
+    startMs: 1000,
+    endMs: 2000,
+  };
+  const late: TimelineItem = {
+    kind: 'text',
+    id: 'late',
+    laneId: 'turns',
+    label: 'Late',
+    timeMs: 3000,
+    endMs: 5000,
+  };
+  const view = render(<TimelinePlot lanes={lanes} items={[late, early]} />);
+  const earlyWidth = () =>
+    Number.parseFloat(view.getByRole('button', { name: /^Early/ }).style.width);
+  const withLate = earlyWidth();
+  view.rerender(<TimelinePlot lanes={lanes} items={[early]} />);
+  expect(earlyWidth()).toBeGreaterThan(withLate);
+  view.rerender(<TimelinePlot lanes={lanes} items={[early]} endMs={5000} />);
+  expect(earlyWidth()).toBe(withLate);
+});
+
+test('bounds work with empty data and invalid items do not affect derived bounds', () => {
+  const view = render(
+    <TimelinePlot
+      lanes={lanes}
+      items={[
+        { kind: 'point', id: 'bad', laneId: 'turns', label: 'Bad', timeMs: NaN },
+        { kind: 'point', id: 'unknown', laneId: 'missing', label: 'Unknown', timeMs: -1000 },
+      ]}
+      originMs={1000}
+      endMs={3000}
+    />
+  );
+  expect(view.getByText('No items yet.')).toBeTruthy();
+  expect(view.queryByRole('button', { name: /^Bad/ })).toBeNull();
+  view.rerender(<TimelinePlot lanes={lanes} items={items} originMs={3000} endMs={1000} />);
+  expect(view.getByText('No items yet.')).toBeTruthy();
 });

@@ -51,6 +51,7 @@ const items: TimelineItem[] = [
 
 <Timeline
   timeLabel="Audio time"
+  originMs={0}
   lanes={[
     { id: 'utterances', label: 'Utterances' },
     { id: 'turns', label: 'Turns' },
@@ -68,12 +69,20 @@ timing from delivery timestamps.
 
 ## Configuration
 
-All timestamps, `originMs`, and optional `playheadMs` use the same caller-owned
-millisecond coordinates. `originMs` defaults to zero; keep it stable when old
-items are discarded. Items before origin, with a missing lane, non-finite time,
-or an end before their start are omitted. Equal endpoints render a marker.
-The transcription demo selects one recording's audio clock at a time; DevTools
-uses an independent delivery clock. The widget does not align recordings.
+All timestamps, optional `originMs` and `endMs` bounds, and `playheadMs` use the
+same caller-owned millisecond coordinates. By default, zero is the earliest
+retained item's start and the range ends at the latest retained item's endpoint.
+Item order and hidden lanes do not change those bounds; removing the earliest
+or latest item can. Pass `originMs={0}` to keep a recording's audio zero, or
+`endMs={60_000}` to reserve a full minute. An explicit end must be at or after
+the origin. With no items and no bounds, the range starts and ends at zero.
+
+Items outside the range are omitted; intervals crossing a bound are clipped
+visually, while their selection details retain their original endpoints and
+duration. Items with a missing lane, non-finite time, or an end before their
+start are omitted. Equal endpoints render a marker. The transcription demo
+selects one recording's audio clock at a time; DevTools uses an independent
+delivery clock. The widget does not align recordings.
 
 A point marks a single instant. Nearby points on one lane cluster and can be
 cycled. An interval spans its supplied endpoints, including while `pending`;
@@ -81,7 +90,7 @@ pending bars never grow to wall-clock time. Text anchors at `timeMs` without a
 duration-shaped bar; optional `endMs` supplies its timing detail. Overlapping
 items stack so each remains selectable, and empty lanes remain visible.
 
-Fit shows zero through the latest supplied endpoint and enables Follow. Zooming,
+Fit shows the derived or explicit range and enables Follow. Zooming,
 selecting an item, or panning away pauses Follow. Lanes searches and toggles
 visibility without changing the data. Pass `visibleLaneIds` and
 `onVisibleLanesChange` to control visibility externally; otherwise it is local

@@ -93,6 +93,7 @@ test('timeline follows new recordings and can inspect an older recording while i
     })
   );
   const pending = plot().querySelector<HTMLButtonElement>('[data-pending="true"]')!;
+  expect(pending.getAttribute('aria-label')).toContain('1s–2s');
   fireEvent.click(pending);
   expect(plot().textContent).toContain('Turn 1 · Pending');
   act(() => vi.advanceTimersByTime(1400));

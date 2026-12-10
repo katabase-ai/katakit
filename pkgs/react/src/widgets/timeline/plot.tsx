@@ -13,18 +13,16 @@ const endOf = (item: TimelineItem) =>
     : item.kind === 'text'
       ? (item.endMs ?? item.timeMs)
       : item.timeMs;
-const validItem = (item: TimelineItem, origin: number) =>
-  Number.isFinite(startOf(item)) &&
-  Number.isFinite(endOf(item)) &&
-  startOf(item) >= origin &&
-  endOf(item) >= startOf(item);
+const validItem = (item: TimelineItem) =>
+  Number.isFinite(startOf(item)) && Number.isFinite(endOf(item)) && endOf(item) >= startOf(item);
 
 // Reserve each marker's hit area and draft's text width when stacking intervals.
 const layoutItems = (
   items: readonly TimelineItem[],
   px: number,
   length: number,
-  origin: number
+  origin: number,
+  end: number
 ) => {
   const ends: number[] = [];
   type Entry = { item: TimelineItem; x: number; width: number; row: number };
@@ -43,7 +41,9 @@ const layoutItems = (
   const plotUnits = [
     ...items
       .filter(item => item.kind !== 'point')
-      .map(item => [{ item, x: (startOf(item) - origin) * px, width: 0, row: 0 }]),
+      .map(item => [
+        { item, x: (Math.max(startOf(item), origin) - origin) * px, width: 0, row: 0 },
+      ]),
     ...groups,
   ].toSorted((a, b) => a[0]!.x - b[0]!.x);
   for (const group of plotUnits) {
@@ -54,7 +54,7 @@ const layoutItems = (
         ? Math.max(12, length - pad - x)
         : item.kind === 'point'
           ? 22
-          : Math.max(12, (item.endMs - item.startMs) * px);
+          : Math.max(12, (Math.min(item.endMs, end) - Math.max(item.startMs, origin)) * px);
     let row = ends.findIndex(end => end + 4 <= x);
     if (row < 0) row = ends.length;
     ends[row] = x + width;
@@ -71,7 +71,8 @@ const layoutItems = (
 export const TimelinePlot = ({
   lanes,
   items,
-  originMs = 0,
+  originMs,
+  endMs,
   playheadMs,
   selectedId,
   onSelect,
@@ -83,13 +84,24 @@ export const TimelinePlot = ({
   timeLabel = 'Time',
   emptyLabel = 'No items yet.',
 }: TimelineProps) => {
-  const origin = Number.isFinite(originMs) ? originMs : 0;
   const laneIds = new Set(lanes.map(lane => lane.id));
-  const valid = items.filter(item => laneIds.has(item.laneId) && validItem(item, origin));
-  const duration = valid.reduce(
-    (end, item) => Math.max(end, endOf(item) - origin),
-    valid.every(item => item.kind === 'point') ? 100 : 1000
+  const retained = items.filter(item => laneIds.has(item.laneId) && validItem(item));
+  const origin =
+    originMs !== undefined && Number.isFinite(originMs)
+      ? originMs
+      : retained.reduce((start, item) => Math.min(start, startOf(item)), Infinity);
+  const start = Number.isFinite(origin) ? origin : 0;
+  const last =
+    endMs !== undefined && Number.isFinite(endMs)
+      ? endMs
+      : retained.reduce((end, item) => Math.max(end, endOf(item)), -Infinity);
+  const end = Number.isFinite(last) ? last : start;
+  const valid = retained.filter(item =>
+    item.kind === 'interval'
+      ? end >= start && endOf(item) >= start && startOf(item) <= end
+      : startOf(item) >= start && startOf(item) <= end
   );
+  const duration = Math.max(valid.every(item => item.kind === 'point') ? 100 : 1000, end - start);
   const {
     viewport,
     heading,
@@ -112,7 +124,7 @@ export const TimelinePlot = ({
   const shown = (laneId: string) =>
     visibleLaneIds ? visibleLaneIds.includes(laneId) : !hidden.has(laneId);
   const visible = lanes.filter(lane => shown(lane.id));
-  const ticks = rulerTicks(offset, width, px);
+  const ticks = rulerTicks(offset, width, px).filter(tick => tick <= end - start);
   const choose = (id: string | null) => {
     if (selectedId === undefined) setInternalSelection(id);
     onSelect?.(id);
@@ -193,9 +205,12 @@ export const TimelinePlot = ({
         </div>
         {visible.map(lane => {
           const laneItems = valid.filter(item => item.laneId === lane.id);
-          const { placed, groups, height } = layoutItems(laneItems, px, length, origin);
+          const { placed, groups, height } = layoutItems(laneItems, px, length, start, end);
           const playhead =
-            playheadMs !== undefined && Number.isFinite(playheadMs) && playheadMs >= origin;
+            playheadMs !== undefined &&
+            Number.isFinite(playheadMs) &&
+            playheadMs >= start &&
+            playheadMs <= end;
           return (
             <div
               className="lane"
@@ -227,7 +242,7 @@ export const TimelinePlot = ({
                   <span
                     className="playhead"
                     aria-label="Playhead"
-                    style={{ left: pad + (playheadMs - origin) * px }}
+                    style={{ left: pad + (playheadMs - start) * px }}
                   />
                 )}
                 {placed
@@ -241,7 +256,7 @@ export const TimelinePlot = ({
                       data-provisional={item.kind === 'text'}
                       data-point={item.kind === 'interval' && item.startMs === item.endMs}
                       aria-pressed={selected?.id === item.id}
-                      aria-label={`${item.label}${status(item) ? ` (${status(item).toLowerCase()})` : ''}: ${item.text ?? ''}, ${seconds(startOf(item) - origin)}–${seconds(endOf(item) - origin)}`}
+                      aria-label={`${item.label}${status(item) ? ` (${status(item).toLowerCase()})` : ''}: ${item.text ?? ''}, ${seconds(startOf(item) - start)}–${seconds(endOf(item) - start)}`}
                       title={`${item.label}${status(item) ? ` (${status(item).toLowerCase()})` : ''}: ${item.text ?? ''}`}
                       style={{
                         left: pad + x,
@@ -274,7 +289,7 @@ export const TimelinePlot = ({
                       data-cluster={group.length > 1}
                       style={{ left: pad + first.x, top: 12 + first.row * 36 }}
                       aria-pressed={group.some(entry => entry.item.id === activeId)}
-                      aria-label={`${lane.label}, ${seconds(startOf(first.item) - origin)}, ${group.length} ${group.length === 1 ? 'event' : 'events; click to cycle'}`}
+                      aria-label={`${lane.label}, ${seconds(startOf(first.item) - start)}, ${group.length} ${group.length === 1 ? 'event' : 'events; click to cycle'}`}
                       onClick={() => choose(target.id)}
                       onPointerEnter={() => onPreview?.(first.item.id)}
                       onPointerLeave={() => onPreview?.(null)}
@@ -308,8 +323,8 @@ export const TimelinePlot = ({
           {selected.text && <p>{selected.text}</p>}
           <span className="timing">
             {selected.kind === 'point'
-              ? seconds(selected.timeMs - origin)
-              : `${seconds(startOf(selected) - origin)}–${seconds(endOf(selected) - origin)} · ${seconds(endOf(selected) - startOf(selected))}`}
+              ? seconds(selected.timeMs - start)
+              : `${seconds(startOf(selected) - start)}–${seconds(endOf(selected) - start)} · ${seconds(endOf(selected) - startOf(selected))}`}
           </span>
         </div>
       )}

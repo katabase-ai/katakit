@@ -37,7 +37,8 @@ model is disposed before its replacement is created, existing turns remain visib
 and each recording gets a distinct source ID.
 
 The timeline plots **Utterances** and **Turns** against the selected recording's audio
-clock. Here an utterance is one recognizer segment, not an independently finalized word.
+clock, explicitly setting its origin to recording zero so the ruler does not move when
+the first visible segment changes. Here an utterance is one recognizer segment, not an independently finalized word.
 Moonshine's provisional segment appears as plain text in the Utterances lane; revisions
 replace that text, including corrections or retractions. Final recognition replaces it
 with a duration bar for that segment and preserves selection. Stop clears any remaining

@@ -22,8 +22,10 @@ export type TimelineItem = {
 export type TimelineProps = {
   lanes: readonly TimelineLane[];
   items: readonly TimelineItem[];
-  /** Coordinate displayed as zero. Defaults to 0; keep stable as items are filtered or retained. */
+  /** Left bound and relative-time zero. Defaults to the earliest retained item's start. */
   originMs?: number;
+  /** Right bound. Defaults to the latest retained item's end. Must be at or after the origin. */
+  endMs?: number;
   /** An independently controlled position on the same clock; absent means no playhead. */
   playheadMs?: number;
   /** Omit for internal selection, or pass null to explicitly select nothing. */

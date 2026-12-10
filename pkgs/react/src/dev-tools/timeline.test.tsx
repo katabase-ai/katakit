@@ -12,9 +12,7 @@ test('zoom preserves the time under the viewport center; Follow and Fit restore 
     value: i,
   }));
   const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400);
-  const view = render(
-    <DeliveryTimeline events={events} originMs={0} onPreview={vi.fn()} onPin={vi.fn()} />
-  );
+  const view = render(<DeliveryTimeline events={events} onPreview={vi.fn()} onPin={vi.fn()} />);
   try {
     const root = view.container.querySelector('[data-katakit-timeline]')!.shadowRoot!;
     const viewport = root.querySelector<HTMLElement>('[aria-label="Scrollable timeline"]')!;
@@ -38,7 +36,7 @@ test('zoom preserves the time under the viewport center; Follow and Fit restore 
   }
 });
 
-test('keeps delivery time zero when old entries leave the retained window', () => {
+test('moves delivery time zero when old entries leave the retained window', () => {
   const make = (time: number, messageNumber: number): Delivery => ({
     time,
     messageNumber,
@@ -49,18 +47,11 @@ test('keeps delivery time zero when old entries leave the retained window', () =
   const first = make(5000, 1);
   const second = make(7000, 2);
   const view = render(
-    <DeliveryTimeline
-      events={[first, second]}
-      originMs={first.time}
-      onPreview={vi.fn()}
-      onPin={vi.fn()}
-    />
+    <DeliveryTimeline events={[first, second]} onPreview={vi.fn()} onPin={vi.fn()} />
   );
   const root = view.container.querySelector('[data-katakit-timeline]')!.shadowRoot!;
   expect(root.querySelector<HTMLButtonElement>('.point[aria-label*="2s"]')).toBeTruthy();
-  view.rerender(
-    <DeliveryTimeline events={[second]} originMs={first.time} onPreview={vi.fn()} onPin={vi.fn()} />
-  );
-  expect(root.querySelector<HTMLButtonElement>('.point[aria-label*="2s"]')).toBeTruthy();
+  view.rerender(<DeliveryTimeline events={[second]} onPreview={vi.fn()} onPin={vi.fn()} />);
+  expect(root.querySelector<HTMLButtonElement>('.point[aria-label*="0s"]')).toBeTruthy();
   expect(deliveryId(first)).not.toBe(deliveryId(second));
 });

@@ -40,6 +40,9 @@ demo ID so the new visit starts with a fresh timeline. After the last panel unmo
 the recording is discarded without stopping the runtime. A later mount records
 newly created observable collections; it does not reconnect to collections cached
 by an earlier recording.
+Time zero is the first retained delivery. As older deliveries leave the 500-item
+window, relative times shift together in the timeline and inspector; hiding a lane
+does not change zero.
 
 ## Inspect deliveries
 
