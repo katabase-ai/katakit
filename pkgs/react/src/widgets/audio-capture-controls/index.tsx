@@ -57,9 +57,13 @@ export type AudioCaptureControlsProps<Value extends string = string> = {
     })
   | {
       mode: 'multiple-sources';
-      /** Each add-source choice has a direct host action. Previewing never invokes it. */
+      /** Addable source types; previewing never invokes the host. */
       sources: readonly AudioCaptureAddSourceOption<Value>[];
       sourceLabel: string;
+      /** Default true; false asks the host to create an idle, individually startable instance. */
+      startOnAdd?: boolean;
+      /** Called in the option activation gesture. Request file or tab pickers here, before awaiting. The host owns grants, IDs, instances, and cancellation. */
+      onAddSource: (value: Value, options: { start: boolean }) => void;
       /** Captured instances; IDs are unique even when source types repeat. */
       instances: readonly AudioCaptureInstance<Value>[];
       active?: never;
@@ -114,6 +118,8 @@ export const AudioCaptureControls = <Value extends string>(
               className="source-picker"
               label={props.sourceLabel}
               options={props.sources}
+              startOnAdd={props.startOnAdd ?? true}
+              onAddSource={props.onAddSource}
               disabled={disabled}
             />
           </div>

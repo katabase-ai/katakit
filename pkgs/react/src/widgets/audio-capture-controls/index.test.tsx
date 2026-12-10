@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
-import { AudioCaptureControls } from './index';
+import { AudioCaptureControls, type AudioCaptureInstance } from './index';
 import { audioCaptureControlsStyles } from './styles';
 
 afterEach(cleanup);
@@ -209,17 +210,13 @@ test('keyboard activation cannot bypass a disabled single-source option', () => 
   expect(option('Microphone').getAttribute('aria-selected')).toBe('true');
 });
 
-test('add-source preview is passive and repeated actions can add instances of the same type', () => {
-  const addFile = vi.fn();
-  const chooseTab = vi.fn();
+test('add-source preview is passive and option clicks can add independent instances of the same type', () => {
+  const onAddSource = vi.fn();
   const props = {
     mode: 'multiple-sources' as const,
-    sources: [
-      { ...sources[0], action: { label: 'Add microphone', onClick: vi.fn() } },
-      { ...sources[1], action: { label: 'Upload file', onClick: addFile } },
-      { ...sources[2], action: { label: 'Choose tab', onClick: chooseTab } },
-    ],
+    sources,
     sourceLabel: 'Add audio source',
+    onAddSource,
     instances: [] as {
       id: string;
       source: 'clip' | 'tab';
@@ -250,17 +247,17 @@ test('add-source preview is passive and repeated actions can add instances of th
   expect(root.querySelector('.multi-controls')?.firstElementChild).toBe(list);
   fireEvent.click(trigger);
   fireEvent.pointerEnter(option('Upload clip'));
-  expect(shadow.querySelector('.source-action')?.textContent).toBe('Upload file');
+  expect(shadow.querySelector('.description p')?.textContent).toBe('Play a local recording.');
+  expect(shadow.querySelector('.source-action')).toBeNull();
   expect(option('Upload clip').getAttribute('aria-selected')).toBe('false');
   expect(option('Microphone').getAttribute('aria-selected')).toBe('false');
-  expect(addFile).not.toHaveBeenCalled();
+  expect(onAddSource).not.toHaveBeenCalled();
   fireEvent.click(option('Upload clip'));
-  expect(trigger.getAttribute('aria-expanded')).toBe('true');
-  expect(option('Upload clip').getAttribute('aria-selected')).toBe('false');
-  expect(addFile).not.toHaveBeenCalled();
-  fireEvent.click(shadow.querySelector('.source-action')!);
-  expect(addFile).toHaveBeenCalledOnce();
   expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  expect(onAddSource).toHaveBeenCalledExactlyOnceWith('clip', { start: true });
+  fireEvent.click(trigger);
+  fireEvent.click(option('Upload clip'));
+  expect(onAddSource).toHaveBeenCalledTimes(2);
   view.rerender(
     <AudioCaptureControls
       {...props}
@@ -302,10 +299,7 @@ test('add-source preview is passive and repeated actions can add instances of th
   ).toBe('false');
   fireEvent.click(trigger);
   fireEvent.click(option('Tab audio'));
-  expect(shadow.querySelector('.description strong')?.textContent).toBe('Tab audio');
-  expect(chooseTab).not.toHaveBeenCalled();
-  fireEvent.click(shadow.querySelector('.source-action')!);
-  expect(chooseTab).toHaveBeenCalledOnce();
+  expect(onAddSource).toHaveBeenLastCalledWith('tab', { start: true });
   view.rerender(<AudioCaptureControls {...props} instances={[]} />);
   expect(root.querySelector('.source-list')).toBe(list);
   expect(root.querySelector('.empty-indicator')).not.toBeNull();
@@ -330,15 +324,170 @@ test('add-source preview is passive and repeated actions can add instances of th
   expect(picker(root).trigger).toBe(trigger);
 });
 
+test('manual add delegates idle state, keyboard activation and cancellation to the host', () => {
+  const onAddSource = vi.fn();
+  const props = {
+    mode: 'multiple-sources' as const,
+    sources,
+    sourceLabel: 'Add audio source',
+    startOnAdd: false,
+    instances: [] as {
+      id: string;
+      source: 'tab';
+      label: string;
+      status: string;
+      active: boolean;
+      actions: { label: string; onClick: () => void }[];
+    }[],
+    onAddSource,
+  };
+  const view = render(<AudioCaptureControls {...props} />);
+  const root = view.container.firstElementChild!.shadowRoot!;
+  const { trigger, option } = picker(root);
+  fireEvent.click(trigger);
+  fireEvent.keyDown(trigger, { key: 'End' });
+  expect(trigger.getAttribute('aria-activedescendant')).toBe(option('Tab audio').id);
+  fireEvent.keyDown(trigger, { key: 'Enter' });
+  expect(onAddSource).toHaveBeenCalledExactlyOnceWith('tab', { start: false });
+  expect(root.querySelector('.empty-indicator')).not.toBeNull();
+  view.rerender(
+    <AudioCaptureControls
+      {...props}
+      instances={[
+        {
+          id: 'tab-1',
+          source: 'tab',
+          label: 'Tab 1',
+          status: 'Not shared yet',
+          active: false,
+          actions: [
+            { label: 'Start', onClick: vi.fn() },
+            { label: 'Remove', onClick: vi.fn() },
+          ],
+        },
+      ]}
+    />
+  );
+  fireEvent.click(root.querySelector('.source-trigger')!);
+  expect(root.querySelector('.source-card-status')?.textContent).toBe('Not shared yet');
+  expect(
+    [...root.querySelectorAll('.source-card-action')].map(button =>
+      button.getAttribute('aria-label')
+    )
+  ).toEqual(['Start', 'Remove']);
+  // The host may leave its idle tile untouched when the Start picker is cancelled.
+  expect(root.querySelectorAll('.source-instance')).toHaveLength(1);
+});
+
+test('disabled add options cannot be activated by click or keyboard', () => {
+  const onAddSource = vi.fn();
+  const view = render(
+    <AudioCaptureControls
+      mode="multiple-sources"
+      sources={[sources[0], { ...sources[2], disabled: true }]}
+      sourceLabel="Add audio source"
+      instances={[]}
+      onAddSource={onAddSource}
+    />
+  );
+  const root = view.container.firstElementChild!.shadowRoot!;
+  const { trigger, option } = picker(root);
+  fireEvent.click(trigger);
+  fireEvent.pointerEnter(option('Tab audio'));
+  fireEvent.click(option('Tab audio'));
+  fireEvent.keyDown(trigger, { key: 'End' });
+  fireEvent.keyDown(trigger, { key: 'Enter' });
+  expect(option('Tab audio').disabled).toBe(true);
+  expect(onAddSource).not.toHaveBeenCalled();
+});
+
+test('a cancelled chooser preserves existing instances and a manual tab can retry independently', () => {
+  const requestPicker = vi.fn(() => false);
+  const remove = vi.fn();
+  const Harness = () => {
+    const [instances, setInstances] = useState<AudioCaptureInstance<'clip' | 'tab'>[]>([
+      {
+        id: 'clip-1',
+        source: 'clip' as const,
+        label: 'First clip',
+        status: 'Playing',
+        active: true,
+        actions: [{ label: 'Remove', onClick: remove }],
+      },
+    ]);
+    return (
+      <AudioCaptureControls
+        mode="multiple-sources"
+        sources={sources}
+        sourceLabel="Add audio source"
+        startOnAdd={false}
+        instances={instances}
+        onAddSource={(source, { start }) => {
+          if (source === 'clip' && !requestPicker()) return;
+          if (source === 'tab' && !start)
+            setInstances(current => [
+              ...current,
+              {
+                id: 'tab-1',
+                source: 'tab' as const,
+                label: 'Tab',
+                status: 'Not shared yet',
+                active: false,
+                actions: [
+                  {
+                    label: 'Start',
+                    onClick: () => {
+                      if (requestPicker())
+                        setInstances(items =>
+                          items.map(item =>
+                            item.id === 'tab-1'
+                              ? { ...item, status: 'Transcribing', active: true }
+                              : item
+                          )
+                        );
+                    },
+                  },
+                  { label: 'Remove', onClick: remove },
+                ],
+              },
+            ]);
+        }}
+      />
+    );
+  };
+  const view = render(<Harness />);
+  const root = view.container.firstElementChild!.shadowRoot!;
+  const { trigger, option } = picker(root);
+  fireEvent.click(trigger);
+  fireEvent.click(option('Upload clip'));
+  expect(root.querySelectorAll('.source-instance')).toHaveLength(1);
+  expect(root.querySelector('[data-source-id="clip-1"]')).not.toBeNull();
+  fireEvent.click(trigger);
+  fireEvent.click(option('Tab audio'));
+  expect(root.querySelectorAll('.source-instance')).toHaveLength(2);
+  const tab = root.querySelector('[data-source-id="tab-1"]')!;
+  fireEvent.click(tab.querySelector('.source-trigger')!);
+  fireEvent.click(tab.querySelector('.source-card-action')!);
+  expect(requestPicker).toHaveBeenCalledTimes(2);
+  expect(tab.querySelector('.source-trigger')?.getAttribute('aria-label')).toContain(
+    'Not shared yet'
+  );
+  expect(root.querySelector('[data-source-id="clip-1"]')).not.toBeNull();
+  fireEvent.click(tab.querySelector('.source-trigger')!);
+  expect(
+    [...tab.querySelectorAll('.source-card-action')].map(button =>
+      button.getAttribute('aria-label')
+    )
+  ).toEqual(['Start', 'Remove']);
+  expect(remove).not.toHaveBeenCalled();
+});
+
 test('each instance has independent controls; ignored tabs stay shared until Remove', () => {
   const ignore = vi.fn();
   const resume = vi.fn();
   const remove = vi.fn();
   const pause = vi.fn();
-  const options = sources.map(source => ({
-    ...source,
-    action: { label: `Add ${source.label}`, onClick: vi.fn() },
-  }));
+  const options = sources;
   const tab = {
     id: 'tab-1',
     source: 'tab',
@@ -367,6 +516,7 @@ test('each instance has independent controls; ignored tabs stay shared until Rem
     mode: 'multiple-sources' as const,
     sources: options,
     sourceLabel: 'Add audio source',
+    onAddSource: vi.fn(),
     instances: [tab, file],
   };
   const view = render(<AudioCaptureControls {...props} />);
@@ -440,11 +590,12 @@ test('each instance has independent controls; ignored tabs stay shared until Rem
 test('source cards use native buttons, Escape dismissal and per-action disabling', () => {
   const disabledAction = vi.fn();
   const remove = vi.fn();
-  const options = [{ ...sources[2], action: { label: 'Choose tab', onClick: vi.fn() } }];
+  const options = [sources[2]];
   const props = {
     mode: 'multiple-sources' as const,
     sources: options,
     sourceLabel: 'Add audio source',
+    onAddSource: vi.fn(),
     instances: [
       {
         id: 'tab-1',
@@ -491,7 +642,7 @@ test('source cards use native buttons, Escape dismissal and per-action disabling
 });
 
 test('instance errors remain visible when their card is closed', () => {
-  const options = [{ ...sources[2], action: { label: 'Choose tab', onClick: () => {} } }];
+  const options = [sources[2]];
   const instance = {
     id: 'tab-1',
     source: 'tab',
@@ -506,6 +657,7 @@ test('instance errors remain visible when their card is closed', () => {
       mode="multiple-sources"
       sources={options}
       sourceLabel="Add audio source"
+      onAddSource={() => {}}
       instances={[instance]}
     />
   );
@@ -522,6 +674,7 @@ test('instance errors remain visible when their card is closed', () => {
       mode="multiple-sources"
       sources={options}
       sourceLabel="Add audio source"
+      onAddSource={() => {}}
       instances={[{ ...instance, error: undefined }]}
     />
   );
@@ -534,7 +687,8 @@ test('host transcription state can differ from audio activity and custom actions
     <AudioCaptureControls
       mode="multiple-sources"
       sourceLabel="Add audio source"
-      sources={[{ ...sources[0], action: { label: 'Add microphone', onClick: () => {} } }]}
+      onAddSource={() => {}}
+      sources={[sources[0]]}
       instances={[
         {
           id: 'mic-1',
@@ -563,7 +717,8 @@ test('host transcription state can differ from audio activity and custom actions
     <AudioCaptureControls
       mode="multiple-sources"
       sourceLabel="Add audio source"
-      sources={[{ ...sources[0], action: { label: 'Add microphone', onClick: () => {} } }]}
+      onAddSource={() => {}}
+      sources={[sources[0]]}
       instances={[
         {
           id: 'mic-1',
@@ -588,7 +743,8 @@ test('instance card stays within the viewport beside icon-only indicators', () =
     <AudioCaptureControls
       mode="multiple-sources"
       sourceLabel="Add source"
-      sources={[{ ...sources[0], action: { label: 'Add microphone', onClick: () => {} } }]}
+      onAddSource={() => {}}
+      sources={[sources[0]]}
       instances={[
         {
           id: 'mic-1',
@@ -708,8 +864,9 @@ test('source modes reject invalid option lists and controlled selections', () =>
     render(
       <AudioCaptureControls
         mode="multiple-sources"
-        sources={[{ ...sources[0], action: { label: 'Add microphone', onClick: () => {} } }]}
+        sources={[sources[0]]}
         sourceLabel="Add audio source"
+        onAddSource={() => {}}
         instances={[
           {
             id: 'mic-1',
@@ -727,8 +884,9 @@ test('source modes reject invalid option lists and controlled selections', () =>
     render(
       <AudioCaptureControls
         mode="multiple-sources"
-        sources={[{ ...sources[1], action: { label: 'Upload file', onClick: () => {} } }]}
+        sources={[sources[1]]}
         sourceLabel="Add audio source"
+        onAddSource={() => {}}
         instances={[
           {
             id: 'same',

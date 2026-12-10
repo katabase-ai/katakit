@@ -33,7 +33,7 @@ export const audioSourcePickerStyles = `
 .option {
   display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px;
   padding: 0.5rem; border: 0; border-radius: 6px; background: transparent;
-  color: inherit; font: inherit; font-size: 0.875rem; text-align: left; cursor: default;
+  color: inherit; font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer;
 }
 .option::before {
   content: ''; flex: 0 0 0.55rem; width: 0.55rem; height: 0.85rem;
@@ -48,6 +48,7 @@ export const audioSourcePickerStyles = `
   color: var(--color-accent-deep, var(--color-ink, #164d9c));
 }
 .option:focus-visible { outline: 2px solid var(--color-focus, #175fc9); outline-offset: -2px; }
+.option:disabled { opacity: 0.5; cursor: not-allowed; }
 .description {
   display: flex; flex-direction: column; min-width: 0; padding: 14px 16px;
   border-left: 1px solid var(--color-rule, #dce1e9);
@@ -55,14 +56,6 @@ export const audioSourcePickerStyles = `
 }
 .description strong { font-weight: 600; }
 .description p { margin: 6px 0 0; color: var(--color-muted, #586476); line-height: 1.5; flex: 1; }
-.source-action {
-  align-self: flex-start; min-height: 44px; margin-top: 12px; padding: 0.5rem 0.75rem;
-  border: 1px solid var(--color-accent, #175fc9); border-radius: var(--radius-input, 8px);
-  background: var(--color-accent, #175fc9); color: var(--color-accent-ink, #fff);
-  font: 600 0.875rem var(--font-body, system-ui, sans-serif); cursor: pointer;
-}
-.source-action:focus-visible { outline: 2px solid var(--color-focus, #175fc9); outline-offset: 2px; }
-.source-action:disabled { opacity: 0.6; cursor: default; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 540px) {
   .card { grid-template-columns: 1fr; }

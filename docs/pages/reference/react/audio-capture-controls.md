@@ -13,9 +13,13 @@ Choose a mode. Microphone has a simulated Start/Pause button. In One source,
 click Microphone, Tab audio, or Uploaded clip to select and simulate starting it;
 turn off **Start on selection** to require a separate Start click.
 Multiple sources shows separate icon-only indicators and source cards.
-Open Add audio source and preview an option without adding it; the card's explicit action
-simulates adding another instance. Try Ignore/Resume on a tab without changing a
-playing clip. Choose Loading or Permission error for disabled and alert states.
+Open **Add audio source** and preview an option without adding it; click the option
+to simulate adding another instance. Turn off **Start on add** to create idle tiles:
+a microphone waits for Start, a chosen file waits for Play, and a tab reads
+**Not shared yet** until its Start action requests sharing. **Cancel next file/tab
+picker** simulates cancellation without removing any existing sources (and leaves
+an idle tab available to retry). Try Ignore/Resume on a shared tab without changing
+a playing clip. Choose Loading or Permission error for disabled and alert states.
 The fixture never requests audio access or starts capture.
 
 ## Use AudioCaptureControls
@@ -83,8 +87,8 @@ function SimulatedSourceCapture() {
 }
 ```
 
-For `mode="multiple-sources"`, provide `sources` with a required host-wired
-`action` for each Add source card, and an `instances` array. An instance has a
+For `mode="multiple-sources"`, provide described `sources`, `onAddSource`, and an
+`instances` array. An instance has a
 stable, unique `id`, a `source` matching an option, a visible `label` and `status`,
 `active`, optional `ignored`, `transcribing`, `level` and `error`, and host-wired
 `actions` for its card. Two instances can have the same source type (for example,
@@ -92,12 +96,24 @@ two files or two tabs); they must have different IDs. This mode has no shared me
 `values`, or `onSourcesChange`. The widget does not open files, capture audio, mix
 streams, or create instances by itself.
 
-Previewing or choosing an Add source card changes only the description. The
-card's Upload file or Choose tab callback must request the browser chooser in
-that click; add an instance only after a valid file or audio-enabled tab grant.
-Cancellation leaves `instances` unchanged. An add error can be shown through
-`error`. Keep file and tab instances independent, including their resource
-lifetimes and transcript admission.
+Hover, focus, and arrow keys preview descriptions without adding. Click an option
+or press Enter on its preview to call `onAddSource(value, { start })` directly in
+the activation gesture. `start` defaults to `true`; pass `startOnAdd={false}` to
+create individually startable idle instances. The host must request a file chooser
+on **Uploaded clip**, or a tab chooser on **Tab audio** when `start` is true,
+synchronously in that gesture, before any awaited work. Add the instance only
+after a valid file or audio-enabled tab grant; cancellation leaves `instances`
+unchanged. A microphone can show setup while permission is pending. An add error
+can be shown through `error`; once an instance exists, show its failure on that
+instance with Retry or Remove as appropriate. Keep inputs independent, including
+their resource lifetimes and transcript admission.
+
+With `startOnAdd={false}`, the host adds an idle microphone with a Start action
+that requests permission, or first chooses a file and adds an idle clip with Play.
+A cancelled file chooser adds nothing. For a tab, add a **Not shared yet** tile
+without requesting a grant; its Start action requests sharing in that click.
+Cancelling this picker keeps the idle tile available to retry or remove. The host
+supplies each instance's status and actions; this widget never starts inputs itself.
 
 With no instances, the widget shows a crossed-out microphone indicator beside
 the **Add audio source** selector. Each added instance replaces that empty state
@@ -140,9 +156,9 @@ on cancellation leave the old source and controlled value intact. After a valid
 grant, stop and drain the previous input before handing over to the new input.
 For manual-start mode, the host can commit the value without starting and handle
 the outer Start action separately. The widget disables Start while `value` is null.
-A single-source option's optional `action.disabled`
-disables it; its `onClick` is not used. In Multiple sources, each option still
-requires a host-wired card action. The outer capture button belongs only to
+A source option's `disabled` disables activation in either source mode. The
+single-source legacy `action.disabled` also disables its option; its `onClick` is
+not used. The outer capture button belongs only to
 Microphone and One source.
 
 For Microphone and One source, the host determines `buttonText`, `status`, and
@@ -163,9 +179,10 @@ needs a fuller accessible name. The native button supports keyboard activation.
 an alert when present.
 
 In source modes, `sourceLabel` names the combobox. Arrow keys, Home/End, and
-initial-letter keys preview options. In One source, Enter on the preview or
-activating an option requests selection; in Multiple sources, only the card
-button invokes an Add source action. Escape or moving focus outside dismisses without a change.
+initial-letter keys preview options. Enter on the preview or activating an option
+requests selection in One source and a new instance in Multiple sources. The
+description card has no action button. Escape or moving focus outside dismisses
+without a change.
 Each icon-only instance button has an accessible
 name including its source name and status. Activating it opens a card beneath
 the indicator (above it if needed to remain visible) with an anchored caret,

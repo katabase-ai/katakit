@@ -327,6 +327,8 @@ const CapturePreview = () => {
   );
   const [source, setSource] = useState<(typeof audioSourceOptions)[number]['value'] | null>(null);
   const [startOnSelect, setStartOnSelect] = useState(true);
+  const [startOnAdd, setStartOnAdd] = useState(true);
+  const [cancelNextPicker, setCancelNextPicker] = useState(false);
   type Source = (typeof audioSourceOptions)[number]['value'];
   type PreviewInstance = {
     id: string;
@@ -334,6 +336,7 @@ const CapturePreview = () => {
     label: string;
     active: boolean;
     ignored?: boolean;
+    shared?: boolean;
   };
   const nextId = useRef(1);
   const [instances, setInstances] = useState<PreviewInstance[]>([]);
@@ -363,37 +366,44 @@ const CapturePreview = () => {
     );
   const removeInstance = (id: string) =>
     setInstances(current => current.filter(instance => instance.id !== id));
-  const addSources = audioSourceOptions.map(option => ({
-    ...option,
-    // Keep the multiple-sources Add menu's existing source wording.
-    label: option.value === 'clip' ? 'Upload clip' : option.label,
-    action: {
-      label:
-        option.value === 'microphone'
-          ? 'Add microphone'
-          : option.value === 'clip'
-            ? 'Upload file'
-            : 'Choose tab',
-      onClick: () => {
-        const id = nextId.current++;
-        // Simulate a completed file/tab choice; no browser permission or capture occurs.
-        setInstances(current => [
-          ...current,
-          {
-            id: `${option.value}-${id}`,
-            source: option.value,
-            label:
-              option.value === 'clip'
-                ? `Clip ${id}.wav`
-                : option.value === 'tab'
-                  ? `Shared tab ${id}`
-                  : `Microphone ${id}`,
-            active: option.value !== 'microphone',
-          },
-        ]);
-      },
+  const addSources = [
+    {
+      ...audioSourceOptions[0],
+      description:
+        'Add another live microphone. Starting requests browser permission; Pause stops listening without removing other sources.',
     },
-  }));
+    {
+      ...audioSourceOptions[2],
+      description:
+        'Share a tab playing speech. Enable Share tab audio in the browser picker. Ignore stops transcription but keeps this tab shared; Remove ends sharing.',
+    },
+    {
+      ...audioSourceOptions[1],
+      description:
+        'Choose an audio or video file from your device. Each clip plays and transcribes independently at playback speed; the file stays on your device.',
+    },
+  ] as const;
+  const consumePickerCancellation = () => {
+    if (!cancelNextPicker) return false;
+    setCancelNextPicker(false);
+    return true;
+  };
+  const addSource = (value: Source, { start }: { start: boolean }) => {
+    // Simulated browser chooser: cancellation does not disturb existing sources.
+    if ((value === 'clip' || (value === 'tab' && start)) && consumePickerCancellation()) return;
+    const id = nextId.current++;
+    setInstances(current => [
+      ...current,
+      {
+        id: `${value}-${id}`,
+        source: value,
+        label:
+          value === 'clip' ? `Clip ${id}.wav` : value === 'tab' ? `Tab ${id}` : `Microphone ${id}`,
+        active: start,
+        shared: value === 'tab' && start,
+      },
+    ]);
+  };
   const presentedInstances: AudioCaptureInstance<Source>[] = instances.map(
     (instance): AudioCaptureInstance<Source> => ({
       ...instance,
@@ -402,39 +412,48 @@ const CapturePreview = () => {
         ? 'Ignored — tab still shared'
         : instance.active
           ? 'Transcribing'
-          : instance.source === 'microphone'
-            ? 'Ready'
-            : 'Paused',
+          : instance.source === 'tab' && !instance.shared
+            ? 'Not shared yet'
+            : instance.source === 'microphone'
+              ? 'Ready'
+              : 'Paused',
       level: instance.active && !instance.ignored ? 0.36 : 0,
       actions: [
         {
           label:
-            instance.source === 'tab'
-              ? instance.ignored
-                ? 'Resume'
-                : 'Ignore'
-              : instance.active
-                ? 'Pause'
-                : instance.source === 'clip'
-                  ? 'Play'
-                  : 'Start',
+            instance.source === 'tab' && !instance.shared
+              ? 'Start'
+              : instance.source === 'tab'
+                ? instance.ignored
+                  ? 'Resume'
+                  : 'Ignore'
+                : instance.active
+                  ? 'Pause'
+                  : instance.source === 'clip'
+                    ? 'Play'
+                    : 'Start',
           icon:
-            instance.source === 'tab'
-              ? instance.ignored
-                ? 'volume-2'
-                : 'volume-x'
-              : instance.active
-                ? 'pause'
-                : instance.source === 'clip'
-                  ? 'play'
-                  : 'mic',
-          onClick: () =>
-            updateInstance(
-              instance.id,
-              instance.source === 'tab'
-                ? { ignored: !instance.ignored, active: !!instance.ignored }
-                : { active: !instance.active }
-            ),
+            instance.source === 'tab' && !instance.shared
+              ? 'play'
+              : instance.source === 'tab'
+                ? instance.ignored
+                  ? 'volume-2'
+                  : 'volume-x'
+                : instance.active
+                  ? 'pause'
+                  : instance.source === 'clip'
+                    ? 'play'
+                    : 'mic',
+          onClick: () => {
+            if (instance.source === 'tab' && !instance.shared) {
+              if (!consumePickerCancellation())
+                updateInstance(instance.id, { shared: true, active: true });
+            } else if (instance.source === 'tab') {
+              updateInstance(instance.id, { ignored: !instance.ignored });
+            } else {
+              updateInstance(instance.id, { active: !instance.active });
+            }
+          },
         },
         {
           label: 'Remove',
@@ -511,6 +530,26 @@ const CapturePreview = () => {
                 Start on selection
               </label>
             )}
+            {mode === 'multiple-sources' && (
+              <>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={startOnAdd}
+                    onChange={event => setStartOnAdd(event.target.checked)}
+                  />{' '}
+                  Start on add
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={cancelNextPicker}
+                    onChange={event => setCancelNextPicker(event.target.checked)}
+                  />{' '}
+                  Cancel next file/tab picker
+                </label>
+              </>
+            )}
           </>
         }
       />
@@ -540,6 +579,8 @@ const CapturePreview = () => {
               sources={addSources}
               sourceLabel="Add audio source"
               instances={presentedInstances}
+              startOnAdd={startOnAdd}
+              onAddSource={addSource}
               disabled={busy || disabled}
               error={failed ? 'Audio access was denied (simulated).' : undefined}
             />
