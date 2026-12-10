@@ -1,4 +1,13 @@
-import { StrictMode, useEffect, useId, useRef, useState, type ComponentProps } from 'react';
+import {
+  Fragment,
+  StrictMode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ComponentProps,
+  type CSSProperties,
+} from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   createRootRoute,
@@ -14,6 +23,7 @@ import Markdown from 'react-markdown';
 import rehypeSlug from 'rehype-slug';
 import remarkGfm from 'remark-gfm';
 import { rehypePageLayout } from './page-layout';
+import { cachedHighlight, highlightCode } from './syntax-highlight';
 import nav from './nav.json';
 import { WidgetPreviewImage } from './widget-previews';
 import './style.css';
@@ -321,6 +331,58 @@ const PromptCodeBlock = ({ children }: ComponentProps<'pre'>) => (
   <CopyableCodeBlock label="Copy prompt">{children}</CopyableCodeBlock>
 );
 
+const HighlightedCode = ({ code, language }: { code: string; language: string }) => {
+  const [tokens, setTokens] = useState(() => cachedHighlight(code, language));
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const value = await highlightCode(code, language);
+      if (active) setTokens(value);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [code, language]);
+
+  if (!tokens) return <code className={`language-${language}`}>{code}</code>;
+  return (
+    <code className={`language-${language}`}>
+      {tokens.map((line, index) => (
+        <Fragment key={index}>
+          {index > 0 && '\n'}
+          {line.map((token, offset) => (
+            <span
+              key={offset}
+              className="syntax-token"
+              style={
+                {
+                  '--shiki-light': token.variants.light?.color,
+                  '--shiki-dark': token.variants.dark?.color,
+                  fontStyle:
+                    token.variants.light?.fontStyle && token.variants.light.fontStyle & 1
+                      ? 'italic'
+                      : undefined,
+                  fontWeight:
+                    token.variants.light?.fontStyle && token.variants.light.fontStyle & 2
+                      ? 'bold'
+                      : undefined,
+                  textDecoration:
+                    token.variants.light?.fontStyle && token.variants.light.fontStyle & 4
+                      ? 'underline'
+                      : undefined,
+                } as CSSProperties
+              }
+            >
+              {token.content}
+            </span>
+          ))}
+        </Fragment>
+      ))}
+    </code>
+  );
+};
+
 const Page = () => {
   const { _splat: slug = '' } = pageRoute.useParams();
   const source = pages[slug];
@@ -348,6 +410,14 @@ const Page = () => {
         ]}
         components={{
           pre: slug === 'getting-started' ? PromptCodeBlock : CopyableCodeBlock,
+          code: ({ className, children }) => {
+            const language = /^language-([\w-]+)$/.exec(className ?? '')?.[1];
+            return language && typeof children === 'string' ? (
+              <HighlightedCode code={children} language={language} />
+            ) : (
+              <code className={className}>{children}</code>
+            );
+          },
           a: ({ href = '', ...props }) => <a {...props} href={pageHref(href, slug)} />,
           img: ({ node: _node, ...props }) => <WidgetPreviewImage {...props} />,
           p: ({ node, children, ...props }) =>
