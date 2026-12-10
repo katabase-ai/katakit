@@ -1,0 +1,100 @@
+import { resolveObjectURL } from 'node:buffer';
+import { runInNewContext } from 'node:vm';
+import { afterEach, expect, it, vi } from 'vitest';
+import { createMicrophoneHandle } from './index';
+
+const mockMicrophone = () => {
+  const track = { stop: vi.fn(), onended: null as null | (() => void) };
+  const mic = { getTracks: () => [track], getAudioTracks: () => [track] };
+  const getUserMedia = vi.fn(async () => mic);
+  vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
+
+  const source = { connect: vi.fn(), disconnect: vi.fn() };
+  const addModule = vi.fn(async (_url: string) => {});
+  const closeContext = vi.fn(async () => {});
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      sampleRate = 48_000;
+      audioWorklet = { addModule };
+      resume = async () => {};
+      close = closeContext;
+      createMediaStreamSource = () => source;
+    }
+  );
+  const port = {
+    onmessage: null as null | ((event: MessageEvent<Float32Array>) => void),
+    close: vi.fn(),
+  };
+  const workletNode = vi.fn((_context: AudioContext, _name: string) => ({ port }));
+  vi.stubGlobal('AudioWorkletNode', workletNode);
+  return { track, getUserMedia, source, addModule, closeContext, port, workletNode };
+};
+
+afterEach(() => vi.unstubAllGlobals());
+
+it('streams short worklet buffers in order at the capture rate and releases capture on cancel', async () => {
+  const { port, track, closeContext, source, addModule, workletNode } = mockMicrophone();
+  type Processor = { process(inputs: Float32Array[][]): boolean };
+  const registerProcessor = vi.fn<(name: string, processor: new () => Processor) => void>();
+  addModule.mockImplementation(async url => {
+    const script = await resolveObjectURL(url)!.text();
+    runInNewContext(script, {
+      registerProcessor,
+      AudioWorkletProcessor: class {
+        port = {
+          postMessage: (data: Float32Array) =>
+            port.onmessage!(new MessageEvent('message', { data })),
+        };
+      },
+    });
+  });
+  const { stream, sampleRate } = await createMicrophoneHandle();
+  expect(sampleRate).toBe(48_000);
+  const [name, Processor] = registerProcessor.mock.calls[0]!;
+  expect(source.connect).toHaveBeenCalledOnce();
+  expect(workletNode.mock.calls[0]![1]).toBe(name);
+  const processor = new Processor();
+  const first = new Float32Array([0.25, -0.5]);
+  const second = new Float32Array([0.75]);
+  expect(processor.process([[]])).toBe(true);
+  expect(processor.process([[first]])).toBe(true);
+  expect(processor.process([[second]])).toBe(true);
+  const reader = stream.getReader();
+  expect(await reader.read()).toEqual({ value: first, done: false });
+  expect(await reader.read()).toEqual({ value: second, done: false });
+  await reader.cancel();
+  expect(port.close).toHaveBeenCalledOnce();
+  expect(source.disconnect).toHaveBeenCalledOnce();
+  expect(track.stop).toHaveBeenCalledOnce();
+  expect(closeContext).toHaveBeenCalledOnce();
+});
+
+it('completes a pending read and releases the graph when the microphone track ends', async () => {
+  const { track, port, source, closeContext } = mockMicrophone();
+  const { stream } = await createMicrophoneHandle();
+  const pending = stream.getReader().read();
+  track.onended!();
+  expect(await pending).toEqual({ done: true, value: undefined });
+  expect(port.close).toHaveBeenCalledOnce();
+  expect(source.disconnect).toHaveBeenCalledOnce();
+  expect(closeContext).toHaveBeenCalledOnce();
+});
+
+it('closes the audio context when microphone permission is denied', async () => {
+  const { getUserMedia, addModule, closeContext } = mockMicrophone();
+  const denied = new DOMException('Denied', 'NotAllowedError');
+  getUserMedia.mockRejectedValue(denied);
+  await expect(createMicrophoneHandle()).rejects.toBe(denied);
+  expect(addModule).not.toHaveBeenCalled();
+  expect(closeContext).toHaveBeenCalledOnce();
+});
+
+it('releases the acquired track if the worklet fails to load', async () => {
+  const { track, addModule, closeContext } = mockMicrophone();
+  const error = new Error('Worklet failed to load');
+  addModule.mockRejectedValue(error);
+  await expect(createMicrophoneHandle()).rejects.toBe(error);
+  expect(track.stop).toHaveBeenCalledOnce();
+  expect(closeContext).toHaveBeenCalledOnce();
+});
