@@ -193,11 +193,7 @@ export const SourcePicker = <Value extends string>(props: SourcePickerProps<Valu
                         type="button"
                         role="option"
                         aria-label={option.label}
-                        aria-selected={
-                          props.mode === 'single'
-                            ? selected(option.value)
-                            : option.value === current.value
-                        }
+                        aria-selected={props.mode === 'single' && selected(option.value)}
                         aria-describedby={`${id}-${index}-description`}
                         className="option"
                         data-preview={option.value === current.value}

@@ -39,6 +39,7 @@ export const SourceInstance = <Value extends string>({
   const menu = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [above, setAbove] = useState(false);
+  const [menuLeft, setMenuLeft] = useState(0);
   const expanded = open && !disabled;
   useEffect(() => {
     if (disabled) setOpen(false);
@@ -60,6 +61,12 @@ export const SourceInstance = <Value extends string>({
     const place = () => {
       const anchor = container.current!.getBoundingClientRect();
       const panel = menu.current!.getBoundingClientRect();
+      setMenuLeft(
+        Math.max(
+          16 - anchor.left,
+          Math.min(anchor.width - panel.width, window.innerWidth - 16 - anchor.left - panel.width)
+        )
+      );
       setAbove(
         anchor.bottom + panel.height + 8 > window.innerHeight && anchor.top > panel.height + 8
       );
@@ -124,6 +131,7 @@ export const SourceInstance = <Value extends string>({
           role="menu"
           aria-label={`${instance.label} controls`}
           data-above={above}
+          style={{ left: menuLeft }}
           onKeyDown={event => {
             const buttons = [
               ...(menu.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []),

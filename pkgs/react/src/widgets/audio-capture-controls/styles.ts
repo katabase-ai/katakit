@@ -38,7 +38,7 @@ export const audioCaptureControlsStyles = `
   transform: rotate(45deg); flex-shrink: 0;
 }
 .source-menu {
-  position: absolute; right: 0; top: calc(100% + 6px); z-index: 30;
+  position: absolute; top: calc(100% + 6px); z-index: 30;
   min-width: 10rem; max-width: calc(100vw - 32px); padding: 6px;
   border: 1px solid var(--color-rule-2, #778599); border-radius: var(--radius-input, 8px);
   background: var(--color-paper-2, #f0f3f8); color: var(--color-ink, #1a2333);

@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { AudioCaptureControls } from './index';
 
 afterEach(cleanup);
+afterEach(() => vi.unstubAllGlobals());
 
 test('presents host wording, state and action without starting capture itself', () => {
   const onToggle = vi.fn();
@@ -182,9 +183,12 @@ test('add-source preview is passive and repeated actions can add instances of th
   fireEvent.click(trigger);
   fireEvent.pointerEnter(option('Upload clip'));
   expect(shadow.querySelector('.source-action')?.textContent).toBe('Upload file');
+  expect(option('Upload clip').getAttribute('aria-selected')).toBe('false');
+  expect(option('Microphone').getAttribute('aria-selected')).toBe('false');
   expect(addFile).not.toHaveBeenCalled();
   fireEvent.click(option('Upload clip'));
   expect(trigger.getAttribute('aria-expanded')).toBe('true');
+  expect(option('Upload clip').getAttribute('aria-selected')).toBe('false');
   expect(addFile).not.toHaveBeenCalled();
   fireEvent.click(shadow.querySelector('.source-action')!);
   expect(addFile).toHaveBeenCalledOnce();
@@ -349,6 +353,50 @@ test('instance menus support keyboard navigation, dismissal and per-action disab
   view.rerender(<AudioCaptureControls {...props} disabled />);
   expect(trigger.disabled).toBe(true);
   expect(picker(root).trigger.disabled).toBe(true);
+});
+
+test('instance menu stays within the viewport beside short tiles', () => {
+  const view = render(
+    <AudioCaptureControls
+      mode="multiple-sources"
+      sourceLabel="Add source"
+      sources={[{ ...sources[0], action: { label: 'Add microphone', onClick: () => {} } }]}
+      instances={[
+        {
+          id: 'mic-1',
+          source: 'microphone',
+          label: 'Mic',
+          status: 'Ready',
+          active: false,
+          actions: [{ label: 'Start', onClick: () => {} }],
+        },
+      ]}
+    />
+  );
+  const root = view.container.firstElementChild!.shadowRoot!;
+  const tile = root.querySelector<HTMLElement>('.source-instance')!;
+  const trigger = tile.querySelector<HTMLButtonElement>('.source-trigger')!;
+  vi.stubGlobal('innerWidth', 320);
+  vi.spyOn(tile, 'getBoundingClientRect').mockReturnValue({
+    left: 16,
+    top: 100,
+    bottom: 152,
+    width: 100,
+  } as DOMRect);
+  fireEvent.click(trigger);
+  const menu = tile.querySelector<HTMLElement>('.source-menu')!;
+  vi.spyOn(menu, 'getBoundingClientRect').mockReturnValue({ height: 100, width: 180 } as DOMRect);
+  fireEvent(window, new Event('resize'));
+  expect(menu.style.left).toBe('0px');
+
+  vi.spyOn(tile, 'getBoundingClientRect').mockReturnValue({
+    left: 260,
+    top: 100,
+    bottom: 152,
+    width: 70,
+  } as DOMRect);
+  fireEvent(window, new Event('resize'));
+  expect(menu.style.left).toBe('-136px');
 });
 
 test('disabled source modes prevent both selection and action', () => {
