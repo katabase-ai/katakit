@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useRef, useState } from 'react';
+import { ShadowRootHost } from '../../shadow-root-host';
 import { transcriptTurnsStyles } from './styles';
 
 /** A completed turn, supplied in chronological order with a stable ID. */
@@ -214,20 +214,10 @@ const TranscriptTurnsView = ({
  * Draft revisions are intentionally not live-announced on every update.
  */
 export const TranscriptTurns = (props: TranscriptTurnsProps) => {
-  const [root, setRoot] = useState<ShadowRoot | null>(null);
-  const host = useCallback((node: HTMLDivElement | null) => {
-    if (node) setRoot(node.shadowRoot ?? node.attachShadow({ mode: 'open' }));
-  }, []);
   return (
-    <div ref={host} data-katakit-transcript-turns="">
-      {root &&
-        createPortal(
-          <>
-            <style>{transcriptTurnsStyles}</style>
-            <TranscriptTurnsView {...props} />
-          </>,
-          root
-        )}
-    </div>
+    <ShadowRootHost data-katakit-transcript-turns="">
+      <style>{transcriptTurnsStyles}</style>
+      <TranscriptTurnsView {...props} />
+    </ShadowRootHost>
   );
 };

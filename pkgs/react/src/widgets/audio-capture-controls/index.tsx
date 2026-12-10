@@ -1,5 +1,5 @@
-import { useCallback, useId, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useId } from 'react';
+import { ShadowRootHost } from '../../shadow-root-host';
 import { MicrophoneIndicator } from '../microphone-indicator';
 import { audioCaptureControlsStyles } from './styles';
 
@@ -31,39 +31,31 @@ export const AudioCaptureControls = ({
   onToggle,
 }: AudioCaptureControlsProps) => {
   const statusId = useId();
-  const [root, setRoot] = useState<ShadowRoot | null>(null);
-  const host = useCallback((node: HTMLDivElement | null) => {
-    if (node) setRoot(node.shadowRoot ?? node.attachShadow({ mode: 'open' }));
-  }, []);
   return (
-    <div ref={host} data-katakit-audio-capture-controls="">
-      {root &&
-        createPortal(
-          <>
-            <style>{audioCaptureControlsStyles}</style>
-            <div className="controls">
-              <MicrophoneIndicator active={active} level={level} />
-              <button
-                type="button"
-                disabled={disabled}
-                onClick={onToggle}
-                aria-label={buttonLabel}
-                aria-describedby={statusId}
-              >
-                {buttonText}
-              </button>
-              <span id={statusId} className="status" role="status">
-                {status}
-              </span>
-            </div>
-            {error && (
-              <p className="error" role="alert">
-                {error}
-              </p>
-            )}
-          </>,
-          root
+    <ShadowRootHost data-katakit-audio-capture-controls="">
+      <>
+        <style>{audioCaptureControlsStyles}</style>
+        <div className="controls">
+          <MicrophoneIndicator active={active} level={level} />
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={onToggle}
+            aria-label={buttonLabel}
+            aria-describedby={statusId}
+          >
+            {buttonText}
+          </button>
+          <span id={statusId} className="status" role="status">
+            {status}
+          </span>
+        </div>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
         )}
-    </div>
+      </>
+    </ShadowRootHost>
   );
 };
