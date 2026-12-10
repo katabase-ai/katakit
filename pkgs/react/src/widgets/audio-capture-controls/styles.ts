@@ -76,22 +76,18 @@ export const audioCaptureControlsStyles = `
 .source-activity-tooltip { right: 0; bottom: calc(100% + 5px); }
 .source-activity:hover .source-activity-tooltip, .source-activity:focus-visible .source-activity-tooltip,
 .source-action-wrap:hover .source-action-tooltip, .source-action-wrap:focus-within .source-action-tooltip { visibility: visible; }
-.source-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.source-card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .source-action-wrap { position: relative; display: inline-flex; }
 .source-card-action {
-  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
-  border: 1px solid var(--color-accent, #2563eb); border-radius: var(--radius-input, 8px);
-  background: var(--color-accent, #2563eb); color: var(--color-accent-ink, #fff);
+  display: grid; place-items: center; width: 40px; height: 40px; padding: 0;
+  border: 1px solid var(--color-rule, #d5dce6); border-radius: var(--radius-input, 8px);
+  background: transparent; color: var(--color-ink-2, #455166);
   font: inherit; cursor: pointer;
 }
-.source-card-action svg { display: block; width: 20px; height: 20px; }
+.source-card-action svg { display: block; width: 18px; height: 18px; }
 .source-action-tooltip { top: calc(100% + 6px); left: 0; }
 .source-action-wrap:last-child .source-action-tooltip { left: auto; right: 0; }
-.source-card-action:hover:not(:disabled) { background: var(--color-accent-deep, #1d4ed8); }
-.source-card-action[data-destructive='true'] {
-  background: transparent; color: var(--color-error, #b42318); border-color: var(--color-error, #b42318);
-}
-.source-card-action[data-destructive='true']:hover:not(:disabled) { background: var(--color-error-wash, #fdf0ee); }
+.source-card-action:hover:not(:disabled) { background: var(--color-rule, #d5dce6); color: var(--color-ink, #1a2333); }
 .source-card-action:disabled { opacity: 0.6; cursor: default; }
 .source-error { margin: 4px 0; color: var(--color-error, #b42318); font-size: 0.8125rem; }
 .source-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
