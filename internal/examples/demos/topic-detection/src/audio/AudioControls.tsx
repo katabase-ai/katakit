@@ -32,19 +32,19 @@ const sources: readonly { value: AudioSource; label: string; description: string
     value: 'microphone',
     label: 'Microphone',
     description:
-      'Speak into your microphone. Start asks for microphone access and transcribes your voice on this device.',
+      'Speak live through your microphone. Starting capture requests browser permission and begins transcription. Pause stops listening; Start resumes.',
   },
   {
     value: 'tab',
     label: 'Tab audio',
     description:
-      'Share a browser tab playing speech, such as a YouTube video or livestream. Enable Share tab audio in the browser picker.',
+      'Share a browser tab playing speech, such as a video or livestream. Choose the tab and enable Share tab audio in the browser picker. Cancelling the picker keeps your current source.',
   },
   {
     value: 'clip',
     label: 'Uploaded clip',
     description:
-      'Choose an audio or video file. It plays aloud and transcribes on this device, with pause and resume.',
+      'Choose an audio or video file from your device. It plays aloud while transcribing at playback speed; Pause and Play continue from your position. The file stays on your device.',
   },
 ];
 

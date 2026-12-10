@@ -341,9 +341,21 @@ const CapturePreview = () => {
   const busy = scenario === 'loading';
   const failed = scenario === 'error';
   const presentedSources = [
-    audioSourceOptions[0],
-    audioSourceOptions[2],
-    audioSourceOptions[1],
+    {
+      ...audioSourceOptions[0],
+      description:
+        'Speak live through your microphone. Starting capture requests browser permission and begins transcription. Pause stops listening; Start resumes.',
+    },
+    {
+      ...audioSourceOptions[2],
+      description:
+        'Share a browser tab playing speech, such as a video or livestream. Choose the tab and enable Share tab audio in the browser picker. Cancelling the picker keeps your current source.',
+    },
+    {
+      ...audioSourceOptions[1],
+      description:
+        'Choose an audio or video file from your device. It plays aloud while transcribing at playback speed; Pause and Play continue from your position. The file stays on your device.',
+    },
   ] as const;
   const updateInstance = (id: string, change: Partial<PreviewInstance>) =>
     setInstances(current =>

@@ -54,6 +54,21 @@ test('microphone option starts capture by default; manual mode waits for Start',
   expect(auto.input.start).toHaveBeenCalledOnce();
 });
 
+test('source cards explain permission, tab cancellation and local clip playback', () => {
+  const { input } = fixture();
+  render(<AudioControls input={input} />);
+  fireEvent.click(screen.getByRole('combobox', { name: 'Choose audio source' }));
+  expect(
+    screen.getByText(/Starting capture requests browser permission/, { selector: 'p' })
+  ).toBeTruthy();
+  fireEvent.pointerEnter(screen.getByRole('option', { name: 'Tab audio' }));
+  expect(
+    screen.getByText(/Cancelling the picker keeps your current source/, { selector: 'p' })
+  ).toBeTruthy();
+  fireEvent.pointerEnter(screen.getByRole('option', { name: 'Uploaded clip' }));
+  expect(screen.getByText(/The file stays on your device/, { selector: 'p' })).toBeTruthy();
+});
+
 test('file chooser opens from the option click; cancellation leaves the old source intact', async () => {
   const { input } = fixture();
   render(<AudioControls input={input} />);
