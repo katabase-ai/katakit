@@ -181,6 +181,34 @@ test('a disabled single-source option cannot request capture', () => {
   expect(option('Microphone').getAttribute('aria-selected')).toBe('true');
 });
 
+test('keyboard activation cannot bypass a disabled single-source option', () => {
+  const onSourceChange = vi.fn();
+  const view = render(
+    <AudioCaptureControls
+      mode="single-source"
+      active={false}
+      buttonText="Start"
+      status="Ready"
+      sources={[
+        sources[0],
+        { ...sources[2], action: { label: 'Choose tab', onClick: vi.fn(), disabled: true } },
+      ]}
+      sourceLabel="Choose audio source"
+      value="microphone"
+      onSourceChange={onSourceChange}
+      onToggle={() => {}}
+    />
+  );
+  const root = view.container.firstElementChild!.shadowRoot!;
+  const { trigger, option } = picker(root);
+  fireEvent.click(trigger);
+  fireEvent.keyDown(trigger, { key: 'End' });
+  expect(trigger.getAttribute('aria-activedescendant')).toBe(option('Tab audio').id);
+  fireEvent.keyDown(trigger, { key: 'Enter' });
+  expect(onSourceChange).not.toHaveBeenCalled();
+  expect(option('Microphone').getAttribute('aria-selected')).toBe('true');
+});
+
 test('add-source preview is passive and repeated actions can add instances of the same type', () => {
   const addFile = vi.fn();
   const chooseTab = vi.fn();
