@@ -372,10 +372,23 @@ const timelineScenarios = [
   { value: 'final', label: 'Finalized' },
   { value: 'empty', label: 'Empty' },
 ] as const;
+const timelineOrigins = [
+  { value: 'auto', label: 'First retained' },
+  { value: 'zero', label: '0s (fixed)' },
+  { value: 'clip', label: '1s (clip)' },
+] as const;
+const timelineEnds = [
+  { value: 'auto', label: 'Last retained' },
+  { value: 'clip', label: '2s (clip)' },
+  { value: 'extend', label: '5s (extend)' },
+] as const;
 
 const TimelinePreview = () => {
   const [scenario, setScenario] = useState<(typeof timelineScenarios)[number]['value']>('mixed');
   const [playhead, setPlayhead] = useState(false);
+  const [origin, setOrigin] = useState<(typeof timelineOrigins)[number]['value']>('auto');
+  const [end, setEnd] = useState<(typeof timelineEnds)[number]['value']>('auto');
+  const [earlyPoints, setEarlyPoints] = useState(true);
   const utterance: TimelineItem =
     scenario !== 'draft'
       ? {
@@ -400,20 +413,24 @@ const TimelinePreview = () => {
     scenario === 'empty'
       ? []
       : [
-          {
-            kind: 'point',
-            id: 'capture:1',
-            laneId: 'utterances',
-            label: 'Capture started',
-            timeMs: 0,
-          },
-          {
-            kind: 'point',
-            id: 'capture:2',
-            laneId: 'utterances',
-            label: 'Model ready',
-            timeMs: 30,
-          },
+          ...(earlyPoints
+            ? [
+                {
+                  kind: 'point' as const,
+                  id: 'capture:1',
+                  laneId: 'utterances',
+                  label: 'Capture started',
+                  timeMs: 0,
+                },
+                {
+                  kind: 'point' as const,
+                  id: 'capture:2',
+                  laneId: 'utterances',
+                  label: 'Model ready',
+                  timeMs: 30,
+                },
+              ]
+            : []),
           {
             kind: 'interval',
             id: 'utterance:1',
@@ -465,22 +482,42 @@ const TimelinePreview = () => {
     <section className="widget-preview" aria-label="Timeline preview">
       <PreviewControls
         configuration={
-          <label>
-            <input
-              type="checkbox"
-              checked={playhead}
-              onChange={event => setPlayhead(event.target.checked)}
-            />{' '}
-            Playhead
-          </label>
+          <>
+            <PreviewSelect
+              label="Origin"
+              value={origin}
+              items={timelineOrigins}
+              onValueChange={setOrigin}
+            />
+            <PreviewSelect label="End" value={end} items={timelineEnds} onValueChange={setEnd} />
+            <label>
+              <input
+                type="checkbox"
+                checked={playhead}
+                onChange={event => setPlayhead(event.target.checked)}
+              />{' '}
+              Playhead
+            </label>
+          </>
         }
         scenario={
-          <PreviewSelect
-            label="Items"
-            value={scenario}
-            items={timelineScenarios}
-            onValueChange={setScenario}
-          />
+          <>
+            <PreviewSelect
+              label="Items"
+              value={scenario}
+              items={timelineScenarios}
+              onValueChange={setScenario}
+            />
+            <label>
+              <input
+                type="checkbox"
+                checked={earlyPoints}
+                disabled={scenario === 'empty'}
+                onChange={event => setEarlyPoints(event.target.checked)}
+              />{' '}
+              Retain start points
+            </label>
+          </>
         }
       />
       <div className="widget-preview-stage" data-widget-screenshot="timeline">
@@ -490,6 +527,8 @@ const TimelinePreview = () => {
             { id: 'turns', label: 'Turns' },
           ]}
           items={items}
+          originMs={origin === 'auto' ? undefined : origin === 'zero' ? 0 : 1000}
+          endMs={end === 'auto' ? undefined : end === 'clip' ? 2000 : 5000}
           label="Sample utterances and turns"
           timeLabel="Audio time · sample recording"
           playheadMs={playhead ? 2000 : undefined}

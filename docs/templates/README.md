@@ -37,7 +37,8 @@ Use the initial fixture state after a full page reload:
 - `microphone-indicator`: active, level `0.36`, default size.
 - `audio-capture-controls`: inactive, Ready scenario, Start button.
 - `timeline`: Mixed items (two clustered points, completed utterances, draft text,
-  a completed turn, and a pending turn), with the playhead off and no item selected.
+  a completed turn, and a pending turn), automatic Origin and End, start points
+  retained, with the playhead off and no item selected.
 
 Wait for the widget's shadow-root content to render before capturing. Review the
 PNG alongside the page's alt text and caption. Keep the image and fixture in sync

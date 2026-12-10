@@ -9,8 +9,10 @@ application data; the host owns the data source and clock. See
 
 The preview uses fixed sample data, not a microphone or live recognizer. In the
 local docs viewer, change the scenario to see an empty plot, a revisable draft,
-or a finalized interval; toggle the independent playhead. Select an item to
-inspect its text and timing, or try Lanes, Fit, Follow, and zoom in the widget.
+or a finalized interval. Remove the start points to see the automatic origin
+shift, or set explicit Origin and End bounds to preserve zero, clip bars, or
+reserve empty time. Toggle the independent playhead. Select an item to inspect
+its text and timing, or try Lanes, Fit, Follow, and zoom in the widget.
 
 ## Use Timeline
 
