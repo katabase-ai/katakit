@@ -74,6 +74,7 @@ export const SourcePicker = <Value extends string>(props: SourcePickerProps<Valu
   };
   const choose = (value: Value) => {
     if (props.mode !== 'single') return;
+    if (options.find(option => option.value === value)?.action?.disabled) return;
     // The host requests any browser picker synchronously, before awaiting a source handoff.
     if (props.startOnSelect || value !== props.value)
       props.onChange(value, { start: props.startOnSelect });
