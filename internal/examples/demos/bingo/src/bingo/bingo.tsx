@@ -1,5 +1,6 @@
-import { use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { use, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useObservableLatest } from '@katakit/react';
+import { TranscriptColumn } from '../ui/TranscriptColumn';
 import { useBingoKatakit } from './useBingoKatakit';
 import './style.css';
 import {
@@ -188,10 +189,12 @@ export const Bingo = ({
       {round ? (
         <BingoKatakitWrapper key={round.id} squares={round.squares} />
       ) : (
-        <>
+        <div className="bingo-layout">
           <div className="bingo-empty-board">Choose Play to deal a card.</div>
-          <div className="bingo-live-transcript" role="log" aria-label="Live transcript" />
-        </>
+          <div className="bingo-transcript-pane">
+            <TranscriptColumn completed={[]} />
+          </div>
+        </div>
       )}
     </section>
   );
@@ -260,7 +263,7 @@ const BingoBody = ({
   if (!squares || !marked) return null;
 
   return (
-    <>
+    <div className="bingo-layout">
       <div className="bingo-board">
         <section aria-label="Bingo card">
           <div
@@ -288,38 +291,13 @@ const BingoBody = ({
           <p role="status">Bingo! {winningLines.length} lines complete.</p>
         )}
       </div>
-      <LiveTranscript
-        completed={completed.map(turn => turn.text).join(' ')}
-        current={current?.text}
-        provisional={provisional?.text}
-      />
-    </>
-  );
-};
-
-const LiveTranscript = ({
-  completed,
-  current,
-  provisional,
-}: {
-  completed: string;
-  current?: string;
-  provisional?: string;
-}) => {
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (ref.current) ref.current.scrollLeft = ref.current.scrollWidth;
-  }, [completed, current, provisional]);
-  return (
-    <div
-      ref={ref}
-      className="bingo-live-transcript"
-      role="log"
-      aria-label="Live transcript"
-      aria-live="off"
-    >
-      {[completed, current].filter(Boolean).join(' ')}
-      {provisional && <em> {provisional}</em>}
+      <div className="bingo-transcript-pane">
+        <TranscriptColumn
+          completed={completed}
+          current={current ?? undefined}
+          provisional={provisional?.text}
+        />
+      </div>
     </div>
   );
 };

@@ -41,11 +41,17 @@ test('changing Bingo word lists stops and drains capture before dealing a new ca
   expect(screen.queryByRole('group', { name: 'Click squares to mark or correct them' })).toBeNull();
   fireEvent.click(await screen.findByRole('button', { name: 'Play' }));
   await screen.findByRole('button', { name: 'Pause' });
-  const card = within(
-    await screen.findByRole('group', { name: 'Click squares to mark or correct them' })
-  );
+  const cardElement = await screen.findByRole('group', {
+    name: 'Click squares to mark or correct them',
+  });
+  const card = within(cardElement);
   const square = card.getAllByRole('button')[0]!;
   expect(card.getAllByRole('button')).toHaveLength(25);
+  const layout = cardElement.closest('.bingo-layout')!;
+  expect(
+    layout.children[1]?.contains(screen.getByRole('complementary', { name: 'Transcript' }))
+  ).toBe(true);
+  expect(screen.queryByRole('log', { name: 'Live transcript' })).toBeNull();
   finalText = square.textContent!;
   const settings = screen.getByText('Settings').closest('summary')!;
   expect(settings.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
