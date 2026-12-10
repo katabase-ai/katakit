@@ -11,6 +11,7 @@ export const useMicrophone = () => {
    * enabled.
    */
   const enable = async () => {
+    if (handle) return;
     const stream = await createMicrophoneStream();
     setHandle(stream);
   };
