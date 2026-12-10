@@ -143,12 +143,8 @@
         "slug": "reference/core",
         "children": [
           {
-            "label": "Runtime and lifecycle",
-            "slug": "reference/core/runtime"
-          },
-          {
-            "label": "Built-in event log",
-            "slug": "reference/core/event-log"
+            "label": "makeKatakit",
+            "slug": "reference/core/make-katakit"
           },
           {
             "label": "makeKatakitPlugin",
@@ -212,21 +208,7 @@
       },
       {
         "label": "@katakit/transcription",
-        "slug": "reference/transcription",
-        "children": [
-          {
-            "label": "Browser setup and microphone capture",
-            "slug": "reference/transcription/browser"
-          },
-          {
-            "label": "Transcriber configuration and lifecycle",
-            "slug": "reference/transcription/transcriber"
-          },
-          {
-            "label": "React microphone integration",
-            "slug": "reference/transcription/react"
-          }
-        ]
+        "slug": "reference/transcription"
       }
     ]
   }

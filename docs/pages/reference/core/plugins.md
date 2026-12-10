@@ -1,6 +1,6 @@
 # makeKatakitPlugin
 
-`makeKatakitPlugin({ type, configure, observables?, methods?, effects? })` creates a plugin factory. Calling its `configure(inputOptions)` transforms the input and produces the configured value registered in a [runtime](runtime.md). The callbacks receive that transformed configuration as `options`.
+`makeKatakitPlugin({ type, configure, observables?, methods?, effects? })` creates a plugin factory. Calling its `configure(inputOptions)` transforms the input and produces the configured value registered in a [runtime](make-katakit.md). The callbacks receive that transformed configuration as `options`.
 
 | Callback      | Context                                                           | Result                                       |
 | ------------- | ----------------------------------------------------------------- | -------------------------------------------- |
@@ -12,4 +12,4 @@ Omitted callbacks produce empty collections. A method records an event when it c
 
 Look up another plugin's methods inside the returned method when dependencies can call each other. Mutually dependent `getMethods` calls during method construction can recurse before either collection is cached.
 
-Put plugin-owned setup in `methods[START]` and return its cleanup; the [runtime owner](runtime.md#ownership-and-shutdown) calls `running.stop()` instead of asking each plugin to shut down separately. For a step-by-step example, see [adding a plugin](../../concepts/plugins.md).
+Put plugin-owned setup in `methods[START]` and return its cleanup; the [runtime owner](../core.md#ownership-and-shutdown) calls `running.stop()` instead of asking each plugin to shut down separately. For a step-by-step example, see [adding a plugin](../../concepts/plugins.md).

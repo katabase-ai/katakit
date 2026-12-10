@@ -84,6 +84,6 @@ happens if it completes after a clear or close. The
 [design guide](../event-sourcing/designing.md#own-live-work-and-shutdown) explains those choices,
 including when a complete accepted result is a useful event.
 
-The [structured notes demo](https://github.com/katabase-ai/katakit/tree/main/examples/demos/notes) aborts its active request from the cleanup returned by its `[START]` hook. Its host stops the runtime, without having to know which plugins have work in flight. See the [plugin setup and cleanup example](../reference/core/runtime.md#ownership-and-shutdown).
+The [structured notes demo](https://github.com/katabase-ai/katakit/tree/main/examples/demos/notes) aborts its active request from the cleanup returned by its `[START]` hook. Its host stops the runtime, without having to know which plugins have work in flight. See the [plugin setup and cleanup example](../reference/core.md#ownership-and-shutdown).
 
 Next: [restore and save the message history](persistence.md).

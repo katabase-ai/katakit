@@ -32,7 +32,7 @@ the runtime.
 
 The hook starts the instance in an effect and passes its `stop` function to React
 as cleanup. Do not stop that same instance a second time. Katakit determines the
-order of [plugin cleanups](../core/runtime.md#ownership-and-shutdown).
+order of [plugin cleanups](../core.md#ownership-and-shutdown).
 
 Startup waits until after the initial mount effects, so Strict Mode's
 development-only effect replay leaves the runtime running. Unmounting stops it

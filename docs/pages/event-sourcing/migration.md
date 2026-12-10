@@ -144,7 +144,7 @@ explains how that cursor makes coalesced request triggers safe.
 Define session replacement and shutdown before connecting live inputs. Account for final
 input draining, pending-turn flushing, subscription removal, cancellation, and late-result
 rejection. A new runtime does not automatically stop the old one's resources. Consult
-[ownership and shutdown](../reference/core/runtime.md#ownership-and-shutdown) for the actual API limits.
+[ownership and shutdown](../reference/core.md#ownership-and-shutdown) for the actual API limits.
 
 ## 6. Prove the cutover
 

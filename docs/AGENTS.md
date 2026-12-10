@@ -32,11 +32,11 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   feature or starter independently of the page's documentation maturity. Do not copy a
   subject rating into tutorials or individual symbol pages; link to its canonical page.
   See [How we track maturity levels](pages/contributing/how-we-track-maturity-levels.md).
-- `reference/core.md` and `reference/transcription.md` are package overviews and
-  canonical rating pages. Their topic pages live in same-named directories and appear
-  beneath the package in navigation. Keep the overview URLs and existing section
-  fragments usable when moving details into a topic page; link directly to the topic
-  page from new references. Topic pages do not inherit a subject rating.
+- `reference/core.md` owns the example, built-in event log, and ownership guidance,
+  as well as the canonical Core rating. Its API pages live in `reference/core/` beneath
+  it in navigation. Keep existing overview sections usable and link directly to API
+  pages for their contracts. `reference/transcription.md` remains a single-page reference.
+  API pages do not inherit a subject rating.
 - Keep package README files focused on package setup and entry points; link to
   authored pages for extended explanations instead of maintaining duplicate prose.
 - Each page needs a level-one title. Directories define page URLs; a section's
@@ -61,9 +61,8 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   Application starters explicitly orders React, Chrome extension, Electron, and Obsidian directly under
   the section without changing their URLs. The WIP MCP App page is omitted from navigation.
   Reference lists package pages directly under their full `@katakit/*` names, retaining
-  existing plugin URLs. Under `@katakit/core`, list runtime, event log, plugin definitions,
-  effects, then reactive helpers. Under `@katakit/transcription`, list browser setup,
-  transcriber configuration, then React microphone integration. Under `@katakit/react`, list `useKatakit`, `useKatakitInit`,
+  existing plugin URLs. Under `@katakit/core`, list `makeKatakit`, plugin definitions,
+  effects, then reactive helpers. Under `@katakit/react`, list `useKatakit`, `useKatakitInit`,
   `useObservable`, and `useObservableLatest` first, followed by KatakitDevTools and
   the remaining components alphabetically by public name. Each hook has its own
   reference page; the React landing page explains how to choose hooks and who owns

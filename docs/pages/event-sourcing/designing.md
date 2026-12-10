@@ -225,7 +225,7 @@ Katakit instance. A plugin returns its cleanup from `[START]`: ingestion finaliz
 text and cancels its timer; a plugin that owns a request can abort it and reject late
 results. The host releases its own capture and view subscriptions. On session replacement,
 prevent callbacks from the old session from writing into the new one. See
-[ownership and shutdown](../reference/core/runtime.md#ownership-and-shutdown) for cleanup order.
+[ownership and shutdown](../reference/core.md#ownership-and-shutdown) for cleanup order.
 
 ## Verify the design
 

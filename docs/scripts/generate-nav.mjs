@@ -128,32 +128,18 @@ export const buildNav = (directory = pages) => {
     });
   }
 
-  // Keep package overview URLs while nesting authored topic pages below them.
+  // Keep the Core overview URL while nesting authored API pages below it.
   if (directory === join(pages, 'reference')) {
-    const topics = new Map(
-      ['core', 'transcription'].map(name => {
-        const section = items.find(item => item.label === name && !item.slug);
-        if (!section) throw new Error(`Missing ${name} reference topics`);
-        return [name, section.children];
-      })
-    );
+    const core = items.find(item => item.label === 'core' && !item.slug);
+    if (!core) throw new Error('Missing core reference topics');
     return items
-      .filter(item => !topics.has(item.label) || !!item.slug)
+      .filter(item => item !== core)
       .flatMap(item => (item.slug === 'reference/plugins' ? item.children : [item]))
-      .map(item => {
-        const name = item.slug?.replace('reference/', '');
-        return topics.has(name) ? { ...item, children: topics.get(name) } : item;
-      })
+      .map(item => (item.slug === 'reference/core' ? { ...item, children: core.children } : item))
       .toSorted((a, b) => a.label.localeCompare(b.label, 'en'));
   }
   if (directory === join(pages, 'reference/core')) {
-    const order = ['runtime', 'event-log', 'plugins', 'effects', 'reactive-helpers'];
-    return items.toSorted(
-      (a, b) => order.indexOf(a.slug.split('/').at(-1)) - order.indexOf(b.slug.split('/').at(-1))
-    );
-  }
-  if (directory === join(pages, 'reference/transcription')) {
-    const order = ['browser', 'transcriber', 'react'];
+    const order = ['make-katakit', 'plugins', 'effects', 'reactive-helpers'];
     return items.toSorted(
       (a, b) => order.indexOf(a.slug.split('/').at(-1)) - order.indexOf(b.slug.split('/').at(-1))
     );

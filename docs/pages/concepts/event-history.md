@@ -62,4 +62,4 @@ The event log replays stored events synchronously when the projection subscribes
 
 `get()` reads once. A UI should subscribe to `messages$` to receive updates. That subscription's owner must unsubscribe when the view goes away. Core's property helper keeps its own subscription; removing a UI subscription does not dispose the runtime.
 
-Next: [put this projection inside a plugin](plugins.md). See the [built-in event log](../reference/core/event-log.md) for the replay contract.
+Next: [put this projection inside a plugin](plugins.md). See the [built-in event log](../reference/core.md#built-in-event-log) for the replay contract.

@@ -22,7 +22,7 @@ Follow the [starter README](https://github.com/katabase-ai/katakit/blob/main/exa
 
 ### Hosting and model assets
 
-Production hosting needs HTTPS and COOP/COEP response headers for Moonshine's shared-memory WASM runtime. Vite supplies these headers locally; deployment must supply them too. `vite.config.ts` packages the worker, worklet, WASM, and SDK assets. See [browser transcription setup](../reference/transcription/browser.md) for hosting and recognition requirements.
+Production hosting needs HTTPS and COOP/COEP response headers for Moonshine's shared-memory WASM runtime. Vite supplies these headers locally; deployment must supply them too. `vite.config.ts` packages the worker, worklet, WASM, and SDK assets. See [Transcription utilities](../reference/transcription.md) for hosting and recognition requirements.
 
 ### Data and input lifetime
 

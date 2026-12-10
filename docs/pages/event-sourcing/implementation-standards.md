@@ -45,7 +45,7 @@ look for in the implementation.
 7. **Define the session boundary in code and tests.** Specify whether a new round gets a
    new runtime or a clear records an event in the existing history. State separately what
    happens to capture, pending work, and connections. The runtime owner drains host inputs
-   and [stops the running instance](../reference/core/runtime.md#ownership-and-shutdown).
+   and [stops the running instance](../reference/core.md#ownership-and-shutdown).
    Each plugin returns its own cleanup from `[START]`.
 
 8. **Require a replay test for content changes.** Run a live sequence, capture its events,

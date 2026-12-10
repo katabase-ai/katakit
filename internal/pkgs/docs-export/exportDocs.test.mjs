@@ -55,18 +55,23 @@ test('export contains authored pages but no generated API pages or files', async
     const hook = manifest.pages.find(
       page => page.sourcePath === 'docs/pages/reference/react/use-observable.md'
     );
-    const coreTopic = manifest.pages.find(page => page.slug === 'reference/core/event-log');
-    const transcriptionTopic = manifest.pages.find(
-      page => page.slug === 'reference/transcription/browser'
-    );
+    const coreTopic = manifest.pages.find(page => page.slug === 'reference/core/make-katakit');
     assert.ok(core);
     assert.ok(hook);
     assert.ok(coreTopic);
-    assert.ok(transcriptionTopic);
+    assert.ok(
+      manifest.pages.every(
+        page => page.slug !== 'reference/core/runtime' && page.slug !== 'reference/core/event-log'
+      )
+    );
+    assert.ok(manifest.pages.some(page => page.slug === 'reference/transcription'));
+    assert.ok(manifest.pages.every(page => !page.slug.startsWith('reference/transcription/')));
     assert.match(
       await readFile(join(output, core.file), 'utf8'),
       /^---\nsubjectMaturity:\n  kind: feature\n  level: unknown\n---\n/
     );
+    assert.match(await readFile(join(output, core.file), 'utf8'), /## Built-in event log/);
+    assert.match(await readFile(join(output, core.file), 'utf8'), /## Ownership and shutdown/);
     assert.doesNotMatch(await readFile(join(output, hook.file), 'utf8'), /subjectMaturity:/);
     assert.doesNotMatch(await readFile(join(output, coreTopic.file), 'utf8'), /subjectMaturity:/);
     assert.ok(

@@ -36,7 +36,7 @@ Audio is discarded after local recognition; model weights download from the prov
 
 ## Make it yours
 
-- **Change the input:** adapt `src/capture.ts` and `src/offscreen.ts`, keeping PCM format, stream-ID ordering, and track ownership explicit. See [transcriber configuration](../reference/transcription/transcriber.md).
+- **Change the input:** adapt `src/capture.ts` and `src/offscreen.ts`, keeping PCM format, stream-ID ordering, and track ownership explicit. See [Transcription utilities](../reference/transcription.md).
 - **Change application behavior:** configure plugins in `src/kit.ts`; keep application content replayable from events rather than a separate writable store.
 - **Change the interface:** edit `src/sidepanel.ts`. Account for a panel attaching to an already-running recording and reconstructing turns from saved segments.
 - **Add persistence:** replace the session-only retention policy deliberately. Define what survives a browser restart and how Clear removes it; never persist live tracks or recognition resources.
