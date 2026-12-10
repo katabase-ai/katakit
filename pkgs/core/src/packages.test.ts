@@ -150,6 +150,7 @@ describe('published packages', () => {
           completedTurns: [{ id: 'first', text: 'Hello', participantName: 'Alex', startMs: 0, endMs: 1200 }],
           provisionalParticipantName: 'Morgan',
           showParticipants: true,
+          maxRows: 3,
           showIndices: false,
           showTimestamps: false,
           showDuration: true,

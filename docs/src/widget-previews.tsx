@@ -159,6 +159,7 @@ const TranscriptPreview = () => {
   const [showDuration, setShowDuration] = useState(false);
   const [showIndices, setShowIndices] = useState(true);
   const [showParticipants, setShowParticipants] = useState(false);
+  const [maxRows, setMaxRows] = useState<number | undefined>(undefined);
   const rowCount = transcriptScenarioRows[scenario];
   // The last two rows are current and provisional speech in each nonempty fixture.
   const turns = Array.from({ length: Math.max(0, rowCount - 2) }, (_, index) => {
@@ -214,6 +215,21 @@ const TranscriptPreview = () => {
               />{' '}
               Show participants
             </label>
+            <label>
+              Max rows
+              <input
+                className="site-select widget-preview-limit"
+                type="number"
+                min="0"
+                step="1"
+                placeholder="All"
+                value={maxRows ?? ''}
+                onChange={event => {
+                  const value = event.target.valueAsNumber;
+                  setMaxRows(Number.isFinite(value) ? Math.max(0, Math.floor(value)) : undefined);
+                }}
+              />
+            </label>
           </>
         }
         scenario={
@@ -244,6 +260,7 @@ const TranscriptPreview = () => {
           showIndices={showIndices}
           showTimestamps={showTimestamps}
           showParticipants={showParticipants}
+          maxRows={maxRows}
         />
       </div>
     </section>

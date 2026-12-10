@@ -10,7 +10,7 @@ an empty, short (3 lines), medium (12 lines), or long (50 lines) transcript; cha
 the ordering; or toggle indices, start times, durations, and participant names
 independently. The
 nonempty scenarios count the current and provisional rows, with provisional text
-in italics.
+in italics. Set a maximum number of displayed rows to inspect a shorter window.
 
 ## Use TranscriptTurns
 
@@ -51,6 +51,14 @@ Pass optional `participantName` values on completed and current turns, and
 them in an aligned column; it defaults to false, and unknown names leave empty
 cells. Names come from the host, not the widget. The ingestion adapter cannot
 infer completed-turn names because ingestion turns do not retain speakers.
+
+Set `maxRows` to a nonnegative integer to render at most that many of the newest
+rows, counting current and provisional text. The default shows every row. The
+selection is made before `order` changes display order, so `order="oldest-first"`
+still shows the latest rows in chronological order. Original turn numbers and
+live announcements from newly completed turns are unchanged. This limits rows,
+not wrapped lines of text or the caller's data; `layout="compact"` independently
+limits the panel height and scrolls its content.
 
 `startMs` and `endMs` are optional audio offsets. If there is no trustworthy timing,
 omit them. By default starting timestamps appear when supplied; `showTimestamps={false}`

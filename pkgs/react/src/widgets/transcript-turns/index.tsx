@@ -44,6 +44,8 @@ export type TranscriptTurnsProps = TranscriptTurnsContent & {
   showDuration?: boolean;
   /** Show caller-supplied participant names in an aligned column; defaults to false. */
   showParticipants?: boolean;
+  /** Show at most the newest N rows, including current and provisional; omit for all rows. */
+  maxRows?: number;
   /** Return undefined for absent or deliberately hidden timestamps. */
   formatTime?: (ms?: number) => string | undefined;
   /** Accessible name inside the shadow root; defaults to Transcript. */
@@ -79,6 +81,7 @@ const TranscriptTurnsView = ({
   showTimestamps = true,
   showDuration = false,
   showParticipants = false,
+  maxRows,
   formatTime = defaultTime,
   label = 'Transcript',
   emptyMessage = 'No turns yet.',
@@ -111,8 +114,15 @@ const TranscriptTurnsView = ({
     state: 'completed' | 'current';
   }[] = completedTurns.map((turn, index) => ({ turn, number: index + 1, state: 'completed' }));
   if (currentTurn) turns.push({ turn: currentTurn, number: turns.length + 1, state: 'current' });
-  const ordered = order === 'newest-first' ? turns.toReversed() : turns;
-  const draft = provisionalText && (
+  const rowLimit =
+    maxRows !== undefined && Number.isSafeInteger(maxRows) && maxRows >= 0
+      ? maxRows
+      : turns.length + Number(Boolean(provisionalText));
+  const showDraft = Boolean(provisionalText) && rowLimit > 0;
+  const turnLimit = Math.max(0, rowLimit - Number(showDraft));
+  const visibleTurns = turnLimit ? turns.slice(-turnLimit) : [];
+  const ordered = order === 'newest-first' ? visibleTurns.toReversed() : visibleTurns;
+  const draft = showDraft && provisionalText && (
     <article className="entry" data-state="provisional">
       {showIndices && <span className="index" aria-hidden="true" />}
       {showTimestamps && <span className="time" aria-hidden="true" />}

@@ -138,6 +138,50 @@ test('shows caller-supplied participant names with blank aligned cells only when
   );
 });
 
+test('caps the newest rows across all states without renumbering or discarding announcements', () => {
+  const completedTurns = [
+    { id: 'a', text: 'first' },
+    { id: 'b', text: 'second' },
+    { id: 'c', text: 'third' },
+  ];
+  const props = {
+    completedTurns,
+    currentTurn: { text: 'current' },
+    provisionalText: 'draft',
+  };
+  const view = render(<TranscriptTurns {...props} maxRows={3} />);
+  expect(entries(view.container).map(row => row.textContent)).toEqual([
+    'draft',
+    '04current',
+    '03third',
+  ]);
+  view.rerender(<TranscriptTurns {...props} maxRows={3} order="oldest-first" />);
+  expect(entries(view.container).map(row => row.textContent)).toEqual([
+    '03third',
+    '04current',
+    'draft',
+  ]);
+  view.rerender(<TranscriptTurns {...props} maxRows={2} />);
+  expect(entries(view.container).map(row => row.textContent)).toEqual(['draft', '04current']);
+  view.rerender(<TranscriptTurns {...props} maxRows={1} />);
+  expect(entries(view.container).map(row => row.textContent)).toEqual(['draft']);
+  view.rerender(<TranscriptTurns {...props} maxRows={0} />);
+  expect(entries(view.container)).toHaveLength(0);
+  view.rerender(<TranscriptTurns {...props} provisionalText={undefined} maxRows={2} />);
+  expect(entries(view.container).map(row => row.textContent)).toEqual(['04current', '03third']);
+  view.rerender(
+    <TranscriptTurns
+      {...props}
+      maxRows={2}
+      completedTurns={[...completedTurns, { id: 'd', text: 'fourth' }]}
+    />
+  );
+  expect(entries(view.container).map(row => row.textContent)).toEqual(['draft', '05current']);
+  expect(shadow(view.container).querySelector('[aria-live]')?.textContent).toBe('Turn 4: fourth');
+  view.rerender(<TranscriptTurns {...props} maxRows={-1} />);
+  expect(entries(view.container)).toHaveLength(5);
+});
+
 test('supports missing time, labels, formatting and empty content without making up durations', () => {
   const view = render(
     <TranscriptTurns completedTurns={[]} label="Audio transcript" emptyMessage="Speak now" />
