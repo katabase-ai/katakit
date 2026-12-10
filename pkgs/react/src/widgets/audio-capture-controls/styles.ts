@@ -20,7 +20,7 @@ export const audioCaptureControlsStyles = `
 .empty-indicator { display: inline-flex; align-items: center; }
 .source-instance { position: relative; min-width: 0; max-width: 100%; }
 .source-trigger {
-  display: flex; align-items: center; justify-content: center; width: 52px; height: 52px;
+  position: relative; display: flex; align-items: center; justify-content: center; width: 52px; height: 52px;
   padding: 3px; border: 1px solid var(--color-rule-2, #778599);
   border-radius: var(--radius-input, 8px); background: var(--color-paper-2, #f0f3f8);
   color: var(--color-ink, #1a2333); font: inherit; cursor: pointer;
@@ -30,6 +30,12 @@ export const audioCaptureControlsStyles = `
   outline: 2px solid var(--color-focus, #175fc9); outline-offset: 2px;
 }
 .source-trigger:disabled { opacity: 0.6; cursor: default; }
+.source-error-marker {
+  position: absolute; top: 1px; right: 1px; display: grid; place-items: center;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--color-error, #b42318); color: #fff;
+  font: 700 0.75rem/1 system-ui, sans-serif;
+}
 .source-card {
   position: absolute; top: calc(100% + 8px); z-index: 30;
   width: max-content; min-width: 14rem; max-width: calc(100vw - 32px); padding: 14px;

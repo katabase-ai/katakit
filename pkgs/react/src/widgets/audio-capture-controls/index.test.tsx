@@ -389,6 +389,45 @@ test('source cards use native buttons, Escape dismissal and per-action disabling
   expect(picker(root).trigger.disabled).toBe(true);
 });
 
+test('instance errors remain visible when their card is closed', () => {
+  const options = [{ ...sources[2], action: { label: 'Choose tab', onClick: () => {} } }];
+  const instance = {
+    id: 'tab-1',
+    source: 'tab',
+    label: 'Shared tab',
+    status: 'Disconnected',
+    active: false,
+    error: 'Tab sharing ended',
+    actions: [{ label: 'Remove', onClick: () => {} }],
+  };
+  const view = render(
+    <AudioCaptureControls
+      mode="multiple-sources"
+      sources={options}
+      sourceLabel="Add audio source"
+      instances={[instance]}
+    />
+  );
+  const root = view.container.firstElementChild!.shadowRoot!;
+  const trigger = root.querySelector<HTMLButtonElement>('.source-trigger')!;
+  expect(trigger.querySelector('.source-error-marker')?.textContent).toBe('!');
+  expect(trigger.getAttribute('aria-label')).toContain('error');
+  expect(root.querySelector('[role="alert"]')?.textContent).toContain('Tab sharing ended');
+  fireEvent.click(trigger);
+  expect(root.querySelector('.source-card .source-error')?.textContent).toBe('Tab sharing ended');
+  expect(root.querySelectorAll('[role="alert"]')).toHaveLength(1);
+  view.rerender(
+    <AudioCaptureControls
+      mode="multiple-sources"
+      sources={options}
+      sourceLabel="Add audio source"
+      instances={[{ ...instance, error: undefined }]}
+    />
+  );
+  expect(trigger.querySelector('.source-error-marker')).toBeNull();
+  expect(root.querySelector('[role="alert"]')).toBeNull();
+});
+
 test('instance card stays within the viewport beside icon-only indicators', () => {
   const view = render(
     <AudioCaptureControls

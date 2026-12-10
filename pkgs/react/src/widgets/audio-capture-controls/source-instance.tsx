@@ -75,7 +75,7 @@ export const SourceInstance = <Value extends string>({
       window.removeEventListener('resize', place);
       window.removeEventListener('scroll', place, true);
     };
-  }, [expanded, instance.actions.length]);
+  }, [expanded, instance.actions.length, instance.error, instance.label, instance.status]);
   return (
     <li
       ref={container}
@@ -87,7 +87,7 @@ export const SourceInstance = <Value extends string>({
         ref={trigger}
         type="button"
         className="source-trigger"
-        aria-label={`${instance.label}, ${instance.status}, controls`}
+        aria-label={`${instance.label}, ${instance.status}${instance.error ? ', error' : ''}, controls`}
         aria-expanded={expanded}
         aria-controls={expanded ? id : undefined}
         disabled={disabled}
@@ -99,6 +99,11 @@ export const SourceInstance = <Value extends string>({
             level={instance.level}
           />
         </span>
+        {instance.error && (
+          <span className="source-error-marker" aria-hidden="true">
+            !
+          </span>
+        )}
       </button>
       {expanded && (
         <div
@@ -137,14 +142,10 @@ export const SourceInstance = <Value extends string>({
               </button>
             ))}
           </div>
-          {instance.error && (
-            <p role="alert" className="source-error">
-              {instance.error}
-            </p>
-          )}
+          {instance.error && <p className="source-error">{instance.error}</p>}
         </div>
       )}
-      {instance.error && !expanded && (
+      {instance.error && (
         <span role="alert" className="source-visually-hidden">
           {instance.label}: {instance.error}
         </span>

@@ -100,7 +100,9 @@ the **Add audio source** selector. Each added instance replaces that empty state
 with an icon-only microphone-shaped indicator, reflecting its own activity and
 level regardless of whether the source is a file, tab, or microphone. Click an
 indicator to reveal its name, status, and horizontal action buttons in a card;
-the Add audio source selector stays available for further instances.
+the Add audio source selector stays available for further instances. An instance
+with an `error` shows a marker on its indicator, with the full error in its card
+and an accessible alert even while the card is closed.
 
 For a file instance, supply Play/Pause and Remove actions; for a microphone,
 Start/Pause and Remove. A tab offers Ignore/Resume and Remove, not Pause or
