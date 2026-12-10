@@ -26,6 +26,7 @@ export const audioCaptureControlsStyles = `
   color: var(--color-ink, #1a2333); font: inherit; cursor: pointer;
 }
 .source-trigger:hover:not(:disabled) { background: var(--color-accent-wash, #e8f0fd); }
+.source-trigger > span { pointer-events: none; }
 .source-trigger:focus-visible, .source-card-action:focus-visible {
   outline: 2px solid var(--color-focus, #175fc9); outline-offset: 2px;
 }
