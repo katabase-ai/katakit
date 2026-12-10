@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # AudioCaptureControls
 
 `AudioCaptureControls` from `@katakit/react` combines a

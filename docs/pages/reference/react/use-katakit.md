@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # useKatakit
 
 `useKatakit(kit)` starts and stops a component-owned Katakit runtime. Pass a stable,

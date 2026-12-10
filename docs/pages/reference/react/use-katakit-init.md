@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # useKatakitInit
 
 `useKatakitInit(() => makeKatakit(config))` creates a component-owned Katakit

@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Add a plugin and an effect
 
 The [previous step](event-history.md) derived a list directly in `main.ts`. Move that calculation into a plugin so an application can look up the list and call `addMessage(text)` without handling event shapes itself.

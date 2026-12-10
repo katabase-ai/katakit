@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # How to get started
 
 You can improve a guide, fix a bug, or build a demo or plugin. If you haven't chosen

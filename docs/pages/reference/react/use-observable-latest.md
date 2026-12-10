@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # useObservableLatest
 
 `useObservableLatest(source$)` returns the current value of an observable that

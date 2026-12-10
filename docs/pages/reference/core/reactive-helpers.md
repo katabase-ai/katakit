@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Reactive helpers
 
 An **observable** is a stream of values. A **projection** accumulates events into a derived value, such as the count in the [Core example](../core.md#example). Keep projections deterministic so replay reconstructs the same content without network requests or new IDs.

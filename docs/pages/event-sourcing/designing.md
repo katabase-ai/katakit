@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Designing event-sourced applications
 
 Event sourcing makes recorded events the authority for application content. A **projection**

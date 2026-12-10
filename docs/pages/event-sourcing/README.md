@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Event Sourcing
 
 The [Tutorial](../concepts/README.md) builds a message list from recorded events.

@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Start a runtime
 
 A runtime connects configured plugins and provides an event log. Describe a message with a TypeScript type.

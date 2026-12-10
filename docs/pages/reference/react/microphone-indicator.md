@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # MicrophoneIndicator
 
 `MicrophoneIndicator` from `@katakit/react` shows microphone activity and input

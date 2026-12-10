@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Event-sourcing implementation standards
 
 After the [message-list tutorial](../concepts/README.md), use these standards to review a new

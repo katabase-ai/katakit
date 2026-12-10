@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # makeKatakit
 
 `makeKatakit` connects configured plugins in one runtime. Each runtime has its own built-in [event log](../core.md#built-in-event-log); the application owns host inputs and calls `running.stop()` when the session ends. See the [Core example](../core.md#example) for a runtime that records messages and derives a count.

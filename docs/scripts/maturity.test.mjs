@@ -16,86 +16,100 @@ test('all authored pages have valid maturity metadata', () => {
 
 test('untagged pages default to pure vibes without changing their Markdown', () => {
   const markdown = '# A page\n\n---\n\nContent';
-  assert.deepEqual(parseMaturity(markdown), { markdown, maturity: { level: 'pure vibes' } });
+  assert.deepEqual(parseMaturity(markdown), {
+    markdown,
+    documentationMaturity: { level: 'pure vibes' },
+  });
 });
 
-test('front matter is removed and the allowed maturity levels are retained', () => {
+test('front matter is removed and the allowed documentation levels are retained', () => {
   for (const level of ['pure vibes', 'reviewed', 'carefully edited']) {
-    assert.deepEqual(parseMaturity(`---\nmaturity:\n  level: ${level}\n---\n\n# A page`), {
-      markdown: '\n# A page',
-      maturity: { level },
-    });
+    assert.deepEqual(
+      parseMaturity(`---\ndocumentationMaturity:\n  level: ${level}\n---\n\n# A page`),
+      {
+        markdown: '\n# A page',
+        documentationMaturity: { level },
+      }
+    );
   }
 });
 
-test('notes are optional and kept as plain text', () => {
+test('the note is optional and kept as plain text', () => {
   assert.deepEqual(
     parseMaturity(
-      '---\nmaturity:\n  notes: Check the API: details may change.\n  level: reviewed\n---\n# Title'
+      '---\ndocumentationMaturity:\n  note: Check the API: details may change.\n  level: reviewed\n---\n# Title'
     ),
     {
       markdown: '# Title',
-      maturity: { level: 'reviewed', notes: 'Check the API: details may change.' },
+      documentationMaturity: { level: 'reviewed', note: 'Check the API: details may change.' },
     }
   );
   assert.deepEqual(parseMaturity('---\ntitle: Example\n---\n# Title'), {
     markdown: '# Title',
-    maturity: { level: 'pure vibes' },
+    documentationMaturity: { level: 'pure vibes' },
   });
 });
 
-test('only explicit subject metadata adds a feature rating', () => {
+test('only explicit feature metadata adds a feature rating', () => {
   for (const level of ['experimental', 'beta', 'stable', 'unknown']) {
     assert.deepEqual(
       parseMaturity(
-        `---\nsubjectMaturity:\n  level: ${level}\n  notes: Limited by the host.\n---\n# Subject`
+        `---\nfeatureMaturity:\n  level: ${level}\n  note: Limited by the host.\n---\n# Subject`
       ),
       {
         markdown: '# Subject',
-        maturity: { level: 'pure vibes' },
-        subjectMaturity: { level, notes: 'Limited by the host.' },
+        documentationMaturity: { level: 'pure vibes' },
+        featureMaturity: { level, note: 'Limited by the host.' },
       }
     );
   }
   assert.deepEqual(
     parseMaturity(
-      '---\nmaturity:\n  level: reviewed\nsubjectMaturity:\n  level: unknown\n---\n# Subject'
+      '---\ndocumentationMaturity:\n  level: reviewed\nfeatureMaturity:\n  level: unknown\n---\n# Subject'
     ),
     {
       markdown: '# Subject',
-      maturity: { level: 'reviewed' },
-      subjectMaturity: { level: 'unknown' },
+      documentationMaturity: { level: 'reviewed' },
+      featureMaturity: { level: 'unknown' },
     }
   );
 });
 
-test('invalid or incomplete maturity values fail rather than silently defaulting', () => {
+test('invalid or incomplete documentation maturity fails rather than silently defaulting', () => {
   for (const yaml of [
-    'maturity:\n  level: stable',
-    'maturity:',
-    'maturity:\n  notes: Missing level',
-    'maturity:\n  level: beta',
-    'maturity:\n  level: reviewed\n  level: carefully edited',
-    'maturity:\n  level: reviewed\nmaturity:\n  level: carefully edited',
-    'maturity:\n  level: reviewed\n  unsupported: value',
-    'maturity: reviewed',
+    'documentationMaturity:\n  level: stable',
+    'documentationMaturity:',
+    'documentationMaturity:\n  note: Missing level',
+    'documentationMaturity:\n  level: beta',
+    'documentationMaturity:\n  level: reviewed\n  level: carefully edited',
+    'documentationMaturity:\n  level: reviewed\ndocumentationMaturity:\n  level: carefully edited',
+    'documentationMaturity:\n  level: reviewed\n  unsupported: value',
+    'documentationMaturity:\n  level: reviewed\n  notes: Old field',
+    'documentationMaturity: reviewed',
   ]) {
     assert.throws(() => parseMaturity(`---\n${yaml}\n---\n# Title`));
   }
 });
 
-test('malformed subject metadata fails rather than claiming a status', () => {
+test('malformed feature metadata fails rather than claiming a status', () => {
   for (const yaml of [
-    'subjectMaturity:',
-    'subjectMaturity: beta',
-    'subjectMaturity:\n  kind: feature\n  level: beta',
-    'subjectMaturity:\n  kind: starter\n  level: beta',
-    'subjectMaturity:\n  notes: Missing level',
-    'subjectMaturity:\n  level: approved',
-    'subjectMaturity:\n  level: stable\n  level: beta',
-    'subjectMaturity:\n  level: beta\n  extra: value',
-    'subjectMaturity:\n  level: beta\nsubjectMaturity:\n  level: stable',
+    'featureMaturity:',
+    'featureMaturity: beta',
+    'featureMaturity:\n  kind: feature\n  level: beta',
+    'featureMaturity:\n  kind: starter\n  level: beta',
+    'featureMaturity:\n  note: Missing level',
+    'featureMaturity:\n  level: approved',
+    'featureMaturity:\n  level: stable\n  level: beta',
+    'featureMaturity:\n  level: beta\n  extra: value',
+    'featureMaturity:\n  level: beta\n  notes: Old field',
+    'featureMaturity:\n  level: beta\nfeatureMaturity:\n  level: stable',
   ]) {
     assert.throws(() => parseMaturity(`---\n${yaml}\n---\n# Title`), yaml);
+  }
+});
+
+test('old maturity object names fail rather than silently losing a rating', () => {
+  for (const name of ['maturity', 'subjectMaturity']) {
+    assert.throws(() => parseMaturity(`---\n${name}:\n  level: reviewed\n---\n# Title`), name);
   }
 });

@@ -1,7 +1,7 @@
 ---
-subjectMaturity:
+featureMaturity:
   level: experimental
-  notes: A real chat host has not yet rendered this card.
+  note: A real chat host has not yet rendered this card.
 ---
 
 # MCP App card — WIP

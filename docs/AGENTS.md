@@ -28,7 +28,7 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
 - Describe public symbols beside their source declarations with JSDoc. The exporter
   validates public symbols but does not publish generated API pages; explain contracts
   readers need in authored Reference pages, without a separate page for every type.
-- Use `subjectMaturity` only on a canonical feature overview or a starter guide. Rate the
+- Use `featureMaturity` only on a canonical feature overview or a starter guide. Rate the
   feature (including a copyable starter) independently of the page's documentation maturity.
   Do not copy a feature rating into tutorials or individual symbol pages; link to its canonical page.
   See [How we track maturity levels](pages/contributing/how-we-track-maturity-levels.md).
@@ -38,7 +38,7 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   aliases beside the corresponding API links when moving a heading; the local viewer
   renders only that exact empty-anchor form. Link directly to API pages for their
   contracts. `reference/transcription.md` remains a single-page reference.
-  API pages do not inherit a subject rating.
+  API pages do not inherit a feature rating.
 - Keep package README files focused on package setup and entry points; link to
   authored pages for extended explanations instead of maintaining duplicate prose.
 - Each page needs a level-one title. Directories define page URLs; a section's

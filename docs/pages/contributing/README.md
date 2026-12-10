@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Contributing
 
 Contribute to Katakit by improving a demo, fixing a bug, building a reusable package,

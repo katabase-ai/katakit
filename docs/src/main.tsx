@@ -505,8 +505,8 @@ const Page = () => {
             {
               sourceHref: `https://github.com/katabase-ai/katakit/blob/main/docs/pages/${sourcePath}`,
               markdownHref: markdownUrls[`../pages/${sourcePath}`],
-              maturity: source.maturity,
-              subjectMaturity: source.subjectMaturity,
+              documentationMaturity: source.documentationMaturity,
+              featureMaturity: source.featureMaturity,
             },
           ],
         ]}

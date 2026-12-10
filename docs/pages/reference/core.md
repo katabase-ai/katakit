@@ -1,5 +1,7 @@
 ---
-subjectMaturity:
+documentationMaturity:
+  level: reviewed
+featureMaturity:
   level: unknown
 ---
 

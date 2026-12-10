@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # makeEffect
 
 `makeEffect({ on, backpressure, handler })` creates an effect. `on` is an RxJS observable. `handler(value)` can return `void` or a promise; the runtime subscribes when it starts.

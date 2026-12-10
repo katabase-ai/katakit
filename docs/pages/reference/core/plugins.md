@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # makeKatakitPlugin
 
 `makeKatakitPlugin({ type, configure, observables?, methods?, effects? })` creates a plugin factory. Calling its `configure(inputOptions)` transforms the input and produces the configured value registered in a [runtime](make-katakit.md). The callbacks receive that transformed configuration as `options`.

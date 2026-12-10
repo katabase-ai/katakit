@@ -1,5 +1,5 @@
 ---
-subjectMaturity:
+featureMaturity:
   level: unknown
 ---
 
