@@ -13,6 +13,6 @@ export type TranscriptionWorkerRequest =
 export type TranscriptionWorkerResponse =
   | { type: 'complete'; id: number }
   | { type: 'progress'; progress?: number }
-  | { type: 'provisional'; text: string }
+  | { type: 'provisional'; text: string; segment?: TranscriptionSegment }
   | { type: 'final'; segment: TranscriptionSegment }
   | { type: 'error'; code: TranscriptionErrorCode; message: string };

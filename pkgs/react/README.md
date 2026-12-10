@@ -11,6 +11,10 @@ renders host-supplied capture state and audio levels without taking over capture
 The [audio capture controls](../../docs/pages/reference/react/audio-capture-controls.md)
 compose that indicator with a host-wired button and status.
 
+For a production-facing plot, render `Timeline` with your own lanes and millisecond
+points, intervals, or provisional text. It shares DevTools' viewport interactions without
+installing an observable recorder. See the [timeline guide](../../docs/pages/reference/react/timeline.md).
+
 When developing in the workspace, run `pnpm -F @katakit/react build` before
 starting a consumer. UnoCSS compiles utilities directly from JSX `className`
 attributes into the distributed bundle. Consumers need no styling plugin.

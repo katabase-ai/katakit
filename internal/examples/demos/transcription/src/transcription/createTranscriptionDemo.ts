@@ -1,7 +1,17 @@
 import { createTranscriptInput } from './transcriptInput';
 import { property } from '@katakit/core';
 import type { TranscriptIngestionEvent } from '@katakit/transcript-ingestion';
-import { combineLatest, map, shareReplay, Subject, takeUntil } from 'rxjs';
+import {
+  combineLatest,
+  distinctUntilChanged,
+  map,
+  scan,
+  shareReplay,
+  startWith,
+  Subject,
+  takeUntil,
+} from 'rxjs';
+import { projectTranscriptTimeline, type TranscriptRecording } from './projectTranscriptTimeline';
 
 /**
  * Create one transcript session for the standalone page or a gallery visit.
@@ -36,12 +46,22 @@ export const createTranscriptionDemo = ({
       shareReplay({ bufferSize: 1, refCount: true })
     )
   );
+  const timeline$ = property(
+    input.events$.pipe(
+      scan(projectTranscriptTimeline, [] as readonly TranscriptRecording[]),
+      startWith([] as readonly TranscriptRecording[]),
+      distinctUntilChanged(),
+      takeUntil(closed),
+      shareReplay({ bufferSize: 1, refCount: true })
+    )
+  );
   return {
     ingestSegment: input.ingestSegment,
     updateProvisional: input.updateProvisional,
     flush: input.flush,
     state$,
     events$: input.events$,
+    timeline$,
     close: () => {
       input.close();
       closed.next();

@@ -1,6 +1,12 @@
 import { useId, useState, type ComponentProps, type ReactNode } from 'react';
 import { Select } from '@base-ui/react/select';
-import { AudioCaptureControls, MicrophoneIndicator, TranscriptTurns } from '@katakit/react';
+import {
+  AudioCaptureControls,
+  MicrophoneIndicator,
+  Timeline,
+  TranscriptTurns,
+  type TimelineItem,
+} from '@katakit/react';
 import './widget-previews.css';
 
 const transcriptLines = [
@@ -360,10 +366,207 @@ const CapturePreview = () => {
   );
 };
 
+const timelineScenarios = [
+  { value: 'mixed', label: 'Mixed items' },
+  { value: 'draft', label: 'Draft' },
+  { value: 'final', label: 'Finalized' },
+  { value: 'empty', label: 'Empty' },
+] as const;
+const timelineOrigins = [
+  { value: 'auto', label: 'First retained' },
+  { value: 'zero', label: '0s (fixed)' },
+  { value: 'clip', label: '1s (clip)' },
+] as const;
+const timelineEnds = [
+  { value: 'auto', label: 'Last retained' },
+  { value: 'clip', label: '2s (clip)' },
+  { value: 'extend', label: '5s (extend)' },
+] as const;
+const timelineTimeLabels = [
+  { value: 'relative', label: 'Relative' },
+  { value: 'absolute', label: 'Absolute' },
+  { value: 'hidden', label: 'Hidden' },
+] as const;
+
+const TimelinePreview = () => {
+  const [scenario, setScenario] = useState<(typeof timelineScenarios)[number]['value']>('mixed');
+  const [playhead, setPlayhead] = useState(false);
+  const [showDetails, setShowDetails] = useState(true);
+  const [timeLabelMode, setTimeLabelMode] =
+    useState<(typeof timelineTimeLabels)[number]['value']>('relative');
+  const [origin, setOrigin] = useState<(typeof timelineOrigins)[number]['value']>('auto');
+  const [end, setEnd] = useState<(typeof timelineEnds)[number]['value']>('auto');
+  const [earlyPoints, setEarlyPoints] = useState(true);
+  const utterance: TimelineItem =
+    scenario !== 'draft'
+      ? {
+          kind: 'interval',
+          id: 'utterance:2',
+          laneId: 'utterances',
+          label: 'Utterance 2',
+          text: 'We can begin.',
+          startMs: 1600,
+          endMs: 2600,
+        }
+      : {
+          kind: 'text',
+          id: 'utterance:2',
+          laneId: 'utterances',
+          label: 'Utterance 2',
+          text: 'We can begin…',
+          timeMs: 1600,
+          endMs: 2600,
+        };
+  const items: TimelineItem[] =
+    scenario === 'empty'
+      ? []
+      : [
+          ...(earlyPoints
+            ? [
+                {
+                  kind: 'point' as const,
+                  id: 'capture:1',
+                  laneId: 'utterances',
+                  label: 'Capture started',
+                  timeMs: 0,
+                },
+                {
+                  kind: 'point' as const,
+                  id: 'capture:2',
+                  laneId: 'utterances',
+                  label: 'Model ready',
+                  timeMs: 30,
+                },
+              ]
+            : []),
+          {
+            kind: 'interval',
+            id: 'utterance:1',
+            laneId: 'utterances',
+            label: 'Utterance 1',
+            text: 'Good morning.',
+            startMs: 400,
+            endMs: 1400,
+          },
+          utterance,
+          ...(scenario === 'mixed'
+            ? [
+                {
+                  kind: 'text' as const,
+                  id: 'utterance:3',
+                  laneId: 'utterances',
+                  label: 'Utterance 3',
+                  text: 'After this…',
+                  timeMs: 3000,
+                  endMs: 4200,
+                },
+              ]
+            : []),
+          {
+            kind: 'interval',
+            id: 'turn:1',
+            laneId: 'turns',
+            label: 'Turn 1',
+            text: 'Good morning.',
+            startMs: 400,
+            endMs: 1400,
+          },
+          ...(scenario === 'draft'
+            ? []
+            : [
+                {
+                  kind: 'interval' as const,
+                  id: 'turn:2',
+                  laneId: 'turns',
+                  label: 'Turn 2',
+                  text: 'We can begin.',
+                  startMs: 1600,
+                  endMs: 2600,
+                  pending: true,
+                },
+              ]),
+        ];
+  return (
+    <section className="widget-preview" aria-label="Timeline preview">
+      <PreviewControls
+        configuration={
+          <>
+            <PreviewSelect
+              label="Origin"
+              value={origin}
+              items={timelineOrigins}
+              onValueChange={setOrigin}
+            />
+            <PreviewSelect label="End" value={end} items={timelineEnds} onValueChange={setEnd} />
+            <PreviewSelect
+              label="Time labels"
+              value={timeLabelMode}
+              items={timelineTimeLabels}
+              onValueChange={setTimeLabelMode}
+            />
+            <label>
+              <input
+                type="checkbox"
+                checked={playhead}
+                onChange={event => setPlayhead(event.target.checked)}
+              />{' '}
+              Show playhead
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={showDetails}
+                onChange={event => setShowDetails(event.target.checked)}
+              />{' '}
+              Show details
+            </label>
+          </>
+        }
+        scenario={
+          <>
+            <PreviewSelect
+              label="Items"
+              value={scenario}
+              items={timelineScenarios}
+              onValueChange={setScenario}
+            />
+            <label>
+              <input
+                type="checkbox"
+                checked={earlyPoints}
+                disabled={scenario === 'empty'}
+                onChange={event => setEarlyPoints(event.target.checked)}
+              />{' '}
+              Retain start points
+            </label>
+          </>
+        }
+      />
+      <div className="widget-preview-stage" data-widget-screenshot="timeline">
+        <Timeline
+          lanes={[
+            { id: 'utterances', label: 'Utterances' },
+            { id: 'turns', label: 'Turns' },
+          ]}
+          items={items}
+          originMs={origin === 'auto' ? undefined : origin === 'zero' ? 0 : 1000}
+          endMs={end === 'auto' ? undefined : end === 'clip' ? 2000 : 5000}
+          label="Sample utterances and turns"
+          timeLabelMode={timeLabelMode}
+          playheadMs={playhead ? 2000 : undefined}
+          showDetails={showDetails}
+        />
+      </div>
+    </section>
+  );
+};
+
 // Ordinary Markdown images remain the portable fallback for website consumers.
-// Only these three documentation assets gain interactive previews in this viewer.
+// Only these documentation assets gain interactive previews in this viewer.
 export const WidgetPreviewImage = (props: ComponentProps<'img'>) => {
   switch (props.src) {
+    case '/widgets/timeline.png':
+      return <TimelinePreview />;
     case '/widgets/transcript-turns.png':
       return <TranscriptPreview />;
     case '/widgets/microphone-indicator.png':

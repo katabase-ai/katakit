@@ -17,7 +17,7 @@ export type MicrophoneSink = {
 type MicrophoneEvents = {
   level: number;
   transcriptionSegment: TranscriptionSegment;
-  provisionalTranscriptionSegment: string;
+  provisionalTranscriptionSegment: string | TranscriptionSegment;
   flush: void;
   close: void;
 };
@@ -59,8 +59,11 @@ export const useMicrophoneTranscriber = ({
         onFinal: segment => {
           emitterRef.current.emit('transcriptionSegment', segment);
         },
-        onProvisional: text => {
-          emitterRef.current.emit('provisionalTranscriptionSegment', text);
+        onProvisional: (text, segment) => {
+          emitterRef.current.emit(
+            'provisionalTranscriptionSegment',
+            segment ? { ...segment, text } : text
+          );
         },
         onStop: () => {
           emitterRef.current.emit('flush');
@@ -140,21 +143,19 @@ export const useMicrophoneTranscriberCallbacks = (
   const stableOnClose = useStableFn(onClose ?? (() => {}));
 
   useEffect(() => {
+    const provisional = (value: MicrophoneEvents['provisionalTranscriptionSegment']) => {
+      if (typeof value === 'string') stableOnProvisionalTranscriptionSegment(value);
+      else stableOnProvisionalTranscriptionSegment(value.text, value);
+    };
     microphoneTranscriber.emitter.on('level', stableOnLevelChange);
     microphoneTranscriber.emitter.on('transcriptionSegment', stableOnTranscriptionSegment);
-    microphoneTranscriber.emitter.on(
-      'provisionalTranscriptionSegment',
-      stableOnProvisionalTranscriptionSegment
-    );
+    microphoneTranscriber.emitter.on('provisionalTranscriptionSegment', provisional);
     microphoneTranscriber.emitter.on('flush', stableOnFlush);
     microphoneTranscriber.emitter.on('close', stableOnClose);
     return () => {
       microphoneTranscriber.emitter.off('level', stableOnLevelChange);
       microphoneTranscriber.emitter.off('transcriptionSegment', stableOnTranscriptionSegment);
-      microphoneTranscriber.emitter.off(
-        'provisionalTranscriptionSegment',
-        stableOnProvisionalTranscriptionSegment
-      );
+      microphoneTranscriber.emitter.off('provisionalTranscriptionSegment', provisional);
       microphoneTranscriber.emitter.off('flush', stableOnFlush);
       microphoneTranscriber.emitter.off('close', stableOnClose);
     };

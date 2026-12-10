@@ -36,6 +36,27 @@ recognition. Final words remain visible while the silence timer finishes the tur
 model is disposed before its replacement is created, existing turns remain visible,
 and each recording gets a distinct source ID.
 
+The timeline plots **Utterances** and **Turns** against the selected recording's audio
+clock, explicitly setting its origin to recording zero so the ruler does not move when
+the first visible segment changes. Here an utterance is one recognizer segment, not an independently finalized word.
+Moonshine's provisional segment appears as plain text in the Utterances lane; revisions
+replace that text, including corrections or retractions. Final recognition replaces it
+with a duration bar for that segment and preserves selection. Stop clears any remaining
+draft. Restored history displays the saved draft without restarting recognition.
+
+A finalized segment creates or extends a pending turn. Pending turns have a Pending
+label and an unfilled dashed outline; completion fills the same bar. Select text or a
+bar to inspect its full text and interval. Fit, Follow, zoom, and panning use the shared
+timeline viewport. The recording selector lets you inspect earlier recordings while
+capture continues. If a delivery-time turn spans recordings, each recording plots only
+its own segments and portion of that turn; all portions complete with the same event.
+
+The timeline uses recognizer-supplied segment endpoints. It does not use the estimated
+word timings from `extractWordsFromSegment`. Draft text is anchored at its segment's
+start, with no duration-shaped width. Missing or invalid draft timing stays text-only
+in the transcript below. Final input uses the adapter's zero/start defaults when times
+are absent; zero-length intervals render as points.
+
 ## Code organization
 
 - `src/App.tsx` mounts React, loads the standalone styles, and renders the standalone
@@ -48,7 +69,12 @@ and each recording gets a distinct source ID.
 - `src/transcription/transcriptInput.ts` adapts recognition callbacks to transcript ingestion,
   including source IDs, duplicate filtering, and turn boundaries.
 - `src/transcription/createTranscriptionDemo.ts` combines ingestion projections into read-only
-  `state$` and exposes typed history. The view reads `state$` with `useObservableLatest`.
+  `state$` and `timeline$` and exposes typed history. Views read these streams with
+  `useObservableLatest`.
+- `src/transcription/projectTranscriptTimeline.ts` derives recording-scoped segment and
+  turn intervals from that log. `TranscriptTimeline.tsx` renders them with the public
+  `Timeline` component. The adapter namespaces utterance and turn IDs to keep item IDs
+  unique across lanes.
 - `src/transcription/models.ts` describes model choices; `src/transcription/createModelSwitcher.ts` serializes
   model disposal and replacement.
 - `src/ui/` contains local controls, the standalone page header and passive microphone
@@ -81,11 +107,11 @@ Unmounting the view releases its UI subscription; the host owns microphone shutd
 One session spans recording pauses and model changes. Leaving the page closes the session;
 a new visit starts empty. Ingestion's existing event log owns the transcript:
 
-| Event                                  | Accepted fact                                               | Projection                                     |
-| -------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------- |
-| `transcriptionSegmentAdded`            | Final text, source-scoped ID, and audio times               | Pending turn and accepted segments             |
-| `conversationTurnAdded`                | Completed turn with its assigned ID, text, and times        | Completed turns; clears pending text and draft |
-| `provisionalTranscriptionSegmentAdded` | Latest recognition draft, including an empty draft on flush | Provisional text, cleared by finalized input   |
+| Event                                  | Accepted fact                                                                   | Projection                                                  |
+| -------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `transcriptionSegmentAdded`            | Final text, source-scoped ID, and audio times                                   | Pending turn and accepted segments                          |
+| `conversationTurnAdded`                | Completed turn with its assigned ID, text, and times                            | Completed turns; clears pending text, preserves later draft |
+| `provisionalTranscriptionSegmentAdded` | Latest draft with optional identity/audio endpoints, or an empty draft on flush | Provisional text, replaced by its finalized segment bar     |
 
 These are TypeScript `KatakitEvent` declarations exported by `@katakit/transcript-ingestion`
 as `TranscriptionSegmentAddedEvent`, `ConversationTurnAddedEvent`, and `ProvisionalTranscriptionSegmentAddedEvent`
@@ -143,6 +169,9 @@ changes, also check in a browser:
 
 - Start/stop capture, model loading, and denied microphone permission.
 - Speak with Moonshine and verify provisional text, completed turns, and final text on Stop.
+- Verify plain draft text revises in the Utterances lane and becomes its own duration bar
+  with selection preserved. Stop clears unfinished text. Check pending turn completion,
+  Fit, Follow, zoom, pan, recording selection, and replayed history. Whisper has no draft text.
 - Switch to Whisper between recordings; verify delayed results and retained earlier turns.
 - Check that model switching is disabled while recording or busy, and that microphone
   capture ends when leaving the page.

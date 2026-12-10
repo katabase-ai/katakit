@@ -37,6 +37,11 @@ export type ConversationTurnAddedEvent = KatakitEvent<
 export type ProvisionalTranscriptionSegment = {
   text: string;
   speaker: string;
+  /** Optional recognizer segment identity; a matching final for this speaker clears the draft. */
+  id?: string;
+  /** Optional recognizer-provided audio endpoints in milliseconds, not delivery times. */
+  startMs?: number;
+  endMs?: number;
 };
 
 export type ProvisionalTranscriptionSegmentAddedEvent = KatakitEvent<

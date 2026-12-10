@@ -30,7 +30,7 @@ A `speaker` label describes a segment. Changing the label does not split the tur
 
 ## Methods
 
-- `updateProvisionalTranscriptionSegment({ text, speaker })` records a draft. The current provisional becomes `null` on either a finalized segment or a completed turn.
+- `updateProvisionalTranscriptionSegment({ text, speaker, id?, startMs?, endMs? })` records a replacement draft, preserving optional recognizer identity and audio endpoints. A final for the same speaker and ID clears the draft; a final for another identified segment or completion of an earlier turn preserves it. An unidentified draft clears on any final. An input owner can explicitly clear the draft with an empty update after stopping and draining recognition.
 - `ingestTranscriptionSegment({ id, text, speaker, startMs, endMs })` records the input as supplied. If a source delivers a final twice, the producer must deduplicate it to avoid recording both.
 
 Stopping capture drains the recognizer but leaves the runtime live: final words can still be pending until the silence timer expires. When ending the visit, drain the input source and call `kit.stop()`. This cancels the timer and records any pending turn once, including a turn restored from history.

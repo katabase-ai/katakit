@@ -51,6 +51,7 @@ them alongside your own interface.
 - [`TranscriptTurns`](transcript-turns.md): show completed, current, and provisional conversation text; optionally connect it to transcript ingestion.
 - [`MicrophoneIndicator`](microphone-indicator.md): show host-supplied capture state and audio level.
 - [`AudioCaptureControls`](audio-capture-controls.md): add a host-wired button, status, and error display to the indicator.
+- [`Timeline`](timeline.md): plot caller-owned points, intervals, and provisional text on a shared millisecond clock.
 
 See [Developer widgets](../../developer-widgets.md) for their scope and architecture,
 and the individual references above for usage and configuration.

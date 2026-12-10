@@ -29,7 +29,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-test('records interim input and clears the current draft on a segment or completed turn', () => {
+test('final input clears its draft but completing an earlier turn preserves the next draft', () => {
   const { state, start, history } = create();
   const { input, stop } = start();
   expect(state.pendingConversationTurn$.get()).toBeNull();
@@ -53,7 +53,7 @@ test('records interim input and clears the current draft on a segment or complet
   expect(state.pendingConversationTurn$.get()).toEqual(pending);
   vi.advanceTimersByTime(1);
   expect(state.collectedConversationTurns$.get()).toEqual([{ ...pending, id: expect.any(String) }]);
-  expect(state.provisionalTranscriptionSegment$.get()).toBeNull();
+  expect(state.provisionalTranscriptionSegment$.get()?.text).toBe('next');
   expect(state.pendingConversationTurn$.get()).toBeNull();
   expect(history.getAll().map(e => e.type)).toEqual([
     'provisionalTranscriptionSegmentAdded',
@@ -76,6 +76,21 @@ test('draining and the silence timer cannot complete the same pending turn twice
     'conversationTurnAdded',
   ]);
   expect(state.pendingConversationTurn$.get()).toBeNull();
+});
+
+test('a finalized older segment preserves a distinct identified draft across replay', () => {
+  const live = create();
+  const { input, stop } = live.start();
+  const draft = { id: 'two', speaker: 'mic', text: 'Second', startMs: 50, endMs: 90 };
+  input.updateProvisionalTranscriptionSegment(draft);
+  input.ingestTranscriptionSegment(first);
+  expect(live.state.provisionalTranscriptionSegment$.get()).toEqual(draft);
+  const replay = create(live.history.getAll());
+  expect(replay.state.provisionalTranscriptionSegment$.get()).toEqual(draft);
+  input.ingestTranscriptionSegment({ ...first, id: 'two' });
+  expect(live.state.provisionalTranscriptionSegment$.get()).toBeNull();
+  stop();
+  replay.start().stop();
 });
 
 test('reconstructs finalized and pending turns before start without rearming the live detector', () => {

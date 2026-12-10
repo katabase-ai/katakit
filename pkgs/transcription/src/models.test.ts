@@ -53,14 +53,15 @@ describe('shared transcription model', () => {
     const mock = moonshine();
     const finals: import('./types').TranscriptionSegment[] = [];
     let provisional = '';
+    const onProvisional = vi.fn((text: string) => {
+      provisional = text;
+    });
     const onStop = vi.fn();
     const phases: TranscriptionState['phase'][] = [];
     const model = createTranscriber({
       engine: moonshineEngine({ ...mock.options, model: 'medium' }),
       onState: ({ phase }) => phases.push(phase),
-      onProvisional: text => {
-        provisional = text;
-      },
+      onProvisional,
       onFinal: segment => finals.push(segment),
       onStop,
     });
@@ -81,6 +82,21 @@ describe('shared transcription model', () => {
     const listener = mock.listeners[0]!;
     listener.onLineStarted?.({ line: mock.line('preview') });
     expect(provisional).toBe('preview');
+    expect(onProvisional).toHaveBeenLastCalledWith('preview', {
+      sourceId: 'pcm-source',
+      id: '1',
+      text: 'preview',
+      startMs: 500,
+      endMs: 1250,
+    });
+    listener.onLineTextChanged?.({ line: { ...mock.line('revised'), duration: 1.25 } });
+    expect(onProvisional).toHaveBeenLastCalledWith('revised', {
+      sourceId: 'pcm-source',
+      id: '1',
+      text: 'revised',
+      startMs: 500,
+      endMs: 1750,
+    });
     mock.stream.stop.mockImplementation(() => {
       listener.onLineCompleted?.({ line: mock.line('Final.') });
       listener.onLineCompleted?.({ line: mock.line('Final.') });

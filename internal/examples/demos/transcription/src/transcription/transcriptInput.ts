@@ -55,8 +55,25 @@ export const createTranscriptInput = (initialEvents: readonly TranscriptIngestio
       });
       seen.add(id);
     },
-    updateProvisional: (text: string) => {
-      if (!closed) input.updateProvisionalTranscriptionSegment({ text, speaker: 'input' });
+    updateProvisional: (text: string, segment?: TranscriptionSegment) => {
+      if (closed) return;
+      const id = segment?.sourceId && segment.id && JSON.stringify([segment.sourceId, segment.id]);
+      if (id && seen.has(id)) return;
+      const startMs = segment?.startMs;
+      const endMs = segment?.endMs;
+      const timed =
+        id &&
+        startMs !== undefined &&
+        endMs !== undefined &&
+        Number.isFinite(startMs) &&
+        Number.isFinite(endMs) &&
+        startMs >= 0 &&
+        endMs >= startMs;
+      input.updateProvisionalTranscriptionSegment({
+        text,
+        speaker: segment?.sourceId || 'input',
+        ...(timed ? { id, startMs, endMs } : {}),
+      });
     },
     flush,
     close: () => {

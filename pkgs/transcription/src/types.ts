@@ -1,6 +1,6 @@
 import type { TranscriptionError } from './errors';
 
-/** Final recognition result. Times are milliseconds relative to a session. */
+/** Recognition segment. Times are milliseconds relative to a session; drafts may be revised. */
 export type TranscriptionSegment = {
   id: string;
   sourceId: string;
@@ -18,7 +18,8 @@ export type TranscriptionState = {
 /** The same result callbacks work for streaming and chunked recognizers. */
 export type TranscriptionCallbacks = {
   onState?: (state: TranscriptionState) => void;
-  onProvisional?: (text: string) => void;
+  /** Replacement draft text, with source/segment identity and audio times when the engine supplies them. */
+  onProvisional?: (text: string, segment?: TranscriptionSegment) => void;
   onFinal: (segment: TranscriptionSegment) => void;
   /** All pending final results have been delivered; safe to flush a transcript turn. */
   onStop?: () => void;
@@ -38,7 +39,8 @@ export type Transcriber = {
 
 export type EngineEvents = {
   onProgress: (progress?: number) => void;
-  onProvisional: (text: string) => void;
+  /** Emit a replacement hypothesis; optional metadata uses the same audio clock as final segments. */
+  onProvisional: (text: string, segment?: TranscriptionSegment) => void;
   onFinal: (segment: TranscriptionSegment) => void;
   onError: (error: unknown) => void;
 };

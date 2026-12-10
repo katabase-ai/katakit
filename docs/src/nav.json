@@ -175,6 +175,10 @@
             "slug": "reference/react/microphone-indicator"
           },
           {
+            "label": "Timeline",
+            "slug": "reference/react/timeline"
+          },
+          {
             "label": "TranscriptTurns",
             "slug": "reference/react/transcript-turns"
           }

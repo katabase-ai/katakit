@@ -1,4 +1,6 @@
 export { KatakitDevTools } from './dev-tools';
+export { Timeline } from './widgets/timeline';
+export type { TimelineItem, TimelineLane, TimelineProps } from './widgets/timeline';
 export { TranscriptTurns } from './widgets/transcript-turns';
 export { MicrophoneIndicator } from './widgets/microphone-indicator';
 export type { MicrophoneIndicatorProps } from './widgets/microphone-indicator';

@@ -40,11 +40,13 @@ describe('library-owned recognition worker', () => {
     const worker = new FakeWorker();
     worker.autoStart = false;
     const results: TranscriptionSegment[] = [];
+    const onProvisional = vi.fn();
     const onStop = vi.fn();
     const states: TranscriptionState[] = [];
     const model = createTranscriber({
       engine: engine(worker),
       onFinal: result => results.push(result),
+      onProvisional,
       onStop,
       onState: state => states.push(state),
     });
@@ -55,6 +57,11 @@ describe('library-owned recognition worker', () => {
     if (request.type !== 'start') throw new Error('Expected a start request');
     worker.send({ type: 'complete', id: request.id });
     await start;
+    worker.send({ type: 'provisional', text: 'text only' });
+    expect(onProvisional).toHaveBeenLastCalledWith('text only');
+    const draft = { sourceId: 'input', id: '1', text: 'timed', startMs: 0, endMs: 250 };
+    worker.send({ type: 'provisional', text: draft.text, segment: draft });
+    expect(onProvisional).toHaveBeenLastCalledWith('timed', draft);
     const samples = new Float32Array(1632).fill(0.5);
     model.write(samples, 16_000);
     samples.fill(0);

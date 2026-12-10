@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useCapture } from './dev-tools/capture';
 import stylesheet, { fontStylesheet } from 'virtual:katakit-stylesheet';
 import { ToolButton } from './dev-tools/ui';
-import { Timeline } from './dev-tools/timeline';
+import { DeliveryTimeline } from './dev-tools/timeline';
 import { Inspector } from './dev-tools/inspector';
 import { ResizablePanel } from './dev-tools/resizable-panel';
 import type { Delivery } from './dev-tools/deliveries';
@@ -14,6 +14,8 @@ import type { Delivery } from './dev-tools/deliveries';
  */
 export const KatakitDevTools = () => {
   const events = useCapture();
+  // Match the plot's first-retained-delivery zero as older captures leave the window.
+  const origin = events[0]?.time ?? 0;
   const [root, setRoot] = useState<ShadowRoot | null>(null);
   const host = useCallback((node: HTMLDivElement | null) => {
     if (node) setRoot(node.shadowRoot ?? node.attachShadow({ mode: 'open' }));
@@ -22,14 +24,6 @@ export const KatakitDevTools = () => {
   const [size, setSize] = useState({ width: 900, height: 530 });
   const [preview, setPreview] = useState<Delivery>();
   const [pinned, setPinned] = useState<Delivery>();
-  const [hidden, setHidden] = useState(new Set<string>());
-  const toggleLane = (name: string) =>
-    setHidden(previous => {
-      const next = new Set(previous);
-      if (next.has(name)) next.delete(name);
-      else next.add(name);
-      return next;
-    });
   return (
     <div ref={host} data-katakit-devtools="">
       {root &&
@@ -77,12 +71,9 @@ export const KatakitDevTools = () => {
                       />
                     </div>
                   </header>
-                  <Timeline
+                  <DeliveryTimeline
                     events={events}
                     selected={pinned ?? preview}
-                    pinned={pinned}
-                    hidden={hidden}
-                    toggleLane={toggleLane}
                     onPreview={setPreview}
                     onPin={setPinned}
                   />
@@ -90,7 +81,7 @@ export const KatakitDevTools = () => {
                     event={pinned ?? preview}
                     pinned={!!pinned}
                     release={() => setPinned(undefined)}
-                    origin={events[0]?.time ?? 0}
+                    origin={origin}
                   />
                   <footer className="flex items-center justify-between gap-2 border-t border-zinc-800 px-4 py-2 font-mono text-[10px] text-zinc-400">
                     <span>EVENT STREAM</span>

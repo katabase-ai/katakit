@@ -70,20 +70,24 @@ export const makeTranscriptIngestionPlugin = ({
               event
             ): event is
               | ProvisionalTranscriptionSegmentAddedEvent
-              | TranscriptionSegmentAddedEvent
-              | ConversationTurnAddedEvent =>
+              | TranscriptionSegmentAddedEvent =>
               event.type === 'provisionalTranscriptionSegmentAdded' ||
-              event.type === 'transcriptionSegmentAdded' ||
-              event.type === 'conversationTurnAdded'
+              event.type === 'transcriptionSegmentAdded'
           ),
-          map(event => {
-            if (event.type === 'provisionalTranscriptionSegmentAdded') {
-              const { meta: _meta, type: _type, ...provisional } = event;
-              return provisional;
-            }
-            return null;
-          }),
-          startWith(null),
+          evolve(
+            (current, event) => {
+              if (event.type === 'provisionalTranscriptionSegmentAdded') {
+                const { meta: _meta, type: _type, ...provisional } = event;
+                return provisional;
+              }
+              // A late final for another segment must not erase the newer draft.
+              if (current?.id && (current.id !== event.id || current.speaker !== event.speaker))
+                return current;
+              return null;
+            },
+            null as ProvisionalTranscriptionSegment | null
+          ),
+          startWith(null as ProvisionalTranscriptionSegment | null),
           distinctUntilChanged()
         )
       );
@@ -150,7 +154,8 @@ export const makeTranscriptIngestionPlugin = ({
         if (timer) clearTimeout(timer);
         timer = null;
       };
-      /** Complete the pending turn on delivery silence or runtime shutdown. */
+      /** Complete the pending turn on delivery silence or runtime shutdown.
+       * A later recognition draft remains until replaced, cleared explicitly, or finalized. */
       const flush = () => {
         cancelTimer();
         const pendingTurn = pendingConversationTurn$.get();

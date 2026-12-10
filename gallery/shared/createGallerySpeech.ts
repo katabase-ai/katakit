@@ -5,13 +5,19 @@ import {
   type MicrophoneTranscriber,
   type TranscriptionModelId,
 } from '@katakit/transcription/browser';
-import type { TranscriptionState } from '@katakit/transcription';
+import type { TranscriptionSegment, TranscriptionState } from '@katakit/transcription';
 import type { GalleryEvent } from './galleryEvents';
+
+// Public builds use the pinned recognizer's text-only callback. Editable builds can
+// also deliver draft metadata; the optional argument keeps both contracts usable.
+export type GalleryMicrophoneOptions = Omit<MicrophoneOptions, 'onProvisional'> & {
+  onProvisional?: (text: string, segment?: TranscriptionSegment) => void;
+};
 
 /** Each attachment owns its conversation/runtime; the gallery owns capture and recognition. */
 export type GalleryInputSink = {
   ingestSegment: MicrophoneOptions['onFinal'];
-  updateProvisional: NonNullable<MicrophoneOptions['onProvisional']>;
+  updateProvisional: NonNullable<GalleryMicrophoneOptions['onProvisional']>;
   flush?: () => void;
   close: () => void;
 };
@@ -41,7 +47,7 @@ export const createGallerySpeech = ({
   onEvent,
   getDemoId,
 }: {
-  createTranscriber?: typeof createMicrophoneTranscriber;
+  createTranscriber?: (options: GalleryMicrophoneOptions) => MicrophoneTranscriber;
   /** Reports model load, microphone, and recording outcomes; never recognized text. */
   onEvent?: (event: GalleryEvent) => void;
   /** The demo a recording belongs to, read when it starts so a later navigation cannot relabel it. */
@@ -176,8 +182,11 @@ export const createGallerySpeech = ({
           capture.sink.ingestSegment(segment);
         }
       },
-      onProvisional: text => {
-        if (helper === current) capture?.sink.updateProvisional(text);
+      onProvisional: (text, segment) => {
+        if (helper === current && (!segment || capture?.sourceId === segment.sourceId)) {
+          if (segment) capture?.sink.updateProvisional(text, segment);
+          else capture?.sink.updateProvisional(text);
+        }
       },
       onStop: () => {
         if (helper === current) capture?.sink.flush?.();

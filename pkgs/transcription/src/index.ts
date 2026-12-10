@@ -113,8 +113,10 @@ export const createTranscriber = (
       onProgress: (progress?: number) => {
         if (phase === 'loading') update({ phase: 'loading', progress });
       },
-      onProvisional: (text: string) => {
-        if (!disposed && !failure) options.onProvisional?.(text);
+      onProvisional: (
+        ...args: Parameters<NonNullable<TranscriptionCallbacks['onProvisional']>>
+      ) => {
+        if (!disposed && !failure) options.onProvisional?.(...args);
       },
       onFinal: (segment: Parameters<TranscriptionCallbacks['onFinal']>[0]) => {
         if (!disposed && !failure) options.onFinal(segment);
