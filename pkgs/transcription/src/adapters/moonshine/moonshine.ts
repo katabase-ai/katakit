@@ -7,16 +7,14 @@ type MoonshineEvent = {
   [M in ResMessage as M['type']]: Omit<M, 'type'>;
 };
 
-export const createMoonshineTranscriber = async (
-  arch: ModelArch
-): Promise<TranscriptionAdapter<MoonshineEvent>> => {
+export const moonshine = (arch: ModelArch): TranscriptionAdapter<MoonshineEvent> => {
   const emitter = mitt<MoonshineEvent>();
-
-  const { default: MoonshineWorker } = await import('./moonshine.worker?worker&inline');
 
   let worker: Worker;
 
-  const start = () => {
+  const start = async () => {
+    const { default: MoonshineWorker } = await import('./moonshine.worker?worker&inline');
+
     worker = new MoonshineWorker();
 
     worker.onmessage = ({ data }: MessageEvent<ResMessage>) => {
@@ -34,7 +32,10 @@ export const createMoonshineTranscriber = async (
     worker.postMessage({ type: 'stop' } satisfies ReqMessage);
   };
 
+  const key = JSON.stringify({ arch });
+
   return {
+    key,
     start,
     addAudioChunk,
     stop,

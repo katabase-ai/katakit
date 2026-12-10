@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { createMoonshineTranscriber } from './moonshine';
+import { moonshine } from './moonshine';
 import type { ReqMessage, ResMessage } from './moonshine.worker';
 
 const { worker } = vi.hoisted(() => ({
@@ -17,7 +17,7 @@ vi.mock('./moonshine.worker?worker&inline', () => ({
 }));
 
 it('sends ordered commands with the original sample rates and routes worker events by type', async () => {
-  const transcriber = await createMoonshineTranscriber(4);
+  const transcriber = await moonshine(4);
   const loading = vi.fn();
   const provisional = vi.fn();
   const segment = vi.fn();
