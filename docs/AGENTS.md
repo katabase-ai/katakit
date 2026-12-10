@@ -4,7 +4,7 @@ This directory owns Katakit's authored documentation and its local Vite viewer.
 `pages/` contains Quickstart, Tutorial, Event Sourcing, Developer widgets,
 Starters, Contributing, and package-named Reference pages;
 `src/` renders them; `scripts/` generates navigation and checks links.
-`../internal/pkgs/docs-export/` combines these pages with generated API reference for
+`../internal/pkgs/docs-export/` exports these pages and checks public API coverage for
 website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contract.
 
 ## Editing
@@ -25,9 +25,9 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   organization, scripts, agent skills, and documentation style. The Example demos and Gallery pages
   explain their architecture; keep detailed area-specific instructions alongside
   their code rather than duplicating them in the index.
-- Describe public symbols beside their source declarations with JSDoc. The
-  exporter generates signatures, types, and symbol pages from those declarations;
-  edit the source rather than the generated Markdown.
+- Describe public symbols beside their source declarations with JSDoc. The exporter
+  validates public symbols but does not publish generated API pages; explain contracts
+  readers need in authored Reference pages, without a separate page for every type.
 - Keep package README files focused on package setup and entry points; link to
   authored pages for extended explanations instead of maintaining duplicate prose.
 - Each page needs a level-one title. Directories define page URLs; a section's
@@ -67,12 +67,12 @@ Run commands from the repository root after installing workspace dependencies.
 1. Run `pnpm -F @katakit/docs check` for navigation freshness, authored links, and
    guide tests, and `pnpm -F @katakit/docs-export test:ci` for export tests.
 2. Run `pnpm -F @katakit/docs dev` to review authored pages in the local viewer. It does not
-   preview generated API reference or the website's presentation.
-3. Run `pnpm docs:export` to validate the combined guide/API bundle, public-symbol
+   preview the website's presentation.
+3. Run `pnpm docs:export` to validate authored pages, public-symbol
    coverage, and exported links/anchors. Review `dist/docs/manifest.json` and
    Markdown under `dist/docs/content/`; use the consuming website to review the
    complete rendered documentation.
 
 Commit authored pages, source JSDoc, and generated `src/nav.json`. Exported bundles
 (`../dist/docs/`) and the viewer build (`dist/`) are ignored build output.
-For a new public package, follow the coverage procedure in [EXPORT.md](EXPORT.md#package-coverage).
+For a new public package, follow the coverage procedure in [EXPORT.md](EXPORT.md#public-export-coverage).

@@ -55,6 +55,10 @@ test('navigation follows the section order and uses directory READMEs as landing
           slug: 'contributing/how-we-document-this-project',
         },
         {
+          label: 'How we track maturity levels',
+          slug: 'contributing/how-we-track-maturity-levels',
+        },
+        {
           label: 'Development',
           slug: 'contributing/development',
           children: [
