@@ -3,7 +3,7 @@
 `TranscriptTurns` from `@katakit/react` displays completed conversation turns,
 the current turn, and provisional recognition text from host-supplied data.
 
-![One completed turn, a current turn, and provisional text in the dark transcript panel.](/widgets/transcript-turns.png)
+![One completed turn, a current turn, and provisional text in the transcript panel.](/widgets/transcript-turns.png)
 
 The preview uses sample text and audio offsets. In the local docs viewer, choose
 an empty, short (3 lines), medium (12 lines), or long (50 lines) transcript; change
@@ -78,7 +78,9 @@ every row. Provisional text has no index or timing values.
 
 ## Presentation and accessibility
 
-The widget bundles its styles in a shadow root and uses a fixed dark palette.
+The widget bundles its styles in a shadow root and follows the host's light or dark
+color scheme. It uses the inherited `--color-ink`, `--color-ink-2`, `--color-muted`,
+`--color-paper-2`, and `--color-rule` tokens when supplied, with built-in colors otherwise.
 The host supplies the surrounding layout and any visible heading. `label` sets the
 accessible name of the transcript region; its default is “Transcript”.
 

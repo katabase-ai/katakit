@@ -256,7 +256,10 @@ test('does not turn invalid audio offsets into zero timestamps or durations', ()
 
 test('styles are mounted in the shadow root, not in the host document', () => {
   const view = render(<TranscriptTurns completedTurns={[]} />);
-  expect(shadow(view.container).querySelector('style')?.textContent).toContain('.transcript');
+  const styles = shadow(view.container).querySelector('style')?.textContent;
+  expect(styles).toContain('.transcript');
+  expect(styles).toContain('var(--color-paper-2, light-dark(');
+  expect(styles).not.toContain('color-scheme: dark');
   expect(view.container.querySelector('style')).toBeNull();
   expect(view.container.querySelector('section')).toBeNull();
   act(() => view.unmount());
