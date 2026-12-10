@@ -39,8 +39,9 @@ the rendered heading IDs, including duplicate headings and inline Markdown.
 colors and typography. The reference is ProtoZoa revision
 `20d2f27e72f813967bc7ee1b7b208fd1929e987d`; the self-hosted fonts and their licenses
 live in `public/fonts/`. These are independently maintained styles, not synchronized
-imports. The viewer still uses React Markdown rather than Fumadocs, has no syntax
-highlighting or website search, and includes only authored pages. **View Markdown**
+imports. The viewer still uses React Markdown rather than Fumadocs; its Shiki syntax
+highlighting uses Fumadocs' GitHub light/dark themes. It has no website search and
+includes only authored pages. The same viewer build powers CI docs previews. **View Markdown**
 opens the current viewer's source asset; **Source on GitHub** browses `main`.
 
 ## Package coverage
