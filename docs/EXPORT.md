@@ -28,6 +28,22 @@ When hosting the viewer build, serve `docs/dist/index.html` for unknown paths to
 support direct page URLs. This SPA fallback belongs to the viewer; the website
 consumer separately generates HTML for individual documentation pages.
 
+### Viewer presentation
+
+The local and CI viewer approximates the website's documentation layout: a sticky
+document index, a page-contents sidebar on wide screens, and inline page contents
+on smaller screens. Code wraps at narrow widths. Its page-contents links come from
+the rendered heading IDs, including duplicate headings and inline Markdown.
+
+`src/style.css` owns the viewer layout and `src/theme.css` adapts the website's
+colors and typography. The reference is ProtoZoa revision
+`20d2f27e72f813967bc7ee1b7b208fd1929e987d`; the self-hosted fonts and their licenses
+live in `public/fonts/`. These are independently maintained styles, not synchronized
+imports. The viewer still uses React Markdown rather than Fumadocs; its Shiki syntax
+highlighting uses Fumadocs' GitHub light/dark themes. It has no website search and
+includes only authored pages. The same viewer build powers CI docs previews. **View Markdown**
+opens the current viewer's source asset; **Source on GitHub** browses `main`.
+
 ## Package coverage
 
 Generated API reference covers `@katakit/core`,
@@ -75,3 +91,15 @@ Markdown links are relative to other exported Markdown files; GitHub source link
 revision. Consumers choose their URL prefix, presentation, HTML compiler, search, and deployment.
 No Fumadocs component, private website primitive, source checkout, or credential belongs in this
 bundle. Exporting one revision does not establish historical-release publication.
+
+## Widget previews
+
+React widget pages use Markdown images from `docs/public/widgets/`. The exporter
+copies these to `content/assets/widgets/`, lists them in `manifest.assets`, and
+rewrites image links relative to each page, just like other documentation assets.
+
+The local viewer enhances those images with fixture-driven React previews from
+`docs/src/widget-previews.tsx`. That code is part of the viewer build, not the
+portable Markdown bundle. Website consumers render the screenshot by default;
+interactive embeds require an explicit consumer integration. No custom Markdown
+syntax or executable asset is required to display the references.

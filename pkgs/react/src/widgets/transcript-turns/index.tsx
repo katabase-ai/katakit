@@ -6,6 +6,8 @@ import { transcriptTurnsStyles } from './styles';
 export type TranscriptTurn = {
   id: string | number;
   text: string;
+  /** Caller-supplied display name; omit when no participant is known. */
+  participantName?: string;
   /** Audio time in milliseconds; omit when the caller has no trustworthy timing. */
   startMs?: number;
   /** Audio end on the same clock as startMs. Duration includes gaps between segments. */
@@ -13,7 +15,10 @@ export type TranscriptTurn = {
 };
 
 /** Finalized segments still waiting to become a completed turn. */
-export type CurrentTranscriptTurn = Pick<TranscriptTurn, 'text' | 'startMs' | 'endMs'>;
+export type CurrentTranscriptTurn = Pick<
+  TranscriptTurn,
+  'text' | 'startMs' | 'endMs' | 'participantName'
+>;
 
 /** Caller-owned transcript content; the widget never acquires a runtime or microphone. */
 export type TranscriptTurnsContent = {
@@ -21,6 +26,8 @@ export type TranscriptTurnsContent = {
   currentTurn?: CurrentTranscriptTurn;
   /** Revisable recognition text, not a numbered turn and not necessarily timed. */
   provisionalText?: string;
+  /** Caller-supplied display name for provisional text, when known. */
+  provisionalParticipantName?: string;
 };
 
 /** Bounded display options for Katakit's isolated transcript widget. */
@@ -29,10 +36,16 @@ export type TranscriptTurnsProps = TranscriptTurnsContent & {
   order?: 'newest-first' | 'oldest-first';
   /** Compact scrolling panel by default; full grows with its contents. */
   layout?: 'compact' | 'full';
+  /** Show the chronological turn-number column; defaults to true. */
+  showIndices?: boolean;
   /** Show the turn's starting audio time; defaults to true. */
   showTimestamps?: boolean;
-  /** Show elapsed start-to-end audio time, including pauses; defaults to false. */
+  /** Show elapsed audio time in a column after the start time; includes pauses, defaults to false. */
   showDuration?: boolean;
+  /** Show caller-supplied participant names in an aligned column; defaults to false. */
+  showParticipants?: boolean;
+  /** Show at most the newest N rows, including current and provisional; omit for all rows. */
+  maxRows?: number;
   /** Return undefined for absent or deliberately hidden timestamps. */
   formatTime?: (ms?: number) => string | undefined;
   /** Accessible name inside the shadow root; defaults to Transcript. */
@@ -61,10 +74,14 @@ const TranscriptTurnsView = ({
   completedTurns,
   currentTurn,
   provisionalText,
+  provisionalParticipantName,
   order = 'newest-first',
   layout = 'compact',
+  showIndices = true,
   showTimestamps = true,
   showDuration = false,
+  showParticipants = false,
+  maxRows,
   formatTime = defaultTime,
   label = 'Transcript',
   emptyMessage = 'No turns yet.',
@@ -82,25 +99,39 @@ const TranscriptTurnsView = ({
       setAnnouncement(
         completedTurns
           .slice(previous.length)
-          .map((turn, index) => `Turn ${previous.length + index + 1}: ${turn.text}`)
+          .map(
+            (turn, index) =>
+              `Turn ${previous.length + index + 1}: ${showParticipants && turn.participantName ? `${turn.participantName}: ` : ''}${turn.text}`
+          )
           .join(' ')
       );
     else if (!appended || completedTurns.length < previous.length) setAnnouncement('');
     previousCompletedIds.current = completedTurns.map(turn => turn.id);
-  }, [completedTurns]);
+  }, [completedTurns, showParticipants]);
   const turns: {
     turn: TranscriptTurn | CurrentTranscriptTurn;
     number: number;
     state: 'completed' | 'current';
   }[] = completedTurns.map((turn, index) => ({ turn, number: index + 1, state: 'completed' }));
   if (currentTurn) turns.push({ turn: currentTurn, number: turns.length + 1, state: 'current' });
-  const ordered = order === 'newest-first' ? turns.toReversed() : turns;
-  const draft = provisionalText && (
-    <article className="entry" data-state="provisional" data-no-time={!showTimestamps}>
-      <span className="index" aria-hidden="true">
-        ··
-      </span>
+  const rowLimit =
+    maxRows !== undefined && Number.isSafeInteger(maxRows) && maxRows >= 0
+      ? maxRows
+      : turns.length + Number(Boolean(provisionalText));
+  const showDraft = Boolean(provisionalText) && rowLimit > 0;
+  const turnLimit = Math.max(0, rowLimit - Number(showDraft));
+  const visibleTurns = turnLimit ? turns.slice(-turnLimit) : [];
+  const ordered = order === 'newest-first' ? visibleTurns.toReversed() : visibleTurns;
+  const draft = showDraft && provisionalText && (
+    <article className="entry" data-state="provisional">
+      {showIndices && <span className="index" aria-hidden="true" />}
       {showTimestamps && <span className="time" aria-hidden="true" />}
+      {showDuration && <span className="duration" aria-hidden="true" />}
+      {showParticipants && (
+        <span className="participant" aria-hidden={!provisionalParticipantName}>
+          {provisionalParticipantName}
+        </span>
+      )}
       <div className="body">
         <p>{provisionalText}</p>
         {provisionalLabel && <span className="meta">{provisionalLabel}</span>}
@@ -108,7 +139,22 @@ const TranscriptTurnsView = ({
     </article>
   );
   return (
-    <section className="transcript" data-layout={layout} aria-label={label}>
+    <section
+      className="transcript"
+      data-layout={layout}
+      aria-label={label}
+      style={{
+        gridTemplateColumns: [
+          showIndices && 'max-content',
+          showTimestamps && 'max-content',
+          showDuration && 'max-content',
+          showParticipants && 'minmax(0, max-content)',
+          'minmax(0, 1fr)',
+        ]
+          .filter(Boolean)
+          .join(' '),
+      }}
+    >
       <span className="sr-only" role="status" aria-live="polite">
         {announcement}
       </span>
@@ -123,25 +169,35 @@ const TranscriptTurnsView = ({
           <article
             className="entry"
             data-state={state}
-            data-no-time={!showTimestamps}
             key={state === 'current' ? 'current' : 'id' in turn ? turn.id : number}
           >
-            <span className="index" aria-label={`Turn ${number}`}>
-              {String(number).padStart(2, '0')}
-            </span>
-            {showTimestamps && <span className="time">{start}</span>}
+            {showIndices && (
+              <span className="index" aria-label={`Turn ${number}`}>
+                {String(number).padStart(2, '0')}
+              </span>
+            )}
+            {showTimestamps && (
+              <span className="time" aria-hidden={start === undefined}>
+                {start}
+              </span>
+            )}
+            {showDuration && (
+              <span
+                className="duration"
+                aria-label={duration ? `Duration ${duration}` : undefined}
+                aria-hidden={duration === undefined}
+              >
+                {duration}
+              </span>
+            )}
+            {showParticipants && (
+              <span className="participant" aria-hidden={!turn.participantName}>
+                {turn.participantName}
+              </span>
+            )}
             <div className="body">
               <p>{turn.text}</p>
-              {(duration || (state === 'current' && currentLabel)) && (
-                <span className="meta">
-                  {duration && (
-                    <span className="duration" aria-label={`Duration ${duration}`}>
-                      {duration}
-                    </span>
-                  )}
-                  {state === 'current' && currentLabel && <span>{currentLabel}</span>}
-                </span>
-              )}
+              {state === 'current' && currentLabel && <span className="meta">{currentLabel}</span>}
             </div>
           </article>
         );
@@ -154,6 +210,7 @@ const TranscriptTurnsView = ({
 /**
  * Render caller-supplied turns as a Katakit-styled widget inside an isolated shadow root.
  * The host owns data, capture, and runtime lifetime; unmounting releases only this view.
+ * Enabled metadata columns align across rows; missing values leave empty cells.
  * Draft revisions are intentionally not live-announced on every update.
  */
 export const TranscriptTurns = (props: TranscriptTurnsProps) => {

@@ -1,4 +1,13 @@
-import { StrictMode, useEffect, useId, useRef, useState, type ComponentProps } from 'react';
+import {
+  Fragment,
+  StrictMode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ComponentProps,
+  type CSSProperties,
+} from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   createRootRoute,
@@ -13,13 +22,21 @@ import {
 import Markdown from 'react-markdown';
 import rehypeSlug from 'rehype-slug';
 import remarkGfm from 'remark-gfm';
+import { rehypePageLayout } from './page-layout';
+import { cachedHighlight, highlightCode } from './syntax-highlight';
 import nav from './nav.json';
+import { WidgetPreviewImage } from './widget-previews';
 import './style.css';
 
 type NavItem = { label: string; slug?: string; children?: NavItem[] };
 const tree: NavItem[] = nav;
 const sources = import.meta.glob('../pages/**/*.md', {
   query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+const markdownUrls = import.meta.glob('../pages/**/*.md', {
+  query: '?url&no-inline',
   import: 'default',
   eager: true,
 }) as Record<string, string>;
@@ -187,8 +204,12 @@ const ThemeToggle = () => {
 };
 
 const Layout = () => {
+  const pathname = useLocation({ select: location => location.pathname });
   return (
     <div className="site">
+      <a className="skip-link" href="#content">
+        Skip to content
+      </a>
       <header className="site-header">
         <Link to="/" className="brand">
           Katakit <span>Documentation</span>
@@ -203,12 +224,12 @@ const Layout = () => {
           <div className="desktop-nav">
             <NavItems items={tree} idPrefix="desktop" />
           </div>
-          <details className="mobile-nav">
-            <summary>Browse documentation</summary>
+          <details className="mobile-nav" key={pathname}>
+            <summary>Katakit documentation: Table of contents.</summary>
             <NavItems items={tree} idPrefix="mobile" />
           </details>
         </nav>
-        <main id="content">
+        <main id="content" tabIndex={-1}>
           <Outlet />
         </main>
       </div>
@@ -310,9 +331,62 @@ const PromptCodeBlock = ({ children }: ComponentProps<'pre'>) => (
   <CopyableCodeBlock label="Copy prompt">{children}</CopyableCodeBlock>
 );
 
+const HighlightedCode = ({ code, language }: { code: string; language: string }) => {
+  const [tokens, setTokens] = useState(() => cachedHighlight(code, language));
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const value = await highlightCode(code, language);
+      if (active) setTokens(value);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [code, language]);
+
+  if (!tokens) return <code className={`language-${language}`}>{code}</code>;
+  return (
+    <code className={`language-${language}`}>
+      {tokens.map((line, index) => (
+        <Fragment key={index}>
+          {index > 0 && '\n'}
+          {line.map((token, offset) => (
+            <span
+              key={offset}
+              className="syntax-token"
+              style={
+                {
+                  '--shiki-light': token.variants.light?.color,
+                  '--shiki-dark': token.variants.dark?.color,
+                  fontStyle:
+                    token.variants.light?.fontStyle && token.variants.light.fontStyle & 1
+                      ? 'italic'
+                      : undefined,
+                  fontWeight:
+                    token.variants.light?.fontStyle && token.variants.light.fontStyle & 2
+                      ? 'bold'
+                      : undefined,
+                  textDecoration:
+                    token.variants.light?.fontStyle && token.variants.light.fontStyle & 4
+                      ? 'underline'
+                      : undefined,
+                } as CSSProperties
+              }
+            >
+              {token.content}
+            </span>
+          ))}
+        </Fragment>
+      ))}
+    </code>
+  );
+};
+
 const Page = () => {
   const { _splat: slug = '' } = pageRoute.useParams();
   const source = pages[slug];
+  const sourcePath = landingPages.has(slug) ? `${slug}/README.md` : `${slug}.md`;
   if (!source)
     return (
       <article className="prose">
@@ -324,10 +398,34 @@ const Page = () => {
     <article className="prose" key={slug}>
       <Markdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeSlug]}
+        rehypePlugins={[
+          rehypeSlug,
+          [
+            rehypePageLayout,
+            {
+              sourceHref: `https://github.com/katabase-ai/katakit/blob/main/docs/pages/${sourcePath}`,
+              markdownHref: markdownUrls[`../pages/${sourcePath}`],
+            },
+          ],
+        ]}
         components={{
           pre: slug === 'getting-started' ? PromptCodeBlock : CopyableCodeBlock,
+          code: ({ className, children }) => {
+            const language = /^language-([\w-]+)$/.exec(className ?? '')?.[1];
+            return language && typeof children === 'string' ? (
+              <HighlightedCode code={children} language={language} />
+            ) : (
+              <code className={className}>{children}</code>
+            );
+          },
           a: ({ href = '', ...props }) => <a {...props} href={pageHref(href, slug)} />,
+          img: ({ node: _node, ...props }) => <WidgetPreviewImage {...props} />,
+          p: ({ node, children, ...props }) =>
+            node?.children.some(child => child.type === 'element' && child.tagName === 'img') ? (
+              <div {...props}>{children}</div>
+            ) : (
+              <p {...props}>{children}</p>
+            ),
           input: props => <input {...props} aria-hidden="true" tabIndex={-1} />,
         }}
       >

@@ -7,7 +7,8 @@ export type MicrophoneIndicatorProps = {
   active: boolean;
   /** Audio level between 0 and 1. Out-of-range and non-finite values are clamped or ignored. */
   level?: number;
-  size?: 'default' | 'small';
+  /** Medium (44px) by default; `default` remains an alias for medium. */
+  size?: 'large' | 'medium' | 'small' | 'tiny' | 'default';
   /** Accessible name for the active state. */
   activeLabel?: string;
   /** Accessible name for the inactive state. */
