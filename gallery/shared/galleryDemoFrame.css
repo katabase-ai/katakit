@@ -211,16 +211,3 @@
   max-width: none;
   --transcript-column-height: calc(100dvh - 15.25rem);
 }
-.katakit-gallery .gallery-demo-with-tools {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.katakit-gallery .gallery-demo-tools {
-  order: 1;
-  margin-top: var(--space-xl, 32px);
-  min-width: 0;
-}
-.katakit-gallery .gallery-demo-tools [data-katakit-devtools] {
-  width: 100%;
-}

@@ -57,14 +57,8 @@ changing capture.
 
 ## Presentation
 
-By default, the panel is a collapsed floating overlay. Use
-`<KatakitDevTools placement="inline" defaultOpen />` to put the timeline in normal
-page layout and expand it initially. Collapse and reopen it with the same controls;
-an inline panel spans its container and scrolls within its own bounded height. Keep
-it mounted before the observed runtime starts, even if CSS places it visually below
-the application.
-
-For floating placement, drag the top or left edge (or the top-left corner) to resize the panel. Its minimum
+The panel starts as a collapsed floating widget. Expand it to inspect the timeline.
+Drag the top or left edge (or the top-left corner) to resize the panel. Its minimum
 is 360 × 320 px, capped by the available viewport. Collapsing and reopening
 preserves the size.
 

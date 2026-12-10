@@ -30,12 +30,10 @@ const BrowserBingoDemo = () => {
 };
 
 const App = () => (
-  <div className="bingo-page-with-tools">
-    <div className="bingo-page-tools">
-      <KatakitDevTools placement="inline" />
-    </div>
+  <>
+    <KatakitDevTools />
     <BrowserBingoDemo />
-  </div>
+  </>
 );
 
 createRoot(document.getElementById('root')!).render(<App />);

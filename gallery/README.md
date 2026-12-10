@@ -44,12 +44,11 @@ transcription runs locally; generating notes requires
 a host-supplied model connection. Developer mode can instead use your own OpenRouter key. Extension setup pages are outside this catalogue. Direct links and unknown-demo
 responses are handled by Start. Browser-only demo modules mount after hydration, not during SSR.
 
-In the editable checkout, Katakit devtools appear inline below the demo, expanded by default.
-Collapse or reopen them to inspect observable deliveries. Each demo visit starts a fresh timeline. It is available
-in production and stays active when switching between Developer mode and Public preview.
-The independent gallery copy still uses pinned public demo snapshots and the published React
-package; the new Bingo layout and inline DevTools reach it when those sources are promoted
-after release.
+Open **Katakit devtools** in the floating widget to inspect observable deliveries.
+Each demo visit starts a fresh timeline. It is available in production and stays
+active when switching between Developer mode and Public preview. The independent
+gallery copy still uses pinned public demo snapshots; Bingo's updated layout reaches
+it when those sources are promoted after release.
 
 `shared/ColorClashGalleryDemo.tsx` adapts the existing game to the shared speech owner and runtime
 lease. The game directory is unchanged. Navigation stops/drains capture and releases the game,

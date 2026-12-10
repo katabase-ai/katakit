@@ -225,12 +225,3 @@
     transition: none;
   }
 }
-.bingo-page-with-tools {
-  display: flex;
-  flex-direction: column;
-}
-.bingo-page-tools {
-  order: 1;
-  width: min(100% - 32px, 760px);
-  margin: 32px auto;
-}
