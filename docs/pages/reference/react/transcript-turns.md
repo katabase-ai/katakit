@@ -6,7 +6,8 @@ the current turn, and provisional recognition text from host-supplied data.
 ![Two completed turns, a current turn, and provisional text in the dark transcript panel.](/widgets/transcript-turns.png)
 
 The preview uses sample text and audio offsets. In the local docs viewer, change
-the ordering, toggle indices and durations, or switch to an empty transcript.
+the ordering, toggle indices, start times, and durations independently, or switch to
+an empty transcript.
 Provisional text appears in italics.
 
 ## Use TranscriptTurns

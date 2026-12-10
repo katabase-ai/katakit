@@ -115,12 +115,29 @@ const PreviewSelect = <Value extends string>({
 const TranscriptPreview = () => {
   const [empty, setEmpty] = useState(false);
   const [order, setOrder] = useState<'newest-first' | 'oldest-first'>('newest-first');
+  const [showTimestamps, setShowTimestamps] = useState(true);
   const [showDuration, setShowDuration] = useState(false);
   const [showIndices, setShowIndices] = useState(true);
   return (
     <section className="widget-preview" aria-label="TranscriptTurns preview">
       <PreviewControls>
         <PreviewSelect label="Order" value={order} items={orderOptions} onValueChange={setOrder} />
+        <label>
+          <input
+            type="checkbox"
+            checked={showIndices}
+            onChange={event => setShowIndices(event.target.checked)}
+          />{' '}
+          Show indices
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={showTimestamps}
+            onChange={event => setShowTimestamps(event.target.checked)}
+          />{' '}
+          Show start times
+        </label>
         <label>
           <input
             type="checkbox"
@@ -137,14 +154,6 @@ const TranscriptPreview = () => {
           />{' '}
           Empty transcript
         </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={showIndices}
-            onChange={event => setShowIndices(event.target.checked)}
-          />{' '}
-          Show indices
-        </label>
       </PreviewControls>
       <div className="widget-preview-stage" data-widget-screenshot="transcript-turns">
         <TranscriptTurns
@@ -154,6 +163,7 @@ const TranscriptPreview = () => {
           order={order}
           showDuration={showDuration}
           showIndices={showIndices}
+          showTimestamps={showTimestamps}
         />
       </div>
     </section>
