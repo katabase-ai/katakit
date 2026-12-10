@@ -7,7 +7,7 @@ export type AudioCaptureSourceOption<Value extends string = string> = {
   label: string;
   /** Shown beside the options on hover or keyboard preview; never triggers selection. */
   description: string;
-  /** Optional host-wired action in this source's card, available only when selected. */
+  /** Optional host-wired action invoked by the card button when this source is chosen. */
   action?: { label: string; onClick: () => void; disabled?: boolean };
 };
 
@@ -62,14 +62,12 @@ export const SourcePicker = <Value extends string>(props: SourcePickerProps<Valu
     host.current = node;
     if (node) setRoot(node.shadowRoot ?? node.attachShadow({ mode: 'open' }));
   }, []);
-  const commit = (next: Value) => {
-    if (props.mode === 'add') {
-      setPreview(next);
-      return;
-    }
+  const choose = () => {
+    // Run a host picker directly in the button's user gesture, not after a state update.
+    current.action?.onClick();
+    if (props.mode === 'single' && current.value !== props.value) props.onChange(current.value);
     setOpen(false);
     trigger.current?.focus();
-    if (next !== props.value) props.onChange(next);
   };
   const move = (direction: number) => {
     const index = options.findIndex(option => option.value === current.value);
@@ -166,7 +164,6 @@ export const SourcePicker = <Value extends string>(props: SourcePickerProps<Valu
                     setPreview(options.at(-1)!.value);
                   } else if (expanded && event.key === 'Enter') {
                     event.preventDefault();
-                    commit(current.value);
                   } else if (expanded && event.key.length === 1) {
                     const match = options.find(option =>
                       option.label.toLowerCase().startsWith(event.key.toLowerCase())
@@ -199,7 +196,6 @@ export const SourcePicker = <Value extends string>(props: SourcePickerProps<Valu
                         data-preview={option.value === current.value}
                         onPointerEnter={() => setPreview(option.value)}
                         onFocus={() => setPreview(option.value)}
-                        onClick={() => commit(option.value)}
                       >
                         {option.label}
                         <span id={`${id}-${index}-description`} className="sr-only">
@@ -211,23 +207,14 @@ export const SourcePicker = <Value extends string>(props: SourcePickerProps<Valu
                   <div className="description">
                     <strong>{current.label}</strong>
                     <p>{current.description}</p>
-                    {current.action && (
-                      <button
-                        type="button"
-                        className="source-action"
-                        disabled={
-                          disabled ||
-                          current.action.disabled ||
-                          (props.mode === 'single' && !selected(current.value))
-                        }
-                        onClick={() => {
-                          current.action?.onClick();
-                          setOpen(false);
-                        }}
-                      >
-                        {current.action.label}
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      className="source-action"
+                      disabled={disabled || current.action?.disabled}
+                      onClick={choose}
+                    >
+                      {current.action?.label ?? `Select ${current.label}`}
+                    </button>
                   </div>
                 </div>
               )}

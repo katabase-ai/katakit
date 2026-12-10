@@ -9,8 +9,9 @@ supplies the state and owns every input.
 ![Inactive audio-level indicator, Upload clip selector, Start button, and Audio off status.](/widgets/audio-capture-controls.png)
 
 In the local docs viewer, choose a mode. Microphone and One source have a
-simulated Start/Pause button; choosing an option in One source changes selection,
-not capture. Multiple sources shows separate icon-only indicators and source cards.
+simulated Start/Pause button. In One source, preview an option, then click its
+card button to change the source; the option itself does not select or start
+capture. Multiple sources shows separate icon-only indicators and source cards.
 Open Add audio source and preview an option without adding it; the card's explicit action
 simulates adding another instance. Try Ignore/Resume on a tab without changing a
 playing clip. Choose Loading or Permission error for disabled and alert states.
@@ -117,18 +118,23 @@ ended grant. The widget's callbacks do not perform this resource work for you.
 Each source needs a unique string `value`, visible `label`, and `description`.
 Microphone can be one of the selectable sources in single-source mode; the direct
 microphone mode simply omits the selector.
-Single-source `value` must match an option. Its selection callback fires only
-for a deliberate change, not a description preview or dismissal. Stop and drain
-the previous input before updating that selection; keep the capture action
-separate. Selecting a source does not request permission, open a file or tab
-picker, or accept consent.
+Single-source `value` must match an option. Clicking or focusing a source type
+only previews its description; it never changes the selection. Each card has a
+button: without a host action it reads **Select [source]**. Clicking that button
+calls `onSourceChange` for a different source, then the controlled `value` moves
+the check mark. Stop and drain the previous input before updating the controlled
+value; keep the outer capture action separate. Previewing a source does not
+request permission, open a file or tab picker, or accept consent.
 
 In One source, optionally give an option an `action` with a `label`, `onClick`,
-and optional `disabled` to put a host-wired button inside its description card.
-That button is disabled until the source is selected. In Multiple sources, each
-option requires an action and needs no prior selection. The host must open the
-file picker or request tab sharing directly in `onClick` to preserve the browser's
-user gesture. The outer capture button belongs only to Microphone and One source.
+and optional `disabled` to customize the card button. Its click invokes the host
+action immediately and calls `onSourceChange` if the source differs from the
+controlled value. It is available without first selecting the source type. In
+Multiple sources, each option requires an action. The host must open the file
+picker or request tab sharing directly in `onClick` to preserve the browser's
+user gesture. If a chooser is cancelled, the host can leave the controlled
+selection unchanged; it owns when to apply the requested source change. The
+outer capture button belongs only to Microphone and One source.
 
 For Microphone and One source, the host determines `buttonText`, `status`, and
 what `onToggle` does during downloads, permission requests, cancellation, and
@@ -148,9 +154,10 @@ needs a fuller accessible name. The native button supports keyboard activation.
 an alert when present.
 
 In source modes, `sourceLabel` names the combobox. Arrow keys, Home/End, and
-initial-letter keys preview options; Enter chooses the single source or previews
-an Add source card without invoking its action. Escape or moving focus outside
-dismisses without a change. Each icon-only instance button has an accessible
+initial-letter keys preview options. Enter on an option does not choose it;
+only the card button can change the single-source selection or invoke an Add
+source action. Escape or moving focus outside dismisses without a change.
+Each icon-only instance button has an accessible
 name including its source name and status. Activating it opens a card beneath
 the indicator (above it if needed to remain visible) with the source's name,
 status, and ordinary action buttons in a horizontal row. Tab between buttons;

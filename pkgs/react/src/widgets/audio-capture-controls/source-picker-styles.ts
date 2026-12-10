@@ -33,7 +33,7 @@ export const audioSourcePickerStyles = `
 .option {
   display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px;
   padding: 0.5rem; border: 0; border-radius: 6px; background: transparent;
-  color: inherit; font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer;
+  color: inherit; font: inherit; font-size: 0.875rem; text-align: left; cursor: default;
 }
 .option::before {
   content: ''; flex: 0 0 0.55rem; width: 0.55rem; height: 0.85rem;

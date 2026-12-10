@@ -350,7 +350,7 @@ const CapturePreview = () => {
           action: {
             label: option.value === 'clip' ? 'Upload file' : 'Choose tab',
             disabled: active,
-            onClick: () => setActive(true), // Simulated action; the host owns real pickers.
+            onClick: () => {}, // Simulated chooser; onSourceChange updates the displayed selection.
           },
         }
   );

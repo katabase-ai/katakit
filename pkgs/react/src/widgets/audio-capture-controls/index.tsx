@@ -44,7 +44,7 @@ export type AudioCaptureControlsProps<Value extends string = string> = {
       sources: readonly AudioCaptureSourceOption<Value>[];
       sourceLabel: string;
       value: Value;
-      /** Selection only; stop/drain the old input before updating value. */
+      /** Called by the source card button; the host decides when to display the new value. */
       onSourceChange: (value: Value) => void;
     })
   | {
