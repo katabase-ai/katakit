@@ -135,8 +135,8 @@ export const listExtractionDemoDetails = {
 /** Ordered directory for gallery hosts; the named loaders do not depend on these positions. */
 export const galleryDemoDetails = [
   transcriptionDemoDetails,
-  bingoDemoDetails,
   colorClashDemoDetails,
+  bingoDemoDetails,
   wordRushDemoDetails,
   notesDemoDetails,
   listExtractionDemoDetails,

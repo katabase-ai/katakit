@@ -42,7 +42,7 @@ test('requirements preserve the existing privacy claims and game classification'
     galleryDemoDetails
       .filter(demo => (demo.tags as readonly string[]).includes('game'))
       .map(demo => demo.id)
-  ).toEqual(['bingo', 'color-clash', 'word-rush']);
+  ).toEqual(['color-clash', 'bingo', 'word-rush']);
 });
 
 test('a host selecting Bingo retains its lazy chunk but no unselected demo modules', async () => {
