@@ -39,13 +39,23 @@ test('changing Bingo word lists stops and drains capture before dealing a new ca
     </GallerySpeechProvider>
   );
   expect(screen.queryByRole('group', { name: 'Click squares to mark or correct them' })).toBeNull();
-  fireEvent.click(await screen.findByRole('button', { name: 'Play' }));
+  const start = await screen.findByRole('button', { name: 'Play' });
+  const emptyBoard = start.closest('.bingo-board');
+  expect(start.closest('.bingo-empty-board')).not.toBeNull();
+  expect(emptyBoard?.querySelector('.bingo-grid')).not.toBeNull();
+  expect(start.closest('.bingo-game-controls')).toBeNull();
+  fireEvent.click(start);
   expect(screen.getByText('Settings')).toBeDefined();
   expect(screen.getByRole('log', { name: 'Live transcript' })).toBeDefined();
   await screen.findByRole('button', { name: 'Pause' });
   const cardElement = await screen.findByRole('group', {
     name: 'Click squares to mark or correct them',
   });
+  expect(cardElement.closest('.bingo-board')?.classList.contains('bingo-board--empty')).toBe(false);
+  expect(screen.queryByRole('button', { name: 'Play' })).toBeNull();
+  expect(
+    screen.getByRole('button', { name: 'Pause' }).closest('.bingo-game-controls')
+  ).not.toBeNull();
   const card = within(cardElement);
   const square = card.getAllByRole('button')[0]!;
   expect(card.getAllByRole('button')).toHaveLength(25);
@@ -213,7 +223,7 @@ test('changing word lists cancels a pending microphone start', async () => {
   expect(screen.getByRole('button', { name: /Animals/ }).getAttribute('aria-pressed')).toBe('true');
 });
 
-test('pausing and playing again preserves the current card and its marks', async () => {
+test('the separate Pause and Resume control preserves the current card and its marks', async () => {
   vi.mocked(createMicrophoneTranscriber).mockImplementation(options => ({
     load: async () => {},
     start: async () => options.onState?.({ phase: 'running' }),
@@ -234,7 +244,10 @@ test('pausing and playing again preserves the current card and its marks', async
   fireEvent.click(square);
   expect(square.getAttribute('aria-pressed')).toBe('true');
   fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Play' }));
+  const resume = await screen.findByRole('button', { name: 'Resume' });
+  expect(resume.closest('.bingo-game-controls')).not.toBeNull();
+  expect(screen.queryByRole('button', { name: 'Play' })).toBeNull();
+  fireEvent.click(resume);
   await screen.findByRole('button', { name: 'Pause' });
   expect(screen.getByRole('group', { name: 'Click squares to mark or correct them' })).toBe(card);
   expect(square.getAttribute('aria-pressed')).toBe('true');

@@ -1,7 +1,8 @@
 # Conversation bingo
 
-Choose Play to deal a card, then speak into your microphone and watch matching phrases
-light up. Choose a word list in Settings and correct squares by clicking them. Follow
+Choose Play in the middle of the empty game area to deal a card, then speak into your
+microphone and watch matching phrases light up. Pause or resume listening without
+changing the card. Choose a word list in Settings and correct squares by clicking them. Follow
 speech in the live bar below the game or the detailed transcript to its right.
 Speech recognition runs in your browser; the first use downloads a model.
 

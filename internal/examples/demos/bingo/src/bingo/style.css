@@ -33,20 +33,23 @@
 .bingo-game-controls {
   position: relative;
   display: flex;
-  justify-content: center;
-  padding: 20px 72px;
+  justify-content: flex-start;
+  min-height: 80px;
+  padding: 20px 24px;
 }
-.bingo-play-control {
+.bingo-capture-control {
   display: flex;
-  width: min(300px, 100%);
+  width: min(300px, calc(100% - 48px));
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
 }
-.browser-bingo .bingo-play-control > span {
+.browser-bingo .bingo-capture-control > span,
+.browser-bingo .bingo-start-control > span {
   text-align: center;
 }
-.bingo-play {
+.bingo-play,
+.bingo-capture-button {
   min-height: 40px;
   padding: 0.5rem 1.5rem;
   border: 0;
@@ -56,11 +59,17 @@
   font: 600 var(--text-sm)/1.4 var(--font-body);
   cursor: pointer;
 }
-.bingo-play:disabled {
+.bingo-capture-button--secondary {
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+}
+.bingo-play:disabled,
+.bingo-capture-button:disabled {
   opacity: 0.6;
   cursor: default;
 }
 .bingo-play:focus-visible,
+.bingo-capture-button:focus-visible,
 .bingo-settings summary:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
@@ -149,13 +158,13 @@
 .bingo-game-info:empty {
   display: none;
 }
-.bingo-board,
-.bingo-empty-board {
-  background: radial-gradient(ellipse at 50% 45%, var(--color-accent-wash), transparent 68%);
-}
 .bingo-board {
   min-width: 0;
   padding: 0 24px 24px;
+  background: radial-gradient(ellipse at 50% 45%, var(--color-accent-wash), transparent 68%);
+}
+.bingo-board--empty {
+  position: relative;
 }
 .bingo-board p {
   margin: var(--space-sm) 0 0;
@@ -166,12 +175,22 @@
   min-height: 0;
 }
 .bingo-empty-board {
-  min-height: min(55cqw, 320px);
+  position: absolute;
+  inset: 0 24px 24px;
   display: grid;
   place-items: center;
-  padding: 24px;
-  color: var(--color-muted);
-  text-align: center;
+}
+.bingo-start-control {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+.bingo-start-control > span {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 50%;
+  width: min(300px, calc(100cqw - 48px));
+  transform: translateX(-50%);
 }
 .bingo-grid {
   display: grid;
@@ -243,7 +262,8 @@
 }
 @container (max-width: 540px) {
   .bingo-game-controls {
-    padding: 16px 64px;
+    min-height: 72px;
+    padding: 16px;
   }
   .bingo-settings {
     top: 16px;
@@ -254,6 +274,9 @@
   }
   .bingo-board {
     padding: 0 16px 16px;
+  }
+  .bingo-empty-board {
+    inset: 0 16px 16px;
   }
   .bingo-grid {
     gap: var(--space-2xs);

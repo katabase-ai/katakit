@@ -11,6 +11,14 @@ import {
 import { BingoPlugin } from './plugin';
 import { BingoWordListId, wordLists, drawBingoWordList } from './wordLists';
 
+type BingoAction = {
+  kind: 'start' | 'capture';
+  label: string;
+  secondary?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+};
+
 export const Bingo = ({
   renderAction,
   onCancel,
@@ -18,12 +26,7 @@ export const Bingo = ({
   showIntroduction = true,
   onWordListChange,
 }: {
-  renderAction?: (action: {
-    label: string;
-    secondary?: boolean;
-    disabled?: boolean;
-    onClick: () => void;
-  }) => ReactNode;
+  renderAction?: (action: BingoAction) => ReactNode;
   /** Gallery capture can cancel model loading; the standalone hook cannot. */
   onCancel?: () => void;
   /** Host-owned capture failures that are not present on the microphone state. */
@@ -68,25 +71,26 @@ export const Bingo = ({
 
   const preparing = microphone.state.phase === 'loading' || microphone.state.phase === 'starting';
   const playing = microphone.state.phase === 'running';
-  const action = preparing
-    ? onCancel
+  const preparingAction = onCancel
+    ? {
+        label: 'Cancel',
+        secondary: true,
+        onClick: () => {
+          setPlayRequested(false);
+          onCancel();
+        },
+      }
+    : { label: 'Preparing…', disabled: true, onClick: () => {} };
+  const startAction: BingoAction =
+    preparing || (playRequested && playing)
       ? {
-          label: 'Cancel',
-          secondary: true,
-          onClick: () => {
-            setPlayRequested(false);
-            onCancel();
-          },
-        }
-      : { label: 'Preparing…', disabled: true, onClick: () => {} }
-    : playing
-      ? {
-          label: 'Pause',
-          secondary: true,
-          disabled: wordListBusy,
-          onClick: () => void microphone.toggle(),
+          kind: 'start',
+          ...(playing
+            ? { label: 'Preparing…', disabled: true, onClick: () => {} }
+            : preparingAction),
         }
       : {
+          kind: 'start',
           label: 'Play',
           disabled: microphone.busy || wordListBusy,
           onClick: () => {
@@ -94,6 +98,39 @@ export const Bingo = ({
             void microphone.toggle();
           },
         };
+  const captureAction: BingoAction = preparing
+    ? { kind: 'capture', ...preparingAction }
+    : playing
+      ? {
+          kind: 'capture',
+          label: 'Pause',
+          secondary: true,
+          disabled: wordListBusy,
+          onClick: () => void microphone.toggle(),
+        }
+      : {
+          kind: 'capture',
+          label: 'Resume',
+          disabled: microphone.busy || wordListBusy,
+          onClick: () => void microphone.toggle(),
+        };
+  const renderButton = (action: BingoAction) =>
+    renderAction ? (
+      renderAction(action)
+    ) : (
+      <button
+        type="button"
+        className={
+          action.kind === 'start'
+            ? 'bingo-play'
+            : `bingo-capture-button${action.secondary ? ' bingo-capture-button--secondary' : ''}`
+        }
+        disabled={action.disabled}
+        onClick={action.onClick}
+      >
+        {action.label}
+      </button>
+    );
 
   const gameChrome = (
     <>
@@ -104,20 +141,7 @@ export const Bingo = ({
         </header>
       )}
       <div className="bingo-game-controls" role="group" aria-label="Game controls">
-        <div className="bingo-play-control">
-          {renderAction ? (
-            renderAction(action)
-          ) : (
-            <button
-              type="button"
-              className="bingo-play"
-              disabled={action.disabled}
-              onClick={action.onClick}
-            >
-              {action.label}
-            </button>
-          )}
-        </div>
+        {round && <div className="bingo-capture-control">{renderButton(captureAction)}</div>}
         <details
           ref={settings}
           className="bingo-settings"
@@ -202,7 +226,10 @@ export const Bingo = ({
               />
             </Suspense>
           ) : (
-            <EmptyRoundContent transcriptContainer={transcriptContainer} />
+            <EmptyRoundContent
+              transcriptContainer={transcriptContainer}
+              startControl={renderButton(startAction)}
+            />
           )}
         </GameShell>
         <div ref={setTranscriptContainer} className="bingo-transcript-pane" />
@@ -232,11 +259,18 @@ const GameShell = ({
 
 const EmptyRoundContent = ({
   transcriptContainer,
+  startControl,
 }: {
   transcriptContainer: HTMLDivElement | null;
+  startControl?: ReactNode;
 }) => (
   <>
-    <div className="bingo-empty-board">Choose Play to deal a card.</div>
+    <div className="bingo-board bingo-board--empty">
+      <div className="bingo-grid" aria-hidden="true" />
+      <div className="bingo-empty-board">
+        {startControl && <div className="bingo-start-control">{startControl}</div>}
+      </div>
+    </div>
     <LiveTranscript completed="" />
     {transcriptContainer && createPortal(<TranscriptColumn completed={[]} />, transcriptContainer)}
   </>

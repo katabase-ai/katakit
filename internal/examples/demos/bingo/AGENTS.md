@@ -28,6 +28,8 @@ it again; dependencies and runtime asset setup are declared locally.
 Choose Play and grant microphone permission. Moonshine Small streaming recognition
 downloads its model on first use. The card is dealt only after capture starts. Audio
 stays in the browser. The board and transcript are held in memory and reset on reload.
+Play is centered in the empty play area; once dealt, a separate control above the card
+pauses and resumes listening without replacing the card.
 
 Choose a word list in Settings to prepare a new round; changing lists stops and drains
 active microphone capture before clearing the old card. Play deals the new card. Finalized speech feeds transcript ingestion
@@ -39,7 +41,8 @@ Click a square to mark or unmark it, including to correct recognition mistakes.
 - `src/App.tsx` mounts React, loads the standalone base styles, and owns the
   standalone microphone hook and floating DevTools. Import the domain
   component directly when embedding the demo; the app entry mounts the page on load.
-- `src/bingo/bingo.tsx` renders the game box with Play/Settings, card, and live
+- `src/bingo/bingo.tsx` renders the game box with centered initial Play, the
+  in-round Pause/Resume control, Settings, card, and live
   transcript bar; it places the detailed transcript widget beside the game.
   A view-only portal keeps the game controls mounted while the round initializes
   and places the round-owned transcript in the sibling side panel. It imports

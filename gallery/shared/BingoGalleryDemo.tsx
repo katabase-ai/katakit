@@ -19,6 +19,7 @@ const Bingo = PublicBingo as ComponentType<{
   onCancel?: () => void;
   captureError?: string;
   renderAction?: (action: {
+    kind: 'start' | 'capture';
     label: string;
     secondary?: boolean;
     disabled?: boolean;
@@ -47,15 +48,17 @@ const BingoView = ({ runtime }: { runtime: ReturnType<typeof createGalleryMicrop
         renderAction={action => (
           <GalleryCaptureControls
             action={{
-              ...action,
-              className: 'bingo-play',
+              label: action.label,
+              secondary: action.secondary,
+              className: action.kind === 'start' ? 'bingo-play' : 'bingo-capture-button',
               disabled:
                 action.disabled ||
                 snapshot.blocked ||
                 (snapshot.transitioning && !action.secondary) ||
                 !snapshot.attached,
               onClick: () => {
-                if (!action.secondary) report({ type: 'demoControlUsed', control: 'play' });
+                if (action.kind === 'start' && !action.secondary)
+                  report({ type: 'demoControlUsed', control: 'play' });
                 action.onClick();
               },
             }}
