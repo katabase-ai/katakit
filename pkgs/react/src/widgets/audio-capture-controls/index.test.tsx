@@ -90,6 +90,10 @@ test('single-source mode previews and selects without starting capture', () => {
   expect(onToggle).not.toHaveBeenCalled();
   view.rerender(<AudioCaptureControls {...props} value="clip" />);
   expect(trigger.textContent).toContain('Upload clip');
+  fireEvent.click(trigger);
+  fireEvent.click(option('Microphone'));
+  expect(onSourceChange).toHaveBeenLastCalledWith('microphone');
+  expect(onToggle).not.toHaveBeenCalled();
   fireEvent.click(root.querySelector('.capture-action')!);
   expect(onToggle).toHaveBeenCalledOnce();
 });

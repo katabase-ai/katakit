@@ -36,7 +36,8 @@ Use the initial fixture state after a full page reload:
   and provisional text; newest first, with timestamps and without durations.
 - `microphone-indicator`: active, level `0.36`, default size.
 - `audio-capture-controls`: inactive, Ready scenario, One source mode with Upload
-  clip selected, Start button. Choose Microphone or Multiple sources in the viewer.
+  clip selected, Start button. Microphone is also an option in One source; change
+  Mode to Microphone for direct Start or Multiple sources to select several.
 
 Wait for the widget's shadow-root content to render before capturing. Review the
 PNG alongside the page's alt text and caption. Keep the image and fixture in sync

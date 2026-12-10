@@ -320,7 +320,7 @@ const CapturePreview = () => {
   const [mode, setMode] = useState<'microphone' | 'single-source' | 'multiple-sources'>(
     'single-source'
   );
-  const [source, setSource] = useState<'clip' | 'tab'>('clip');
+  const [source, setSource] = useState<(typeof audioSourceOptions)[number]['value']>('clip');
   const [sources, setSources] = useState<('microphone' | 'clip' | 'tab')[]>(['microphone']);
   const [disabled, setDisabled] = useState(false);
   const busy = scenario === 'loading';
@@ -395,7 +395,7 @@ const CapturePreview = () => {
             <AudioCaptureControls
               {...common}
               mode="single-source"
-              sources={alternativeSources}
+              sources={audioSourceOptions}
               sourceLabel="Audio source"
               value={source}
               onSourceChange={next => {
@@ -432,7 +432,6 @@ const audioSourceOptions = [
   { value: 'clip', label: 'Upload clip', description: 'Choose a recording from this device.' },
   { value: 'tab', label: 'Tab audio', description: 'Share a browser tab playing speech.' },
 ] as const;
-const alternativeSources = [audioSourceOptions[1], audioSourceOptions[2]] as const;
 
 // Ordinary Markdown images remain the portable fallback for website consumers.
 // Only these documentation assets gain interactive previews in this viewer.

@@ -2,8 +2,9 @@
 
 `AudioCaptureControls` from `@katakit/react` combines an audio-level indicator,
 a capture action, status, and optional error. Use its microphone mode for a direct
-Start action, single-source mode to choose one input, or multiple-sources mode to
-choose several. The application supplies the state and owns every input.
+Start action, single-source mode to choose one input (including microphone), or
+multiple-sources mode to choose several. The application supplies the state and
+owns every input.
 
 ![Inactive audio-level indicator, Upload clip selector, Start button, and Audio off status.](/widgets/audio-capture-controls.png)
 
@@ -49,6 +50,7 @@ import { useState } from 'react';
 import { AudioCaptureControls } from '@katakit/react';
 
 const sources = [
+  { value: 'microphone', label: 'Microphone', description: 'Speak into your microphone.' },
   { value: 'clip', label: 'Upload clip', description: 'Choose a recording from this device.' },
   { value: 'tab', label: 'Tab audio', description: 'Share a browser tab playing speech.' },
 ] as const;
@@ -83,6 +85,8 @@ is selected. The application must be able to capture the chosen sources
 together; the widget does not mix audio streams.
 
 Each source needs a unique string `value`, visible `label`, and `description`.
+Microphone can be one of the selectable sources in single-source mode; the direct
+microphone mode simply omits the selector.
 Single-source `value` and every multiple-sources `values` entry must match an
 option; `values` must not repeat a source. Selection callbacks fire only for a deliberate change, not a description
 preview or dismissal. In a real application, stop and drain the previous input
