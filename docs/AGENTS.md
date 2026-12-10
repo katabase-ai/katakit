@@ -29,8 +29,8 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   validates public symbols but does not publish generated API pages; explain contracts
   readers need in authored Reference pages, without a separate page for every type.
 - Use `subjectMaturity` only on a canonical feature overview or a starter guide. Rate the
-  feature or starter independently of the page's documentation maturity. Do not copy a
-  subject rating into tutorials or individual symbol pages; link to its canonical page.
+  feature (including a copyable starter) independently of the page's documentation maturity.
+  Do not copy a feature rating into tutorials or individual symbol pages; link to its canonical page.
   See [How we track maturity levels](pages/contributing/how-we-track-maturity-levels.md).
 - `reference/core.md` owns the example, built-in event log, and ownership guidance,
   as well as the canonical Core rating. Its API pages live in `reference/core/` beneath

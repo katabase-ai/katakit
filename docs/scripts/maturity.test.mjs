@@ -44,29 +44,27 @@ test('notes are optional and kept as plain text', () => {
   });
 });
 
-test('only explicit subject metadata adds a separate feature or starter rating', () => {
-  for (const kind of ['feature', 'starter']) {
-    for (const level of ['experimental', 'beta', 'stable', 'unknown']) {
-      assert.deepEqual(
-        parseMaturity(
-          `---\nsubjectMaturity:\n  kind: ${kind}\n  level: ${level}\n  notes: Limited by the host.\n---\n# Subject`
-        ),
-        {
-          markdown: '# Subject',
-          maturity: { level: 'pure vibes' },
-          subjectMaturity: { kind, level, notes: 'Limited by the host.' },
-        }
-      );
-    }
+test('only explicit subject metadata adds a feature rating', () => {
+  for (const level of ['experimental', 'beta', 'stable', 'unknown']) {
+    assert.deepEqual(
+      parseMaturity(
+        `---\nsubjectMaturity:\n  level: ${level}\n  notes: Limited by the host.\n---\n# Subject`
+      ),
+      {
+        markdown: '# Subject',
+        maturity: { level: 'pure vibes' },
+        subjectMaturity: { level, notes: 'Limited by the host.' },
+      }
+    );
   }
   assert.deepEqual(
     parseMaturity(
-      '---\nmaturity:\n  level: reviewed\nsubjectMaturity:\n  kind: feature\n  level: unknown\n---\n# Subject'
+      '---\nmaturity:\n  level: reviewed\nsubjectMaturity:\n  level: unknown\n---\n# Subject'
     ),
     {
       markdown: '# Subject',
       maturity: { level: 'reviewed' },
-      subjectMaturity: { kind: 'feature', level: 'unknown' },
+      subjectMaturity: { level: 'unknown' },
     }
   );
 });
@@ -90,13 +88,13 @@ test('malformed subject metadata fails rather than claiming a status', () => {
   for (const yaml of [
     'subjectMaturity:',
     'subjectMaturity: beta',
-    'subjectMaturity:\n  level: beta',
-    'subjectMaturity:\n  kind: feature',
-    'subjectMaturity:\n  kind: type\n  level: unknown',
-    'subjectMaturity:\n  kind: starter\n  level: approved',
-    'subjectMaturity:\n  kind: starter\n  level: stable\n  kind: feature',
-    'subjectMaturity:\n  kind: feature\n  level: beta\n  extra: value',
-    'subjectMaturity:\n  kind: feature\n  level: beta\nsubjectMaturity:\n  kind: starter\n  level: beta',
+    'subjectMaturity:\n  kind: feature\n  level: beta',
+    'subjectMaturity:\n  kind: starter\n  level: beta',
+    'subjectMaturity:\n  notes: Missing level',
+    'subjectMaturity:\n  level: approved',
+    'subjectMaturity:\n  level: stable\n  level: beta',
+    'subjectMaturity:\n  level: beta\n  extra: value',
+    'subjectMaturity:\n  level: beta\nsubjectMaturity:\n  level: stable',
   ]) {
     assert.throws(() => parseMaturity(`---\n${yaml}\n---\n# Title`), yaml);
   }

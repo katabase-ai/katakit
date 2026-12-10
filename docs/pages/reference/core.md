@@ -1,6 +1,5 @@
 ---
 subjectMaturity:
-  kind: feature
   level: unknown
 ---
 

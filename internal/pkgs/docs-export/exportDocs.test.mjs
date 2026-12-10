@@ -52,11 +52,15 @@ test('export contains authored pages but no generated API pages or files', async
     assert.equal(existsSync(join(output, 'content/api')), false);
     assert.equal(existsSync(join(output, '.reference')), false);
     const core = manifest.pages.find(page => page.sourcePath === 'docs/pages/reference/core.md');
+    const starter = manifest.pages.find(
+      page => page.sourcePath === 'docs/pages/starters/mcp-app.md'
+    );
     const hook = manifest.pages.find(
       page => page.sourcePath === 'docs/pages/reference/react/use-observable.md'
     );
     const coreTopic = manifest.pages.find(page => page.slug === 'reference/core/make-katakit');
     assert.ok(core);
+    assert.ok(starter);
     assert.ok(hook);
     assert.ok(coreTopic);
     assert.ok(
@@ -68,7 +72,11 @@ test('export contains authored pages but no generated API pages or files', async
     assert.ok(manifest.pages.every(page => !page.slug.startsWith('reference/transcription/')));
     assert.match(
       await readFile(join(output, core.file), 'utf8'),
-      /^---\nsubjectMaturity:\n  kind: feature\n  level: unknown\n---\n/
+      /^---\nsubjectMaturity:\n  level: unknown\n---\n/
+    );
+    assert.match(
+      await readFile(join(output, starter.file), 'utf8'),
+      /^---\nsubjectMaturity:\n  level: experimental\n  notes: A real chat host has not yet rendered this card\.\n---\n/
     );
     assert.match(await readFile(join(output, core.file), 'utf8'), /## Built-in event log/);
     assert.match(await readFile(join(output, core.file), 'utf8'), /## Ownership and shutdown/);

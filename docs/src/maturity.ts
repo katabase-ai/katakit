@@ -1,7 +1,6 @@
 export type MaturityLevel = 'pure vibes' | 'reviewed' | 'carefully edited';
 export type Maturity = { level: MaturityLevel; notes?: string };
 export type SubjectMaturity = {
-  kind: 'feature' | 'starter';
   level: 'experimental' | 'beta' | 'stable' | 'unknown';
   notes?: string;
 };
@@ -14,7 +13,7 @@ export const parseMaturity = (
   if (!match) return { markdown: source, maturity: { level: 'pure vibes' } };
 
   type Section = 'maturity' | 'subjectMaturity';
-  const fields: Record<Section, Partial<Record<'kind' | 'level' | 'notes', string>>> = {
+  const fields: Record<Section, Partial<Record<'level' | 'notes', string>>> = {
     maturity: {},
     subjectMaturity: {},
   };
@@ -31,10 +30,9 @@ export const parseMaturity = (
     } else if (/^\S/.test(line)) {
       section = undefined;
     } else if (section && line.trim()) {
-      const field = line.match(/^  (kind|level|notes):\s*(.*?)\s*$/);
-      if (!field || (section === 'maturity' && field[1] === 'kind'))
-        throw new Error(`Unsupported ${section} field: ${line.trim()}`);
-      const name = field[1] as 'kind' | 'level' | 'notes';
+      const field = line.match(/^  (level|notes):\s*(.*?)\s*$/);
+      if (!field) throw new Error(`Unsupported ${section} field: ${line.trim()}`);
+      const name = field[1] as 'level' | 'notes';
       if (fields[section][name] !== undefined) throw new Error(`Duplicate ${section} ${name}`);
       fields[section][name] = field[2];
     }
@@ -50,8 +48,6 @@ export const parseMaturity = (
 
   const subject = fields.subjectMaturity;
   if (seen.has('subjectMaturity')) {
-    if (subject.kind !== 'feature' && subject.kind !== 'starter')
-      throw new Error(`Invalid subject maturity kind: ${subject.kind ?? '(missing)'}`);
     if (!['experimental', 'beta', 'stable', 'unknown'].includes(subject.level ?? ''))
       throw new Error(`Invalid subject maturity level: ${subject.level ?? '(missing)'}`);
   }

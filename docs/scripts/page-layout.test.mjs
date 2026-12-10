@@ -73,33 +73,43 @@ test('empty fragment aliases remain navigable without cluttering contents or ena
 });
 
 test('a canonical feature page shows a separate unknown rating without rating symbol pages', () => {
-  const html = render('# Core', { kind: 'feature', level: 'unknown' });
+  const html = render('# Core', { level: 'unknown' });
   assert.match(html, /popoverTarget="docs-maturity-card"/);
   assert.match(
     html,
     /popoverTarget="subject-maturity-card"[^>]*><svg[^>]*>.*?<\/svg>Unknown<\/button>/
   );
   assert.match(html, /Feature maturity: Unknown/);
-  assert.match(html, /No product-maturity assessment has been made/);
+  assert.match(html, /No feature-maturity assessment has been made/);
   assert.match(
     html,
-    /href="\/contributing\/how-we-track-maturity-levels#feature-and-starter-maturity">How we track maturity levels<\/a>/
+    /href="\/contributing\/how-we-track-maturity-levels#feature-maturity">How we track maturity levels<\/a>/
   );
   assert.doesNotMatch(html, /Starter maturity|subject-maturity-note/);
 });
 
-test('starter cards explain the rating and escape optional notes at the bottom', () => {
+test('starter guides use the same feature card and icon, with optional notes at the bottom', () => {
   const html = render('# Starter', {
-    kind: 'starter',
     level: 'experimental',
     notes: 'Not tested in <a host>.',
   });
+  const featureHtml = render('# Core', { level: 'experimental' });
+  const featureIcon = featureHtml.match(
+    /popoverTarget="subject-maturity-card"[^>]*>(<svg[\s\S]*?<\/svg>)/
+  )?.[1];
+  assert.ok(featureIcon);
+  assert.ok(
+    html.includes(
+      `popoverTarget="subject-maturity-card" aria-label="About feature maturity: Experimental">${featureIcon}`
+    )
+  );
   assert.match(html, /<svg[^>]*>.*?<\/svg>Experimental<\/button>/);
   assert.match(html, /popoverTarget="subject-maturity-card"/);
-  assert.match(html, /aria-label="About starter maturity: Experimental"/);
+  assert.match(html, /aria-label="About feature maturity: Experimental"/);
   assert.match(html, /id="subject-maturity-card" popover="auto" role="dialog"/);
-  assert.match(html, /Starter maturity: Experimental/);
+  assert.match(html, /Feature maturity: Experimental/);
   assert.match(html, /Expect significant changes or unverified paths/);
+  assert.match(html, /how-we-track-maturity-levels#feature-maturity/);
   assert.match(
     html,
     /How we track maturity levels<\/a><section class="docs-maturity-popover-note"><strong>Note<\/strong><p>Not tested in &lt;a host&gt;\.<\/p><\/section>/
@@ -110,7 +120,7 @@ test('starter cards explain the rating and escape optional notes at the bottom',
 test('documentation and subject notes retain separate cards and explanations', () => {
   const html = render(
     '# Starter',
-    { kind: 'starter', level: 'beta', notes: 'Host pending.' },
+    { level: 'beta', notes: 'Host pending.' },
     {
       level: 'reviewed',
       notes: 'Docs reviewed.',
@@ -124,7 +134,7 @@ test('documentation and subject notes retain separate cards and explanations', (
   );
   assert.match(
     html,
-    /id="subject-maturity-card" popover="auto"[^>]*>[\s\S]*?Starter maturity: Beta[\s\S]*?Host pending\./
+    /id="subject-maturity-card" popover="auto"[^>]*>[\s\S]*?Feature maturity: Beta[\s\S]*?Host pending\./
   );
   assert.equal((html.match(/class="docs-maturity-popover-note"/g) ?? []).length, 2);
 });

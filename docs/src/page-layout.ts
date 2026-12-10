@@ -91,7 +91,7 @@ const restoreFragmentAliases = (node: HtmlNode): void => {
 };
 
 // Lucide icons inlined here so the local viewer does not need an icon dependency.
-const maturityIcon = (name: 'book-open' | 'box' | 'rocket'): HtmlNode => {
+const maturityIcon = (name: 'book-open' | 'box'): HtmlNode => {
   const path = (d: string) => element('path', { d }, []);
   const icons: Record<typeof name, HtmlNode[]> = {
     'book-open': [
@@ -104,15 +104,6 @@ const maturityIcon = (name: 'book-open' | 'box' | 'rocket'): HtmlNode => {
         'M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z'
       ),
       path('m3.3 7 8.7 5 8.7-5M12 22V12'),
-    ],
-    rocket: [
-      path(
-        'M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09'
-      ),
-      path(
-        'M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z'
-      ),
-      path('M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05'),
     ],
   };
   return element(
@@ -138,12 +129,12 @@ const documentationDescriptions: Record<MaturityLevel, string> = {
   'carefully edited':
     'The page was reviewed for accuracy and edited for clarity, structure, and completeness. It may still need updates as the project changes.',
 };
-const subjectDescriptions: Record<SubjectMaturity['level'], string> = {
-  experimental: 'This subject is work in progress. Expect significant changes or unverified paths.',
-  beta: 'This subject is usable, but its behavior or integration contract may still change.',
+const featureDescriptions: Record<SubjectMaturity['level'], string> = {
+  experimental: 'This feature is work in progress. Expect significant changes or unverified paths.',
+  beta: 'This feature is usable, but its behavior or integration contract may still change.',
   stable:
-    'This subject has a supported contract and documented limitations. Stable does not mean bug-free or permanently unchanged.',
-  unknown: 'No product-maturity assessment has been made for this subject.',
+    'This feature has a supported contract and documented limitations. Stable does not mean bug-free or permanently unchanged.',
+  unknown: 'No feature-maturity assessment has been made.',
 };
 
 const maturityBadge = ({
@@ -157,7 +148,7 @@ const maturityBadge = ({
 }: {
   title: string;
   explanation: string;
-  icon: 'book-open' | 'box' | 'rocket';
+  icon: 'book-open' | 'box';
   level: string;
   notes?: string;
   id: string;
@@ -264,12 +255,12 @@ export const rehypePageLayout =
         }),
         ...(subjectMaturity
           ? maturityBadge({
-              title: `${subjectMaturity.kind === 'feature' ? 'Feature' : 'Starter'} maturity`,
-              explanation: subjectDescriptions[subjectMaturity.level],
-              icon: subjectMaturity.kind === 'feature' ? 'box' : 'rocket',
+              title: 'Feature maturity',
+              explanation: featureDescriptions[subjectMaturity.level],
+              icon: 'box',
               ...subjectMaturity,
               id: 'subject-maturity-card',
-              href: '/contributing/how-we-track-maturity-levels#feature-and-starter-maturity',
+              href: '/contributing/how-we-track-maturity-levels#feature-maturity',
             })
           : []),
       ]),

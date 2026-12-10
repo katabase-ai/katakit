@@ -1,6 +1,5 @@
 ---
 subjectMaturity:
-  kind: starter
   level: experimental
   notes: A real chat host has not yet rendered this card.
 ---

@@ -1,6 +1,5 @@
 ---
 subjectMaturity:
-  kind: starter
   level: unknown
 ---
 
