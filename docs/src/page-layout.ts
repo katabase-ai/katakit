@@ -67,9 +67,51 @@ const tocList = (headings: Heading[]): HtmlNode =>
     })
   );
 
+// Lucide icons inlined here so the local viewer does not need an icon dependency.
+const maturityIcon = (name: 'book-open' | 'box' | 'rocket' | 'info'): HtmlNode => {
+  const path = (d: string) => element('path', { d }, []);
+  const icons: Record<typeof name, HtmlNode[]> = {
+    'book-open': [
+      path(
+        'M12 5v16m8.001-2A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2a5 5 0 0 1 4-2z'
+      ),
+    ],
+    box: [
+      path(
+        'M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z'
+      ),
+      path('m3.3 7 8.7 5 8.7-5M12 22V12'),
+    ],
+    rocket: [
+      path(
+        'M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09'
+      ),
+      path(
+        'M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z'
+      ),
+      path('M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05'),
+    ],
+    info: [element('circle', { cx: 12, cy: 12, r: 10 }, []), path('M12 16v-4m0-4h.01')],
+  };
+  return element(
+    'svg',
+    {
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 2,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      ariaHidden: 'true',
+    },
+    icons[name]
+  );
+};
+
 const maturityBadge = ({
   label,
   description,
+  icon,
   level,
   notes,
   id,
@@ -77,6 +119,7 @@ const maturityBadge = ({
 }: {
   label: string;
   description: string;
+  icon: 'book-open' | 'box' | 'rocket';
   level: string;
   notes?: string;
   id: string;
@@ -86,7 +129,10 @@ const maturityBadge = ({
     'span',
     { className: ['docs-maturity-badge', `docs-maturity-badge--${level.replaceAll(' ', '-')}`] },
     [
-      element('a', { href }, [text(`${label}: ${level[0].toUpperCase()}${level.slice(1)}`)]),
+      element('a', { href }, [
+        maturityIcon(icon),
+        text(`${label}: ${level[0].toUpperCase()}${level.slice(1)}`),
+      ]),
       ...(notes
         ? [
             element(
@@ -100,7 +146,7 @@ const maturityBadge = ({
                 popoverTarget: id,
                 ariaLabel: `Show ${description} maturity note`,
               },
-              [text('ⓘ')]
+              [maturityIcon('info')]
             ),
           ]
         : []),
@@ -163,6 +209,7 @@ export const rehypePageLayout =
         ...maturityBadge({
           label: 'Docs',
           description: 'documentation',
+          icon: 'book-open',
           ...maturity,
           id: 'docs-maturity-note',
           href: '/contributing/how-we-track-maturity-levels',
@@ -171,6 +218,7 @@ export const rehypePageLayout =
           ? maturityBadge({
               label: subjectMaturity.kind === 'feature' ? 'Feature' : 'Starter',
               description: subjectMaturity.kind,
+              icon: subjectMaturity.kind === 'feature' ? 'box' : 'rocket',
               ...subjectMaturity,
               id: 'subject-maturity-note',
               href: '/contributing/how-we-track-maturity-levels#feature-and-starter-maturity',

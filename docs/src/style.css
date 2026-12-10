@@ -387,25 +387,34 @@
 .docs-maturity-badge {
   display: inline-flex;
   align-items: center;
-  border: 1px solid currentColor;
   border-radius: 999px;
   font-size: var(--text-xs);
   color: var(--color-muted);
+  background: color-mix(in srgb, currentColor 10%, transparent);
 }
 .docs-maturity-badge a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375em;
   padding: var(--space-xs) var(--space-sm);
   color: inherit;
   text-decoration: none;
+}
+.docs-maturity-badge svg {
+  width: 1em;
+  height: 1em;
+  flex: none;
 }
 .docs-maturity-badge a:hover {
   text-decoration: underline;
 }
 .docs-maturity-info {
   align-self: stretch;
-  padding: 0 var(--space-sm) 0 var(--space-xs);
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-sm) 0 0;
   border: 0;
-  border-left: 1px solid currentColor;
-  border-radius: 0 999px 999px 0;
+  border-radius: 999px;
   background: none;
   color: inherit;
   cursor: pointer;
@@ -413,7 +422,7 @@
   font-size: var(--text-sm);
 }
 .docs-maturity-info:hover {
-  background: var(--color-paper-2);
+  color: var(--color-ink);
 }
 .docs-maturity-badge :focus-visible {
   outline: 2px solid var(--color-focus);

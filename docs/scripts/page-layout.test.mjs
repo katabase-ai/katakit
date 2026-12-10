@@ -34,7 +34,10 @@ test('page contents link to actual rendered IDs, including inline formatting and
   const html = render('# Example\n\nIntro.\n\n## Use `foo`\n\n### **Nested**\n\n## Use `foo`');
   assert.match(html, /<h1 id="example">Example<\/h1><aside/);
   assert.doesNotMatch(html, /Documentation maturity/);
-  assert.match(html, /docs-maturity-badge--pure-vibes[^>]*><a[^>]*>Docs: Pure vibes<\/a><\/span>/);
+  assert.match(
+    html,
+    /docs-maturity-badge--pure-vibes[^>]*><a[^>]*><svg[^>]*aria-hidden="true"[^>]*><path[^>]*><\/path><\/svg>Docs: Pure vibes<\/a><\/span>/
+  );
   assert.doesNotMatch(html, /docs-maturity-info|docs-maturity-popover/);
   assert.doesNotMatch(html, /Feature:|Starter:/);
   assert.match(
@@ -60,7 +63,7 @@ test('a canonical feature page shows a separate unknown rating without rating sy
   assert.match(html, /Docs: Pure vibes/);
   assert.match(
     html,
-    /href="\/contributing\/how-we-track-maturity-levels#feature-and-starter-maturity">Feature: Unknown<\/a>/
+    /href="\/contributing\/how-we-track-maturity-levels#feature-and-starter-maturity"><svg[^>]*>.*?<\/svg>Feature: Unknown<\/a>/
   );
   assert.doesNotMatch(html, /Starter:|subject-maturity-note/);
 });
@@ -72,6 +75,7 @@ test('starter notes use an independent, escaped popover target', () => {
     notes: 'Not tested in <a host>.',
   });
   assert.match(html, /Starter: Experimental/);
+  assert.match(html, /<svg[^>]*>.*?<\/svg>Starter: Experimental<\/a>/);
   assert.match(html, /popoverTarget="subject-maturity-note"/);
   assert.match(html, /aria-label="Show starter maturity note"/);
   assert.match(html, /id="subject-maturity-note" popover="auto"/);
@@ -128,7 +132,7 @@ test('the badge links to the explanation and offers a note popover only when not
   );
   assert.match(
     html,
-    /href="\/contributing\/how-we-track-maturity-levels">Docs: Carefully edited<\/a><button[^>]*popoverTarget="docs-maturity-note"[^>]*aria-label="Show documentation maturity note"[^>]*>ⓘ<\/button><\/span><div id="docs-maturity-note" popover="auto" class="docs-maturity-popover">Review is ongoing\.<\/div>/
+    /href="\/contributing\/how-we-track-maturity-levels"><svg[^>]*>.*?<\/svg>Docs: Carefully edited<\/a><button[^>]*popoverTarget="docs-maturity-note"[^>]*aria-label="Show documentation maturity note"[^>]*><svg[^>]*>.*?<\/svg><\/button><\/span><div id="docs-maturity-note" popover="auto" class="docs-maturity-popover">Review is ongoing\.<\/div>/
   );
 });
 
