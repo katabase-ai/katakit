@@ -11,7 +11,9 @@ The preview uses fixed sample data, not a microphone or live recognizer. In the
 local docs viewer, change the scenario to see an empty plot, a revisable draft,
 or a finalized interval. Remove the start points to see the automatic origin
 shift, or set explicit Origin and End bounds to preserve zero, clip bars, or
-reserve empty time. Toggle Show playhead to display an independent clock position.
+reserve empty time. Switch Time labels between relative, absolute, and hidden;
+remove the start points to see relative labels rebase while absolute labels
+keep their caller-clock values. Toggle Show playhead to display an independent clock position.
 Select an item to inspect its text and timing; turn off Show details to hide
 that panel. You can also try Lanes, Fit, Follow, and zoom in the widget.
 
@@ -87,6 +89,15 @@ start are omitted. Equal endpoints render a marker. The transcription demo
 selects one recording's audio clock at a time; DevTools uses an independent
 delivery clock. The widget does not align recordings.
 
+`timeLabelMode` controls how times appear without moving items or changing the
+range. `relative` (the default) labels ticks, item accessibility names, and
+selection details in seconds from the origin. `absolute` uses seconds in the
+caller-supplied millisecond coordinates instead, **not** a formatted date or
+wall-clock time. `hidden` removes the clock heading, tick labels, item timing
+details, and timing from accessibility names, but keeps the grid, positions, playhead,
+and selection. Durations in the details panel remain elapsed seconds in both
+visible modes. A caller can retain the underlying times regardless of mode.
+
 A point marks a single instant. Nearby points on one lane cluster and can be
 cycled. An interval spans its supplied endpoints, including while `pending`;
 pending bars never grow to wall-clock time. Text anchors at `timeMs` without a
@@ -111,7 +122,7 @@ tokens with light fallbacks; each lane may also set `color`. No consumer CSS
 toolchain or external font is needed.
 
 `label` names the timeline region (default “Timeline”); `timeLabel` names its
-clock (default “Time”); `emptyLabel` replaces “No items yet.” Item buttons,
+visible clock when labels are shown (default “Time”); `emptyLabel` replaces “No items yet.” Item buttons,
 point clusters, and controls are keyboard operable. `onPreview` reports an
 item ID on hover or focus and `null` when preview ends. The host supplies any
 visible heading and labels meaningful to its data. For the exact prop types,

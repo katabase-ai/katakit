@@ -42,6 +42,8 @@ export type TimelineProps = {
   label?: string;
   /** Visible clock label. Defaults to Time. */
   timeLabel?: string;
+  /** Time labels use origin-relative seconds (default), caller-clock seconds, or are hidden. Does not change item placement. */
+  timeLabelMode?: 'relative' | 'absolute' | 'hidden';
   emptyLabel?: string;
 };
 

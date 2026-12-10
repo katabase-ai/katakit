@@ -330,6 +330,65 @@ test('the latest endpoint sets the right bound until an explicit end reserves th
   expect(earlyWidth()).toBe(withLate);
 });
 
+test('time labels switch between origin-relative and caller-clock seconds without moving items', () => {
+  const view = render(<TimelinePlot lanes={lanes} items={items} originMs={1500} endMs={3000} />);
+  const bar = () => view.getByRole('button', { name: /^Turn 1/ });
+  const position = bar().style.left;
+  expect(bar().getAttribute('aria-label')).toContain('-0.5s–0.5s');
+  fireEvent.click(bar());
+  expect(view.getByText('-0.5s–0.5s · 1s')).toBeTruthy();
+  expect(view.container.querySelector('.ticks span')?.textContent).toBe('0s');
+
+  view.rerender(
+    <TimelinePlot
+      lanes={lanes}
+      items={items}
+      originMs={1500}
+      endMs={3000}
+      timeLabelMode="absolute"
+    />
+  );
+  expect(bar().style.left).toBe(position);
+  expect(bar().getAttribute('aria-label')).toContain('1s–2s');
+  expect(view.getByText('1s–2s · 1s')).toBeTruthy();
+  expect(view.container.querySelector('.ticks span')?.textContent).toBe('1.5s');
+});
+
+test('hidden time labels keep geometry, selection, and grid without exposing times', () => {
+  const points: TimelineItem[] = [
+    { kind: 'point', laneId: 'turns', id: 'first', label: 'First', timeMs: 1000 },
+    { kind: 'point', laneId: 'turns', id: 'second', label: 'Second', timeMs: 1001 },
+  ];
+  const view = render(
+    <TimelinePlot lanes={lanes} items={points} playheadMs={1000} timeLabel="Audio time" />
+  );
+  const cluster = view.getByRole('button', { name: /2 events; click to cycle/ });
+  const position = cluster.style.left;
+  const gridCount = view.container.querySelectorAll('.grid-line').length;
+  fireEvent.click(cluster);
+  expect(view.container.querySelector('.timing')?.textContent).toBe('0s');
+
+  view.rerender(
+    <TimelinePlot
+      lanes={lanes}
+      items={points}
+      playheadMs={1000}
+      timeLabel="Audio time"
+      timeLabelMode="hidden"
+    />
+  );
+  expect(view.getByRole('button', { name: 'Turns, 2 events; click to cycle' }).style.left).toBe(
+    position
+  );
+  expect(view.queryByText('Audio time')).toBeNull();
+  expect(view.queryByText('0s')).toBeNull();
+  expect(view.container.querySelectorAll('.ticks span')).toHaveLength(0);
+  expect(view.container.querySelectorAll('.grid-line')).toHaveLength(gridCount);
+  expect(view.getByLabelText('Playhead')).toBeTruthy();
+  expect(view.getByText('First')).toBeTruthy();
+  expect(view.container.querySelector('.timing')).toBeNull();
+});
+
 test('bounds work with empty data and invalid items do not affect derived bounds', () => {
   const view = render(
     <TimelinePlot

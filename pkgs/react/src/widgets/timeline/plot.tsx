@@ -82,6 +82,7 @@ export const TimelinePlot = ({
   showDetails = true,
   label = 'Timeline',
   timeLabel = 'Time',
+  timeLabelMode = 'relative',
   emptyLabel = 'No items yet.',
 }: TimelineProps) => {
   const laneIds = new Set(lanes.map(lane => lane.id));
@@ -125,6 +126,7 @@ export const TimelinePlot = ({
     visibleLaneIds ? visibleLaneIds.includes(laneId) : !hidden.has(laneId);
   const visible = lanes.filter(lane => shown(lane.id));
   const ticks = rulerTicks(offset, width, px).filter(tick => tick <= end - start);
+  const labelTime = (ms: number) => seconds(ms - (timeLabelMode === 'relative' ? start : 0));
   const choose = (id: string | null) => {
     if (selectedId === undefined) setInternalSelection(id);
     onSelect?.(id);
@@ -141,7 +143,7 @@ export const TimelinePlot = ({
   return (
     <section className="timeline" aria-label={label}>
       <div className="toolbar">
-        <span className="clock">{timeLabel}</span>
+        {timeLabelMode !== 'hidden' && <span className="clock">{timeLabel}</span>}
         <div className="tools">
           <button type="button" aria-pressed={filter} onClick={() => setFilter(!filter)}>
             Lanes ({visible.length})
@@ -196,11 +198,12 @@ export const TimelinePlot = ({
         <div className="ruler">
           <div className="lane-label" ref={heading} />
           <div className="ticks" style={{ width: length }} aria-hidden="true">
-            {ticks.map(tick => (
-              <span key={tick} style={{ left: pad + tick * px }}>
-                {seconds(tick)}
-              </span>
-            ))}
+            {timeLabelMode !== 'hidden' &&
+              ticks.map(tick => (
+                <span key={tick} style={{ left: pad + tick * px }}>
+                  {labelTime(start + tick)}
+                </span>
+              ))}
           </div>
         </div>
         {visible.map(lane => {
@@ -256,7 +259,7 @@ export const TimelinePlot = ({
                       data-provisional={item.kind === 'text'}
                       data-point={item.kind === 'interval' && item.startMs === item.endMs}
                       aria-pressed={selected?.id === item.id}
-                      aria-label={`${item.label}${status(item) ? ` (${status(item).toLowerCase()})` : ''}: ${item.text ?? ''}, ${seconds(startOf(item) - start)}–${seconds(endOf(item) - start)}`}
+                      aria-label={`${item.label}${status(item) ? ` (${status(item).toLowerCase()})` : ''}: ${item.text ?? ''}${timeLabelMode === 'hidden' ? '' : `, ${labelTime(startOf(item))}–${labelTime(endOf(item))}`}`}
                       title={`${item.label}${status(item) ? ` (${status(item).toLowerCase()})` : ''}: ${item.text ?? ''}`}
                       style={{
                         left: pad + x,
@@ -289,7 +292,7 @@ export const TimelinePlot = ({
                       data-cluster={group.length > 1}
                       style={{ left: pad + first.x, top: 12 + first.row * 36 }}
                       aria-pressed={group.some(entry => entry.item.id === activeId)}
-                      aria-label={`${lane.label}, ${seconds(startOf(first.item) - start)}, ${group.length} ${group.length === 1 ? 'event' : 'events; click to cycle'}`}
+                      aria-label={`${lane.label}, ${timeLabelMode === 'hidden' ? '' : `${labelTime(startOf(first.item))}, `}${group.length} ${group.length === 1 ? 'event' : 'events; click to cycle'}`}
                       onClick={() => choose(target.id)}
                       onPointerEnter={() => onPreview?.(first.item.id)}
                       onPointerLeave={() => onPreview?.(null)}
@@ -321,11 +324,13 @@ export const TimelinePlot = ({
             </button>
           </div>
           {selected.text && <p>{selected.text}</p>}
-          <span className="timing">
-            {selected.kind === 'point'
-              ? seconds(selected.timeMs - start)
-              : `${seconds(startOf(selected) - start)}–${seconds(endOf(selected) - start)} · ${seconds(endOf(selected) - startOf(selected))}`}
-          </span>
+          {timeLabelMode !== 'hidden' && (
+            <span className="timing">
+              {selected.kind === 'point'
+                ? labelTime(selected.timeMs)
+                : `${labelTime(startOf(selected))}–${labelTime(endOf(selected))} · ${seconds(endOf(selected) - startOf(selected))}`}
+            </span>
+          )}
         </div>
       )}
     </section>

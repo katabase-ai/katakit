@@ -382,11 +382,18 @@ const timelineEnds = [
   { value: 'clip', label: '2s (clip)' },
   { value: 'extend', label: '5s (extend)' },
 ] as const;
+const timelineTimeLabels = [
+  { value: 'relative', label: 'Relative' },
+  { value: 'absolute', label: 'Absolute' },
+  { value: 'hidden', label: 'Hidden' },
+] as const;
 
 const TimelinePreview = () => {
   const [scenario, setScenario] = useState<(typeof timelineScenarios)[number]['value']>('mixed');
   const [playhead, setPlayhead] = useState(false);
   const [showDetails, setShowDetails] = useState(true);
+  const [timeLabelMode, setTimeLabelMode] =
+    useState<(typeof timelineTimeLabels)[number]['value']>('relative');
   const [origin, setOrigin] = useState<(typeof timelineOrigins)[number]['value']>('auto');
   const [end, setEnd] = useState<(typeof timelineEnds)[number]['value']>('auto');
   const [earlyPoints, setEarlyPoints] = useState(true);
@@ -491,6 +498,12 @@ const TimelinePreview = () => {
               onValueChange={setOrigin}
             />
             <PreviewSelect label="End" value={end} items={timelineEnds} onValueChange={setEnd} />
+            <PreviewSelect
+              label="Time labels"
+              value={timeLabelMode}
+              items={timelineTimeLabels}
+              onValueChange={setTimeLabelMode}
+            />
             <label>
               <input
                 type="checkbox"
@@ -540,6 +553,7 @@ const TimelinePreview = () => {
           endMs={end === 'auto' ? undefined : end === 'clip' ? 2000 : 5000}
           label="Sample utterances and turns"
           timeLabel="Audio time · sample recording"
+          timeLabelMode={timeLabelMode}
           playheadMs={playhead ? 2000 : undefined}
           showDetails={showDetails}
         />
