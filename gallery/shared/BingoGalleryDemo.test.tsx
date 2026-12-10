@@ -47,7 +47,9 @@ test('changing Bingo word lists stops and drains capture before dealing a new ca
   const square = card.getAllByRole('button')[0]!;
   expect(card.getAllByRole('button')).toHaveLength(25);
   finalText = square.textContent!;
-  fireEvent.click(screen.getByText('Settings'));
+  const settings = screen.getByText('Settings').closest('summary')!;
+  expect(settings.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+  fireEvent.click(settings);
   await act(async () => {
     fireEvent.change(screen.getByLabelText('Word list'), { target: { value: 'animals' } });
   });

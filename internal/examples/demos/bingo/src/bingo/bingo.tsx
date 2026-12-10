@@ -103,7 +103,21 @@ export const Bingo = ({
           </button>
         )}
         <details className="bingo-settings">
-          <summary>Settings</summary>
+          <summary title="Settings">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M10 2h4l.6 2.4 1.8.8 2.1-1.3 2.8 2.8L20 8.8l.8 1.8L23 11v2l-2.2.6-.8 1.8 1.3 2.1-2.8 2.8-2.1-1.3-1.8.8L14 22h-4l-.6-2.2-1.8-.8-2.1 1.3-2.8-2.8L4 15.4l-.8-1.8L1 13v-2l2.2-.6.8-1.8-1.3-2.1 2.8-2.8 2.1 1.3 1.8-.8L10 2Z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <span className="bingo-settings-label">Settings</span>
+          </summary>
           <div className="bingo-settings-panel">
             <WordListPicker
               value={wordList}
