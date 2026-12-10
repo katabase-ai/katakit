@@ -24,7 +24,7 @@ Follow the [starter README](https://github.com/katabase-ai/katakit/blob/main/exa
 
 `electron/main.cjs` serves the built renderer at the secure `katakit://app` origin and supplies COOP/COEP headers. It grants media permission only to that local origin, disables Node integration, and keeps the renderer sandboxed. Adapt the input and UI in the renderer rather than enabling Node integration or weakening the origin boundary.
 
-`vite.config.ts` packages recognition workers, the audio worklet, and WASM/SDK assets. Preserve those files and response headers when changing packaging. See [Transcription utilities](../reference/transcription.md) for shared runtime requirements.
+`vite.config.ts` packages recognition workers, the audio worklet, and WASM/SDK assets. Preserve those files and response headers when changing packaging. See [browser transcription setup](../reference/transcription/browser.md) for shared runtime requirements.
 
 ### Data and input lifetime
 

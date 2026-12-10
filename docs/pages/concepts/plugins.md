@@ -48,7 +48,7 @@ The plugin has three parts:
 - **Methods** give callers an explicit action. `addMessage` records an event rather than editing the list.
 - **Effects** react automatically to values from a stream after the runtime starts. This effect prints a notification for each new message.
 
-`skipReplay()` keeps old messages from triggering the notification when the effect subscribes. It belongs on this effect's input, not on the projection: the list needs the complete history. `queue` handles every new event in order. See [makeEffect](../reference/core.md#makeeffect) for the other scheduling choices.
+`skipReplay()` keeps old messages from triggering the notification when the effect subscribes. It belongs on this effect's input, not on the projection: the list needs the complete history. `queue` handles every new event in order. See [makeEffect](../reference/core/effects.md) for the other scheduling choices.
 
 ## Register the message list
 
@@ -84,6 +84,6 @@ happens if it completes after a clear or close. The
 [design guide](../event-sourcing/designing.md#own-live-work-and-shutdown) explains those choices,
 including when a complete accepted result is a useful event.
 
-The [structured notes demo](https://github.com/katabase-ai/katakit/tree/main/examples/demos/notes) aborts its active request from the cleanup returned by its `[START]` hook. Its host stops the runtime, without having to know which plugins have work in flight. See the [plugin setup and cleanup example](../reference/core.md#ownership-and-shutdown).
+The [structured notes demo](https://github.com/katabase-ai/katakit/tree/main/examples/demos/notes) aborts its active request from the cleanup returned by its `[START]` hook. Its host stops the runtime, without having to know which plugins have work in flight. See the [plugin setup and cleanup example](../reference/core/runtime.md#ownership-and-shutdown).
 
 Next: [restore and save the message history](persistence.md).

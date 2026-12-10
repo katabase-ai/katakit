@@ -79,7 +79,17 @@ test('navigation follows the section order and uses directory READMEs as landing
       label: 'Reference',
       slug: 'reference',
       children: [
-        { label: '@katakit/core', slug: 'reference/core' },
+        {
+          label: '@katakit/core',
+          slug: 'reference/core',
+          children: [
+            { label: 'Runtime and lifecycle', slug: 'reference/core/runtime' },
+            { label: 'Built-in event log', slug: 'reference/core/event-log' },
+            { label: 'makeKatakitPlugin', slug: 'reference/core/plugins' },
+            { label: 'makeEffect', slug: 'reference/core/effects' },
+            { label: 'Reactive helpers', slug: 'reference/core/reactive-helpers' },
+          ],
+        },
         { label: '@katakit/persistence', slug: 'reference/plugins/persistence' },
         {
           label: '@katakit/react',
@@ -96,7 +106,21 @@ test('navigation follows the section order and uses directory READMEs as landing
           ],
         },
         { label: '@katakit/transcript-ingestion', slug: 'reference/plugins/transcript-ingestion' },
-        { label: '@katakit/transcription', slug: 'reference/transcription' },
+        {
+          label: '@katakit/transcription',
+          slug: 'reference/transcription',
+          children: [
+            {
+              label: 'Browser setup and microphone capture',
+              slug: 'reference/transcription/browser',
+            },
+            {
+              label: 'Transcriber configuration and lifecycle',
+              slug: 'reference/transcription/transcriber',
+            },
+            { label: 'React microphone integration', slug: 'reference/transcription/react' },
+          ],
+        },
       ],
     },
   ]);

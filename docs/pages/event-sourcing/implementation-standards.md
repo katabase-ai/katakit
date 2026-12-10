@@ -30,7 +30,7 @@ look for in the implementation.
 5. **Separate reconstruction from live effects.** Restoring `existingEvents` must
    reconstruct content without starting external work. Every effect that calls a model,
    starts input, or emits a result needs an explicit live trigger and replay policy.
-   [`skipReplay()`](../reference/core.md#makeeffect) suppresses synchronous
+   [`skipReplay()`](../reference/core/reactive-helpers.md) suppresses synchronous
    subscription-time history on an event-log effect; it is not a global replay mode for
    effects driven by projected state. Resuming unprocessed input after an explicit
    connection is new live work, not replay.
@@ -45,7 +45,7 @@ look for in the implementation.
 7. **Define the session boundary in code and tests.** Specify whether a new round gets a
    new runtime or a clear records an event in the existing history. State separately what
    happens to capture, pending work, and connections. The runtime owner drains host inputs
-   and [stops the running instance](../reference/core.md#ownership-and-shutdown).
+   and [stops the running instance](../reference/core/runtime.md#ownership-and-shutdown).
    Each plugin returns its own cleanup from `[START]`.
 
 8. **Require a replay test for content changes.** Run a live sequence, capture its events,

@@ -184,7 +184,7 @@ and deduplication at the appropriate input boundary; core does not infer those p
 
 Construct a fresh runtime with `existingEvents` and read projections before `start()` to
 check reconstruction separately from live behavior. On an effect that consumes the event
-log, [`skipReplay()`](../reference/core.md#makeeffect) can exclude synchronous subscription-time history.
+log, [`skipReplay()`](../reference/core/reactive-helpers.md) can exclude synchronous subscription-time history.
 Keep that history available to projections. An effect driven by projected state needs an
 explicit live-work policy too: filtering one stream is not a general replay mode.
 
@@ -215,7 +215,7 @@ that accepts its result. Validate the response before recording it. If requests 
 define which result may still be accepted after a clear, replacement, or close. Aborting a
 request is useful, but the acceptance path must also reject late responses.
 
-Choose [effect backpressure](../reference/core.md#makeeffect) according to what can be lost. `latest`
+Choose [effect backpressure](../reference/core/effects.md) according to what can be lost. `latest`
 coalesces pending triggers and does not cancel the active handler. It is suitable for notes
 only because pending turns remain recorded and the cursor advances after accepted output;
 it would lose work if the discarded trigger were the only copy of an input.
@@ -225,7 +225,7 @@ Katakit instance. A plugin returns its cleanup from `[START]`: ingestion finaliz
 text and cancels its timer; a plugin that owns a request can abort it and reject late
 results. The host releases its own capture and view subscriptions. On session replacement,
 prevent callbacks from the old session from writing into the new one. See
-[ownership and shutdown](../reference/core.md#ownership-and-shutdown) for cleanup order.
+[ownership and shutdown](../reference/core/runtime.md#ownership-and-shutdown) for cleanup order.
 
 ## Verify the design
 

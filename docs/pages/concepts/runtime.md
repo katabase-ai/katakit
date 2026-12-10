@@ -38,4 +38,4 @@ You can read observables before starting the runtime. `start()` calls plugin sta
 
 The event exists only in this runtime's memory. Restart the application without supplying history and the log starts empty.
 
-Next: [derive a message list from these events](event-history.md). See [Core](../reference/core.md#makekatakit) for runtime lookup and lifecycle rules.
+Next: [derive a message list from these events](event-history.md). See [Core](../reference/core/runtime.md#makekatakit) for runtime lookup and lifecycle rules.
