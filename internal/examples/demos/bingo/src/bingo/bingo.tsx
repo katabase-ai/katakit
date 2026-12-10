@@ -104,18 +104,20 @@ export const Bingo = ({
         </header>
       )}
       <div className="bingo-game-controls" role="group" aria-label="Game controls">
-        {renderAction ? (
-          renderAction(action)
-        ) : (
-          <button
-            type="button"
-            className="bingo-play"
-            disabled={action.disabled}
-            onClick={action.onClick}
-          >
-            {action.label}
-          </button>
-        )}
+        <div className="bingo-play-control">
+          {renderAction ? (
+            renderAction(action)
+          ) : (
+            <button
+              type="button"
+              className="bingo-play"
+              disabled={action.disabled}
+              onClick={action.onClick}
+            >
+              {action.label}
+            </button>
+          )}
+        </div>
         <details
           ref={settings}
           className="bingo-settings"

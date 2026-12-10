@@ -31,11 +31,20 @@
 }
 
 .bingo-game-controls {
+  position: relative;
   display: flex;
-  align-items: start;
-  justify-content: space-between;
-  gap: var(--space-md);
-  padding: 20px 24px;
+  justify-content: center;
+  padding: 20px 72px;
+}
+.bingo-play-control {
+  display: flex;
+  width: min(300px, 100%);
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.browser-bingo .bingo-play-control > span {
+  text-align: center;
 }
 .bingo-play {
   min-height: 40px;
@@ -57,8 +66,9 @@
   outline-offset: 2px;
 }
 .bingo-settings {
-  position: relative;
-  margin-left: auto;
+  position: absolute;
+  top: 20px;
+  right: 24px;
   z-index: 1;
 }
 .bingo-settings summary {
@@ -233,7 +243,11 @@
 }
 @container (max-width: 540px) {
   .bingo-game-controls {
-    padding: 16px;
+    padding: 16px 64px;
+  }
+  .bingo-settings {
+    top: 16px;
+    right: 16px;
   }
   .bingo-layout {
     gap: 16px;
