@@ -24,8 +24,8 @@ try {
   const packed = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8'));
   assert.deepEqual(Object.keys(packed.exports).toSorted(), [
     '.',
+    './adapters/moonshine',
     './browser',
-    './moonshine',
     './react',
   ]);
   for (const entry of Object.values(packed.exports)) assert.ok(!('source' in entry));
@@ -45,7 +45,7 @@ try {
     import assert from 'node:assert/strict';
     import '@katakit/transcription';
     import { createMicrophoneStream } from '@katakit/transcription/browser';
-    import { moonshine } from '@katakit/transcription/moonshine';
+    import { moonshine } from '@katakit/transcription/adapters/moonshine';
     import { useMicrophone, useMicrophoneLevel, useTranscriber } from '@katakit/transcription/react';
     assert.equal(typeof moonshine(4).start, 'function');
     for (const fn of [createMicrophoneStream, useMicrophone, useMicrophoneLevel, useTranscriber])
@@ -64,7 +64,7 @@ try {
     join(fixture, 'browser.ts'),
     `
     import { createMicrophoneStream } from '@katakit/transcription/browser';
-    import { moonshine } from '@katakit/transcription/moonshine';
+    import { moonshine } from '@katakit/transcription/adapters/moonshine';
     import { useTranscriber } from '@katakit/transcription/react';
     const { stream, sampleRate } = await createMicrophoneStream();
     const { emitter } = useTranscriber({ adapter: moonshine(4), input: stream, sampleRate });

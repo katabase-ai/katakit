@@ -45,6 +45,8 @@ export const useTranscriber = <T extends TranscriptionEvents>({
     setState({ status: 'active' });
   };
 
+  // prevent react strict mode
+  // TODO: cleaner way to handle strict mode
   const mounted = useRef(false);
 
   useEffect(() => {
@@ -58,6 +60,8 @@ export const useTranscriber = <T extends TranscriptionEvents>({
     return () => {
       reader.cancel();
       adapter.stop();
+      // reset this for the case of changing the adapter
+      mounted.current = false;
     };
   }, [adapter.key]);
 

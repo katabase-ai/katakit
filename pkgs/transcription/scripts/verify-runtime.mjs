@@ -14,7 +14,7 @@ const result = await build({
       load(id) {
         if (id === '\0consumer')
           return `
-        import { moonshine } from '@katakit/transcription/moonshine';
+        import { moonshine } from '@katakit/transcription/adapters/moonshine';
         import { createMicrophoneStream } from '@katakit/transcription/browser';
         export { moonshine, createMicrophoneStream };
       `;

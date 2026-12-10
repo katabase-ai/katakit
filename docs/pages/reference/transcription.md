@@ -17,7 +17,13 @@ Stopping closes the stream after any queued samples. Cancelling its reader also 
 
 ## Moonshine
 
-`moonshine(arch)` from `@katakit/transcription/moonshine` creates an adapter; for example, `moonshine(4)` selects Small Streaming. Subscribe to `adapter.emitter` for `loading` (`loaded`, `total`), `provisionalSegment` (`text`), `segment` (`text`, `startMs`, `endMs`), and `error` (`error`). Final segment times are milliseconds.
+```ts
+import { moonshine } from '@katakit/transcription/adapters/moonshine';
+
+const adapter = moonshine(4); // Small Streaming
+```
+
+Subscribe to `adapter.emitter` for `loading` (`loaded`, `total`), `provisionalSegment` (`text`), `segment` (`text`, `startMs`, `endMs`), and `error` (`error`). Final segment times are milliseconds.
 
 `await adapter.start()` starts the worker and requests model loading. It does not confirm that the model is ready. `addAudioChunk(samples, sampleRate)` submits PCM, and `await adapter.stop()` waits for the worker to finish its stop sequence. The root entry point exposes the shared adapter types without importing a provider or React.
 
