@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { describeFrame, isInternalFrame, makeFrameResolver, stackFrames } from './frames';
 import type { Delivery } from './deliveries';
 import { splitLane, stamp } from './time';
@@ -17,25 +17,31 @@ export const Inspector = ({
   origin: number;
 }) => {
   const [expanded, setExpanded] = useState(false);
-  const [resolver, setResolver] = useState<ReturnType<typeof makeFrameResolver>>();
+  const resolver = useRef<ReturnType<typeof makeFrameResolver>>(null);
   useEffect(() => {
     const controller = new AbortController();
-    setResolver(() => makeFrameResolver(controller.signal));
-    return () => controller.abort();
+    resolver.current = makeFrameResolver(controller.signal);
+    return () => {
+      controller.abort();
+      resolver.current = null;
+    };
   }, []);
   const [mapped, setMapped] = useState<{ event: Delivery; lines: string[] }>();
   useEffect(() => {
-    if (!event || !resolver) return;
+    if (!event) return;
     let current = true;
     const load = async () => {
-      const lines = await Promise.all(stackFrames(event.stack).map(resolver));
+      // Let Strict Mode discard its first setup before making a source-map request.
+      await Promise.resolve();
+      if (!current || !resolver.current) return;
+      const lines = await Promise.all(stackFrames(event.stack).map(resolver.current));
       if (current) setMapped({ event, lines });
     };
     void load();
     return () => {
       current = false;
     };
-  }, [event, resolver]);
+  }, [event]);
   if (!event)
     return (
       <div className="flex flex-1 min-h-32 items-center justify-center gap-3 border-t border-zinc-800 px-4 py-4 text-xs text-zinc-400">
