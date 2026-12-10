@@ -16,6 +16,7 @@ test('presents host wording, state and action without starting capture itself', 
     />
   );
   const root = view.container.firstElementChild!.shadowRoot!;
+  expect(root.querySelector('link[rel="stylesheet"]')?.getAttribute('href')).toBe('data:text/css,');
   const button = root.querySelector('button')!;
   expect(button.getAttribute('aria-label')).toBe('Start listening');
   expect(root.querySelector('[role=status]')?.textContent).toBe('Microphone off');
