@@ -20,6 +20,30 @@ const getMicMediaStream = async () => {
   return await navigator.mediaDevices.getUserMedia({ audio: true });
 };
 
+const createGetLevel = ({
+  audioContext,
+  source,
+}: {
+  audioContext: AudioContext;
+  source: MediaStreamAudioSourceNode;
+}) => {
+  const analyser = audioContext.createAnalyser();
+  analyser.fftSize = 2048;
+  source.connect(analyser);
+
+  const waveform = new Float32Array(analyser.fftSize);
+
+  const readLevel = () => {
+    analyser.getFloatTimeDomainData(waveform);
+
+    let sumSquares = 0;
+    for (const sample of waveform) sumSquares += sample * sample;
+    return Math.sqrt(sumSquares / waveform.length);
+  };
+
+  return readLevel;
+};
+
 export const createMicrophoneStream = async () => {
   const audioContext = new AudioContext();
 
@@ -34,6 +58,9 @@ export const createMicrophoneStream = async () => {
 
     const track = mic.getAudioTracks()[0]!;
     const source = audioContext.createMediaStreamSource(mic);
+
+    const getLevel = createGetLevel({ audioContext, source });
+
     const node = new AudioWorkletNode(audioContext, 'mic', { numberOfOutputs: 0 });
 
     const stop = () => {
@@ -59,7 +86,7 @@ export const createMicrophoneStream = async () => {
       cancel: stop,
     });
 
-    return { stream, sampleRate: audioContext.sampleRate, stop };
+    return { stream, sampleRate: audioContext.sampleRate, getLevel, stop };
   } catch (error) {
     for (const track of mic?.getTracks() ?? []) {
       track.stop();

@@ -23,6 +23,7 @@ export const useMicrophone = () => {
   return {
     stream: handle?.stream,
     sampleRate: handle?.sampleRate,
+    getLevel: handle?.getLevel,
     enable,
     disable,
   };
