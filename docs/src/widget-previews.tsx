@@ -325,7 +325,8 @@ const CapturePreview = () => {
   const [mode, setMode] = useState<'microphone' | 'single-source' | 'multiple-sources'>(
     'multiple-sources'
   );
-  const [source, setSource] = useState<(typeof audioSourceOptions)[number]['value']>('clip');
+  const [source, setSource] = useState<(typeof audioSourceOptions)[number]['value'] | null>(null);
+  const [startOnSelect, setStartOnSelect] = useState(true);
   type Source = (typeof audioSourceOptions)[number]['value'];
   type PreviewInstance = {
     id: string;
@@ -493,6 +494,16 @@ const CapturePreview = () => {
               />{' '}
               Disabled
             </label>
+            {mode === 'single-source' && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={startOnSelect}
+                  onChange={event => setStartOnSelect(event.target.checked)}
+                />{' '}
+                Start on selection
+              </label>
+            )}
           </>
         }
       />
@@ -508,10 +519,11 @@ const CapturePreview = () => {
               {...common}
               mode="single-source"
               sources={presentedSources}
-              sourceLabel="Audio source"
+              sourceLabel="Choose audio source"
               value={source}
-              onSourceChange={next => {
-                setActive(false);
+              startOnSelect={startOnSelect}
+              onSourceChange={(next, { start }) => {
+                setActive(start);
                 setSource(next);
               }}
             />

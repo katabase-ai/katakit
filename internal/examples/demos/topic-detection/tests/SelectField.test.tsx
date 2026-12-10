@@ -9,71 +9,66 @@ const options = [
   { value: 'clip', label: 'Upload clip', description: 'Play a local recording.' },
   { value: 'tab', label: 'Tab audio', description: 'Share a playing browser tab.' },
 ];
-const fixture = () => {
+const fixture = (startOnSelect = true) => {
   const change = vi.fn();
-  const props = { label: 'Audio source', value: 'microphone', options, onChange: change };
+  const props = {
+    label: 'Choose audio source',
+    value: null as string | null,
+    options,
+    onChange: change,
+    startOnSelect,
+  };
   const view = render(<SelectField {...props} />);
-  const trigger = screen.getByRole('combobox', { name: 'Audio source' });
+  const trigger = screen.getByRole('combobox', { name: 'Choose audio source' });
   return { change, trigger, view, props };
 };
 
-test('hover previews without selecting; clicking switches the single source and closes the card', () => {
+test('initial prompt, passive preview and direct click activation', () => {
   const { trigger, change, view, props } = fixture();
+  expect(trigger.textContent).toContain('Choose audio source');
   fireEvent.click(trigger);
-  const clip = screen.getByRole('option', { name: /Upload clip/ });
+  const clip = screen.getByRole('option', { name: 'Upload clip' });
   fireEvent.pointerEnter(clip);
   expect(screen.getByText('Play a local recording.', { selector: 'p' })).toBeTruthy();
   expect(change).not.toHaveBeenCalled();
-  expect(screen.getByRole('option', { name: /Microphone/ }).getAttribute('aria-selected')).toBe(
-    'true'
+  expect(screen.getByRole('option', { name: 'Microphone' }).getAttribute('aria-selected')).toBe(
+    'false'
   );
+  expect(screen.queryByRole('button', { name: 'Upload file' })).toBeNull();
   fireEvent.click(clip);
-  expect(change).toHaveBeenCalledExactlyOnceWith('clip');
+  expect(change).toHaveBeenCalledExactlyOnceWith('clip', { start: true });
   expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  expect(trigger.textContent).toContain('Choose audio source'); // Host has not committed a value yet.
   view.rerender(<SelectField {...props} value="clip" />);
   expect(trigger.textContent).toContain('Upload clip');
 });
 
-test('keyboard previews, commits on Enter, and Escape/outside focus dismiss without changing the source', () => {
+test('keyboard navigation is passive until Enter; Escape and outside clicks dismiss', () => {
   const { trigger, change, view, props } = fixture();
   trigger.focus();
   fireEvent.keyDown(trigger, { key: 'ArrowDown' });
-  expect(trigger.getAttribute('aria-expanded')).toBe('true');
-  fireEvent.keyDown(trigger, { key: 'ArrowDown' });
-  expect(screen.getByText('Play a local recording.', { selector: 'p' })).toBeTruthy();
+  fireEvent.keyDown(trigger, { key: 'End' });
   expect(change).not.toHaveBeenCalled();
   fireEvent.keyDown(trigger, { key: 'Escape' });
   expect(trigger.getAttribute('aria-expanded')).toBe('false');
   fireEvent.click(trigger);
+  fireEvent.pointerDown(document.body);
+  expect(change).not.toHaveBeenCalled();
+  fireEvent.click(trigger);
   fireEvent.keyDown(trigger, { key: 'End' });
   fireEvent.keyDown(trigger, { key: 'Enter' });
-  expect(change).toHaveBeenCalledExactlyOnceWith('tab');
-  fireEvent.click(trigger);
-  fireEvent.pointerDown(document.body);
-  expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  expect(change).toHaveBeenCalledExactlyOnceWith('tab', { start: true });
   view.rerender(<SelectField {...props} disabled />);
   expect(trigger.hasAttribute('disabled')).toBe(true);
 });
 
-test('only a selected card can invoke its host-wired action', () => {
-  const { trigger, change, view, props } = fixture();
-  const action = vi.fn();
-  const renderAction = (source: string, selected: boolean) =>
-    source === 'microphone' ? null : (
-      <button type="button" disabled={!selected} onClick={action}>
-        {source === 'clip' ? 'Upload file' : 'Choose tab'}
-      </button>
-    );
-  view.rerender(<SelectField {...props} renderAction={renderAction} />);
+test('manual mode requests selection without capture and ignores repeated selection', () => {
+  const { trigger, change, view, props } = fixture(false);
   fireEvent.click(trigger);
-  fireEvent.pointerEnter(screen.getByRole('option', { name: 'Upload clip' }));
-  expect(screen.getByRole('button', { name: 'Upload file' }).hasAttribute('disabled')).toBe(true);
-  fireEvent.click(screen.getByRole('button', { name: 'Upload file' }));
-  expect(action).not.toHaveBeenCalled();
-  expect(change).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('option', { name: 'Upload clip' }));
-  view.rerender(<SelectField {...props} value="clip" renderAction={renderAction} />);
+  fireEvent.click(screen.getByRole('option', { name: 'Microphone' }));
+  expect(change).toHaveBeenCalledExactlyOnceWith('microphone', { start: false });
+  view.rerender(<SelectField {...props} value="microphone" />);
   fireEvent.click(trigger);
-  fireEvent.click(screen.getByRole('button', { name: 'Upload file' }));
-  expect(action).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole('option', { name: 'Microphone' }));
+  expect(change).toHaveBeenCalledOnce();
 });

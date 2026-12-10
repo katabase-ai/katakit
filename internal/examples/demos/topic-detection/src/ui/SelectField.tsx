@@ -1,9 +1,9 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import styles from './selectField.module.css';
 
 type Option<Value extends string> = { value: Value; label: string; description: string };
 
-/** One selected source; previews never change capture or accept consent. */
+/** Previewing is passive; option activation delegates capture to the host. */
 export const SelectField = <Value extends string>({
   label,
   className = '',
@@ -11,32 +11,31 @@ export const SelectField = <Value extends string>({
   value,
   options,
   onChange,
-  renderAction,
+  startOnSelect = true,
 }: {
   label: string;
   className?: string;
   disabled?: boolean;
-  value: Value;
+  value: Value | null;
   options: readonly Option<Value>[];
-  onChange: (value: Value) => void;
-  /** The host renders its selected-source action (including gallery consent) in the card. */
-  renderAction?: (value: Value, selected: boolean, dismiss: () => void) => ReactNode;
+  onChange: (value: Value, options: { start: boolean }) => void;
+  startOnSelect?: boolean;
 }) => {
   const id = useId();
   const field = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [preview, setPreview] = useState(value);
+  const [preview, setPreview] = useState(value ?? options[0]!.value);
   const [position, setPosition] = useState({ left: 0, above: false });
   const current = options.find(option => option.value === preview) ?? options[0]!;
-  const selected = options.find(option => option.value === value) ?? options[0]!;
+  const selected = options.find(option => option.value === value);
   const expanded = open && !disabled;
   const dismiss = () => setOpen(false);
   const commit = (next: Value) => {
     setOpen(false);
     trigger.current?.focus();
-    if (next !== value) onChange(next);
+    if (startOnSelect || next !== value) onChange(next, { start: startOnSelect });
   };
   const move = (direction: number) => {
     const index = options.findIndex(option => option.value === preview);
@@ -105,7 +104,7 @@ export const SelectField = <Value extends string>({
         className={`site-select ${styles.trigger}`}
         disabled={disabled}
         onClick={() => {
-          setPreview(value);
+          setPreview(value ?? options[0]!.value);
           setOpen(!expanded);
         }}
         onKeyDown={event => {
@@ -113,7 +112,7 @@ export const SelectField = <Value extends string>({
             event.preventDefault();
             if (expanded) move(event.key === 'ArrowDown' ? 1 : -1);
             else {
-              setPreview(value);
+              setPreview(value ?? options[0]!.value);
               setOpen(true);
             }
           } else if (expanded && event.key === 'Home') {
@@ -133,7 +132,7 @@ export const SelectField = <Value extends string>({
           }
         }}
       >
-        {selected.label}
+        {selected?.label ?? label}
         <span className={styles.caret} aria-hidden="true" />
       </button>
       {expanded && (
@@ -169,7 +168,6 @@ export const SelectField = <Value extends string>({
           <div className={styles.description}>
             <strong>{current.label}</strong>
             <p>{current.description}</p>
-            {renderAction?.(current.value, current.value === value, dismiss)}
           </div>
         </div>
       )}

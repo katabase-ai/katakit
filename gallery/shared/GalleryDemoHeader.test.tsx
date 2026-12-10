@@ -41,14 +41,14 @@ test.each(galleryDemos)(
       })
     ).toBeDefined();
     await act(() => vi.dynamicImportSettled());
-    await screen.findByRole('button', {
+    await screen.findByRole(demo.id === 'topic-detection' ? 'combobox' : 'button', {
       name:
         demo.id === 'color-clash'
           ? 'Play'
           : demo.id === 'word-rush'
             ? 'Start round'
             : demo.id === 'topic-detection'
-              ? 'Start'
+              ? 'Choose audio source'
               : 'Start listening',
     });
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);

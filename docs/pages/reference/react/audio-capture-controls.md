@@ -9,10 +9,10 @@ supplies the state and owns every input.
 ![Crossed-out microphone indicator beside the Add audio source selector, with no sources added.](/widgets/audio-capture-controls.png)
 
 The interactive preview starts in Multiple sources with no captured inputs.
-Choose a mode. Microphone and One source have a simulated Start/Pause button.
-In One source, preview an option, then click its
-card button to change the source; the option itself does not select or start
-capture. Multiple sources shows separate icon-only indicators and source cards.
+Choose a mode. Microphone has a simulated Start/Pause button. In One source,
+click Microphone, Tab audio, or Upload clip to select and simulate starting it;
+turn off **Start on selection** to require a separate Start click.
+Multiple sources shows separate icon-only indicators and source cards.
 Open Add audio source and preview an option without adding it; the card's explicit action
 simulates adding another instance. Try Ignore/Resume on a tab without changing a
 playing clip. Choose Loading or Permission error for disabled and alert states.
@@ -45,9 +45,11 @@ function SimulatedCapture() {
 
 ## Configuration
 
-Set `mode="single-source"` and supply described `sources`, a controlled `value`,
-`sourceLabel`, and `onSourceChange` to select one source before starting capture.
-For example, this callback only updates the displayed choice:
+Set `mode="single-source"` and supply described `sources`, a controlled `value`
+(`null` for the initial prompt), `sourceLabel`, and `onSourceChange`. The callback
+receives `{ start: true }` by default; set `startOnSelect={false}` to request
+selection without starting, leaving the outer Start button as a second click.
+This simulated callback only updates presentation state:
 
 ```tsx
 import { useState } from 'react';
@@ -60,17 +62,17 @@ const sources = [
 ] as const;
 
 function SimulatedSourceCapture() {
-  const [source, setSource] = useState<(typeof sources)[number]['value']>('clip');
+  const [source, setSource] = useState<(typeof sources)[number]['value'] | null>(null);
   const [active, setActive] = useState(false);
   return (
     <AudioCaptureControls
       mode="single-source"
       sources={sources}
-      sourceLabel="Audio source"
+      sourceLabel="Choose audio source"
       value={source}
-      onSourceChange={next => {
-        setActive(false);
+      onSourceChange={(next, { start }) => {
         setSource(next);
+        setActive(start);
       }}
       active={active}
       buttonText={active ? 'Pause' : 'Start'}
@@ -128,23 +130,20 @@ ended grant. The widget's callbacks do not perform this resource work for you.
 Each source needs a unique string `value`, visible `label`, and `description`.
 Microphone can be one of the selectable sources in single-source mode; the direct
 microphone mode simply omits the selector.
-Single-source `value` must match an option. Clicking or focusing a source type
-only previews its description; it never changes the selection. Each card has a
-button: without a host action it reads **Select [source]**. Clicking that button
-calls `onSourceChange` for a different source, then the controlled `value` moves
-the check mark. Stop and drain the previous input before updating the controlled
-value; keep the outer capture action separate. Previewing a source does not
-request permission, open a file or tab picker, or accept consent.
-
-In One source, optionally give an option an `action` with a `label`, `onClick`,
-and optional `disabled` to customize the card button. Its click invokes the host
-action immediately and calls `onSourceChange` if the source differs from the
-controlled value. It is available without first selecting the source type. In
-Multiple sources, each option requires an action. The host must open the file
-picker or request tab sharing directly in `onClick` to preserve the browser's
-user gesture. If a chooser is cancelled, the host can leave the controlled
-selection unchanged; it owns when to apply the requested source change. The
-outer capture button belongs only to Microphone and One source.
+Single-source `value` is an option or `null` for **Choose audio source**. Hover,
+focus, and arrow keys preview descriptions without selecting or starting. Clicking
+an option, or pressing Enter on the preview, calls `onSourceChange(value, { start })`
+in that activation gesture. There is no separate card action. The host decides
+when to update the controlled value, start capture, and accept consent. Request
+file or tab pickers synchronously in that callback, **before** any awaited drain;
+on cancellation leave the old source and controlled value intact. After a valid
+grant, stop and drain the previous input before handing over to the new input.
+For manual-start mode, the host can commit the value without starting and handle
+the outer Start action separately. The widget disables Start while `value` is null.
+A single-source option's optional `action.disabled`
+disables it; its `onClick` is not used. In Multiple sources, each option still
+requires a host-wired card action. The outer capture button belongs only to
+Microphone and One source.
 
 For Microphone and One source, the host determines `buttonText`, `status`, and
 what `onToggle` does during downloads, permission requests, cancellation, and
@@ -164,9 +163,9 @@ needs a fuller accessible name. The native button supports keyboard activation.
 an alert when present.
 
 In source modes, `sourceLabel` names the combobox. Arrow keys, Home/End, and
-initial-letter keys preview options. Enter on an option does not choose it;
-only the card button can change the single-source selection or invoke an Add
-source action. Escape or moving focus outside dismisses without a change.
+initial-letter keys preview options. In One source, Enter on the preview or
+activating an option requests selection; in Multiple sources, only the card
+button invokes an Add source action. Escape or moving focus outside dismisses without a change.
 Each icon-only instance button has an accessible
 name including its source name and status. Activating it opens a card beneath
 the indicator (above it if needed to remain visible) with an anchored caret,

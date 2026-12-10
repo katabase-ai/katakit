@@ -59,7 +59,9 @@ test('pause and unmount drain final callbacks into the conversation before closi
     typeof createTopicDemo
   >;
   const firstClose = vi.spyOn(first, 'close');
-  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Start' })));
+  fireEvent.click(screen.getByRole('combobox', { name: 'Choose audio source' }));
+  fireEvent.click(screen.getByRole('option', { name: 'Microphone' }));
+  await act(async () => {});
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Pause' })));
   expect(input.stop).toHaveBeenCalledOnce();
   expect(firstClose).not.toHaveBeenCalled();

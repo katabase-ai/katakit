@@ -31,7 +31,7 @@ vi.mock('../../examples/demos/topic-detection/src/topic/createTopicDemo', async 
   return { createTopicDemo: vi.fn(original.createTopicDemo) };
 });
 
-test('switching the source does not start capture or accept consent; Upload file does', async () => {
+test('file option opens chooser and accepts consent; cancellation leaves the prompt', async () => {
   capture.create.mockClear();
   const accept = vi.fn();
   let session: ReturnType<typeof useGallerySpeech>;
@@ -49,26 +49,27 @@ test('switching the source does not start capture or accept consent; Upload file
       </GalleryConsentProvider>
     </GallerySpeechProvider>
   );
-  const source = await screen.findByRole('combobox', { name: 'Audio source' });
+  const source = await screen.findByRole('combobox', { name: 'Choose audio source' });
   expect(screen.getByRole('img', { name: 'Audio input off' })).toBeTruthy();
   expect(screen.getByText(/By continuing/)).toBeTruthy();
   fireEvent.click(source);
   const clip = screen.getByRole('option', { name: /Upload clip/ });
   fireEvent.pointerEnter(clip);
   expect(accept).not.toHaveBeenCalled();
-  await act(async () => fireEvent.click(clip));
-  expect(source.textContent).toContain('Upload clip');
+  const chooser = screen.getByLabelText('Choose audio or video clip') as HTMLInputElement;
+  const click = vi.spyOn(chooser, 'click');
+  fireEvent.click(clip);
+  expect(click).toHaveBeenCalledOnce();
+  expect(source.textContent).toContain('Choose audio source');
   expect(screen.queryByRole('button', { name: 'Upload file' })).toBeNull();
   expect(capture.create).not.toHaveBeenCalled();
   expect(session!.snapshot.modelDownloaded).toBe(false);
-  expect(accept).not.toHaveBeenCalled();
-  expect(screen.getByText(/By continuing/)).toBeTruthy();
-  fireEvent.click(source);
-  fireEvent.click(screen.getByRole('button', { name: 'Upload file' }));
   expect(accept).toHaveBeenCalledWith(
     expect.objectContaining({ buttonLabel: 'Upload file', termsUrl: 'https://example.com/terms' })
   );
   expect(screen.queryByText(/By continuing/)).toBeNull();
+  await act(async () => fireEvent.change(chooser, { target: { files: [] } }));
+  expect(source.textContent).toContain('Choose audio source');
   view.unmount();
   await act(async () => {});
 });
@@ -114,7 +115,7 @@ test('switching sources drains the old capture before making the next source ava
       <TopicGalleryDemo />
     </GallerySpeechProvider>
   );
-  const picker = await screen.findByRole('combobox', { name: 'Audio source' });
+  const picker = await screen.findByRole('combobox', { name: 'Choose audio source' });
   const runtime = vi.mocked(createTopicDemo).mock.results[0]!.value as ReturnType<
     typeof createTopicDemo
   >;
@@ -123,13 +124,14 @@ test('switching sources drains the old capture before making the next source ava
   });
   fireEvent.click(picker);
   fireEvent.click(screen.getByRole('option', { name: /Upload clip/ }));
+  fireEvent.change(screen.getByLabelText('Choose audio or video clip'), {
+    target: { files: [new File(['audio'], 'test.wav')] },
+  });
   await vi.waitFor(() => expect(stop).toHaveBeenCalled());
   expect(dispose).not.toHaveBeenCalled();
-  expect(picker.textContent).toContain('Microphone');
+  expect(picker.textContent).toContain('Choose audio source');
   await act(async () => finish());
-  await act(async () => fireEvent.click(picker));
-  await screen.findByRole('button', { name: 'Upload file' });
-  expect(picker.textContent).toContain('Upload clip');
+  await vi.waitFor(() => expect(picker.textContent).toContain('Upload clip'));
   expect(stop).toHaveBeenCalledOnce();
   expect(dispose).toHaveBeenCalledOnce();
   expect(runtime.state$.get().completed[0]?.text).toBe('Words from the microphone.');
@@ -137,12 +139,13 @@ test('switching sources drains the old capture before making the next source ava
   await act(async () => {});
 });
 
-test('Choose tab requests sharing in the card click and accepts consent only on that action', async () => {
+test('Tab audio option requests sharing and accepts consent; cancellation keeps the prompt', async () => {
   const accept = vi.fn();
+  const stop = vi.fn(async () => {});
   capture.prepare.mockImplementation(() => ({
     ready: Promise.reject(new DOMException('Cancelled', 'NotAllowedError')),
     start: vi.fn(),
-    stop: async () => {},
+    stop,
   }));
   const view = render(
     <GallerySpeechProvider>
@@ -153,20 +156,18 @@ test('Choose tab requests sharing in the card click and accepts consent only on 
       </GalleryConsentProvider>
     </GallerySpeechProvider>
   );
-  const picker = await screen.findByRole('combobox', { name: 'Audio source' });
+  const picker = await screen.findByRole('combobox', { name: 'Choose audio source' });
   fireEvent.click(picker);
   fireEvent.pointerEnter(screen.getByRole('option', { name: 'Tab audio' }));
-  expect(screen.getByRole('button', { name: 'Choose tab' }).hasAttribute('disabled')).toBe(true);
+  expect(screen.queryByRole('button', { name: 'Choose tab' })).toBeNull();
   expect(accept).not.toHaveBeenCalled();
   expect(capture.prepare).not.toHaveBeenCalled();
   await act(async () => fireEvent.click(screen.getByRole('option', { name: 'Tab audio' })));
-  expect(capture.prepare).not.toHaveBeenCalled();
-  expect(accept).not.toHaveBeenCalled();
-  fireEvent.click(picker);
-  fireEvent.click(screen.getByRole('button', { name: 'Choose tab' }));
   expect(capture.prepare).toHaveBeenCalledOnce();
   expect(picker.getAttribute('aria-expanded')).toBe('false');
   expect(accept).toHaveBeenCalledWith(expect.objectContaining({ buttonLabel: 'Choose tab' }));
+  expect(stop).toHaveBeenCalledOnce();
+  expect(picker.textContent).toContain('Choose audio source');
   await act(async () => {});
   view.unmount();
   await act(async () => {});
@@ -214,7 +215,7 @@ test('gallery exit drains the outgoing lease and adapts terminal host failures w
       </GalleryModelContext>
     </GallerySpeechProvider>
   );
-  await screen.findByRole('combobox', { name: 'Audio source' });
+  await screen.findByRole('combobox', { name: 'Choose audio source' });
   const first = vi.mocked(createTopicDemo).mock.results[0]!.value as ReturnType<
     typeof createTopicDemo
   >;

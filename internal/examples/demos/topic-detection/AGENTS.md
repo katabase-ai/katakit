@@ -21,19 +21,21 @@ and OpenAI-compatible chat completions with JSON-schema output. The standalone h
 are visible to the browser, so use this credential configuration only locally. Public hosts
 should provide a proxy and admission. With no connection, local transcription still works.
 
-Choose one audio source in the picker, then use its separate action:
+Choose an audio source in the **Choose audio source** picker. By default the option click begins capture:
 
-- **Microphone → Start:** grant microphone permission and speak.
-- **Upload clip → Upload file in the selected card:** choose browser-supported audio/video (for example WAV, MP3,
+- **Microphone:** grant microphone permission and speak.
+- **Upload clip:** choose browser-supported audio/video (for example WAV, MP3,
   MP4 or WebM). The clip plays audibly and transcribes at playback speed. Pause/Play continues
   from its position; completion drains the last words. File selection stays local.
-- **Tab audio → Choose tab in the selected card:** in desktop Chrome/Edge, select a tab playing spoken audio and
+- **Tab audio:** in desktop Chrome/Edge, select a tab playing spoken audio and
   enable **Share tab audio**. YouTube videos and livestreams work through playback in that tab;
   there is no channel/URL downloader. Cancellation keeps the conversation; sharing without
   audio gives retry guidance. Stop or the browser's stop-sharing action ends capture.
 
-Selecting a source does not start capture, request permission, or accept gallery consent.
-Changing sources stops and drains the previous one before switching, while preserving the
+For hosts that pass `startOnSelect={false}`, selection waits for a separate Start click.
+Hover and keyboard preview do not start capture. File/tab cancellation keeps the old source.
+In the gallery an activation click accepts consent, even if the browser picker is cancelled.
+Changing sources stops and drains the previous one after a valid chooser result, while preserving the
 same transcript and topic. Only one source runs at a time. The speech model downloads on first
 use. Audio stays on-device; finalized text is sent to the configured model. Topic prompts
 consider all completed turns, asking for a description of at most seven words or an unknown
@@ -59,13 +61,12 @@ page visit has its own history; reloading starts fresh. Nothing is saved across 
 - `src/audio/AudioControls.tsx` provides the source picker and action. Gallery adapters retain
   the existing microphone-shaped level indicator for every source and host consent action.
   Clip/tab levels come from the captured PCM, using the microphone's RMS scale at roughly ten
-  updates per second; pause/stop clears the level. Selecting a source alone neither
-  requests permission nor accepts consent. Its observable tracks transient setup/playback
+  updates per second; pause/stop clears the level. Option activation requests browser
+  pickers in the click gesture; the host commits only after a valid choice. Its observable tracks transient setup/playback
   state; replay never reopens a file or sharing dialog.
-- `src/ui/SelectField.tsx` opens a single-choice card with a description preview and a
-  host-wired action for the selected clip/tab source. Hover
-  and keyboard navigation change only the preview; choosing an option switches sources
-  without starting capture. Escape, moving focus outside, and outside clicks dismiss the card. The widget owns its
+- `src/ui/SelectField.tsx` opens a single-choice card with a description preview. Hover
+  and keyboard navigation change only the preview; activating an option delegates
+  capture and the controlled selection to the host. Escape, moving focus outside, and outside clicks dismiss the card. The widget owns its
   temporary preview and positioning listeners.
 - `src/topic/createTopicDemo.ts` owns one conversation's core runtime, transcript admission,
   source/segment deduplication, and the observable view. Ingestion and topic detection share
@@ -153,7 +154,7 @@ They do not establish physical microphone behavior or model quality. Manually ch
   formats, and another file after completion. Test the bundled PCM worklet in a built copy too.
 - Browser tab sharing: cancel, missing audio, YouTube playback, switching to the shared tab,
   browser stop-sharing, switching sources, and navigation during picker/download/playback.
-- Consent notice remains underneath the single control row; selecting a source does not accept it.
+- Consent notice remains underneath the single control row; preview does not accept it, activation does.
 - Topic evolution, confirm while updating, edit during a request, resume after more speech.
 - Stop delivering its last words, pause/resume, repeated visits, and navigation during admission.
 - Model errors, retry, exhausted allowance, and desktop/mobile keyboard interactions.

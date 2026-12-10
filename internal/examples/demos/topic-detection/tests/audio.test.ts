@@ -139,6 +139,69 @@ test('switching an active source waits for its final words and releases it befor
   await f.input.dispose();
 });
 
+test('pending tab grant is acquired before the previous capture drains and used only afterward', async () => {
+  const f = fixture();
+  await f.input.start({ sourceId: 'mic' });
+  const drain = deferred<void>();
+  f.helpers[0]!.drain = drain.promise;
+  const grant = deferred<void>();
+  f.delayGrant(grant.promise);
+  const tab = f.input.requestTab();
+  expect(f.capture).toHaveBeenCalledOnce();
+  expect(f.input.state$.value.source).toBe('microphone');
+  expect(f.events).not.toContain('drain');
+  f.captures[0]!.onProgress(30, 60);
+  expect(f.input.state$.value.position).toBe(0);
+  grant.resolve();
+  await tab.ready;
+  const switching = f.input.select('tab');
+  await vi.waitFor(() => expect(f.events).toContain('drain'));
+  expect(f.input.state$.value.source).toBe('microphone');
+  drain.resolve();
+  await switching;
+  tab.use();
+  await f.input.start({ sourceId: 'tab' });
+  expect(f.capture).toHaveBeenCalledOnce();
+  expect(f.final).toHaveBeenCalledWith({ id: 'tail', sourceId: 'mic', text: 'Last words' });
+  expect(f.input.state$.value.source).toBe('tab');
+  expect(f.input.state$.value.input.phase).toBe('running');
+  await f.input.dispose();
+});
+
+test('cancelled tab chooser releases its grant without stopping the old capture', async () => {
+  const f = fixture();
+  await f.input.start({ sourceId: 'mic' });
+  const grant = deferred<void>();
+  f.delayGrant(grant.promise);
+  const tab = f.input.requestTab();
+  await tab.release();
+  await expect(tab.ready).rejects.toBeDefined();
+  expect(f.captures[0]!.signal.aborted).toBe(true);
+  expect(f.events).toContain('media-stop');
+  expect(f.events).not.toContain('drain');
+  expect(f.input.state$.value.source).toBe('microphone');
+  expect(f.input.state$.value.input.phase).toBe('running');
+  grant.resolve();
+  expect(() => tab.use()).toThrow('Tab sharing is no longer available.');
+  await f.input.dispose();
+});
+
+test('disposing with a pending tab request releases it and drains the old source', async () => {
+  const f = fixture();
+  await f.input.start({ sourceId: 'mic' });
+  const grant = deferred<void>();
+  f.delayGrant(grant.promise);
+  const tab = f.input.requestTab();
+  const disposal = f.input.dispose();
+  await disposal;
+  await expect(tab.ready).rejects.toBeDefined();
+  expect(f.captures[0]!.signal.aborted).toBe(true);
+  expect(f.events.indexOf('media-stop')).toBeLessThan(f.events.indexOf('drain'));
+  expect(f.events.indexOf('drain')).toBeLessThan(f.events.indexOf('dispose'));
+  expect(() => tab.use()).toThrow('Tab sharing is no longer available.');
+  grant.resolve();
+});
+
 test('cancelling the sharing dialog finishes without waiting for permission or starting a model', async () => {
   const f = fixture();
   const permission = deferred<void>();

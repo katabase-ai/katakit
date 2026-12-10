@@ -18,9 +18,13 @@ type Props = {
   disabled?: boolean;
   error?: string;
   renderMicrophone?: (state: { active: boolean; level: number }) => ReactNode;
-  /** Gallery supplies consent-aware buttons, including the actions inside source cards. */
+  /** Gallery supplies the consent-aware outer Start/Pause button. */
   renderAction?: (action: AudioAction) => ReactNode;
   renderControls?: (sourceControls: ReactNode, action: ReactNode) => ReactNode;
+  /** Default true; false selects a source and waits for the outer capture action. */
+  startOnSelect?: boolean;
+  /** Gallery records consent when an option itself begins a new capture. */
+  onStartSelection?: (label: string) => void;
 };
 
 const sources: readonly { value: AudioSource; label: string; description: string }[] = [
@@ -58,6 +62,8 @@ const Controls = ({
   renderMicrophone,
   renderAction,
   renderControls,
+  startOnSelect = true,
+  onStartSelection,
 }: Props) => {
   const state = useSyncExternalStore(
     listener => {
@@ -67,6 +73,8 @@ const Controls = ({
     () => input.state$.getValue()
   );
   const fileInput = useRef<HTMLInputElement>(null);
+  const fileStarts = useRef(true);
+  const [selected, setSelected] = useState<AudioSource | null>(null);
   const [switching, setSwitching] = useState(false);
   const [actionError, setActionError] = useState('');
   const statusId = useId();
@@ -90,7 +98,8 @@ const Controls = ({
   const needsChoice =
     !preparing &&
     !running &&
-    (state.source === 'tab' || (state.source === 'clip' && (!state.filename || state.finished)));
+    ((startOnSelect && state.source === 'tab') ||
+      (state.source === 'clip' && (!state.filename || state.finished)));
   const action: AudioAction = {
     label: preparing
       ? 'Cancel'
@@ -108,18 +117,19 @@ const Controls = ({
       else void begin();
     },
   };
-  const button = needsChoice
-    ? null
-    : (renderAction?.(action) ?? (
-        <button
-          type="button"
-          className={styles.action}
-          disabled={action.disabled}
-          onClick={action.onClick}
-        >
-          {action.label}
-        </button>
-      ));
+  const button =
+    !selected || needsChoice
+      ? null
+      : (renderAction?.(action) ?? (
+          <button
+            type="button"
+            className={styles.action}
+            disabled={action.disabled}
+            onClick={action.onClick}
+          >
+            {action.label}
+          </button>
+        ));
   const sourceControls = (
     <>
       <div
@@ -134,37 +144,52 @@ const Controls = ({
         </div>
       </div>
       <SelectField
-        label="Audio source"
+        label="Choose audio source"
         className={styles.select}
         disabled={disabled || switching}
-        value={state.source}
+        value={selected}
         options={sources}
-        renderAction={(source, selected, dismiss) => {
-          if (source === 'microphone') return null;
-          const choice: AudioAction = {
-            label: source === 'clip' ? 'Upload file' : 'Choose tab',
-            disabled: disabled || switching || waiting || preparing || running || !selected,
-            secondary: false,
-            onClick: () => {
-              if (source === 'clip') fileInput.current?.click();
-              else void begin(); // prepare() requests tab sharing synchronously in this click.
-              dismiss();
-            },
-          };
-          return (
-            renderAction?.(choice) ?? (
-              <button type="button" disabled={choice.disabled} onClick={choice.onClick}>
-                {choice.label}
-              </button>
-            )
-          );
-        }}
-        onChange={source => {
+        startOnSelect={startOnSelect}
+        onChange={(source, { start: shouldStart }) => {
+          if (source === 'clip') {
+            fileStarts.current = shouldStart;
+            if (shouldStart) onStartSelection?.('Upload file');
+            fileInput.current?.click(); // The chooser must open in this option's click.
+            return;
+          }
+          if (shouldStart) onStartSelection?.(source === 'tab' ? 'Choose tab' : 'Start');
+          // Request the tab before awaiting the old source's stop/drain boundary.
+          let tab: ReturnType<AudioInput['requestTab']> | undefined;
+          try {
+            tab = source === 'tab' && shouldStart ? input.requestTab() : undefined;
+          } catch (error_) {
+            setActionError(error_ instanceof Error ? error_.message : String(error_));
+            return;
+          }
           setSwitching(true);
           void run(async () => {
+            let used = false;
             try {
+              try {
+                await tab?.ready;
+              } catch (error_) {
+                if (
+                  error_ instanceof DOMException &&
+                  ['NotAllowedError', 'AbortError'].includes(error_.name)
+                )
+                  return; // A cancelled chooser does not alter the old source.
+                throw error_;
+              }
               await select(source);
+              tab?.use();
+              used = !!tab;
+              setSelected(source);
+              if (shouldStart) {
+                if (!tab) input.prepare();
+                await start();
+              }
             } finally {
+              if (tab && !used) await tab.release();
               setSwitching(false);
             }
           });
@@ -195,8 +220,20 @@ const Controls = ({
           const file = event.target.files?.[0];
           event.target.value = '';
           if (file) {
-            input.setFile(file);
-            void begin();
+            setSwitching(true);
+            void run(async () => {
+              try {
+                await select('clip');
+                input.setFile(file);
+                setSelected('clip');
+                if (fileStarts.current) {
+                  input.prepare();
+                  await start();
+                }
+              } finally {
+                setSwitching(false);
+              }
+            });
           }
         }}
       />

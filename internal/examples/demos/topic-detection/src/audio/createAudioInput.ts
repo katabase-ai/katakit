@@ -48,6 +48,7 @@ export const createAudioInput = (
   let file: File | undefined;
   let setup: AbortController | undefined;
   let media: MediaCapture | undefined;
+  let pendingTab: { controller: AbortController; capture: MediaCapture } | undefined;
   let starting: Promise<void> | undefined;
   let stopping: Promise<void> | undefined;
   let disposal: Promise<void> | undefined;
@@ -207,6 +208,46 @@ export const createAudioInput = (
   return {
     state$,
     prepare,
+    /** Request the tab in the option's click gesture, before draining the old source. */
+    requestTab: () => {
+      if (disposed || pendingTab) throw new Error('Tab sharing is already being requested.');
+      const controller = new AbortController();
+      const capture = dependencies.capture({
+        position: 0,
+        signal: controller.signal,
+        onProgress: (position, duration) => {
+          if (media === capture) update({ position, duration });
+        },
+        onEnded: () => {
+          if (media === capture) void observe(stop(), failure);
+          else controller.abort();
+        },
+        onError: error => {
+          if (media === capture) {
+            failure(error);
+            void observe(stop(), failure);
+          }
+        },
+      });
+      const pending = { controller, capture };
+      pendingTab = pending;
+      return {
+        ready: abortable(capture.ready ?? Promise.resolve(), controller.signal),
+        use: () => {
+          if (disposed || controller.signal.aborted || pendingTab !== pending || setup || media)
+            throw new Error('Tab sharing is no longer available.');
+          pendingTab = undefined;
+          setup = controller;
+          media = capture;
+          report({ phase: 'starting' });
+        },
+        release: async () => {
+          if (pendingTab === pending) pendingTab = undefined;
+          controller.abort();
+          await capture.stop();
+        },
+      };
+    },
     cancelStart,
     isMicrophone: () => state$.value.source === 'microphone',
     isModelLoaded: () => modelLoaded,
@@ -298,7 +339,16 @@ export const createAudioInput = (
       if (!running) cancelStart();
       disposal = (async () => {
         try {
-          await stop();
+          try {
+            if (pendingTab) {
+              const { controller, capture } = pendingTab;
+              pendingTab = undefined;
+              controller.abort();
+              await capture.stop();
+            }
+          } finally {
+            await stop();
+          }
         } finally {
           disposed = true;
           await recognizer?.dispose();

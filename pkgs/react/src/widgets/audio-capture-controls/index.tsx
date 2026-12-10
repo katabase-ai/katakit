@@ -47,9 +47,12 @@ export type AudioCaptureControlsProps<Value extends string = string> = {
       /** Described alternatives; at least one with a unique value. */
       sources: readonly AudioCaptureSourceOption<Value>[];
       sourceLabel: string;
-      value: Value;
-      /** Called by the source card button; the host decides when to display the new value. */
-      onSourceChange: (value: Value) => void;
+      /** Null initially shows the source prompt without starting capture. */
+      value: Value | null;
+      /** Default true; false selects a source but requires the outer Start action. */
+      startOnSelect?: boolean;
+      /** Called from the option click; request browser pickers synchronously and commit value only after a valid grant. */
+      onSourceChange: (value: Value, options: { start: boolean }) => void;
     })
   | {
       mode: 'multiple-sources';
@@ -122,6 +125,7 @@ export const AudioCaptureControls = <Value extends string>(
                 label={props.sourceLabel}
                 options={props.sources}
                 value={props.value}
+                startOnSelect={props.startOnSelect ?? true}
                 onChange={props.onSourceChange}
                 disabled={disabled}
               />
@@ -129,7 +133,7 @@ export const AudioCaptureControls = <Value extends string>(
             <button
               type="button"
               className="capture-action"
-              disabled={disabled}
+              disabled={disabled || (props.mode === 'single-source' && props.value === null)}
               onClick={props.onToggle}
               aria-label={props.buttonLabel}
               aria-describedby={statusId}

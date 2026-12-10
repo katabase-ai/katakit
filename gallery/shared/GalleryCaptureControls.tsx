@@ -14,6 +14,27 @@ import { GalleryTermsContext } from './GalleryTermsContext';
 import { galleryTermsNotice, useGalleryConsent } from './GalleryConsentProvider';
 import './galleryCaptureControls.css';
 
+type Consent = ReturnType<typeof useGalleryConsent>;
+const acceptCaptureConsent = (consent: Consent, termsUrl: string | undefined, label: string) => {
+  if (termsUrl && !consent?.accepted)
+    consent?.accept({
+      buttonLabel: label,
+      termsUrl,
+      noticeText: `${galleryTermsNotice.beforeLink}${galleryTermsNotice.linkText}${galleryTermsNotice.afterLink}`,
+    });
+};
+
+/** Route a primary option activation through the same gallery consent and event boundary as Start. */
+export const useGalleryCaptureStart = () => {
+  const termsUrl = useContext(GalleryTermsContext);
+  const consent = useGalleryConsent();
+  const { report } = useGalleryEvents();
+  return (label: string) => {
+    report({ type: 'captureStartClicked' });
+    acceptCaptureConsent(consent, termsUrl, label);
+  };
+};
+
 type SpeechCaptureProps = {
   label?: string;
   /** Replaces default errors; Welcome presents this guidance beside its action. */
@@ -46,12 +67,7 @@ const CaptureButton = ({
         type="button"
         onClick={event => {
           // The primary click accepts the notice even if model/microphone setup later fails.
-          if (needsConsent)
-            consent?.accept({
-              buttonLabel: button.children,
-              termsUrl,
-              noticeText: `${galleryTermsNotice.beforeLink}${galleryTermsNotice.linkText}${galleryTermsNotice.afterLink}`,
-            });
+          if (needsConsent) acceptCaptureConsent(consent, termsUrl, button.children);
           button.onClick?.(event);
         }}
         aria-describedby={

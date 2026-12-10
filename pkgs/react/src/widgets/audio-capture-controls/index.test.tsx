@@ -59,7 +59,7 @@ const picker = (root: ShadowRoot) => {
   return { shadow, trigger, option };
 };
 
-test('single-source options only preview; the card button selects without starting capture', () => {
+test('single-source starts with a prompt; option click requests host capture in the same gesture', () => {
   const onSourceChange = vi.fn();
   const onToggle = vi.fn();
   const props = {
@@ -68,19 +68,20 @@ test('single-source options only preview; the card button selects without starti
     buttonText: 'Start',
     status: 'Ready',
     sources,
-    sourceLabel: 'Audio source',
-    value: 'microphone' as (typeof sources)[number]['value'],
+    sourceLabel: 'Choose audio source',
+    value: null as (typeof sources)[number]['value'] | null,
     onSourceChange,
     onToggle,
   };
   const view = render(<AudioCaptureControls {...props} />);
   const root = view.container.firstElementChild!.shadowRoot!;
   const { shadow, trigger, option } = picker(root);
-  expect(root.querySelector('.capture-action')).not.toBeNull();
+  expect(root.querySelector<HTMLButtonElement>('.capture-action')?.disabled).toBe(true);
+  expect(trigger.textContent).toContain('Choose audio source');
   fireEvent.click(trigger);
   fireEvent.pointerEnter(option('Upload clip'));
   expect(shadow.querySelector('.description p')?.textContent).toBe('Play a local recording.');
-  expect(option('Microphone').getAttribute('aria-selected')).toBe('true');
+  expect(option('Microphone').getAttribute('aria-selected')).toBe('false');
   expect(onSourceChange).not.toHaveBeenCalled();
   expect(onToggle).not.toHaveBeenCalled();
   fireEvent.keyDown(trigger, { key: 'Escape' });
@@ -88,46 +89,33 @@ test('single-source options only preview; the card button selects without starti
   fireEvent.click(trigger);
   // Assistive technology can dispatch a click without hover or focus first.
   fireEvent.click(option('Upload clip'));
-  expect(onSourceChange).not.toHaveBeenCalled();
-  expect(shadow.querySelector('.description strong')?.textContent).toBe('Upload clip');
-  expect(option('Microphone').getAttribute('aria-selected')).toBe('true');
-  expect(option('Upload clip').getAttribute('aria-selected')).toBe('false');
-  expect(shadow.querySelector('.source-action')?.textContent).toBe('Select Upload clip');
-  fireEvent.click(shadow.querySelector('.source-action')!);
-  expect(onSourceChange).toHaveBeenCalledExactlyOnceWith('clip');
+  expect(onSourceChange).toHaveBeenCalledExactlyOnceWith('clip', { start: true });
+  expect(shadow.querySelector('.source-action')).toBeNull();
   expect(onToggle).not.toHaveBeenCalled();
   view.rerender(<AudioCaptureControls {...props} value="clip" />);
+  expect(root.querySelector<HTMLButtonElement>('.capture-action')?.disabled).toBe(false);
   expect(trigger.textContent).toContain('Upload clip');
   fireEvent.click(trigger);
   fireEvent.pointerEnter(option('Microphone'));
   fireEvent.click(option('Microphone'));
-  expect(onSourceChange).toHaveBeenCalledOnce();
-  expect(shadow.querySelector('.source-action')?.textContent).toBe('Select Microphone');
-  fireEvent.click(shadow.querySelector('.source-action')!);
-  expect(onSourceChange).toHaveBeenLastCalledWith('microphone');
+  expect(onSourceChange).toHaveBeenLastCalledWith('microphone', { start: true });
   expect(onToggle).not.toHaveBeenCalled();
   fireEvent.click(root.querySelector('.capture-action')!);
   expect(onToggle).toHaveBeenCalledOnce();
 });
 
-test('single-source card actions choose and invoke host actions in the same click', () => {
-  const upload = vi.fn();
-  const share = vi.fn();
+test('single-source manual mode selects without starting; Enter activates the previewed option', () => {
   const change = vi.fn();
   const toggle = vi.fn();
-  const options = [
-    sources[0],
-    { ...sources[1], action: { label: 'Upload file', onClick: upload } },
-    { ...sources[2], action: { label: 'Choose tab', onClick: share } },
-  ];
   const props = {
     mode: 'single-source' as const,
+    startOnSelect: false,
     active: false,
     buttonText: 'Start',
     status: 'Ready',
-    sources: options,
-    sourceLabel: 'Audio source',
-    value: 'microphone' as (typeof sources)[number]['value'],
+    sources,
+    sourceLabel: 'Choose audio source',
+    value: null as (typeof sources)[number]['value'] | null,
     onSourceChange: change,
     onToggle: toggle,
   };
@@ -136,37 +124,25 @@ test('single-source card actions choose and invoke host actions in the same clic
   const { shadow, trigger, option } = picker(root);
   fireEvent.click(trigger);
   fireEvent.pointerEnter(option('Upload clip'));
-  const cardAction = () => shadow.querySelector<HTMLButtonElement>('.source-action')!;
-  expect(cardAction().textContent).toBe('Upload file');
-  expect(cardAction().disabled).toBe(false);
-  fireEvent.click(option('Upload clip'));
   expect(change).not.toHaveBeenCalled();
-  expect(upload).not.toHaveBeenCalled();
-  fireEvent.click(cardAction());
-  expect(upload).toHaveBeenCalledOnce();
-  expect(change).toHaveBeenCalledExactlyOnceWith('clip');
-  expect(upload.mock.invocationCallOrder[0]).toBeLessThan(change.mock.invocationCallOrder[0]!);
+  expect(shadow.querySelector('.source-action')).toBeNull();
+  fireEvent.click(option('Upload clip'));
+  expect(change).toHaveBeenCalledExactlyOnceWith('clip', { start: false });
+  expect(toggle).not.toHaveBeenCalled();
   view.rerender(<AudioCaptureControls {...props} value="clip" />);
   fireEvent.click(trigger);
-  expect(cardAction().disabled).toBe(false);
-  fireEvent.click(cardAction());
-  expect(upload).toHaveBeenCalledTimes(2);
+  fireEvent.click(option('Upload clip'));
   expect(change).toHaveBeenCalledOnce();
-  expect(toggle).not.toHaveBeenCalled();
-  expect(trigger.getAttribute('aria-expanded')).toBe('false');
   fireEvent.click(trigger);
-  fireEvent.pointerEnter(option('Tab audio'));
-  expect(cardAction().textContent).toBe('Choose tab');
-  expect(cardAction().disabled).toBe(false);
-  fireEvent.click(option('Tab audio'));
-  expect(change).toHaveBeenCalledOnce();
-  fireEvent.click(cardAction());
-  expect(share).toHaveBeenCalledOnce();
-  expect(change).toHaveBeenLastCalledWith('tab');
-  expect(toggle).not.toHaveBeenCalled();
+  fireEvent.keyDown(trigger, { key: 'End' });
+  fireEvent.keyDown(trigger, { key: 'Enter' });
+  expect(change).toHaveBeenLastCalledWith('tab', { start: false });
+  expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  fireEvent.click(root.querySelector('.capture-action')!);
+  expect(toggle).toHaveBeenCalledOnce();
 });
 
-test('a disabled card action cannot select a different source', () => {
+test('a disabled single-source option cannot request capture', () => {
   const onSourceChange = vi.fn();
   const share = vi.fn();
   const view = render(
@@ -179,7 +155,7 @@ test('a disabled card action cannot select a different source', () => {
         sources[0],
         { ...sources[2], action: { label: 'Choose tab', onClick: share, disabled: true } },
       ]}
-      sourceLabel="Audio source"
+      sourceLabel="Choose audio source"
       value="microphone"
       onSourceChange={onSourceChange}
       onToggle={() => {}}
@@ -190,9 +166,8 @@ test('a disabled card action cannot select a different source', () => {
   fireEvent.click(trigger);
   fireEvent.pointerEnter(option('Tab audio'));
   fireEvent.click(option('Tab audio'));
-  const action = shadow.querySelector<HTMLButtonElement>('.source-action')!;
-  expect(action.disabled).toBe(true);
-  fireEvent.click(action);
+  expect(option('Tab audio').disabled).toBe(true);
+  expect(shadow.querySelector('.source-action')).toBeNull();
   expect(onSourceChange).not.toHaveBeenCalled();
   expect(share).not.toHaveBeenCalled();
   expect(option('Microphone').getAttribute('aria-selected')).toBe('true');
@@ -647,7 +622,7 @@ test('disabled source modes prevent both selection and action', () => {
   expect(onToggle).not.toHaveBeenCalled();
 });
 
-test('keyboard previews and outside dismissal do not change the selected source', () => {
+test('keyboard previews and outside dismissal are passive; Enter requests capture', () => {
   const onSourceChange = vi.fn();
   const view = render(
     <AudioCaptureControls
@@ -673,13 +648,10 @@ test('keyboard previews and outside dismissal do not change the selected source'
   expect(onSourceChange).not.toHaveBeenCalled();
   fireEvent.click(trigger);
   fireEvent.keyDown(trigger, { key: 'End' });
+  expect(onSourceChange).not.toHaveBeenCalled();
   fireEvent.keyDown(trigger, { key: 'Enter' });
-  expect(onSourceChange).not.toHaveBeenCalled();
-  option('Tab audio').focus();
-  fireEvent.keyDown(option('Tab audio'), { key: 'Enter' });
-  expect(onSourceChange).not.toHaveBeenCalled();
-  fireEvent.click(shadow.querySelector('.source-action')!);
-  expect(onSourceChange).toHaveBeenCalledExactlyOnceWith('tab');
+  expect(onSourceChange).toHaveBeenCalledExactlyOnceWith('tab', { start: true });
+  expect(shadow.querySelector('.source-action')).toBeNull();
 });
 
 test('source modes reject invalid option lists and controlled selections', () => {

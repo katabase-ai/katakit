@@ -5,9 +5,9 @@ import { audioSourcePickerStyles } from './source-picker-styles';
 export type AudioCaptureSourceOption<Value extends string = string> = {
   value: Value;
   label: string;
-  /** Shown beside the options on hover or keyboard preview; never triggers selection. */
+  /** Shown beside the options on hover or keyboard preview. */
   description: string;
-  /** Optional host-wired action invoked by the card button when this source is chosen. */
+  /** Add-source card action; in single-source mode only `disabled` applies. */
   action?: { label: string; onClick: () => void; disabled?: boolean };
 };
 
@@ -25,19 +25,25 @@ type SourcePickerProps<Value extends string> = {
   | {
       mode: 'single';
       options: readonly AudioCaptureSourceOption<Value>[];
-      value: Value;
-      onChange: (value: Value) => void;
+      value: Value | null;
+      startOnSelect: boolean;
+      /** Runs in the option's click gesture; the host owns capture and when to commit value. */
+      onChange: (value: Value, options: { start: boolean }) => void;
     }
   | { mode: 'add'; options: readonly AudioCaptureAddSourceOption<Value>[] }
 );
 
-/** Previewing a source is passive; only its host-wired card action may start capture. */
+/** Previewing is passive; activating a single-source option delegates capture to the host. */
 export const SourcePicker = <Value extends string>(props: SourcePickerProps<Value>) => {
   const { label, options, disabled = false, className } = props;
   if (!options.length) throw new Error('AudioCaptureControls requires at least one source');
   if (new Set(options.map(option => option.value)).size !== options.length)
     throw new Error('AudioCaptureControls source values must be unique');
-  if (props.mode === 'single' && !options.some(option => option.value === props.value))
+  if (
+    props.mode === 'single' &&
+    props.value !== null &&
+    !options.some(option => option.value === props.value)
+  )
     throw new Error('AudioCaptureControls selected source must match an option');
 
   const id = useId();
@@ -48,26 +54,30 @@ export const SourcePicker = <Value extends string>(props: SourcePickerProps<Valu
   const card = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState<Value>(
-    props.mode === 'single' ? props.value : options[0]!.value
+    props.mode === 'single' ? (props.value ?? options[0]!.value) : options[0]!.value
   );
   const [position, setPosition] = useState({ left: 0, above: false });
   const current = options.find(option => option.value === preview) ?? options[0]!;
   const selected = (value: Value) => props.mode === 'single' && props.value === value;
   const selectionText =
     props.mode === 'single'
-      ? options.find(option => option.value === props.value)!.label
+      ? (options.find(option => option.value === props.value)?.label ?? label)
       : 'Add audio source';
   const expanded = open && !disabled;
   const setHost = useCallback((node: HTMLDivElement | null) => {
     host.current = node;
     if (node) setRoot(node.shadowRoot ?? node.attachShadow({ mode: 'open' }));
   }, []);
-  const choose = () => {
-    // Run a host picker directly in the button's user gesture, not after a state update.
-    current.action?.onClick();
-    if (props.mode === 'single' && current.value !== props.value) props.onChange(current.value);
+  const dismiss = () => {
     setOpen(false);
     trigger.current?.focus();
+  };
+  const choose = (value: Value) => {
+    if (props.mode !== 'single') return;
+    // The host requests any browser picker synchronously, before awaiting a source handoff.
+    if (props.startOnSelect || value !== props.value)
+      props.onChange(value, { start: props.startOnSelect });
+    dismiss();
   };
   const move = (direction: number) => {
     const index = options.findIndex(option => option.value === current.value);
@@ -145,7 +155,9 @@ export const SourcePicker = <Value extends string>(props: SourcePickerProps<Valu
                 className="trigger"
                 disabled={disabled}
                 onClick={() => {
-                  setPreview(props.mode === 'single' ? props.value : options[0]!.value);
+                  setPreview(
+                    props.mode === 'single' ? (props.value ?? options[0]!.value) : options[0]!.value
+                  );
                   setOpen(!expanded);
                 }}
                 onKeyDown={event => {
@@ -153,7 +165,11 @@ export const SourcePicker = <Value extends string>(props: SourcePickerProps<Valu
                     event.preventDefault();
                     if (expanded) move(event.key === 'ArrowDown' ? 1 : -1);
                     else {
-                      setPreview(props.mode === 'single' ? props.value : options[0]!.value);
+                      setPreview(
+                        props.mode === 'single'
+                          ? (props.value ?? options[0]!.value)
+                          : options[0]!.value
+                      );
                       setOpen(true);
                     }
                   } else if (expanded && event.key === 'Home') {
@@ -164,6 +180,7 @@ export const SourcePicker = <Value extends string>(props: SourcePickerProps<Valu
                     setPreview(options.at(-1)!.value);
                   } else if (expanded && event.key === 'Enter') {
                     event.preventDefault();
+                    if (props.mode === 'single') choose(current.value);
                   } else if (expanded && event.key.length === 1) {
                     const match = options.find(option =>
                       option.label.toLowerCase().startsWith(event.key.toLowerCase())
@@ -192,11 +209,14 @@ export const SourcePicker = <Value extends string>(props: SourcePickerProps<Valu
                         aria-label={option.label}
                         aria-selected={props.mode === 'single' && selected(option.value)}
                         aria-describedby={`${id}-${index}-description`}
+                        disabled={props.mode === 'single' && option.action?.disabled}
                         className="option"
                         data-preview={option.value === current.value}
                         onPointerEnter={() => setPreview(option.value)}
                         onFocus={() => setPreview(option.value)}
-                        onClick={() => setPreview(option.value)}
+                        onClick={() =>
+                          props.mode === 'single' ? choose(option.value) : setPreview(option.value)
+                        }
                       >
                         {option.label}
                         <span id={`${id}-${index}-description`} className="sr-only">
@@ -208,14 +228,19 @@ export const SourcePicker = <Value extends string>(props: SourcePickerProps<Valu
                   <div className="description">
                     <strong>{current.label}</strong>
                     <p>{current.description}</p>
-                    <button
-                      type="button"
-                      className="source-action"
-                      disabled={disabled || current.action?.disabled}
-                      onClick={choose}
-                    >
-                      {current.action?.label ?? `Select ${current.label}`}
-                    </button>
+                    {props.mode === 'add' && current.action && (
+                      <button
+                        type="button"
+                        className="source-action"
+                        disabled={disabled || current.action.disabled}
+                        onClick={() => {
+                          current.action?.onClick();
+                          dismiss();
+                        }}
+                      >
+                        {current.action.label}
+                      </button>
+                    )}
                   </div>
                 </div>
               )}
