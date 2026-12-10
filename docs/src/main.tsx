@@ -13,6 +13,7 @@ import {
 import Markdown from 'react-markdown';
 import rehypeSlug from 'rehype-slug';
 import remarkGfm from 'remark-gfm';
+import { rehypePageLayout } from './page-layout';
 import nav from './nav.json';
 import { WidgetPreviewImage } from './widget-previews';
 import './style.css';
@@ -21,6 +22,11 @@ type NavItem = { label: string; slug?: string; children?: NavItem[] };
 const tree: NavItem[] = nav;
 const sources = import.meta.glob('../pages/**/*.md', {
   query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+const markdownUrls = import.meta.glob('../pages/**/*.md', {
+  query: '?url&no-inline',
   import: 'default',
   eager: true,
 }) as Record<string, string>;
@@ -188,8 +194,12 @@ const ThemeToggle = () => {
 };
 
 const Layout = () => {
+  const pathname = useLocation({ select: location => location.pathname });
   return (
     <div className="site">
+      <a className="skip-link" href="#content">
+        Skip to content
+      </a>
       <header className="site-header">
         <Link to="/" className="brand">
           Katakit <span>Documentation</span>
@@ -204,12 +214,12 @@ const Layout = () => {
           <div className="desktop-nav">
             <NavItems items={tree} idPrefix="desktop" />
           </div>
-          <details className="mobile-nav">
-            <summary>Browse documentation</summary>
+          <details className="mobile-nav" key={pathname}>
+            <summary>Katakit documentation: Table of contents.</summary>
             <NavItems items={tree} idPrefix="mobile" />
           </details>
         </nav>
-        <main id="content">
+        <main id="content" tabIndex={-1}>
           <Outlet />
         </main>
       </div>
@@ -314,6 +324,7 @@ const PromptCodeBlock = ({ children }: ComponentProps<'pre'>) => (
 const Page = () => {
   const { _splat: slug = '' } = pageRoute.useParams();
   const source = pages[slug];
+  const sourcePath = landingPages.has(slug) ? `${slug}/README.md` : `${slug}.md`;
   if (!source)
     return (
       <article className="prose">
@@ -325,7 +336,16 @@ const Page = () => {
     <article className="prose" key={slug}>
       <Markdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeSlug]}
+        rehypePlugins={[
+          rehypeSlug,
+          [
+            rehypePageLayout,
+            {
+              sourceHref: `https://github.com/katabase-ai/katakit/blob/main/docs/pages/${sourcePath}`,
+              markdownHref: markdownUrls[`../pages/${sourcePath}`],
+            },
+          ],
+        ]}
         components={{
           pre: slug === 'getting-started' ? PromptCodeBlock : CopyableCodeBlock,
           a: ({ href = '', ...props }) => <a {...props} href={pageHref(href, slug)} />,

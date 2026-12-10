@@ -28,6 +28,21 @@ When hosting the viewer build, serve `docs/dist/index.html` for unknown paths to
 support direct page URLs. This SPA fallback belongs to the viewer; the website
 consumer separately generates HTML for individual documentation pages.
 
+### Viewer presentation
+
+The local and CI viewer approximates the website's documentation layout: a sticky
+document index, a page-contents sidebar on wide screens, and inline page contents
+on smaller screens. Code wraps at narrow widths. Its page-contents links come from
+the rendered heading IDs, including duplicate headings and inline Markdown.
+
+`src/style.css` owns the viewer layout and `src/theme.css` adapts the website's
+colors and typography. The reference is ProtoZoa revision
+`20d2f27e72f813967bc7ee1b7b208fd1929e987d`; the self-hosted fonts and their licenses
+live in `public/fonts/`. These are independently maintained styles, not synchronized
+imports. The viewer still uses React Markdown rather than Fumadocs, has no syntax
+highlighting or website search, and includes only authored pages. **View Markdown**
+opens the current viewer's source asset; **Source on GitHub** browses `main`.
+
 ## Package coverage
 
 Generated API reference covers `@katakit/core`,
