@@ -11,8 +11,9 @@ The preview uses fixed sample data, not a microphone or live recognizer. In the
 local docs viewer, change the scenario to see an empty plot, a revisable draft,
 or a finalized interval. Remove the start points to see the automatic origin
 shift, or set explicit Origin and End bounds to preserve zero, clip bars, or
-reserve empty time. Toggle the independent playhead. Select an item to inspect
-its text and timing, or try Lanes, Fit, Follow, and zoom in the widget.
+reserve empty time. Toggle Show playhead to display an independent clock position.
+Select an item to inspect its text and timing; turn off Show details to hide
+that panel. You can also try Lanes, Fit, Follow, and zoom in the widget.
 
 ## Use Timeline
 

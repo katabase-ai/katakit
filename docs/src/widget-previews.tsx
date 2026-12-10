@@ -386,6 +386,7 @@ const timelineEnds = [
 const TimelinePreview = () => {
   const [scenario, setScenario] = useState<(typeof timelineScenarios)[number]['value']>('mixed');
   const [playhead, setPlayhead] = useState(false);
+  const [showDetails, setShowDetails] = useState(true);
   const [origin, setOrigin] = useState<(typeof timelineOrigins)[number]['value']>('auto');
   const [end, setEnd] = useState<(typeof timelineEnds)[number]['value']>('auto');
   const [earlyPoints, setEarlyPoints] = useState(true);
@@ -496,7 +497,15 @@ const TimelinePreview = () => {
                 checked={playhead}
                 onChange={event => setPlayhead(event.target.checked)}
               />{' '}
-              Playhead
+              Show playhead
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={showDetails}
+                onChange={event => setShowDetails(event.target.checked)}
+              />{' '}
+              Show details
             </label>
           </>
         }
@@ -532,6 +541,7 @@ const TimelinePreview = () => {
           label="Sample utterances and turns"
           timeLabel="Audio time · sample recording"
           playheadMs={playhead ? 2000 : undefined}
+          showDetails={showDetails}
         />
       </div>
     </section>
