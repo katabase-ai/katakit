@@ -111,6 +111,10 @@
             "slug": "contributing/development/code-organization"
           },
           {
+            "label": "React package styling",
+            "slug": "contributing/development/react-styling"
+          },
+          {
             "label": "Scripts and Commands",
             "slug": "contributing/development/scripts-and-commands"
           },
