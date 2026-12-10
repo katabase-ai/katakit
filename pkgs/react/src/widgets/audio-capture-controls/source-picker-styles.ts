@@ -9,7 +9,7 @@ export const audioSourcePickerStyles = `
   border-radius: var(--radius-input, 8px);
   background: var(--color-paper-2, #f0f3f8); color: var(--color-ink, #1a2333);
   font: 500 var(--text-sm, 0.875rem)/1.4 var(--font-body, system-ui, sans-serif);
-  text-align: left; cursor: pointer;
+  text-align: left; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; cursor: pointer;
 }
 .caret {
   position: absolute; right: 0.875rem; top: 50%; width: 0.4rem; height: 0.4rem;

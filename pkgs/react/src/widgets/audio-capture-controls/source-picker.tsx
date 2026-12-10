@@ -1,38 +1,39 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { audioSourcePickerStyles } from './styles';
+import { audioSourcePickerStyles } from './source-picker-styles';
 
-export type AudioSourcePickerOption<Value extends string = string> = {
+export type AudioCaptureSourceOption<Value extends string = string> = {
   value: Value;
   label: string;
   /** Shown beside the options on hover or keyboard preview; never triggers selection. */
   description: string;
 };
 
-/** Controlled source selection. The host owns capture, permission, consent, and source switching. */
-export type AudioSourcePickerProps<Value extends string = string> = {
+type SourcePickerProps<Value extends string> = {
   label: string;
-  value: Value;
-  /** At least one option; values must be unique and `value` must match an option. */
-  options: readonly AudioSourcePickerOption<Value>[];
+  options: readonly AudioCaptureSourceOption<Value>[];
   disabled?: boolean;
   className?: string;
-  /** Called only when an option is chosen, not while its description is previewed. */
-  onChange: (value: Value) => void;
-};
+} & (
+  | { mode: 'single'; value: Value; onChange: (value: Value) => void }
+  | { mode: 'multiple'; values: readonly Value[]; onChange: (values: Value[]) => void }
+);
 
-/** Choose one audio source with a descriptive preview, without starting capture. */
-export const AudioSourcePicker = <Value extends string>({
-  label,
-  value,
-  options,
-  disabled = false,
-  className,
-  onChange,
-}: AudioSourcePickerProps<Value>) => {
-  if (!options.length) throw new Error('AudioSourcePicker requires at least one option');
-  if (!options.some(option => option.value === value))
-    throw new Error('AudioSourcePicker value must match an option');
+/** Selection UI inside capture controls; it never starts capture. */
+export const SourcePicker = <Value extends string>(props: SourcePickerProps<Value>) => {
+  const { label, options, disabled = false, className } = props;
+  if (!options.length) throw new Error('AudioCaptureControls requires at least one source');
+  if (new Set(options.map(option => option.value)).size !== options.length)
+    throw new Error('AudioCaptureControls source values must be unique');
+  if (props.mode === 'single' && !options.some(option => option.value === props.value))
+    throw new Error('AudioCaptureControls selected source must match an option');
+  if (
+    props.mode === 'multiple' &&
+    props.values.some(value => !options.some(o => o.value === value))
+  )
+    throw new Error('AudioCaptureControls selected sources must match options');
+  if (props.mode === 'multiple' && new Set(props.values).size !== props.values.length)
+    throw new Error('AudioCaptureControls selected sources must be unique');
 
   const id = useId();
   const [root, setRoot] = useState<ShadowRoot | null>(null);
@@ -41,19 +42,36 @@ export const AudioSourcePicker = <Value extends string>({
   const trigger = useRef<HTMLButtonElement | null>(null);
   const card = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
-  const [preview, setPreview] = useState(value);
+  const [preview, setPreview] = useState<Value>(
+    props.mode === 'single' ? props.value : (props.values[0] ?? options[0]!.value)
+  );
   const [position, setPosition] = useState({ left: 0, above: false });
   const current = options.find(option => option.value === preview) ?? options[0]!;
-  const selected = options.find(option => option.value === value)!;
+  const selected = (value: Value) =>
+    props.mode === 'single' ? props.value === value : props.values.includes(value);
+  const selectionText =
+    props.mode === 'single'
+      ? options.find(option => option.value === props.value)!.label
+      : props.values.length === 0
+        ? 'Choose audio sources'
+        : props.values.length === 1
+          ? options.find(option => option.value === props.values[0])!.label
+          : `${props.values.length} sources selected`;
   const expanded = open && !disabled;
   const setHost = useCallback((node: HTMLDivElement | null) => {
     host.current = node;
     if (node) setRoot(node.shadowRoot ?? node.attachShadow({ mode: 'open' }));
   }, []);
   const commit = (next: Value) => {
+    if (props.mode === 'multiple') {
+      props.onChange(
+        selected(next) ? props.values.filter(value => value !== next) : [...props.values, next]
+      );
+      return;
+    }
     setOpen(false);
     trigger.current?.focus();
-    if (next !== value) onChange(next);
+    if (next !== props.value) props.onChange(next);
   };
   const move = (direction: number) => {
     const index = options.findIndex(option => option.value === current.value);
@@ -99,7 +117,7 @@ export const AudioSourcePicker = <Value extends string>({
   }, [expanded, current.description, root]);
 
   return (
-    <div ref={setHost} className={className} data-katakit-audio-source-picker="">
+    <div ref={setHost} className={className} data-katakit-source-picker="">
       {root &&
         createPortal(
           <>
@@ -131,7 +149,9 @@ export const AudioSourcePicker = <Value extends string>({
                 className="trigger"
                 disabled={disabled}
                 onClick={() => {
-                  setPreview(value);
+                  setPreview(
+                    props.mode === 'single' ? props.value : (props.values[0] ?? options[0]!.value)
+                  );
                   setOpen(!expanded);
                 }}
                 onKeyDown={event => {
@@ -139,7 +159,11 @@ export const AudioSourcePicker = <Value extends string>({
                     event.preventDefault();
                     if (expanded) move(event.key === 'ArrowDown' ? 1 : -1);
                     else {
-                      setPreview(value);
+                      setPreview(
+                        props.mode === 'single'
+                          ? props.value
+                          : (props.values[0] ?? options[0]!.value)
+                      );
                       setOpen(true);
                     }
                   } else if (expanded && event.key === 'Home') {
@@ -159,7 +183,7 @@ export const AudioSourcePicker = <Value extends string>({
                   }
                 }}
               >
-                {selected.label}
+                {selectionText}
                 <span className="caret" aria-hidden="true" />
               </button>
               {expanded && (
@@ -169,7 +193,13 @@ export const AudioSourcePicker = <Value extends string>({
                   style={{ left: position.left }}
                   data-above={position.above}
                 >
-                  <div id={id} className="options" role="listbox" aria-label={label}>
+                  <div
+                    id={id}
+                    className="options"
+                    role="listbox"
+                    aria-label={label}
+                    aria-multiselectable={props.mode === 'multiple' || undefined}
+                  >
                     {options.map((option, index) => (
                       <button
                         key={option.value}
@@ -177,7 +207,7 @@ export const AudioSourcePicker = <Value extends string>({
                         type="button"
                         role="option"
                         aria-label={option.label}
-                        aria-selected={option.value === value}
+                        aria-selected={selected(option.value)}
                         aria-describedby={`${id}-${index}-description`}
                         className="option"
                         data-preview={option.value === current.value}

@@ -9,9 +9,8 @@ and [Transcript turns widget](../../docs/pages/reference/react/transcript-turns.
 The passive [microphone indicator](../../docs/pages/reference/react/microphone-indicator.md)
 renders host-supplied capture state and audio levels without taking over capture.
 The [audio capture controls](../../docs/pages/reference/react/audio-capture-controls.md)
-compose that indicator with a host-wired button and status.
-The [audio source picker](../../docs/pages/reference/react/audio-source-picker.md)
-previews and selects a source without starting capture.
+compose that indicator with a host-wired action and status. Their microphone,
+single-source, and multiple-sources modes keep selection separate from capture.
 
 When developing in the workspace, run `pnpm -F @katakit/react build` before
 starting a consumer. UnoCSS compiles utilities directly from JSX `className`

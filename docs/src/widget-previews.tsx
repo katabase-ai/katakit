@@ -1,11 +1,6 @@
 import { useId, useState, type ComponentProps, type ReactNode } from 'react';
 import { Select } from '@base-ui/react/select';
-import {
-  AudioCaptureControls,
-  AudioSourcePicker,
-  MicrophoneIndicator,
-  TranscriptTurns,
-} from '@katakit/react';
+import { AudioCaptureControls, MicrophoneIndicator, TranscriptTurns } from '@katakit/react';
 import './widget-previews.css';
 
 const transcriptLines = [
@@ -322,88 +317,122 @@ const MicrophonePreview = () => {
 const CapturePreview = () => {
   const [active, setActive] = useState(false);
   const [scenario, setScenario] = useState('ready');
+  const [mode, setMode] = useState<'microphone' | 'single-source' | 'multiple-sources'>(
+    'single-source'
+  );
+  const [source, setSource] = useState<'clip' | 'tab'>('clip');
+  const [sources, setSources] = useState<('microphone' | 'clip' | 'tab')[]>(['microphone']);
+  const [disabled, setDisabled] = useState(false);
   const busy = scenario === 'loading';
   const failed = scenario === 'error';
+  const common = {
+    active,
+    level: 0.36,
+    buttonText: busy ? 'Loading…' : failed ? 'Retry' : active ? 'Pause' : 'Start',
+    status: busy
+      ? 'Loading model (simulated)'
+      : failed
+        ? 'Audio unavailable'
+        : active
+          ? 'Listening (simulated)'
+          : mode === 'microphone'
+            ? 'Microphone off'
+            : 'Audio off',
+    disabled: busy || disabled,
+    error: failed ? 'Audio access was denied (simulated).' : undefined,
+    onToggle: () => {
+      setScenario('ready');
+      setActive(!active);
+    },
+  };
   return (
-    <section className="widget-preview" aria-label="AudioCaptureControls preview">
+    <section
+      className={`widget-preview${mode === 'microphone' ? '' : ' widget-preview--audio-capture-sources'}`}
+      aria-label="AudioCaptureControls preview"
+    >
       <PreviewControls
-        scenario={
+        configuration={
           <PreviewSelect
-            label="State"
-            value={scenario}
-            items={scenarioOptions}
+            label="Mode"
+            value={mode}
+            items={captureModes}
             onValueChange={next => {
-              setScenario(next);
+              setMode(next);
               setActive(false);
             }}
           />
         }
+        scenario={
+          <>
+            <PreviewSelect
+              label="State"
+              value={scenario}
+              items={scenarioOptions}
+              onValueChange={next => {
+                setScenario(next);
+                setActive(false);
+              }}
+            />
+            <label>
+              <input
+                type="checkbox"
+                checked={disabled}
+                onChange={event => setDisabled(event.target.checked)}
+              />{' '}
+              Disabled
+            </label>
+          </>
+        }
       />
-      <div className="widget-preview-stage" data-widget-screenshot="audio-capture-controls">
-        <AudioCaptureControls
-          active={active}
-          level={0.36}
-          buttonText={busy ? 'Loading…' : failed ? 'Retry' : active ? 'Pause' : 'Start'}
-          status={
-            busy
-              ? 'Loading model (simulated)'
-              : failed
-                ? 'Microphone unavailable'
-                : active
-                  ? 'Listening (simulated)'
-                  : 'Microphone off'
-          }
-          disabled={busy}
-          error={failed ? 'Microphone access was denied (simulated).' : undefined}
-          onToggle={() => {
-            setScenario('ready');
-            setActive(!active);
-          }}
-        />
+      <div className="widget-preview-stage widget-preview-capture-stage">
+        <div
+          className="widget-preview-capture-frame"
+          data-widget-screenshot="audio-capture-controls"
+        >
+          {mode === 'microphone' ? (
+            <AudioCaptureControls {...common} mode="microphone" />
+          ) : mode === 'single-source' ? (
+            <AudioCaptureControls
+              {...common}
+              mode="single-source"
+              sources={alternativeSources}
+              sourceLabel="Audio source"
+              value={source}
+              onSourceChange={next => {
+                setActive(false);
+                setSource(next);
+              }}
+            />
+          ) : (
+            <AudioCaptureControls
+              {...common}
+              mode="multiple-sources"
+              sources={audioSourceOptions}
+              sourceLabel="Audio sources"
+              values={sources}
+              onSourcesChange={next => {
+                setActive(false);
+                setSources(next);
+              }}
+            />
+          )}
+        </div>
       </div>
     </section>
   );
 };
 
+const captureModes = [
+  { value: 'microphone', label: 'Microphone' },
+  { value: 'single-source', label: 'One source' },
+  { value: 'multiple-sources', label: 'Multiple sources' },
+] as const;
 const audioSourceOptions = [
   { value: 'microphone', label: 'Microphone', description: 'Speak into your microphone.' },
   { value: 'clip', label: 'Upload clip', description: 'Choose a recording from this device.' },
   { value: 'tab', label: 'Tab audio', description: 'Share a browser tab playing speech.' },
 ] as const;
-
-const AudioSourcePreview = () => {
-  const [source, setSource] = useState<(typeof audioSourceOptions)[number]['value']>('microphone');
-  const [disabled, setDisabled] = useState(false);
-  return (
-    <section
-      className="widget-preview widget-preview--audio-source"
-      aria-label="AudioSourcePicker preview"
-    >
-      <PreviewControls
-        scenario={
-          <label>
-            <input
-              type="checkbox"
-              checked={disabled}
-              onChange={event => setDisabled(event.target.checked)}
-            />{' '}
-            Disabled
-          </label>
-        }
-      />
-      <div className="widget-preview-stage" data-widget-screenshot="audio-source-picker">
-        <AudioSourcePicker
-          className="widget-preview-audio-source"
-          label="Audio source"
-          options={audioSourceOptions}
-          value={source}
-          disabled={disabled}
-          onChange={setSource}
-        />
-      </div>
-    </section>
-  );
-};
+const alternativeSources = [audioSourceOptions[1], audioSourceOptions[2]] as const;
 
 // Ordinary Markdown images remain the portable fallback for website consumers.
 // Only these documentation assets gain interactive previews in this viewer.
@@ -415,8 +444,6 @@ export const WidgetPreviewImage = (props: ComponentProps<'img'>) => {
       return <MicrophonePreview />;
     case '/widgets/audio-capture-controls.png':
       return <CapturePreview />;
-    case '/widgets/audio-source-picker.png':
-      return <AudioSourcePreview />;
     default:
       return <img {...props} />;
   }

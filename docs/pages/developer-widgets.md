@@ -12,8 +12,7 @@ The collection currently includes:
 
 - [Transcript turns](reference/react/transcript-turns.md) displays completed, current, and provisional conversation text. If you use transcript ingestion, its optional adapter can supply the widget's data.
 - [Microphone indicator](reference/react/microphone-indicator.md) displays a host-supplied active state and audio level without acquiring audio.
-- [Audio capture controls](reference/react/audio-capture-controls.md) combines the indicator with a host-wired button, status, and optional error.
-- [Audio source picker](reference/react/audio-source-picker.md) previews one source from a described list without opening capture or granting permission.
+- [Audio capture controls](reference/react/audio-capture-controls.md) combines the indicator with a host-wired action, status, and optional error. Its modes offer direct microphone capture or selection of one or multiple sources without starting capture during selection.
 
 This list may grow as new needs emerge. If you have a request, [open a GitHub issue](https://github.com/katabase-ai/katakit/issues/new?template=feature_request.md).
 

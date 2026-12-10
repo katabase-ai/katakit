@@ -50,8 +50,7 @@ them alongside your own interface.
 
 - [`TranscriptTurns`](transcript-turns.md): show completed, current, and provisional conversation text; optionally connect it to transcript ingestion.
 - [`MicrophoneIndicator`](microphone-indicator.md): show host-supplied capture state and audio level.
-- [`AudioCaptureControls`](audio-capture-controls.md): add a host-wired button, status, and error display to the indicator.
-- [`AudioSourcePicker`](audio-source-picker.md): preview and select one audio source without starting capture.
+- [`AudioCaptureControls`](audio-capture-controls.md): add a host-wired action, status, and error display to the indicator, with microphone, one-source, or multiple-sources modes.
 
 See [Developer widgets](../../developer-widgets.md) for their scope and architecture,
 and the individual references above for usage and configuration.

@@ -87,7 +87,6 @@ test('navigation follows the section order and uses directory READMEs as landing
             { label: 'useObservableLatest', slug: 'reference/react/use-observable-latest' },
             { label: 'KatakitDevTools', slug: 'reference/react/katakit-dev-tools' },
             { label: 'AudioCaptureControls', slug: 'reference/react/audio-capture-controls' },
-            { label: 'AudioSourcePicker', slug: 'reference/react/audio-source-picker' },
             { label: 'MicrophoneIndicator', slug: 'reference/react/microphone-indicator' },
             { label: 'TranscriptTurns', slug: 'reference/react/transcript-turns' },
           ],
