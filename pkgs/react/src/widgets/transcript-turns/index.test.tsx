@@ -19,10 +19,10 @@ test('orders numbered turns chronologically without counting revisable text', ()
   };
   const view = render(<TranscriptTurns {...props} />);
   expect(entries(view.container).map(row => row.textContent)).toEqual([
-    '··draft',
+    'draft',
     '0300:03third',
     '02second',
-    '0100:01first1.5s',
+    '0100:011.5sfirst',
   ]);
   expect(entries(view.container).map(row => row.getAttribute('data-state'))).toEqual([
     'provisional',
@@ -30,12 +30,23 @@ test('orders numbered turns chronologically without counting revisable text', ()
     'completed',
     'completed',
   ]);
+  // Untimed and provisional rows retain the same cells as timed rows.
+  expect(entries(view.container).map(row => [...row.children].map(cell => cell.className))).toEqual(
+    Array.from({ length: 4 }, () => ['index', 'time', 'duration', 'body'])
+  );
+  expect(entries(view.container)[0]?.querySelector('.index')?.textContent).toBe('');
+  expect(entries(view.container)[2]?.querySelector('.time')?.getAttribute('aria-hidden')).toBe(
+    'true'
+  );
+  expect(entries(view.container)[1]?.querySelector('.duration')?.getAttribute('aria-hidden')).toBe(
+    'true'
+  );
   view.rerender(<TranscriptTurns {...props} provisionalText="changed" order="oldest-first" />);
   expect(entries(view.container).map(row => row.textContent)).toEqual([
-    '0100:01first1.5s',
+    '0100:011.5sfirst',
     '02second',
     '0300:03third',
-    '··changed',
+    'changed',
   ]);
   expect(shadow(view.container).querySelector('[aria-live]')?.textContent).toBe('');
   view.rerender(
@@ -49,6 +60,126 @@ test('orders numbered turns chronologically without counting revisable text', ()
     'completed',
   ]);
   expect(shadow(view.container).querySelector('[aria-live]')?.textContent).toBe('Turn 3: third');
+});
+
+test('hides and restores chronological indices independently of the timing columns', () => {
+  const props = {
+    completedTurns: [
+      { id: 'first', text: 'first', startMs: 0, endMs: 1200 },
+      { id: 'second', text: 'second' },
+    ],
+    currentTurn: { text: 'current' },
+    provisionalText: 'draft',
+    showDuration: true,
+  };
+  const view = render(<TranscriptTurns {...props} showIndices={false} showTimestamps={false} />);
+  expect(shadow(view.container).querySelectorAll('.index, .time')).toHaveLength(0);
+  expect(entries(view.container).map(row => row.textContent)).toEqual([
+    'draft',
+    'current',
+    'second',
+    '1.2sfirst',
+  ]);
+  expect(entries(view.container).map(row => row.querySelector('.duration')?.textContent)).toEqual([
+    '',
+    '',
+    '',
+    '1.2s',
+  ]);
+
+  view.rerender(<TranscriptTurns {...props} order="oldest-first" />);
+  expect(entries(view.container).map(row => row.querySelector('.index')?.textContent)).toEqual([
+    '01',
+    '02',
+    '03',
+    '',
+  ]);
+  expect(shadow(view.container).querySelector('[aria-live]')?.textContent).toBe('');
+});
+
+test('shows caller-supplied participant names with blank aligned cells only when enabled', () => {
+  const props = {
+    completedTurns: [
+      { id: 'a', text: 'first', participantName: 'Alex' },
+      { id: 'b', text: 'second' },
+    ],
+    currentTurn: { text: 'third', participantName: 'Morgan' },
+    provisionalText: 'draft',
+    provisionalParticipantName: 'Morgan',
+  };
+  const view = render(<TranscriptTurns {...props} />);
+  expect(shadow(view.container).querySelectorAll('.participant')).toHaveLength(0);
+  view.rerender(<TranscriptTurns {...props} showParticipants showDuration />);
+  expect(entries(view.container).map(row => [...row.children].map(cell => cell.className))).toEqual(
+    Array.from({ length: 4 }, () => ['index', 'time', 'duration', 'participant', 'body'])
+  );
+  expect(
+    entries(view.container).map(row => row.querySelector('.participant')?.textContent)
+  ).toEqual(['Morgan', 'Morgan', '', 'Alex']);
+  expect(
+    entries(view.container)[2]?.querySelector('.participant')?.getAttribute('aria-hidden')
+  ).toBe('true');
+  view.rerender(<TranscriptTurns {...props} showParticipants order="oldest-first" />);
+  expect(
+    entries(view.container).map(row => row.querySelector('.participant')?.textContent)
+  ).toEqual(['Alex', '', 'Morgan', 'Morgan']);
+  view.rerender(
+    <TranscriptTurns
+      {...props}
+      showParticipants
+      completedTurns={[
+        ...props.completedTurns,
+        { id: 'c', text: 'fourth', participantName: 'Alex' },
+      ]}
+    />
+  );
+  expect(shadow(view.container).querySelector('[aria-live]')?.textContent).toBe(
+    'Turn 3: Alex: fourth'
+  );
+});
+
+test('caps the newest rows across all states without renumbering or discarding announcements', () => {
+  const completedTurns = [
+    { id: 'a', text: 'first' },
+    { id: 'b', text: 'second' },
+    { id: 'c', text: 'third' },
+  ];
+  const props = {
+    completedTurns,
+    currentTurn: { text: 'current' },
+    provisionalText: 'draft',
+  };
+  const view = render(<TranscriptTurns {...props} maxRows={3} />);
+  expect(entries(view.container).map(row => row.textContent)).toEqual([
+    'draft',
+    '04current',
+    '03third',
+  ]);
+  view.rerender(<TranscriptTurns {...props} maxRows={3} order="oldest-first" />);
+  expect(entries(view.container).map(row => row.textContent)).toEqual([
+    '03third',
+    '04current',
+    'draft',
+  ]);
+  view.rerender(<TranscriptTurns {...props} maxRows={2} />);
+  expect(entries(view.container).map(row => row.textContent)).toEqual(['draft', '04current']);
+  view.rerender(<TranscriptTurns {...props} maxRows={1} />);
+  expect(entries(view.container).map(row => row.textContent)).toEqual(['draft']);
+  view.rerender(<TranscriptTurns {...props} maxRows={0} />);
+  expect(entries(view.container)).toHaveLength(0);
+  view.rerender(<TranscriptTurns {...props} provisionalText={undefined} maxRows={2} />);
+  expect(entries(view.container).map(row => row.textContent)).toEqual(['04current', '03third']);
+  view.rerender(
+    <TranscriptTurns
+      {...props}
+      maxRows={2}
+      completedTurns={[...completedTurns, { id: 'd', text: 'fourth' }]}
+    />
+  );
+  expect(entries(view.container).map(row => row.textContent)).toEqual(['draft', '05current']);
+  expect(shadow(view.container).querySelector('[aria-live]')?.textContent).toBe('Turn 4: fourth');
+  view.rerender(<TranscriptTurns {...props} maxRows={-1} />);
+  expect(entries(view.container)).toHaveLength(5);
 });
 
 test('supports missing time, labels, formatting and empty content without making up durations', () => {
@@ -110,7 +241,7 @@ test('does not turn invalid audio offsets into zero timestamps or durations', ()
     />
   );
   expect(entries(view.container).map(row => row.textContent)).toEqual([
-    '0200:00timed0.0s',
+    '0200:000.0stimed',
     '01untimed',
   ]);
   view.rerender(
@@ -125,7 +256,10 @@ test('does not turn invalid audio offsets into zero timestamps or durations', ()
 
 test('styles are mounted in the shadow root, not in the host document', () => {
   const view = render(<TranscriptTurns completedTurns={[]} />);
-  expect(shadow(view.container).querySelector('style')?.textContent).toContain('.transcript');
+  const styles = shadow(view.container).querySelector('style')?.textContent;
+  expect(styles).toContain('.transcript');
+  expect(styles).toContain('var(--color-paper-2, light-dark(');
+  expect(styles).not.toContain('color-scheme: dark');
   expect(view.container.querySelector('style')).toBeNull();
   expect(view.container.querySelector('section')).toBeNull();
   act(() => view.unmount());

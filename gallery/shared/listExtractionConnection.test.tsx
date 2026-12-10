@@ -210,8 +210,9 @@ test('the transcript shows provisional speech, the current turn and finalized tu
     runtime.ingestSegment({ id: 'current', sourceId: 'mic', text: 'Still speaking.' });
     runtime.updateProvisional('Provisional words');
   });
-  expect(transcriptRows().map(node => node.textContent)).toEqual([
-    '··Provisional words',
+  const [provisional, ...turns] = transcriptRows();
+  expect(provisional?.querySelector('p')?.textContent).toBe('Provisional words');
+  expect(turns.map(node => node.textContent)).toEqual([
     '03Time unavailableStill speaking.',
     '02Time unavailableSecond finalized turn.',
     '01Time unavailableFirst finalized turn.',

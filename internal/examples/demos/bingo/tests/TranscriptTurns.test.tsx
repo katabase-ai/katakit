@@ -25,7 +25,7 @@ test('the column displays completed, pending and provisional text with stable nu
     />
   );
   expect(rows(view.container).map(row => row.textContent)).toEqual([
-    '··Draft',
+    'Draft',
     '0200:02Second',
     '0100:01First',
   ]);

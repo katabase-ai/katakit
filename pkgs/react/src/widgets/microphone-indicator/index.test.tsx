@@ -20,3 +20,14 @@ test('shows caller-owned microphone state, with bounded visual response', () => 
   view.rerender(<MicrophoneIndicator active level={2} />);
   expect(host.style.getPropertyValue('--microphone-level')).toBe('1');
 });
+
+test('supports four sizes while preserving the default alias and existing small size', () => {
+  const view = render(<MicrophoneIndicator active />);
+  const host = view.container.firstElementChild as HTMLElement;
+  for (const size of ['default', 'medium', 'large', 'small', 'tiny'] as const) {
+    view.rerender(<MicrophoneIndicator active size={size} />);
+    expect(host.getAttribute('data-size')).toBe(size);
+    expect(host.shadowRoot?.querySelector('.indicator')?.getAttribute('data-size')).toBe(size);
+    expect(host.getAttribute('aria-label')).toBe('Microphone listening');
+  }
+});
