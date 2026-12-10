@@ -21,11 +21,11 @@ export const audioCaptureControlsStyles = `
 .source-instance { position: relative; min-width: 0; max-width: 100%; }
 .source-trigger {
   position: relative; display: flex; align-items: center; justify-content: center; width: 52px; height: 52px;
-  padding: 3px; border: 1px solid var(--color-rule-2, #778599);
-  border-radius: var(--radius-input, 8px); background: var(--color-paper-2, #f0f3f8);
+  padding: 4px; border: 0;
+  border-radius: 50%; background: transparent;
   color: var(--color-ink, #1a2333); font: inherit; cursor: pointer;
 }
-.source-trigger:hover:not(:disabled) { border-color: var(--color-accent, #2563eb); }
+.source-trigger:hover:not(:disabled) { background: var(--color-accent-wash, #e8f0fd); }
 .source-trigger:focus-visible, .source-card-action:focus-visible {
   outline: 2px solid var(--color-focus, #175fc9); outline-offset: 2px;
 }
