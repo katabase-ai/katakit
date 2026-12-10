@@ -212,7 +212,7 @@ export const SourceInstance = <Value extends string>({
               {transcribing ? 'Transcribing' : 'Not Transcribing'}
             </span>
           </span>
-          {instance.status !== 'Transcribing' && (
+          {(!transcribing || instance.status !== 'Transcribing') && (
             <span className="source-card-status">{instance.status}</span>
           )}
           <div className="source-card-actions">

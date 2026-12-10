@@ -548,6 +548,28 @@ test('host transcription state can differ from audio activity and custom actions
   expect(card.querySelector('.source-action-tooltip')?.textContent).toBe('Mute input');
   expect(card.querySelector('.source-card-action')?.textContent).toBe('');
   expect(card.querySelector('.source-card-action svg path')).not.toBeNull();
+  view.rerender(
+    <AudioCaptureControls
+      mode="multiple-sources"
+      sourceLabel="Add audio source"
+      sources={[{ ...sources[0], action: { label: 'Add microphone', onClick: () => {} } }]}
+      instances={[
+        {
+          id: 'mic-1',
+          source: 'microphone',
+          label: 'Desk mic',
+          status: 'Transcribing',
+          active: true,
+          transcribing: false,
+          actions: [{ label: 'Mute input', icon: 'mic-off', onClick: () => {} }],
+        },
+      ]}
+    />
+  );
+  expect(card.querySelector('.source-card-status')?.textContent).toBe('Transcribing');
+  expect(card.querySelector('.source-activity')?.getAttribute('aria-label')).toBe(
+    'Not Transcribing'
+  );
 });
 
 test('instance card stays within the viewport beside icon-only indicators', () => {
