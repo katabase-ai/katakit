@@ -24,7 +24,7 @@ should provide a proxy and admission. With no connection, local transcription st
 Choose an audio source in the **Choose audio source** picker. By default the option click begins capture:
 
 - **Microphone:** grant microphone permission and speak.
-- **Upload clip:** choose browser-supported audio/video (for example WAV, MP3,
+- **Uploaded clip:** choose browser-supported audio/video (for example WAV, MP3,
   MP4 or WebM). The clip plays audibly and transcribes at playback speed. Pause/Play continues
   from its position; completion drains the last words. File selection stays local.
 - **Tab audio:** in desktop Chrome/Edge, select a tab playing spoken audio and

@@ -53,7 +53,7 @@ test('file option opens chooser and accepts consent; cancellation leaves the pro
   expect(screen.getByRole('img', { name: 'Audio input off' })).toBeTruthy();
   expect(screen.getByText(/By continuing/)).toBeTruthy();
   fireEvent.click(source);
-  const clip = screen.getByRole('option', { name: /Upload clip/ });
+  const clip = screen.getByRole('option', { name: /Uploaded clip/ });
   fireEvent.pointerEnter(clip);
   expect(accept).not.toHaveBeenCalled();
   const chooser = screen.getByLabelText('Choose audio or video clip') as HTMLInputElement;
@@ -123,7 +123,7 @@ test('switching sources drains the old capture before making the next source ava
     await session!.owner.start();
   });
   fireEvent.click(picker);
-  fireEvent.click(screen.getByRole('option', { name: /Upload clip/ }));
+  fireEvent.click(screen.getByRole('option', { name: /Uploaded clip/ }));
   fireEvent.change(screen.getByLabelText('Choose audio or video clip'), {
     target: { files: [new File(['audio'], 'test.wav')] },
   });
@@ -131,7 +131,7 @@ test('switching sources drains the old capture before making the next source ava
   expect(dispose).not.toHaveBeenCalled();
   expect(picker.textContent).toContain('Choose audio source');
   await act(async () => finish());
-  await vi.waitFor(() => expect(picker.textContent).toContain('Upload clip'));
+  await vi.waitFor(() => expect(picker.textContent).toContain('Uploaded clip'));
   expect(stop).toHaveBeenCalledOnce();
   expect(dispose).toHaveBeenCalledOnce();
   expect(runtime.state$.get().completed[0]?.text).toBe('Words from the microphone.');

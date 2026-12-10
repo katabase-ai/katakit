@@ -10,7 +10,7 @@ supplies the state and owns every input.
 
 The interactive preview starts in Multiple sources with no captured inputs.
 Choose a mode. Microphone has a simulated Start/Pause button. In One source,
-click Microphone, Tab audio, or Upload clip to select and simulate starting it;
+click Microphone, Tab audio, or Uploaded clip to select and simulate starting it;
 turn off **Start on selection** to require a separate Start click.
 Multiple sources shows separate icon-only indicators and source cards.
 Open Add audio source and preview an option without adding it; the card's explicit action
@@ -58,7 +58,7 @@ import { AudioCaptureControls } from '@katakit/react';
 const sources = [
   { value: 'microphone', label: 'Microphone', description: 'Speak into your microphone.' },
   { value: 'tab', label: 'Tab audio', description: 'Share a browser tab playing speech.' },
-  { value: 'clip', label: 'Upload clip', description: 'Choose a recording from this device.' },
+  { value: 'clip', label: 'Uploaded clip', description: 'Choose a recording from this device.' },
 ] as const;
 
 function SimulatedSourceCapture() {

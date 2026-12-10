@@ -42,7 +42,7 @@ const sources: readonly { value: AudioSource; label: string; description: string
   },
   {
     value: 'clip',
-    label: 'Upload clip',
+    label: 'Uploaded clip',
     description:
       'Choose an audio or video file. It plays aloud and transcribes on this device, with pause and resume.',
   },

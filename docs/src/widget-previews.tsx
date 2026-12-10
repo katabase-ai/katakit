@@ -353,6 +353,8 @@ const CapturePreview = () => {
     setInstances(current => current.filter(instance => instance.id !== id));
   const addSources = audioSourceOptions.map(option => ({
     ...option,
+    // Keep the multiple-sources Add menu's existing source wording.
+    label: option.value === 'clip' ? 'Upload clip' : option.label,
     action: {
       label:
         option.value === 'microphone'
@@ -543,7 +545,7 @@ const captureModes = [
 ] as const;
 const audioSourceOptions = [
   { value: 'microphone', label: 'Microphone', description: 'Speak into your microphone.' },
-  { value: 'clip', label: 'Upload clip', description: 'Choose a recording from this device.' },
+  { value: 'clip', label: 'Uploaded clip', description: 'Choose a recording from this device.' },
   { value: 'tab', label: 'Tab audio', description: 'Share a browser tab playing speech.' },
 ] as const;
 

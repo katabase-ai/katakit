@@ -63,22 +63,22 @@ test('file chooser opens from the option click; cancellation leaves the old sour
   const chooser = screen.getByLabelText('Choose audio or video clip') as HTMLInputElement;
   const click = vi.spyOn(chooser, 'click');
   fireEvent.click(picker);
-  fireEvent.pointerEnter(screen.getByRole('option', { name: 'Upload clip' }));
+  fireEvent.pointerEnter(screen.getByRole('option', { name: 'Uploaded clip' }));
   expect(click).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('option', { name: 'Upload clip' }));
+  fireEvent.click(screen.getByRole('option', { name: 'Uploaded clip' }));
   expect(click).toHaveBeenCalledOnce();
   expect(input.select).toHaveBeenCalledTimes(1);
   expect(picker.textContent).toContain('Microphone');
   fireEvent.change(chooser, { target: { files: [] } });
   expect(picker.textContent).toContain('Microphone');
   fireEvent.click(picker);
-  fireEvent.click(screen.getByRole('option', { name: 'Upload clip' }));
+  fireEvent.click(screen.getByRole('option', { name: 'Uploaded clip' }));
   fireEvent.change(chooser, { target: { files: [new File(['audio'], 'test.wav')] } });
   await act(async () => {});
   expect(input.select).toHaveBeenLastCalledWith('clip');
   expect(input.setFile).toHaveBeenCalledOnce();
   expect(input.start).toHaveBeenCalledTimes(2);
-  expect(picker.textContent).toContain('Upload clip');
+  expect(picker.textContent).toContain('Uploaded clip');
 });
 
 test('manual file selection opens the chooser but waits for Play', async () => {
@@ -86,7 +86,7 @@ test('manual file selection opens the chooser but waits for Play', async () => {
   render(<AudioControls input={input} startOnSelect={false} />);
   const chooser = screen.getByLabelText('Choose audio or video clip') as HTMLInputElement;
   const click = vi.spyOn(chooser, 'click');
-  choose('Upload clip');
+  choose('Uploaded clip');
   expect(click).toHaveBeenCalledOnce();
   fireEvent.change(chooser, { target: { files: [new File(['audio'], 'manual.wav')] } });
   await act(async () => {});
