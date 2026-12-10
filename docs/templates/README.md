@@ -5,7 +5,7 @@ focused on using the exported widget; source JSDoc owns the exhaustive prop cont
 
 ## Visual previews
 
-The three widget references use ordinary Markdown images under `docs/public/widgets/`.
+The widget references use ordinary Markdown images under `docs/public/widgets/`.
 The local viewer replaces those specific images with interactive examples in
 `docs/src/widget-previews.tsx`, importing the built `@katakit/react` entry point.
 The preview controls are documentation UI, not additional widget props. Their
@@ -36,6 +36,7 @@ Use the initial fixture state after a full page reload:
   and provisional text; newest first, with timestamps and without durations.
 - `microphone-indicator`: active, level `0.36`, default size.
 - `audio-capture-controls`: inactive, Ready scenario, Start button.
+- `audio-source-picker`: Microphone selected, Disabled unchecked.
 
 Wait for the widget's shadow-root content to render before capturing. Review the
 PNG alongside the page's alt text and caption. Keep the image and fixture in sync
