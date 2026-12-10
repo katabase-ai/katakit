@@ -226,7 +226,7 @@ export const exportDocs = async ({ output }) => {
     formatVersion: 1,
     revision,
     dirty,
-    tools: { typescript: ts.version, typedoc: Application.VERSION, markdown: '4.14.1' },
+    tools: { typescript: ts.version, typedoc: Application.VERSION, remark: '15.0.1' },
     timings: { extractionMs, exportMs: performance.now() - started },
     packages: coverage,
     nonCodeExports,

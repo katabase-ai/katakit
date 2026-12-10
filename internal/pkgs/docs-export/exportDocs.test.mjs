@@ -46,6 +46,11 @@ test('export contains authored pages but no generated API pages or files', async
   const output = await mkdtemp(join(tmpdir(), 'katakit-docs-export-'));
   try {
     const manifest = await exportDocs({ output });
+    assert.deepEqual(manifest.tools, {
+      typescript: '6.0.3',
+      typedoc: '0.28.20',
+      remark: '15.0.1',
+    });
     assert.ok(manifest.pages.length > 0);
     assert.ok(manifest.pages.every(page => page.kind === 'guide'));
     assert.ok(manifest.pages.every(page => !page.slug.startsWith('api/')));

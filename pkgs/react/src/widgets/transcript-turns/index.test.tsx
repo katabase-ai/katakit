@@ -1,4 +1,5 @@
 import { act, cleanup, render } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, expect, test } from 'vitest';
 import { TranscriptTurns } from './index';
 
@@ -31,9 +32,9 @@ test('orders numbered turns chronologically without counting revisable text', ()
     'completed',
   ]);
   // Untimed and provisional rows retain the same cells as timed rows.
-  expect(entries(view.container).map(row => [...row.children].map(cell => cell.className))).toEqual(
-    Array.from({ length: 4 }, () => ['index', 'time', 'duration', 'body'])
-  );
+  expect(
+    entries(view.container).map(row => [...row.children].map(cell => cell.classList[0]))
+  ).toEqual(Array.from({ length: 4 }, () => ['index', 'time', 'duration', 'body']));
   expect(entries(view.container)[0]?.querySelector('.index')?.textContent).toBe('');
   expect(entries(view.container)[2]?.querySelector('.time')?.getAttribute('aria-hidden')).toBe(
     'true'
@@ -110,9 +111,9 @@ test('shows caller-supplied participant names with blank aligned cells only when
   const view = render(<TranscriptTurns {...props} />);
   expect(shadow(view.container).querySelectorAll('.participant')).toHaveLength(0);
   view.rerender(<TranscriptTurns {...props} showParticipants showDuration />);
-  expect(entries(view.container).map(row => [...row.children].map(cell => cell.className))).toEqual(
-    Array.from({ length: 4 }, () => ['index', 'time', 'duration', 'participant', 'body'])
-  );
+  expect(
+    entries(view.container).map(row => [...row.children].map(cell => cell.classList[0]))
+  ).toEqual(Array.from({ length: 4 }, () => ['index', 'time', 'duration', 'participant', 'body']));
   expect(
     entries(view.container).map(row => row.querySelector('.participant')?.textContent)
   ).toEqual(['Morgan', 'Morgan', '', 'Alex']);
@@ -230,6 +231,45 @@ test('announces each newly appended turn, but not restored history or replacemen
   expect(liveText()).toBe('');
 });
 
+test('Strict Mode announces only new completed turns across recreated props and draft revisions', () => {
+  const first = { id: 'a', text: 'first' };
+  const view = render(
+    <StrictMode>
+      <TranscriptTurns completedTurns={[first]} />
+    </StrictMode>
+  );
+  const liveText = () => shadow(view.container).querySelector('[aria-live]')?.textContent;
+  expect(liveText()).toBe('');
+  view.rerender(
+    <StrictMode>
+      <TranscriptTurns completedTurns={[{ ...first, text: 'edited' }]} provisionalText="draft" />
+    </StrictMode>
+  );
+  expect(liveText()).toBe('');
+  view.rerender(
+    <StrictMode>
+      <TranscriptTurns
+        completedTurns={[first, { id: 'b', text: 'second', participantName: 'Alex' }]}
+        showParticipants
+        maxRows={0}
+      />
+    </StrictMode>
+  );
+  expect(liveText()).toBe('Turn 2: Alex: second');
+  view.rerender(
+    <StrictMode>
+      <TranscriptTurns completedTurns={[first, { id: 'b', text: 'revised' }]} />
+    </StrictMode>
+  );
+  expect(liveText()).toBe('Turn 2: Alex: second');
+  view.rerender(
+    <StrictMode>
+      <TranscriptTurns completedTurns={[{ id: 'different', text: 'restored' }]} />
+    </StrictMode>
+  );
+  expect(liveText()).toBe('');
+});
+
 test('does not turn invalid audio offsets into zero timestamps or durations', () => {
   const view = render(
     <TranscriptTurns
@@ -260,6 +300,9 @@ test('styles are mounted in the shadow root, not in the host document', () => {
   expect(styles).toContain('.transcript');
   expect(styles).toContain('var(--color-paper-2, light-dark(');
   expect(styles).not.toContain('color-scheme: dark');
+  expect(shadow(view.container).querySelector('link[rel="stylesheet"]')?.getAttribute('href')).toBe(
+    'data:text/css,'
+  );
   expect(view.container.querySelector('style')).toBeNull();
   expect(view.container.querySelector('section')).toBeNull();
   act(() => view.unmount());
