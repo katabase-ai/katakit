@@ -3,12 +3,13 @@
 `TranscriptTurns` from `@katakit/react` displays completed conversation turns,
 the current turn, and provisional recognition text from host-supplied data.
 
-![Two completed turns, a current turn, and provisional text in the dark transcript panel.](/widgets/transcript-turns.png)
+![One completed turn, a current turn, and provisional text in the dark transcript panel.](/widgets/transcript-turns.png)
 
-The preview uses sample text and audio offsets. In the local docs viewer, change
-the ordering, toggle indices, start times, and durations independently, or switch to
-an empty transcript.
-Provisional text appears in italics.
+The preview uses sample text and audio offsets. In the local docs viewer, choose
+an empty, short (3 lines), medium (12 lines), or long (50 lines) transcript; change
+the ordering; or toggle indices, start times, and durations independently. The
+nonempty scenarios count the current and provisional rows, with provisional text
+in italics.
 
 ## Use TranscriptTurns
 

@@ -3,15 +3,25 @@ import { Select } from '@base-ui/react/select';
 import { AudioCaptureControls, MicrophoneIndicator, TranscriptTurns } from '@katakit/react';
 import './widget-previews.css';
 
-const turns = [
-  { id: 'first', text: 'Let’s plan the walking tour.', startMs: 1000, endMs: 2800 },
-  {
-    id: 'second',
-    text: 'Start at the river and finish at the market.',
-    startMs: 4000,
-    endMs: 6800,
-  },
+const transcriptLines = [
+  'Let’s plan the walking tour.',
+  'Start at the river and finish at the market.',
+  'The bakery opens early on weekdays.',
+  'We can take the quieter path through the park.',
+  'The museum is just around the corner.',
+  'There is a shaded bench beside the fountain.',
+  'Let’s leave time for a stop at the bookshop.',
+  'The next street has a view of the harbor.',
+  'We should meet at the entrance at noon.',
+  'The café has outdoor seating.',
 ];
+const transcriptScenarioOptions = [
+  { value: 'empty', label: 'Empty' },
+  { value: 'short', label: 'Short (3 lines)' },
+  { value: 'medium', label: 'Medium (12 lines)' },
+  { value: 'long', label: 'Long (50 lines)' },
+] as const;
+const transcriptScenarioRows = { empty: 0, short: 3, medium: 12, long: 50 } as const;
 
 const PreviewControls = ({
   configuration,
@@ -142,11 +152,23 @@ const PreviewSelect = <Value extends string>({
 };
 
 const TranscriptPreview = () => {
-  const [empty, setEmpty] = useState(false);
+  const [scenario, setScenario] =
+    useState<(typeof transcriptScenarioOptions)[number]['value']>('short');
   const [order, setOrder] = useState<'newest-first' | 'oldest-first'>('newest-first');
   const [showTimestamps, setShowTimestamps] = useState(true);
   const [showDuration, setShowDuration] = useState(false);
   const [showIndices, setShowIndices] = useState(true);
+  const rowCount = transcriptScenarioRows[scenario];
+  // The last two rows are current and provisional speech in each nonempty fixture.
+  const turns = Array.from({ length: Math.max(0, rowCount - 2) }, (_, index) => {
+    const startMs = 1000 + index * 3000;
+    return {
+      id: `turn-${index + 1}`,
+      text: transcriptLines[index % transcriptLines.length]!,
+      startMs,
+      endMs: startMs + 1200 + (index % 3) * 400,
+    };
+  });
   return (
     <section className="widget-preview" aria-label="TranscriptTurns preview">
       <PreviewControls
@@ -185,21 +207,23 @@ const TranscriptPreview = () => {
           </>
         }
         scenario={
-          <label>
-            <input
-              type="checkbox"
-              checked={empty}
-              onChange={event => setEmpty(event.target.checked)}
-            />{' '}
-            Empty transcript
-          </label>
+          <PreviewSelect
+            label="Length"
+            value={scenario}
+            items={transcriptScenarioOptions}
+            onValueChange={setScenario}
+          />
         }
       />
       <div className="widget-preview-stage" data-widget-screenshot="transcript-turns">
         <TranscriptTurns
-          completedTurns={empty ? [] : turns}
-          currentTurn={empty ? undefined : { text: 'We can stop for coffee', startMs: 8000 }}
-          provisionalText={empty ? undefined : 'near the bridge'}
+          completedTurns={turns}
+          currentTurn={
+            rowCount
+              ? { text: 'We can stop for coffee', startMs: rowCount * 3000 - 1000 }
+              : undefined
+          }
+          provisionalText={rowCount ? 'near the bridge' : undefined}
           order={order}
           showDuration={showDuration}
           showIndices={showIndices}

@@ -32,8 +32,8 @@ light theme, and 2× device scale, and save that element's PNG under
 
 Use the initial fixture state after a full page reload:
 
-- `transcript-turns`: two completed turns, one current turn, and provisional text;
-  newest first, with timestamps and without durations.
+- `transcript-turns`: Short (3 lines) with one completed turn, one current turn,
+  and provisional text; newest first, with timestamps and without durations.
 - `microphone-indicator`: active, level `0.36`, default size.
 - `audio-capture-controls`: inactive, Ready scenario, Start button.
 
