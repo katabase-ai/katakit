@@ -1,44 +1,8 @@
 import type { ModelArch, Transcriber } from '@moonshine-ai/moonshine-wasm';
+import type { ReqMessage, ResMessage } from './moonshine';
 type Moonshine = typeof import('@moonshine-ai/moonshine-wasm');
 
 declare const self: DedicatedWorkerGlobalScope;
-
-//#region Communication
-
-export type ReqMessage =
-  | {
-      type: 'load';
-      arch: ModelArch;
-    }
-  | {
-      type: 'addAudioChunk';
-      chunk: Float32Array;
-      sampleRate: number;
-    }
-  | {
-      type: 'stop';
-    };
-
-export type ResMessage =
-  | {
-      type: 'loading';
-      loaded: number;
-      total: number;
-    }
-  | {
-      type: 'provisionalSegment';
-      text: string;
-    }
-  | {
-      type: 'segment';
-      text: string;
-      startMs: number;
-      endMs: number;
-    }
-  | {
-      type: 'error';
-      error: Error;
-    };
 
 self.onmessage = async (event: MessageEvent<ReqMessage>) => {
   if (event.data.type === 'load') {
@@ -49,8 +13,6 @@ self.onmessage = async (event: MessageEvent<ReqMessage>) => {
     await stop();
   }
 };
-
-//#endregion
 
 /**
  * This imports the sdk from CDN because it has relative imports.

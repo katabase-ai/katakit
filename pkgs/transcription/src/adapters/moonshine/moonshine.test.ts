@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { moonshine } from './moonshine';
-import type { ReqMessage, ResMessage } from './moonshine.worker';
+import type { ReqMessage, ResMessage } from './moonshine';
 
 const { worker } = vi.hoisted(() => ({
   worker: {
@@ -17,7 +17,7 @@ vi.mock('./moonshine.worker?worker&inline', () => ({
 }));
 
 it('sends ordered commands with the original sample rates and routes worker events by type', async () => {
-  const transcriber = await moonshine(4);
+  const transcriber = moonshine({ arch: 'small' });
   const loading = vi.fn();
   const provisional = vi.fn();
   const segment = vi.fn();
@@ -28,12 +28,12 @@ it('sends ordered commands with the original sample rates and routes worker even
   transcriber.emitter.on('error', onError);
   const first = new Float32Array([0.25]);
   const second = new Float32Array([-0.5]);
-  transcriber.start();
+  await transcriber.start();
   transcriber.addAudioChunk(first, 48_000);
   transcriber.addAudioChunk(second, 16_000);
   transcriber.stop();
   expect(worker.postMessage.mock.calls.map(([message]) => message)).toEqual([
-    { type: 'load', arch: 4 },
+    { type: 'load', arch: 'small' },
     { type: 'addAudioChunk', chunk: first, sampleRate: 48_000 },
     { type: 'addAudioChunk', chunk: second, sampleRate: 16_000 },
     { type: 'stop' },

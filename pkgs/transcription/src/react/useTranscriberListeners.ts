@@ -3,11 +3,13 @@ import { TranscriptionEvents } from '../adapters/adapter';
 import { useEffect } from 'react';
 import { useGetter } from './utils/useGetter';
 
-export const useTranscriberEvents = <T extends TranscriptionEvents>(
-  emitter: Emitter<T>,
+export const useTranscriberListeners = <T extends TranscriptionEvents>(
+  transcriber: { emitter: Emitter<T> },
   listeners: Partial<{ [K in keyof T]: (event: T[K]) => void }>
 ) => {
   const getListeners = useGetter(listeners);
+
+  const emitter = transcriber.emitter;
 
   useEffect(() => {
     for (const key of Object.keys(listeners) as (keyof T)[]) {

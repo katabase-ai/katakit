@@ -1,1 +1,1 @@
-export { moonshine } from './moonshine';
+export { moonshine, type MoonshineEvents } from './moonshine';

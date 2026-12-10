@@ -18,12 +18,16 @@ export const useTranscriber = <T extends TranscriptionEvents>({
   sampleRate,
 }: {
   adapter: TranscriptionAdapter<T>;
-  input: ReadableStream;
-  sampleRate: number;
+  input?: ReadableStream;
+  sampleRate?: number;
 }) => {
   const [state, setState] = useState<TranscriberState>({ status: 'idle' });
 
   const attachStream = async (reader: ReadableStreamDefaultReader<any>) => {
+    if (sampleRate === undefined) {
+      throw new Error('sampleRate is required');
+    }
+
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
@@ -33,37 +37,51 @@ export const useTranscriber = <T extends TranscriptionEvents>({
     }
   };
 
-  const startAdapter = async (reader: ReadableStreamDefaultReader<any>) => {
+  const startAdapter = async () => {
+    console.log('Starting adapter');
     (adapter.emitter as Emitter<TranscriptionEvents>).on('loading', data => {
       setState({ status: 'loading', progress: data.loaded / data.total });
     });
 
     await adapter.start();
 
-    attachStream(reader);
-
     setState({ status: 'active' });
   };
 
   // prevent react strict mode
   // TODO: cleaner way to handle strict mode
-  const mounted = useRef(false);
+  const adapterStarted = useRef(false);
 
   useEffect(() => {
-    if (mounted.current) return;
-    mounted.current = true;
+    if (adapterStarted.current) return;
+    adapterStarted.current = true;
+
+    startAdapter();
+
+    return () => {
+      adapter.stop();
+      // reset this for the case of changing the adapter
+      adapterStarted.current = false;
+    };
+  }, [adapter.key]);
+
+  // prevent react strict mode
+  // TODO: cleaner way to handle strict mode
+  const streamAttached = useRef(false);
+
+  // there's probably a cleaner way
+  useEffect(() => {
+    if (!input || state.status !== 'active' || streamAttached.current) return;
+    streamAttached.current = true;
 
     const reader = input.getReader();
-
-    startAdapter(reader);
+    attachStream(reader);
 
     return () => {
       reader.cancel();
-      adapter.stop();
-      // reset this for the case of changing the adapter
-      mounted.current = false;
+      streamAttached.current = false;
     };
-  }, [adapter.key]);
+  }, [input, state]);
 
   return {
     emitter: adapter.emitter,

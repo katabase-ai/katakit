@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { createContext, useEffect, useState } from 'react';
 import { createMicrophoneStream } from '../browser/microphone';
 
 export const useMicrophone = () => {
@@ -28,6 +28,7 @@ export const useMicrophone = () => {
   }, [handle]);
 
   return {
+    enabled: !!handle,
     stream: handle?.stream,
     sampleRate: handle?.sampleRate,
     getLevel: handle?.getLevel,
@@ -35,3 +36,5 @@ export const useMicrophone = () => {
     disable,
   };
 };
+
+export const MicrophoneContext = createContext<ReturnType<typeof useMicrophone> | null>(null);
