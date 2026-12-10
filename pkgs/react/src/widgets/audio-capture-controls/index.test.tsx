@@ -1,9 +1,16 @@
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { AudioCaptureControls } from './index';
+import { audioCaptureControlsStyles } from './styles';
 
 afterEach(cleanup);
 afterEach(() => vi.unstubAllGlobals());
+
+test('capture button colors do not override source picker or instance buttons', () => {
+  expect(audioCaptureControlsStyles).toContain('.capture-action {');
+  expect(audioCaptureControlsStyles).not.toMatch(/(^|\n)button\s*[{,:]/);
+  expect(audioCaptureControlsStyles).toContain('.source-card-action {');
+});
 
 test('presents host wording, state and action without starting capture itself', () => {
   const onToggle = vi.fn();
@@ -17,6 +24,7 @@ test('presents host wording, state and action without starting capture itself', 
     />
   );
   const root = view.container.firstElementChild!.shadowRoot!;
+  expect(root.querySelector('link[rel="stylesheet"]')?.getAttribute('href')).toBe('data:text/css,');
   const button = root.querySelector<HTMLButtonElement>('.capture-action')!;
   expect(root.querySelector('[data-katakit-source-picker]')).toBeNull();
   expect(button.getAttribute('aria-label')).toBe('Start listening');
