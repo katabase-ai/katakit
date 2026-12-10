@@ -17,7 +17,6 @@
       "default": "./dist/index.js"
     },
     "./adapters/moonshine": {
-      "source": "./src/adapters/moonshine/index.ts",
       "types": "./dist/adapters/moonshine.d.ts",
       "default": "./dist/adapters/moonshine.js"
     },

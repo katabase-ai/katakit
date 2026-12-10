@@ -40,7 +40,14 @@ export const useTranscriber = <T extends TranscriptionEvents>({
   const startAdapter = async () => {
     console.log('Starting adapter');
     (adapter.emitter as Emitter<TranscriptionEvents>).on('loading', data => {
-      setState({ status: 'loading', progress: data.loaded / data.total });
+      const progress = data.loaded / data.total;
+      // TODO: this isn't entirely correct, but it's hard to fix
+      // without an RPC bus
+      if (progress === 1) {
+        setState({ status: 'active' });
+      } else {
+        setState({ status: 'loading', progress });
+      }
     });
 
     await adapter.start();
