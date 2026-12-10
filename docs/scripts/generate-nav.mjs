@@ -28,6 +28,7 @@ const contributingOrder = [
   'how-we-design-features-and-changes.md',
   'how-we-review-prs.md',
   'how-we-document-this-project.md',
+  'how-we-track-maturity-levels.md',
   'development',
   'example-demos.md',
   'gallery.md',

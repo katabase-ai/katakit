@@ -24,6 +24,7 @@ import rehypeSlug from 'rehype-slug';
 import remarkGfm from 'remark-gfm';
 import { rehypePageLayout } from './page-layout';
 import { cachedHighlight, highlightCode } from './syntax-highlight';
+import { parseMaturity } from './maturity';
 import nav from './nav.json';
 import { WidgetPreviewImage } from './widget-previews';
 import './style.css';
@@ -46,7 +47,7 @@ const pages = Object.fromEntries(
       .replace('../pages/', '')
       .replace(/\/README\.md$/, '')
       .replace(/\.md$/, ''),
-    text,
+    parseMaturity(text),
   ])
 );
 const landingPages = new Set(
@@ -405,6 +406,7 @@ const Page = () => {
             {
               sourceHref: `https://github.com/katabase-ai/katakit/blob/main/docs/pages/${sourcePath}`,
               markdownHref: markdownUrls[`../pages/${sourcePath}`],
+              maturity: source.maturity,
             },
           ],
         ]}
@@ -429,7 +431,7 @@ const Page = () => {
           input: props => <input {...props} aria-hidden="true" tabIndex={-1} />,
         }}
       >
-        {source}
+        {source.markdown}
       </Markdown>
     </article>
   );

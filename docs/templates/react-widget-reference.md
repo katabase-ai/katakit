@@ -3,7 +3,7 @@
 <!-- Contributor template, not a published reference page. Copy to
      docs/pages/reference/react/<component-name>.md; remove these comments and
      replace every bracketed instruction before publishing. Keep the public API
-     contract in source JSDoc, which generates the symbol reference. Use only
+     contract in source JSDoc and caller-facing behavior here. Use only
      sections that help a caller; do not invent integrations or configuration. -->
 
 [In one or two sentences: what the widget renders, who should use it, and what the host owns. Link to the developer-widgets overview for the general distinction, rather than repeating it.]
@@ -35,7 +35,7 @@ import { ComponentName } from '@katakit/react';
 
 ## Configuration
 
-[Explain the useful choices and their defaults: data ordering, layout, sizing, labels, timing, or disabled/error states as applicable. Keep the exact prop contract in source JSDoc; do not reproduce every TypeScript field.]
+[Explain the useful choices, their defaults, and the props needed to use them: data ordering, layout, sizing, labels, timing, or disabled/error states as applicable. Keep source JSDoc current; do not duplicate every TypeScript field.]
 
 ## Presentation and accessibility
 
@@ -43,7 +43,7 @@ import { ComponentName } from '@katakit/react';
 
 ## Ownership and lifecycle
 
-[Describe what mounting/unmounting does and does not own: subscriptions, input, permissions, runtime, timers, and cleanup as relevant. Omit claims that do not apply. Link to the source API reference for the exact prop contract.]
+[Describe what mounting/unmounting does and does not own: subscriptions, input, permissions, runtime, timers, and cleanup as relevant. Omit claims that do not apply. Link to the source declaration for further type detail when useful.]
 
 <!-- Add an optional integration section only when the package offers one (for
      example, TranscriptTurnsFromIngestion); keep the plain-data usage first. -->
