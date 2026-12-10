@@ -323,7 +323,7 @@ const CapturePreview = () => {
   const [active, setActive] = useState(false);
   const [scenario, setScenario] = useState('ready');
   const [mode, setMode] = useState<'microphone' | 'single-source' | 'multiple-sources'>(
-    'single-source'
+    'multiple-sources'
   );
   const [source, setSource] = useState<(typeof audioSourceOptions)[number]['value']>('clip');
   type Source = (typeof audioSourceOptions)[number]['value'];
@@ -334,11 +334,8 @@ const CapturePreview = () => {
     active: boolean;
     ignored?: boolean;
   };
-  const nextId = useRef(3);
-  const [instances, setInstances] = useState<PreviewInstance[]>([
-    { id: 'tab-1', source: 'tab', label: 'Shared tab', active: true },
-    { id: 'clip-2', source: 'clip', label: 'Speech.wav', active: true },
-  ]);
+  const nextId = useRef(1);
+  const [instances, setInstances] = useState<PreviewInstance[]>([]);
   const [disabled, setDisabled] = useState(false);
   const busy = scenario === 'loading';
   const failed = scenario === 'error';
@@ -389,39 +386,57 @@ const CapturePreview = () => {
       },
     },
   }));
-  const presentedInstances: AudioCaptureInstance<Source>[] = instances.map(instance => ({
-    ...instance,
-    status: instance.ignored
-      ? 'Ignored — tab still shared'
-      : instance.active
-        ? 'Transcribing'
-        : instance.source === 'microphone'
-          ? 'Ready'
-          : 'Paused',
-    level: instance.active && !instance.ignored ? 0.36 : 0,
-    actions: [
-      {
-        label:
-          instance.source === 'tab'
-            ? instance.ignored
-              ? 'Resume'
-              : 'Ignore'
-            : instance.active
-              ? 'Pause'
-              : instance.source === 'clip'
-                ? 'Play'
-                : 'Start',
-        onClick: () =>
-          updateInstance(
-            instance.id,
+  const presentedInstances: AudioCaptureInstance<Source>[] = instances.map(
+    (instance): AudioCaptureInstance<Source> => ({
+      ...instance,
+      transcribing: instance.active && !instance.ignored,
+      status: instance.ignored
+        ? 'Ignored — tab still shared'
+        : instance.active
+          ? 'Transcribing'
+          : instance.source === 'microphone'
+            ? 'Ready'
+            : 'Paused',
+      level: instance.active && !instance.ignored ? 0.36 : 0,
+      actions: [
+        {
+          label:
             instance.source === 'tab'
-              ? { ignored: !instance.ignored, active: !!instance.ignored }
-              : { active: !instance.active }
-          ),
-      },
-      { label: 'Remove', destructive: true, onClick: () => removeInstance(instance.id) },
-    ],
-  }));
+              ? instance.ignored
+                ? 'Resume'
+                : 'Ignore'
+              : instance.active
+                ? 'Pause'
+                : instance.source === 'clip'
+                  ? 'Play'
+                  : 'Start',
+          icon:
+            instance.source === 'tab'
+              ? instance.ignored
+                ? 'volume-2'
+                : 'volume-x'
+              : instance.active
+                ? 'pause'
+                : instance.source === 'clip'
+                  ? 'play'
+                  : 'mic',
+          onClick: () =>
+            updateInstance(
+              instance.id,
+              instance.source === 'tab'
+                ? { ignored: !instance.ignored, active: !!instance.ignored }
+                : { active: !instance.active }
+            ),
+        },
+        {
+          label: 'Remove',
+          icon: 'trash',
+          destructive: true,
+          onClick: () => removeInstance(instance.id),
+        },
+      ],
+    })
+  );
   const common = {
     active,
     level: 0.36,

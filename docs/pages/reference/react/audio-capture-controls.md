@@ -6,10 +6,11 @@ Start action, single-source mode to choose one input (including microphone), or
 multiple-sources mode to present independently controlled inputs. The application
 supplies the state and owns every input.
 
-![Inactive audio-level indicator, Upload clip selector, Start button, and Audio off status.](/widgets/audio-capture-controls.png)
+![Crossed-out microphone indicator beside the Add audio source selector, with no sources added.](/widgets/audio-capture-controls.png)
 
-In the local docs viewer, choose a mode. Microphone and One source have a
-simulated Start/Pause button. In One source, preview an option, then click its
+The interactive preview starts in Multiple sources with no captured inputs.
+Choose a mode. Microphone and One source have a simulated Start/Pause button.
+In One source, preview an option, then click its
 card button to change the source; the option itself does not select or start
 capture. Multiple sources shows separate icon-only indicators and source cards.
 Open Add audio source and preview an option without adding it; the card's explicit action
@@ -83,9 +84,9 @@ function SimulatedSourceCapture() {
 For `mode="multiple-sources"`, provide `sources` with a required host-wired
 `action` for each Add source card, and an `instances` array. An instance has a
 stable, unique `id`, a `source` matching an option, a visible `label` and `status`,
-`active`, optional `ignored`, `level` and `error`, and host-wired `actions` for its
-card. Two instances can have the same source type (for example, two files or two
-tabs); they must have different IDs. This mode has no shared meter, Start button,
+`active`, optional `ignored`, `transcribing`, `level` and `error`, and host-wired
+`actions` for its card. Two instances can have the same source type (for example,
+two files or two tabs); they must have different IDs. This mode has no shared meter, Start button,
 `values`, or `onSourcesChange`. The widget does not open files, capture audio, mix
 streams, or create instances by itself.
 
@@ -100,10 +101,19 @@ With no instances, the widget shows a crossed-out microphone indicator beside
 the **Add audio source** selector. Each added instance replaces that empty state
 with an icon-only microphone-shaped indicator, reflecting its own activity and
 level regardless of whether the source is a file, tab, or microphone. Click an
-indicator to reveal its name, status, and horizontal action buttons in a card;
-the Add audio source selector stays available for further instances. An instance
-with an `error` shows a marker on its indicator, with the full error in its card
-and an accessible alert even while the card is closed.
+indicator to reveal its name, a transcription-status dot, and horizontal icon
+buttons in a card. A caret points back to the indicator; hover or focus the dot
+to see **Transcribing** or **Not Transcribing**. The card still shows other
+host-supplied statuses, such as **Paused** or **Ignored — tab still shared**.
+Hover or focus an action button to see its label; its accessible name is always
+available. Known labels (Start, Play, Pause, Ignore, Resume, Remove) use matching
+Lucide icons. For custom or translated labels, provide the action's optional
+`icon` (for example, `icon: 'volume-x'`) so the symbol stays meaningful. The
+widget bundles these SVGs; consumers need no icon package. The `transcribing`
+property defaults to `active && !ignored`; set it explicitly if transcription
+can differ from audio admission. The Add audio source selector stays available
+for further instances. An instance with an `error` shows a marker on its indicator,
+with the full error in its card and an accessible alert even while the card is closed.
 
 For a file instance, supply Play/Pause and Remove actions; for a microphone,
 Start/Pause and Remove. A tab offers Ignore/Resume and Remove, not Pause or
@@ -159,9 +169,9 @@ only the card button can change the single-source selection or invoke an Add
 source action. Escape or moving focus outside dismisses without a change.
 Each icon-only instance button has an accessible
 name including its source name and status. Activating it opens a card beneath
-the indicator (above it if needed to remain visible) with the source's name,
-status, and ordinary action buttons in a horizontal row. Tab between buttons;
-Escape closes the card and returns focus to its indicator. The button labels
+the indicator (above it if needed to remain visible) with an anchored caret,
+transcription-status dot, and labeled icon buttons in a horizontal row. Tab
+between buttons; Escape closes the card and returns focus to its indicator. The button labels
 and `status` describe what the host will do; an ignored tab must not be
 described as stopped.
 

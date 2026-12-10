@@ -35,9 +35,9 @@ Use the initial fixture state after a full page reload:
 - `transcript-turns`: Short (3 lines) with one completed turn, one current turn,
   and provisional text; newest first, with timestamps and without durations.
 - `microphone-indicator`: active, level `0.36`, default size.
-- `audio-capture-controls`: inactive, Ready scenario, One source mode with Upload
-  clip selected, Start button. Microphone is also an option in One source; change
-  Mode to Microphone for direct Start or Multiple sources for independently controlled instances.
+- `audio-capture-controls`: inactive, Ready scenario, Multiple sources mode with
+  no instances. A crossed-out microphone appears beside Add audio source; change
+  Mode to One source for selection before Start or Microphone for direct Start.
 
 Wait for the widget's shadow-root content to render before capturing. Review the
 PNG alongside the page's alt text and caption. Keep the image and fixture in sync

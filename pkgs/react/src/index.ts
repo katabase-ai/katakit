@@ -9,6 +9,7 @@ export type {
   AudioCaptureAddSourceOption,
   AudioCaptureInstance,
   AudioCaptureInstanceAction,
+  AudioCaptureActionIcon,
 } from './widgets/audio-capture-controls';
 export type {
   TranscriptTurn,

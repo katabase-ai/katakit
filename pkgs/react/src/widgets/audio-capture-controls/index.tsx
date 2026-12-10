@@ -10,7 +10,11 @@ import {
 import { audioCaptureControlsStyles } from './styles';
 
 export type { AudioCaptureSourceOption, AudioCaptureAddSourceOption } from './source-picker';
-export type { AudioCaptureInstance, AudioCaptureInstanceAction } from './source-instance';
+export type {
+  AudioCaptureInstance,
+  AudioCaptureInstanceAction,
+  AudioCaptureActionIcon,
+} from './source-instance';
 
 type DirectCaptureProps = {
   active: boolean;
@@ -93,23 +97,23 @@ export const AudioCaptureControls = <Value extends string>(
             <style>{audioCaptureControlsStyles}</style>
             {props.mode === 'multiple-sources' ? (
               <div className="multi-controls">
-                {props.instances.length ? (
-                  <ul className="source-list" aria-label="Audio sources">
-                    {props.instances.map(instance => (
+                <ul className="source-list" aria-label="Audio sources">
+                  {props.instances.length ? (
+                    props.instances.map(instance => (
                       <SourceInstance key={instance.id} instance={instance} disabled={disabled} />
-                    ))}
-                  </ul>
-                ) : (
-                  <span
-                    className="empty-indicator"
-                    role="status"
-                    aria-label="No audio sources added"
-                  >
-                    <span aria-hidden="true">
-                      <MicrophoneIndicator active={false} />
-                    </span>
-                  </span>
-                )}
+                    ))
+                  ) : (
+                    <li
+                      className="empty-indicator"
+                      role="status"
+                      aria-label="No audio sources added"
+                    >
+                      <span aria-hidden="true">
+                        <MicrophoneIndicator active={false} />
+                      </span>
+                    </li>
+                  )}
+                </ul>
                 <SourcePicker
                   mode="add"
                   className="source-picker"
