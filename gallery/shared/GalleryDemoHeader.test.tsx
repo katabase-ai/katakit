@@ -37,7 +37,7 @@ test.each(galleryDemos)(
     await act(() => vi.dynamicImportSettled());
     await screen.findByRole('button', {
       name:
-        demo.id === 'color-clash'
+        demo.id === 'color-clash' || demo.id === 'bingo'
           ? 'Play'
           : demo.id === 'word-rush'
             ? 'Start round'

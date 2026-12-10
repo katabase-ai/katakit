@@ -3,10 +3,8 @@ import './standalone.css';
 import { KatakitDevTools } from '@katakit/react';
 import {
   MicrophoneTranscriberContext,
-  useMicrophoneLevel,
   useMicrophoneTranscriber,
 } from '@katakit/transcription/react';
-import { AudioCaptureControls } from './ui/AudioCaptureControls';
 import { DemoPageWrapper } from './ui/DemoPageWrapper';
 import { Bingo as BingoView } from './bingo/bingo';
 
@@ -14,22 +12,11 @@ import { Bingo as BingoView } from './bingo/bingo';
 const BrowserBingoDemo = () => {
   const microphone = useMicrophoneTranscriber();
 
-  const microphoneLevel = useMicrophoneLevel(microphone);
-
   return (
     <MicrophoneTranscriberContext value={microphone}>
       <DemoPageWrapper
         title="Bingo"
         description="Say it in the conversation. See it on the card. Five in a row wins!"
-        controls={
-          <AudioCaptureControls
-            input={microphone.state}
-            active={microphone.listening}
-            level={microphoneLevel}
-            busy={microphone.busy}
-            onToggle={() => void microphone.toggle()}
-          />
-        }
       >
         <BingoView
           showIntroduction={false}
@@ -43,10 +30,12 @@ const BrowserBingoDemo = () => {
 };
 
 const App = () => (
-  <>
-    <KatakitDevTools />
+  <div className="bingo-page-with-tools">
+    <div className="bingo-page-tools">
+      <KatakitDevTools placement="inline" />
+    </div>
     <BrowserBingoDemo />
-  </>
+  </div>
 );
 
 createRoot(document.getElementById('root')!).render(<App />);

@@ -1,8 +1,7 @@
-import { use, useRef, useState, type ReactNode } from 'react';
+import { use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useObservableLatest } from '@katakit/react';
 import { SelectField } from '../ui/controls';
 import { useBingoKatakit } from './useBingoKatakit';
-import { TranscriptColumn } from '../ui/TranscriptColumn';
 import './style.css';
 import {
   MicrophoneTranscriberContext,
@@ -12,81 +11,159 @@ import { BingoPlugin } from './plugin';
 import { BingoWordListId, wordLists, drawBingoWordList } from './wordLists';
 
 export const Bingo = ({
-  controls,
+  renderAction,
+  onCancel,
+  captureError,
   showIntroduction = true,
   onWordListChange,
 }: {
-  controls?: ReactNode;
+  renderAction?: (action: {
+    label: string;
+    secondary?: boolean;
+    disabled?: boolean;
+    onClick: () => void;
+  }) => ReactNode;
+  /** Gallery capture can cancel model loading; the standalone hook cannot. */
+  onCancel?: () => void;
+  /** Host-owned capture failures that are not present on the microphone state. */
+  captureError?: string;
   /** Embedded hosts can supply their own page header. */
   showIntroduction?: boolean;
   /** The input owner can stop and drain capture before dealing the next card. */
   onWordListChange?: () => Promise<void>;
 }) => {
-  const [wordList, setWordList] = useState<{ id: BingoWordListId; squares: string[] }>({
-    id: wordLists[0].id,
-    squares: drawBingoWordList(wordLists[0].id),
-  });
+  const [wordList, setWordList] = useState<BingoWordListId>(wordLists[0].id);
+  const [round, setRound] = useState<{ id: BingoWordListId; squares: string[] }>();
+  const [playRequested, setPlayRequested] = useState(false);
   const changingWordList = useRef(false);
   const [wordListBusy, setWordListBusy] = useState(false);
   const [wordListError, setWordListError] = useState<string>();
+  const microphone = use(MicrophoneTranscriberContext);
+  if (!microphone) throw new Error('MicrophoneTranscriberContext is not available');
+
+  // A card is dealt only after the visitor's Play has obtained live capture.
+  useEffect(() => {
+    if (!playRequested || microphone.state.phase !== 'running') return;
+    setRound(previous => previous ?? { id: wordList, squares: drawBingoWordList(wordList) });
+    setPlayRequested(false);
+  }, [playRequested, microphone.state.phase, wordList]);
+
+  const preparing = microphone.state.phase === 'loading' || microphone.state.phase === 'starting';
+  const playing = microphone.state.phase === 'running';
+  const action = preparing
+    ? onCancel
+      ? {
+          label: 'Cancel',
+          secondary: true,
+          onClick: () => {
+            setPlayRequested(false);
+            onCancel();
+          },
+        }
+      : { label: 'Preparing…', disabled: true, onClick: () => {} }
+    : playing
+      ? {
+          label: 'Pause',
+          secondary: true,
+          disabled: wordListBusy,
+          onClick: () => void microphone.toggle(),
+        }
+      : {
+          label: 'Play',
+          disabled: microphone.busy || wordListBusy,
+          onClick: () => {
+            setPlayRequested(true);
+            void microphone.toggle();
+          },
+        };
 
   return (
-    <BingoKatakitWrapper
-      key={wordList.id}
-      squares={wordList.squares}
-      controls={controls}
-      showIntroduction={showIntroduction}
-      wordListPicker={
+    <section
+      className="browser-bingo"
+      aria-labelledby={showIntroduction ? 'bingo-title' : undefined}
+      aria-label={showIntroduction ? undefined : 'Conversation bingo'}
+    >
+      {showIntroduction && (
+        <header className="bingo-intro">
+          <h1 id="bingo-title">Conversation bingo</h1>
+          <p>Say it in the conversation. See it on the card. Five in a row wins!</p>
+        </header>
+      )}
+      <div className="bingo-game-controls" role="group" aria-label="Game controls">
+        {renderAction ? (
+          renderAction(action)
+        ) : (
+          <button
+            type="button"
+            className="bingo-play"
+            disabled={action.disabled}
+            onClick={action.onClick}
+          >
+            {action.label}
+          </button>
+        )}
+        <details className="bingo-settings">
+          <summary>Settings</summary>
+          <div className="bingo-settings-panel">
+            <WordListPicker
+              value={wordList}
+              disabled={wordListBusy || (preparing && !onCancel)}
+              onChange={async id => {
+                if (changingWordList.current) return;
+                changingWordList.current = true;
+                setWordListBusy(true);
+                try {
+                  await onWordListChange?.();
+                  setPlayRequested(false);
+                  setRound(undefined);
+                  setWordList(id);
+                  setWordListError(undefined);
+                } catch (error) {
+                  setWordListError(error instanceof Error ? error.message : String(error));
+                } finally {
+                  changingWordList.current = false;
+                  setWordListBusy(false);
+                }
+              }}
+            />
+            {wordListError && <p role="alert">Could not change word list: {wordListError}</p>}
+          </div>
+        </details>
+      </div>
+      {microphone.state.phase === 'loading' && (
+        <p role="status" className="bingo-feedback">
+          Downloading speech model…
+        </p>
+      )}
+      {microphone.state.phase === 'starting' && (
+        <p role="status" className="bingo-feedback">
+          Allow microphone access to play…
+        </p>
+      )}
+      {(captureError || microphone.state.error?.message) && (
+        <p role="alert" className="bingo-feedback">
+          {captureError ?? microphone.state.error?.message}
+        </p>
+      )}
+      <div className="bingo-game-info" aria-hidden="true" />
+      {round ? (
+        <BingoKatakitWrapper key={round.id} squares={round.squares} />
+      ) : (
         <>
-          <WordListPicker
-            value={wordList.id}
-            disabled={wordListBusy}
-            onChange={async id => {
-              if (changingWordList.current) return;
-              changingWordList.current = true;
-              setWordListBusy(true);
-              try {
-                await onWordListChange?.();
-                setWordList({ id, squares: drawBingoWordList(id) });
-                setWordListError(undefined);
-              } catch (error) {
-                setWordListError(error instanceof Error ? error.message : String(error));
-              } finally {
-                changingWordList.current = false;
-                setWordListBusy(false);
-              }
-            }}
-          />
-          {wordListError && <p role="alert">Could not change word list: {wordListError}</p>}
+          <div className="bingo-empty-board">Choose Play to deal a card.</div>
+          <div className="bingo-live-transcript" role="log" aria-label="Live transcript" />
         </>
-      }
-    />
+      )}
+    </section>
   );
 };
 
-const BingoKatakitWrapper = ({
-  squares,
-  controls,
-  showIntroduction,
-  wordListPicker,
-}: {
-  squares: string[];
-  controls?: ReactNode;
-  showIntroduction?: boolean;
-  wordListPicker: ReactNode;
-}) => {
+const BingoKatakitWrapper = ({ squares }: { squares: string[] }) => {
   const bingoKatakit = useBingoKatakit(squares);
 
   if (!bingoKatakit) return null;
 
-  return (
-    <BingoBody
-      bingoKatakit={bingoKatakit}
-      controls={controls}
-      showIntroduction={showIntroduction}
-      wordListPicker={wordListPicker}
-    />
-  );
+  return <BingoBody bingoKatakit={bingoKatakit} />;
 };
 
 const WordListPicker = ({
@@ -123,14 +200,8 @@ const WordListPicker = ({
 
 const BingoBody = ({
   bingoKatakit,
-  controls,
-  showIntroduction,
-  wordListPicker,
 }: {
   bingoKatakit: NonNullable<ReturnType<typeof useBingoKatakit>>;
-  controls?: ReactNode;
-  showIntroduction?: boolean;
-  wordListPicker: ReactNode;
 }) => {
   const { board, transcript } = bingoKatakit;
   const squares = useObservableLatest(board.squares$);
@@ -152,35 +223,10 @@ const BingoBody = ({
 
   if (!squares || !marked) return null;
 
-  const markedCount = Object.values(marked).filter(Boolean).length;
-
   return (
-    <section
-      className="browser-bingo"
-      aria-labelledby={showIntroduction ? 'bingo-title' : undefined}
-      aria-label={showIntroduction ? undefined : 'Conversation bingo'}
-    >
-      {showIntroduction && (
-        <header className="bingo-intro">
-          <div>
-            <h1 id="bingo-title">Conversation bingo</h1>
-            <p>Say it in the conversation. See it on the card. Five in a row wins!</p>
-          </div>
-        </header>
-      )}
-      <div className="bingo-layout">
-        <section className="bingo-game" aria-label="Bingo card">
-          <div className="bingo-score">
-            <strong>
-              {winningLines.length ? 'Bingo!' : `${markedCount} of ${squares.length} squares`}
-            </strong>
-            {winningLines.length > 0 && (
-              <span>
-                {`${winningLines.length} line${winningLines.length === 1 ? '' : 's'} complete`}
-              </span>
-            )}
-            {wordListPicker}
-          </div>
+    <>
+      <div className="bingo-board">
+        <section aria-label="Bingo card">
           <div
             className="bingo-grid"
             role="group"
@@ -202,15 +248,42 @@ const BingoBody = ({
             ))}
           </div>
         </section>
-        <aside className="bingo-controls" aria-label="Bingo transcript and controls">
-          {controls}
-          <TranscriptColumn
-            completed={completed}
-            current={current ?? undefined}
-            provisional={provisional?.text}
-          />
-        </aside>
+        {winningLines.length > 0 && (
+          <p role="status">Bingo! {winningLines.length} lines complete.</p>
+        )}
       </div>
-    </section>
+      <LiveTranscript
+        completed={completed.map(turn => turn.text).join(' ')}
+        current={current?.text}
+        provisional={provisional?.text}
+      />
+    </>
+  );
+};
+
+const LiveTranscript = ({
+  completed,
+  current,
+  provisional,
+}: {
+  completed: string;
+  current?: string;
+  provisional?: string;
+}) => {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (ref.current) ref.current.scrollLeft = ref.current.scrollWidth;
+  }, [completed, current, provisional]);
+  return (
+    <div
+      ref={ref}
+      className="bingo-live-transcript"
+      role="log"
+      aria-label="Live transcript"
+      aria-live="off"
+    >
+      {[completed, current].filter(Boolean).join(' ')}
+      {provisional && <em> {provisional}</em>}
+    </div>
   );
 };

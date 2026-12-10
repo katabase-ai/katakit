@@ -1,4 +1,4 @@
-import { lazy, useCallback } from 'react';
+import { lazy, useCallback, type ComponentType } from 'react';
 import { ClientOnly, Link, Navigate, useNavigate } from '@tanstack/react-router';
 import { Gallery } from '../shared/Gallery';
 import { GallerySpeechControls } from '../shared/GallerySpeechControls';
@@ -9,7 +9,13 @@ import type { GalleryDeveloperPage, GalleryOperation } from '../shared/operation
 import { useLocalInference } from './localInference';
 import { usePreviewInference } from './previewInference';
 
-const DevTools = lazy(async () => ({ default: (await import('@katakit/react')).KatakitDevTools }));
+// The gallery's npm pin is promoted after the React package releases this presentation API.
+const DevTools = lazy(async () => ({
+  default: (await import('@katakit/react')).KatakitDevTools as ComponentType<{
+    placement?: 'floating' | 'inline';
+    defaultOpen?: boolean;
+  }>,
+}));
 
 /** Browser demos are mounted only after hydration, never by the SSR Worker. */
 export const GalleryPage = ({
@@ -92,8 +98,12 @@ export const GalleryPage = ({
     >
       {Component && (
         <ClientOnly fallback={null}>
-          <DevTools />
-          <Component />
+          <div className="gallery-demo-with-tools">
+            <div className="gallery-demo-tools">
+              <DevTools placement="inline" defaultOpen />
+            </div>
+            <Component />
+          </div>
         </ClientOnly>
       )}
     </Gallery>

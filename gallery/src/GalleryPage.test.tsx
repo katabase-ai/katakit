@@ -18,7 +18,13 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('../shared/Gallery', () => ({ Gallery: vi.fn(() => null) }));
 vi.mock('./localInference', () => ({ useLocalInference: vi.fn() }));
 vi.mock('./previewInference', () => ({ usePreviewInference: vi.fn() }));
-vi.mock('@katakit/react', () => ({ KatakitDevTools: () => <button>Katakit devtools</button> }));
+vi.mock('@katakit/react', () => ({
+  KatakitDevTools: (props: { placement: string; defaultOpen: boolean }) => (
+    <button data-placement={props.placement} data-open={props.defaultOpen}>
+      Katakit devtools
+    </button>
+  ),
+}));
 
 afterEach(() => {
   cleanup();
@@ -39,6 +45,8 @@ test('public demos include devtools and switching gallery modes preserves the ti
   );
   const view = render(page(false));
   const launcher = await screen.findByRole('button', { name: 'Katakit devtools' });
+  expect(launcher.getAttribute('data-placement')).toBe('inline');
+  expect(launcher.getAttribute('data-open')).toBe('true');
   const input = screen.getByRole('textbox');
   view.rerender(page(true));
   fireEvent.click(screen.getByRole('switch'));

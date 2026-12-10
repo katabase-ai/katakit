@@ -38,22 +38,27 @@ test('changing Bingo word lists stops and drains capture before dealing a new ca
       <BingoGalleryDemo />
     </GallerySpeechProvider>
   );
-  fireEvent.click(await screen.findByRole('button', { name: 'Start listening' }));
-  await screen.findByRole('button', { name: 'Pause listening' });
-  const card = within(screen.getByRole('group', { name: 'Click squares to mark or correct them' }));
+  expect(screen.queryByRole('group', { name: 'Click squares to mark or correct them' })).toBeNull();
+  fireEvent.click(await screen.findByRole('button', { name: 'Play' }));
+  await screen.findByRole('button', { name: 'Pause' });
+  const card = within(
+    await screen.findByRole('group', { name: 'Click squares to mark or correct them' })
+  );
   const square = card.getAllByRole('button')[0]!;
+  expect(card.getAllByRole('button')).toHaveLength(25);
   finalText = square.textContent!;
+  fireEvent.click(screen.getByText('Settings'));
   await act(async () => {
     fireEvent.change(screen.getByLabelText('Word list'), { target: { value: 'animals' } });
   });
   expect(stop).toHaveBeenCalledTimes(1);
-  expect(await screen.findByRole('button', { name: 'Start listening' })).toBeDefined();
-  expect(screen.getByText('0 of 25 squares')).toBeDefined();
+  expect(await screen.findByRole('button', { name: 'Play' })).toBeDefined();
+  expect(screen.queryByRole('group', { name: 'Click squares to mark or correct them' })).toBeNull();
   await act(async () => {
     fireEvent.change(screen.getByLabelText('Word list'), { target: { value: 'us-states' } });
   });
   expect(stop).toHaveBeenCalledTimes(1);
-  expect(screen.getByRole('button', { name: 'Start listening' })).toBeDefined();
+  expect(await screen.findByRole('button', { name: 'Play' })).toBeDefined();
   expect(createMicrophoneTranscriber).toHaveBeenCalledTimes(1);
   view.rerender(<GallerySpeechProvider>{null}</GallerySpeechProvider>);
   view.rerender(
@@ -61,7 +66,7 @@ test('changing Bingo word lists stops and drains capture before dealing a new ca
       <BingoGalleryDemo />
     </GallerySpeechProvider>
   );
-  await screen.findByText('0 of 25 squares');
+  expect(await screen.findByRole('button', { name: 'Play' })).toBeDefined();
 });
 
 test('a pending stop keeps the old Bingo card until capture drains', async () => {
@@ -83,8 +88,9 @@ test('a pending stop keeps the old Bingo card until capture drains', async () =>
       <BingoGalleryDemo />
     </GallerySpeechProvider>
   );
-  fireEvent.click(await screen.findByRole('button', { name: 'Start listening' }));
-  await screen.findByRole('button', { name: 'Pause listening' });
+  fireEvent.click(await screen.findByRole('button', { name: 'Play' }));
+  await screen.findByRole('button', { name: 'Pause' });
+  fireEvent.click(screen.getByText('Settings'));
   const picker = screen.getByLabelText('Word list') as HTMLSelectElement;
   expect(picker.value).toBe('meeting');
   fireEvent.change(picker, { target: { value: 'animals' } });
@@ -93,10 +99,13 @@ test('a pending stop keeps the old Bingo card until capture drains', async () =>
   });
   expect(stop).toHaveBeenCalledTimes(1);
   expect(picker.disabled).toBe(true);
-  expect(screen.getByText('0 of 25 squares')).toBeDefined();
+  expect(
+    screen.getByRole('group', { name: 'Click squares to mark or correct them' })
+  ).toBeDefined();
   await act(async () => resolveStop());
   expect((screen.getByLabelText('Word list') as HTMLSelectElement).value).toBe('animals');
-  expect(screen.getByRole('button', { name: 'Start listening' })).toBeDefined();
+  expect(screen.getByRole('button', { name: 'Play' })).toBeDefined();
+  expect(screen.queryByRole('group', { name: 'Click squares to mark or correct them' })).toBeNull();
 });
 
 test('changing word lists cancels a pending microphone start', async () => {
@@ -119,12 +128,41 @@ test('changing word lists cancels a pending microphone start', async () => {
       <BingoGalleryDemo />
     </GallerySpeechProvider>
   );
-  fireEvent.click(await screen.findByRole('button', { name: 'Start listening' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Play' }));
   await screen.findByRole('button', { name: 'Cancel' });
+  expect(screen.queryByRole('group', { name: 'Click squares to mark or correct them' })).toBeNull();
+  fireEvent.click(screen.getByText('Settings'));
   await act(async () => {
     fireEvent.change(screen.getByLabelText('Word list'), { target: { value: 'animals' } });
   });
   expect(dispose).toHaveBeenCalledTimes(1);
-  expect(screen.getByRole('button', { name: 'Start listening' })).toBeDefined();
+  expect(screen.getByRole('button', { name: 'Play' })).toBeDefined();
   expect((screen.getByLabelText('Word list') as HTMLSelectElement).value).toBe('animals');
+});
+
+test('pausing and playing again preserves the current card and its marks', async () => {
+  vi.mocked(createMicrophoneTranscriber).mockImplementation(options => ({
+    load: async () => {},
+    start: async () => options.onState?.({ phase: 'running' }),
+    stop: async () => {
+      options.onStop?.();
+      options.onState?.({ phase: 'ready' });
+    },
+    dispose: async () => {},
+  }));
+  render(
+    <GallerySpeechProvider>
+      <BingoGalleryDemo />
+    </GallerySpeechProvider>
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Play' }));
+  const card = await screen.findByRole('group', { name: 'Click squares to mark or correct them' });
+  const square = within(card).getAllByRole('button')[0]!;
+  fireEvent.click(square);
+  expect(square.getAttribute('aria-pressed')).toBe('true');
+  fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Play' }));
+  await screen.findByRole('button', { name: 'Pause' });
+  expect(screen.getByRole('group', { name: 'Click squares to mark or correct them' })).toBe(card);
+  expect(square.getAttribute('aria-pressed')).toBe('true');
 });
