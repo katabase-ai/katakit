@@ -39,6 +39,14 @@
   gap: var(--space-md) var(--space-lg);
   font-size: var(--text-sm);
 }
+.widget-preview-option-line {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md) var(--space-lg);
+}
 .widget-preview-tag {
   position: absolute;
   inset-block-start: 0;

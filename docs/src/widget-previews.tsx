@@ -177,59 +177,63 @@ const TranscriptPreview = () => {
       <PreviewControls
         configuration={
           <>
-            <PreviewSelect
-              label="Order"
-              value={order}
-              items={orderOptions}
-              onValueChange={setOrder}
-            />
-            <label>
-              <input
-                type="checkbox"
-                checked={showIndices}
-                onChange={event => setShowIndices(event.target.checked)}
-              />{' '}
-              Show indices
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={showTimestamps}
-                onChange={event => setShowTimestamps(event.target.checked)}
-              />{' '}
-              Show start times
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={showDuration}
-                onChange={event => setShowDuration(event.target.checked)}
-              />{' '}
-              Show duration
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={showParticipants}
-                onChange={event => setShowParticipants(event.target.checked)}
-              />{' '}
-              Show participants
-            </label>
-            <label>
-              Max rows
-              <input
-                className="site-select widget-preview-limit"
-                type="number"
-                min="0"
-                step="1"
-                placeholder="All"
-                value={maxRows ?? ''}
-                onChange={event => {
-                  const value = event.target.valueAsNumber;
-                  setMaxRows(Number.isFinite(value) ? Math.max(0, Math.floor(value)) : undefined);
-                }}
+            <div className="widget-preview-option-line">
+              <PreviewSelect
+                label="Order"
+                value={order}
+                items={orderOptions}
+                onValueChange={setOrder}
               />
-            </label>
+              <label>
+                Max rows
+                <input
+                  className="site-select widget-preview-limit"
+                  type="number"
+                  min="0"
+                  step="1"
+                  placeholder="All"
+                  value={maxRows ?? ''}
+                  onChange={event => {
+                    const value = event.target.valueAsNumber;
+                    setMaxRows(Number.isFinite(value) ? Math.max(0, Math.floor(value)) : undefined);
+                  }}
+                />
+              </label>
+            </div>
+            <div className="widget-preview-option-line">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={showIndices}
+                  onChange={event => setShowIndices(event.target.checked)}
+                />{' '}
+                Show indices
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={showTimestamps}
+                  onChange={event => setShowTimestamps(event.target.checked)}
+                />{' '}
+                Show start times
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={showDuration}
+                  onChange={event => setShowDuration(event.target.checked)}
+                />{' '}
+                Show duration
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={showParticipants}
+                  onChange={event => setShowParticipants(event.target.checked)}
+                />{' '}
+                Show participants
+              </label>
+            </div>
           </>
         }
         scenario={
