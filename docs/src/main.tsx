@@ -388,6 +388,38 @@ const Page = () => {
   const { _splat: slug = '' } = pageRoute.useParams();
   const source = pages[slug];
   const sourcePath = landingPages.has(slug) ? `${slug}/README.md` : `${slug}.md`;
+  useEffect(() => {
+    let frame = 0;
+    const positionCarets = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        for (const card of document.querySelectorAll<HTMLElement>(
+          '.docs-maturity-popover:popover-open'
+        )) {
+          const trigger =
+            card.previousElementSibling?.querySelector<HTMLElement>('.docs-maturity-trigger');
+          if (!trigger) continue;
+          const popoverBounds = card.getBoundingClientRect();
+          const triggerBounds = trigger.getBoundingClientRect();
+          card.dataset.side = popoverBounds.bottom <= triggerBounds.top ? 'top' : 'bottom';
+          const caretX = triggerBounds.left + triggerBounds.width / 2 - popoverBounds.left;
+          card.style.setProperty(
+            '--maturity-caret-x',
+            `${Math.max(12, Math.min(popoverBounds.width - 12, caretX))}px`
+          );
+        }
+      });
+    };
+    document.addEventListener('toggle', positionCarets, true);
+    window.addEventListener('resize', positionCarets);
+    window.addEventListener('scroll', positionCarets, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('toggle', positionCarets, true);
+      window.removeEventListener('resize', positionCarets);
+      window.removeEventListener('scroll', positionCarets, true);
+    };
+  }, []);
   if (!source)
     return (
       <article className="prose">

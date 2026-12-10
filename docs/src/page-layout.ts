@@ -1,4 +1,4 @@
-import type { Maturity, SubjectMaturity } from './maturity';
+import type { Maturity, MaturityLevel, SubjectMaturity } from './maturity';
 
 // The small HTML-tree shape we inspect and create; no dependency on a renderer's private types.
 type HtmlNode = {
@@ -68,7 +68,7 @@ const tocList = (headings: Heading[]): HtmlNode =>
   );
 
 // Lucide icons inlined here so the local viewer does not need an icon dependency.
-const maturityIcon = (name: 'book-open' | 'box' | 'rocket' | 'info'): HtmlNode => {
+const maturityIcon = (name: 'book-open' | 'box' | 'rocket'): HtmlNode => {
   const path = (d: string) => element('path', { d }, []);
   const icons: Record<typeof name, HtmlNode[]> = {
     'book-open': [
@@ -91,7 +91,6 @@ const maturityIcon = (name: 'book-open' | 'box' | 'rocket' | 'info'): HtmlNode =
       ),
       path('M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05'),
     ],
-    info: [element('circle', { cx: 12, cy: 12, r: 10 }, []), path('M12 16v-4m0-4h.01')],
   };
   return element(
     'svg',
@@ -108,67 +107,92 @@ const maturityIcon = (name: 'book-open' | 'box' | 'rocket' | 'info'): HtmlNode =
   );
 };
 
+const documentationDescriptions: Record<MaturityLevel, string> = {
+  'pure vibes':
+    'No review is claimed for this page. Check important details against the current implementation.',
+  reviewed:
+    'The page’s claims and examples were checked against the current implementation. It may still need a careful editing pass.',
+  'carefully edited':
+    'The page was reviewed for accuracy and edited for clarity, structure, and completeness. It may still need updates as the project changes.',
+};
+const subjectDescriptions: Record<SubjectMaturity['level'], string> = {
+  experimental: 'This subject is work in progress. Expect significant changes or unverified paths.',
+  beta: 'This subject is usable, but its behavior or integration contract may still change.',
+  stable:
+    'This subject has a supported contract and documented limitations. Stable does not mean bug-free or permanently unchanged.',
+  unknown: 'No product-maturity assessment has been made for this subject.',
+};
+
 const maturityBadge = ({
-  label,
-  description,
+  title,
+  explanation,
   icon,
   level,
   notes,
   id,
   href,
 }: {
-  label: string;
-  description: string;
+  title: string;
+  explanation: string;
   icon: 'book-open' | 'box' | 'rocket';
   level: string;
   notes?: string;
   id: string;
   href: string;
-}): HtmlNode[] => [
-  element(
-    'span',
-    { className: ['docs-maturity-badge', `docs-maturity-badge--${level.replaceAll(' ', '-')}`] },
-    [
-      element('a', { href }, [
-        maturityIcon(icon),
-        text(`${label}: ${level[0].toUpperCase()}${level.slice(1)}`),
-      ]),
-      ...(notes
-        ? [
-            element(
-              'button',
-              {
-                type: 'button',
-                className: [
-                  'docs-maturity-info',
-                  ...(id === 'subject-maturity-note' ? ['docs-maturity-info--subject'] : []),
-                ],
-                popoverTarget: id,
-                ariaLabel: `Show ${description} maturity note`,
-              },
-              [maturityIcon('info')]
-            ),
-          ]
-        : []),
-    ]
-  ),
-  ...(notes
-    ? [
+}): HtmlNode[] => {
+  const displayLevel = `${level[0].toUpperCase()}${level.slice(1)}`;
+  return [
+    element(
+      'span',
+      { className: ['docs-maturity-badge', `docs-maturity-badge--${level.replaceAll(' ', '-')}`] },
+      [
         element(
-          'div',
+          'button',
           {
-            id,
-            popover: 'auto',
+            type: 'button',
             className: [
-              'docs-maturity-popover',
-              ...(id === 'subject-maturity-note' ? ['docs-maturity-popover--subject'] : []),
+              'docs-maturity-trigger',
+              ...(id === 'subject-maturity-card' ? ['docs-maturity-trigger--subject'] : []),
             ],
+            popoverTarget: id,
+            ariaLabel: `About ${title.toLowerCase()}: ${displayLevel}`,
           },
-          [text(notes)]
+          [maturityIcon(icon), text(displayLevel)]
         ),
       ]
-    : []),
-];
+    ),
+    element(
+      'div',
+      {
+        id,
+        popover: 'auto',
+        role: 'dialog',
+        ariaLabelledBy: `${id}-title`,
+        className: [
+          'docs-maturity-popover',
+          ...(id === 'subject-maturity-card' ? ['docs-maturity-popover--subject'] : []),
+        ],
+      },
+      [
+        element('div', { className: ['docs-maturity-popover-body'] }, [
+          element('strong', { id: `${id}-title`, className: ['docs-maturity-popover-title'] }, [
+            text(`${title}: ${displayLevel}`),
+          ]),
+          element('p', { className: ['docs-maturity-popover-description'] }, [text(explanation)]),
+          element('a', { href }, [text('How we track maturity levels')]),
+          ...(notes
+            ? [
+                element('section', { className: ['docs-maturity-popover-note'] }, [
+                  element('strong', {}, [text('Note')]),
+                  element('p', {}, [text(notes)]),
+                ]),
+              ]
+            : []),
+        ]),
+      ]
+    ),
+  ];
+};
 
 /**
  * Run after rehype-slug: the contents links use the exact IDs of the rendered headings,
@@ -207,20 +231,20 @@ export const rehypePageLayout =
       ]),
       element('div', { className: ['docs-maturity'] }, [
         ...maturityBadge({
-          label: 'Docs',
-          description: 'documentation',
+          title: 'Documentation maturity',
+          explanation: documentationDescriptions[maturity.level],
           icon: 'book-open',
           ...maturity,
-          id: 'docs-maturity-note',
+          id: 'docs-maturity-card',
           href: '/contributing/how-we-track-maturity-levels',
         }),
         ...(subjectMaturity
           ? maturityBadge({
-              label: subjectMaturity.kind === 'feature' ? 'Feature' : 'Starter',
-              description: subjectMaturity.kind,
+              title: `${subjectMaturity.kind === 'feature' ? 'Feature' : 'Starter'} maturity`,
+              explanation: subjectDescriptions[subjectMaturity.level],
               icon: subjectMaturity.kind === 'feature' ? 'box' : 'rocket',
               ...subjectMaturity,
-              id: 'subject-maturity-note',
+              id: 'subject-maturity-card',
               href: '/contributing/how-we-track-maturity-levels#feature-and-starter-maturity',
             })
           : []),

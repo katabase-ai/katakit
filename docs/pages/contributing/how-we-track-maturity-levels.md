@@ -16,7 +16,7 @@ maturity:
 ---
 ```
 
-`level` must be `pure vibes`, `reviewed`, or `carefully edited`. `notes` is an optional, single-line plain-text explanation available through the info icon in the badge. Omit the entire block until a page needs an explicit level or note; the viewer displays **Pure vibes** by default. The badge label links back to this page. A label reflects work on the documentation, not a promise that an API or feature is production-ready. Badges currently appear only in the local viewer, not on the published website.
+`level` must be `pure vibes`, `reviewed`, or `carefully edited`. `notes` is an optional, single-line plain-text explanation shown at the bottom of the badge's card. Omit the entire block until a page needs an explicit level or note; the viewer displays **Pure vibes** by default. Click a badge to read what its level means and find a link to this guide. The badge itself shows only the level; its icon and card identify what is being rated. A documentation label reflects work on the page, not a promise that an API or feature is production-ready. Badges currently appear only in the local viewer, not on the published website.
 
 ## Feature and starter maturity
 
@@ -37,4 +37,4 @@ Use `kind: feature` for a capability or `kind: starter` for a copyable starter. 
 - **Stable:** The subject has a supported contract and documented limitations. Stable does not mean bug-free or permanently unchanged.
 - **Unknown:** No product-maturity assessment has been made. This must be explicit on an eligible page; an absent `subjectMaturity` field shows no second badge.
 
-The optional, single-line `notes` field explains specific uncertainty or limitations. Give a subject one canonical rated page and link to it elsewhere rather than copying its rating to multiple pages. This prevents contradictory labels without maintaining a separate inventory. Do not infer a rating from a passing build or from the documentation-maturity label. The local viewer displays both badges; published-site support still requires a website integration.
+The optional, single-line `notes` field explains specific uncertainty or limitations in a separate bottom section of the subject badge's card. The card also links to this guide. Give a subject one canonical rated page and link to it elsewhere rather than copying its rating to multiple pages. This prevents contradictory labels without maintaining a separate inventory. Do not infer a rating from a passing build or from the documentation-maturity label. The local viewer displays both badges; published-site support still requires a website integration.

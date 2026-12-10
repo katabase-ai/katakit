@@ -7,7 +7,7 @@ import rehypeSlug from 'rehype-slug';
 import remarkGfm from 'remark-gfm';
 import { rehypePageLayout } from '../src/page-layout.ts';
 
-const render = (source, subjectMaturity) =>
+const render = (source, subjectMaturity, maturity = { level: 'pure vibes' }) =>
   renderToStaticMarkup(
     createElement(
       Markdown,
@@ -20,7 +20,7 @@ const render = (source, subjectMaturity) =>
             {
               sourceHref: 'https://github.com/katabase-ai/katakit/blob/main/docs/pages/example.md',
               markdownHref: '/assets/example.md',
-              maturity: { level: 'pure vibes' },
+              maturity,
               subjectMaturity,
             },
           ],
@@ -33,13 +33,14 @@ const render = (source, subjectMaturity) =>
 test('page contents link to actual rendered IDs, including inline formatting and duplicates', () => {
   const html = render('# Example\n\nIntro.\n\n## Use `foo`\n\n### **Nested**\n\n## Use `foo`');
   assert.match(html, /<h1 id="example">Example<\/h1><aside/);
-  assert.doesNotMatch(html, /Documentation maturity/);
   assert.match(
     html,
-    /docs-maturity-badge--pure-vibes[^>]*><a[^>]*><svg[^>]*aria-hidden="true"[^>]*><path[^>]*><\/path><\/svg>Docs: Pure vibes<\/a><\/span>/
+    /docs-maturity-badge--pure-vibes[^>]*><button[^>]*popoverTarget="docs-maturity-card"[^>]*><svg[^>]*aria-hidden="true"[^>]*><path[^>]*><\/path><\/svg>Pure vibes<\/button><\/span>/
   );
-  assert.doesNotMatch(html, /docs-maturity-info|docs-maturity-popover/);
-  assert.doesNotMatch(html, /Feature:|Starter:/);
+  assert.match(html, /id="docs-maturity-card" popover="auto" role="dialog"/);
+  assert.match(html, /Documentation maturity: Pure vibes/);
+  assert.match(html, /No review is claimed for this page/);
+  assert.doesNotMatch(html, /<a[^>]*>Docs:|<a[^>]*>Feature:|docs-maturity-popover-note/);
   assert.match(
     html,
     /Authored-page preview[\s\S]*View Markdown<\/a><\/div><div class="docs-maturity">/
@@ -60,80 +61,80 @@ test('page contents link to actual rendered IDs, including inline formatting and
 
 test('a canonical feature page shows a separate unknown rating without rating symbol pages', () => {
   const html = render('# Core', { kind: 'feature', level: 'unknown' });
-  assert.match(html, /Docs: Pure vibes/);
+  assert.match(html, /popoverTarget="docs-maturity-card"/);
   assert.match(
     html,
-    /href="\/contributing\/how-we-track-maturity-levels#feature-and-starter-maturity"><svg[^>]*>.*?<\/svg>Feature: Unknown<\/a>/
+    /popoverTarget="subject-maturity-card"[^>]*><svg[^>]*>.*?<\/svg>Unknown<\/button>/
   );
-  assert.doesNotMatch(html, /Starter:|subject-maturity-note/);
+  assert.match(html, /Feature maturity: Unknown/);
+  assert.match(html, /No product-maturity assessment has been made/);
+  assert.match(
+    html,
+    /href="\/contributing\/how-we-track-maturity-levels#feature-and-starter-maturity">How we track maturity levels<\/a>/
+  );
+  assert.doesNotMatch(html, /Starter maturity|subject-maturity-note/);
 });
 
-test('starter notes use an independent, escaped popover target', () => {
+test('starter cards explain the rating and escape optional notes at the bottom', () => {
   const html = render('# Starter', {
     kind: 'starter',
     level: 'experimental',
     notes: 'Not tested in <a host>.',
   });
-  assert.match(html, /Starter: Experimental/);
-  assert.match(html, /<svg[^>]*>.*?<\/svg>Starter: Experimental<\/a>/);
-  assert.match(html, /popoverTarget="subject-maturity-note"/);
-  assert.match(html, /aria-label="Show starter maturity note"/);
-  assert.match(html, /id="subject-maturity-note" popover="auto"/);
-  assert.match(html, /Not tested in &lt;a host&gt;\./);
+  assert.match(html, /<svg[^>]*>.*?<\/svg>Experimental<\/button>/);
+  assert.match(html, /popoverTarget="subject-maturity-card"/);
+  assert.match(html, /aria-label="About starter maturity: Experimental"/);
+  assert.match(html, /id="subject-maturity-card" popover="auto" role="dialog"/);
+  assert.match(html, /Starter maturity: Experimental/);
+  assert.match(html, /Expect significant changes or unverified paths/);
+  assert.match(
+    html,
+    /How we track maturity levels<\/a><section class="docs-maturity-popover-note"><strong>Note<\/strong><p>Not tested in &lt;a host&gt;\.<\/p><\/section>/
+  );
   assert.doesNotMatch(html, /id="docs-maturity-note"/);
 });
 
-test('documentation and subject notes retain separate popover targets', () => {
-  const html = renderToStaticMarkup(
-    createElement(
-      Markdown,
-      {
-        rehypePlugins: [
-          rehypeSlug,
-          [
-            rehypePageLayout,
-            {
-              sourceHref: '/source',
-              markdownHref: '/source.md',
-              maturity: { level: 'reviewed', notes: 'Docs reviewed.' },
-              subjectMaturity: { kind: 'starter', level: 'beta', notes: 'Host pending.' },
-            },
-          ],
-        ],
-      },
-      '# Starter'
-    )
+test('documentation and subject notes retain separate cards and explanations', () => {
+  const html = render(
+    '# Starter',
+    { kind: 'starter', level: 'beta', notes: 'Host pending.' },
+    {
+      level: 'reviewed',
+      notes: 'Docs reviewed.',
+    }
   );
-  assert.match(html, /popoverTarget="docs-maturity-note"/);
-  assert.match(html, /popoverTarget="subject-maturity-note"/);
-  assert.match(html, /id="docs-maturity-note" popover="auto"[^>]*>Docs reviewed\./);
-  assert.match(html, /id="subject-maturity-note" popover="auto"[^>]*>Host pending\./);
-});
-
-test('the badge links to the explanation and offers a note popover only when notes exist', () => {
-  const html = renderToStaticMarkup(
-    createElement(
-      Markdown,
-      {
-        rehypePlugins: [
-          rehypeSlug,
-          [
-            rehypePageLayout,
-            {
-              sourceHref: '/source',
-              markdownHref: '/markdown',
-              maturity: { level: 'carefully edited', notes: 'Review is ongoing.' },
-            },
-          ],
-        ],
-      },
-      '# Title'
-    )
+  assert.match(html, /popoverTarget="docs-maturity-card"/);
+  assert.match(html, /popoverTarget="subject-maturity-card"/);
+  assert.match(
+    html,
+    /id="docs-maturity-card" popover="auto"[^>]*>[\s\S]*?Documentation maturity: Reviewed[\s\S]*?Docs reviewed\./
   );
   assert.match(
     html,
-    /href="\/contributing\/how-we-track-maturity-levels"><svg[^>]*>.*?<\/svg>Docs: Carefully edited<\/a><button[^>]*popoverTarget="docs-maturity-note"[^>]*aria-label="Show documentation maturity note"[^>]*><svg[^>]*>.*?<\/svg><\/button><\/span><div id="docs-maturity-note" popover="auto" class="docs-maturity-popover">Review is ongoing\.<\/div>/
+    /id="subject-maturity-card" popover="auto"[^>]*>[\s\S]*?Starter maturity: Beta[\s\S]*?Host pending\./
   );
+  assert.equal((html.match(/class="docs-maturity-popover-note"/g) ?? []).length, 2);
+});
+
+test('documentation levels open a card with the guide link and optional note', () => {
+  const html = render('# Title', undefined, {
+    level: 'carefully edited',
+    notes: 'Review is ongoing.',
+  });
+  assert.match(
+    html,
+    /popoverTarget="docs-maturity-card"[^>]*><svg[^>]*>.*?<\/svg>Carefully edited<\/button><\/span><div id="docs-maturity-card" popover="auto"/
+  );
+  assert.match(html, /The page was reviewed for accuracy and edited for clarity/);
+  assert.match(
+    html,
+    /href="\/contributing\/how-we-track-maturity-levels">How we track maturity levels<\/a>/
+  );
+  assert.match(
+    html,
+    /<section class="docs-maturity-popover-note"><strong>Note<\/strong><p>Review is ongoing\.<\/p><\/section>/
+  );
+  assert.doesNotMatch(html, /<a[^>]*>Docs:|<a[^>]*>Feature:/);
 });
 
 test('skipped heading levels nest beneath their closest preceding parent', () => {
