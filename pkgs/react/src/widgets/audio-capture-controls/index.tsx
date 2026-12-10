@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { ShadowRootHost } from '../../shadow-root-host';
 import { MicrophoneIndicator } from '../microphone-indicator';
 import { audioCaptureControlsStyles } from './styles';
+import stylesheet from 'virtual:katakit-stylesheet';
 
 /** Display-only capture controls. The caller decides what clicking means and owns capture. */
 export type AudioCaptureControlsProps = {
@@ -34,10 +35,12 @@ export const AudioCaptureControls = ({
   return (
     <ShadowRootHost data-katakit-audio-capture-controls="">
       <>
+        <link rel="stylesheet" href={stylesheet} />
         <style>{audioCaptureControlsStyles}</style>
-        <div className="controls">
+        <div className="flex flex-wrap items-center gap-2">
           <MicrophoneIndicator active={active} level={level} />
           <button
+            className="min-h-11 min-w-24 cursor-pointer border rounded-[var(--radius-input,6px)] px-[0.85rem] font-inherit font-semibold disabled:(cursor-default opacity-60)"
             type="button"
             disabled={disabled}
             onClick={onToggle}
@@ -46,12 +49,16 @@ export const AudioCaptureControls = ({
           >
             {buttonText}
           </button>
-          <span id={statusId} className="status" role="status">
+          <span
+            id={statusId}
+            className="text-[0.8125rem] text-[var(--color-muted,#667085)]"
+            role="status"
+          >
             {status}
           </span>
         </div>
         {error && (
-          <p className="error" role="alert">
+          <p className="my-3 text-[var(--color-error,#b42318)]" role="alert">
             {error}
           </p>
         )}

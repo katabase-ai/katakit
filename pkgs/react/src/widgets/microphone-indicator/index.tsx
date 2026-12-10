@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { ShadowRootHost } from '../../shadow-root-host';
 import { microphoneIndicatorStyles } from './styles';
+import stylesheet from 'virtual:katakit-stylesheet';
 
 /** Passive microphone display. The host supplies capture state and a normalized audio level. */
 export type MicrophoneIndicatorProps = {
@@ -47,17 +48,20 @@ export const MicrophoneIndicator = ({
       }
     >
       <>
+        <link rel="stylesheet" href={stylesheet} />
         <style>{microphoneIndicatorStyles}</style>
         <span
-          className="indicator"
+          className="indicator grid size-[var(--katakit-microphone-size,44px)] place-items-center rounded-full bg-[var(--color-paper-3,#f3f4f6)] text-[var(--color-muted,#667085)] shadow-[0_0_0_1px_var(--color-rule,#d0d5dd)] transition-shadow duration-90 ease-out motion-reduce:transition-none"
           data-recording={active}
           data-size={size}
           style={{ '--response': response } as CSSProperties}
         >
           {active ? (
-            <span className="glyph" aria-hidden="true">
+            <span className="glyph relative inline-flex" aria-hidden="true">
               {mic}
-              <span className="level">{mic}</span>
+              <span className="level absolute inset-0 text-[var(--color-accent,#2563eb)] transition-[clip-path] duration-90 ease-out motion-reduce:transition-none">
+                {mic}
+              </span>
             </span>
           ) : (
             <svg
