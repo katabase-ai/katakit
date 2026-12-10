@@ -1,4 +1,5 @@
 import { act, cleanup, render } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, expect, test } from 'vitest';
 import { TranscriptTurns } from './index';
 
@@ -227,6 +228,45 @@ test('announces each newly appended turn, but not restored history or replacemen
   view.rerender(<TranscriptTurns completedTurns={[first]} />);
   expect(liveText()).toBe('Turn 1: first');
   view.rerender(<TranscriptTurns completedTurns={[third]} />);
+  expect(liveText()).toBe('');
+});
+
+test('Strict Mode announces only new completed turns across recreated props and draft revisions', () => {
+  const first = { id: 'a', text: 'first' };
+  const view = render(
+    <StrictMode>
+      <TranscriptTurns completedTurns={[first]} />
+    </StrictMode>
+  );
+  const liveText = () => shadow(view.container).querySelector('[aria-live]')?.textContent;
+  expect(liveText()).toBe('');
+  view.rerender(
+    <StrictMode>
+      <TranscriptTurns completedTurns={[{ ...first, text: 'edited' }]} provisionalText="draft" />
+    </StrictMode>
+  );
+  expect(liveText()).toBe('');
+  view.rerender(
+    <StrictMode>
+      <TranscriptTurns
+        completedTurns={[first, { id: 'b', text: 'second', participantName: 'Alex' }]}
+        showParticipants
+        maxRows={0}
+      />
+    </StrictMode>
+  );
+  expect(liveText()).toBe('Turn 2: Alex: second');
+  view.rerender(
+    <StrictMode>
+      <TranscriptTurns completedTurns={[first, { id: 'b', text: 'revised' }]} />
+    </StrictMode>
+  );
+  expect(liveText()).toBe('Turn 2: Alex: second');
+  view.rerender(
+    <StrictMode>
+      <TranscriptTurns completedTurns={[{ id: 'different', text: 'restored' }]} />
+    </StrictMode>
+  );
   expect(liveText()).toBe('');
 });
 

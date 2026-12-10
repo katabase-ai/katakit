@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { ShadowRootHost } from '../../shadow-root-host';
 import { transcriptTurnsStyles } from './styles';
 import stylesheet from 'virtual:katakit-stylesheet';
@@ -89,26 +89,33 @@ const TranscriptTurnsView = ({
   currentLabel,
   provisionalLabel,
 }: TranscriptTurnsProps) => {
-  const previousCompletedIds = useRef(completedTurns.map(turn => turn.id));
-  const [announcement, setAnnouncement] = useState('');
-  useEffect(() => {
-    const previous = previousCompletedIds.current;
+  const [announcement, setAnnouncement] = useState(() => ({
+    ids: completedTurns.map(turn => turn.id),
+    text: '',
+  }));
+  const previous = announcement.ids;
+  if (
+    previous.length !== completedTurns.length ||
+    previous.some((id, index) => id !== completedTurns[index]?.id)
+  ) {
     const appended =
-      previous.length <= completedTurns.length &&
+      previous.length < completedTurns.length &&
       previous.every((id, index) => id === completedTurns[index]?.id);
-    if (appended && completedTurns.length > previous.length)
-      setAnnouncement(
-        completedTurns
-          .slice(previous.length)
-          .map(
-            (turn, index) =>
-              `Turn ${previous.length + index + 1}: ${showParticipants && turn.participantName ? `${turn.participantName}: ` : ''}${turn.text}`
-          )
-          .join(' ')
-      );
-    else if (!appended || completedTurns.length < previous.length) setAnnouncement('');
-    previousCompletedIds.current = completedTurns.map(turn => turn.id);
-  }, [completedTurns, showParticipants]);
+    // React retries this component before committing, so the live region never
+    // commits an announcement for a superseded render or stale turn list.
+    setAnnouncement({
+      ids: completedTurns.map(turn => turn.id),
+      text: appended
+        ? completedTurns
+            .slice(previous.length)
+            .map(
+              (turn, index) =>
+                `Turn ${previous.length + index + 1}: ${showParticipants && turn.participantName ? `${turn.participantName}: ` : ''}${turn.text}`
+            )
+            .join(' ')
+        : '',
+    });
+  }
   const turns: {
     turn: TranscriptTurn | CurrentTranscriptTurn;
     number: number;
@@ -167,7 +174,7 @@ const TranscriptTurnsView = ({
       }}
     >
       <span className="sr-only" role="status" aria-live="polite">
-        {announcement}
+        {announcement.text}
       </span>
       {!turns.length && !provisionalText && (
         <p className="empty col-span-full m-0 px-4 py-[.9rem]">{emptyMessage}</p>
