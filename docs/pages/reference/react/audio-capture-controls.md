@@ -3,17 +3,18 @@
 `AudioCaptureControls` from `@katakit/react` combines an audio-level indicator,
 a capture action, status, and optional error. Use its microphone mode for a direct
 Start action, single-source mode to choose one input (including microphone), or
-multiple-sources mode to choose several. The application supplies the state and
-owns every input.
+multiple-sources mode to present independently controlled inputs. The application
+supplies the state and owns every input.
 
 ![Inactive audio-level indicator, Upload clip selector, Start button, and Audio off status.](/widgets/audio-capture-controls.png)
 
-In the local docs viewer, choose a mode, then click Start or Pause to change
-simulated capture state. In the source modes, open the selector to preview options;
-choosing an option changes selection, not capture. The selected clip or tab card
-offers a simulated Upload file or Choose tab action. Choose Loading or Permission
-error to see disabled and alert states, or toggle Disabled. The fixture never
-requests audio access or starts capture.
+In the local docs viewer, choose a mode. Microphone and One source have a
+simulated Start/Pause button; choosing an option in One source changes selection,
+not capture. Multiple sources shows separate source meters and menus. Open Add
+source and preview an option without adding it; the card's explicit action
+simulates adding another instance. Try Ignore/Resume on a tab without changing a
+playing clip. Choose Loading or Permission error for disabled and alert states.
+The fixture never requests audio access or starts capture.
 
 ## Use AudioCaptureControls
 
@@ -78,51 +79,72 @@ function SimulatedSourceCapture() {
 }
 ```
 
-For `mode="multiple-sources"`, pass `values` (a controlled array, initially
-`[]` if nothing is selected) and `onSourcesChange` instead of `value` and
-`onSourceChange`. The selector stays open when a source is toggled, displays
-check marks for selected options, and disables Start until at least one source
-is selected. The application must be able to capture the chosen sources
-together; the widget does not mix audio streams.
+For `mode="multiple-sources"`, provide `sources` with a required host-wired
+`action` for each Add source card, and an `instances` array. An instance has a
+stable, unique `id`, a `source` matching an option, a visible `label` and `status`,
+`active`, optional `ignored`, `level` and `error`, and host-wired `actions` for its
+menu. Two instances can have the same source type (for example, two files or two
+tabs); they must have different IDs. This mode has no shared meter, Start button,
+`values`, or `onSourcesChange`. The widget does not open files, capture audio, mix
+streams, or create instances by itself.
+
+Previewing or choosing an Add source card changes only the description. The
+card's Upload file or Choose tab callback must request the browser chooser in
+that click; add an instance only after a valid file or audio-enabled tab grant.
+Cancellation leaves `instances` unchanged. An add error can be shown through
+`error`. Keep file and tab instances independent, including their resource
+lifetimes and transcript admission.
+
+For a file instance, supply Play/Pause and Remove actions; for a microphone,
+Start/Pause and Remove. A tab offers Ignore/Resume and Remove, not Pause or
+Replace. **Ignore keeps the browser tab shared** while the host stops admitting
+its audio; it drains audio already in flight, and Resume accepts only new audio
+without reopening the picker. Mark the instance `ignored` so its indicator is
+visibly inactive, and make `status` explain that it is still shared. Remove
+stops and drains only that instance before deleting it from `instances`. If the
+browser ends sharing, update or remove that instance; Resume cannot revive an
+ended grant. The widget's callbacks do not perform this resource work for you.
 
 Each source needs a unique string `value`, visible `label`, and `description`.
 Microphone can be one of the selectable sources in single-source mode; the direct
 microphone mode simply omits the selector.
-Single-source `value` and every multiple-sources `values` entry must match an
-option; `values` must not repeat a source. Selection callbacks fire only for a deliberate change, not a description
-preview or dismissal. In a real application, stop and drain the previous input
-before updating the selection; keep the capture action separate. Selecting a
-source does not request permission, open a file or tab picker, or accept consent.
+Single-source `value` must match an option. Its selection callback fires only
+for a deliberate change, not a description preview or dismissal. Stop and drain
+the previous input before updating that selection; keep the capture action
+separate. Selecting a source does not request permission, open a file or tab
+picker, or accept consent.
 
-Optionally give a source an `action` with a `label`, `onClick`, and optional
-`disabled` to put a host-wired button inside its description card. The button is
-disabled until that source is selected, and its click closes the card. Use it for
-Upload file or Choose tab after the previous source has stopped and drained. The
-host must open the file picker or request tab sharing directly in `onClick` to
-preserve the browser's user gesture. The outer capture button remains a separate
-host-wired control; omit redundant chooser behavior there.
+In One source, optionally give an option an `action` with a `label`, `onClick`,
+and optional `disabled` to put a host-wired button inside its description card.
+That button is disabled until the source is selected. In Multiple sources, each
+option requires an action and needs no prior selection. The host must open the
+file picker or request tab sharing directly in `onClick` to preserve the browser's
+user gesture. The outer capture button belongs only to Microphone and One source.
 
-The host determines `buttonText`, `status`, and what `onToggle` does during
-downloading, permission requests, cancellation, and retries. Set `disabled` while
-an operation must not be repeated; it disables both selection and the action and
-defaults to false. Pass an `error` string to show an error message, and clear it
-when the problem is resolved.
+For Microphone and One source, the host determines `buttonText`, `status`, and
+what `onToggle` does during downloads, permission requests, cancellation, and
+retries. Set `disabled` when the whole widget is unavailable; it disables the
+selector, capture action, and source menus. Disable one instance action using
+that action's own `disabled` property instead. Pass `error` for a host error,
+and clear it when the problem is resolved.
 
-`level` defaults to zero and follows the
+The direct `level` or an instance's `level` defaults to zero and follows the
 [indicator's normalization rules](microphone-indicator.md#configuration).
 
 ## Presentation and accessibility
 
-`buttonLabel` defaults to the visible `buttonText`; override it when the action
+In Microphone and One source, `buttonLabel` defaults to the visible `buttonText`; override it when the action
 needs a fuller accessible name. The native button supports keyboard activation.
 `status` is announced politely and describes the button. `error` is announced as
 an alert when present.
 
 In source modes, `sourceLabel` names the combobox. Arrow keys, Home/End, and
-initial-letter keys preview options; Enter chooses or toggles an option. Escape
-or moving focus outside dismisses without changing selection. Option descriptions
-are associated with their options for assistive technology; the multiple-sources
-list announces that it permits more than one selection.
+initial-letter keys preview options; Enter chooses the single source or previews
+an Add source card without invoking its action. Escape or moving focus outside
+dismisses without a change. Each source instance's named button opens its own
+menu. Arrow keys and Home/End move among enabled actions; Escape closes the
+menu and returns focus to that instance. The menu's button labels and `status`
+describe what the host will do; an ignored tab must not be described as stopped.
 
 The controls bundle their styles in a shadow root. They inherit the host's
 supported color, font, and radius variables with fallbacks. The nested
@@ -134,5 +156,7 @@ its supported color and size variables.
 The component does not acquire audio or manage resources in any mode. The
 application owns capture, permission and consent decisions, asynchronous source
 handoffs, failures, and cleanup. Unmounting removes the view; the capture owner
-must stop and dispose its inputs.
+must stop and dispose its inputs. Multiple-source hosts must be capable of
+running each displayed input independently; the Topic Detection demo remains
+single-source and does not implement this mode's capture owner.
 See [Developer widgets](../../developer-widgets.md) for the shared ownership model.

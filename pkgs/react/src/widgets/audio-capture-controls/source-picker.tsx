@@ -11,17 +11,27 @@ export type AudioCaptureSourceOption<Value extends string = string> = {
   action?: { label: string; onClick: () => void; disabled?: boolean };
 };
 
+/** The add-source menu needs a host action for each choice; choosing a description alone does nothing. */
+export type AudioCaptureAddSourceOption<Value extends string = string> =
+  AudioCaptureSourceOption<Value> & {
+    action: NonNullable<AudioCaptureSourceOption<Value>['action']>;
+  };
+
 type SourcePickerProps<Value extends string> = {
   label: string;
-  options: readonly AudioCaptureSourceOption<Value>[];
   disabled?: boolean;
   className?: string;
 } & (
-  | { mode: 'single'; value: Value; onChange: (value: Value) => void }
-  | { mode: 'multiple'; values: readonly Value[]; onChange: (values: Value[]) => void }
+  | {
+      mode: 'single';
+      options: readonly AudioCaptureSourceOption<Value>[];
+      value: Value;
+      onChange: (value: Value) => void;
+    }
+  | { mode: 'add'; options: readonly AudioCaptureAddSourceOption<Value>[] }
 );
 
-/** Selection UI inside capture controls; it never starts capture. */
+/** Previewing a source is passive; only its host-wired card action may start capture. */
 export const SourcePicker = <Value extends string>(props: SourcePickerProps<Value>) => {
   const { label, options, disabled = false, className } = props;
   if (!options.length) throw new Error('AudioCaptureControls requires at least one source');
@@ -29,13 +39,6 @@ export const SourcePicker = <Value extends string>(props: SourcePickerProps<Valu
     throw new Error('AudioCaptureControls source values must be unique');
   if (props.mode === 'single' && !options.some(option => option.value === props.value))
     throw new Error('AudioCaptureControls selected source must match an option');
-  if (
-    props.mode === 'multiple' &&
-    props.values.some(value => !options.some(o => o.value === value))
-  )
-    throw new Error('AudioCaptureControls selected sources must match options');
-  if (props.mode === 'multiple' && new Set(props.values).size !== props.values.length)
-    throw new Error('AudioCaptureControls selected sources must be unique');
 
   const id = useId();
   const [root, setRoot] = useState<ShadowRoot | null>(null);
@@ -45,30 +48,23 @@ export const SourcePicker = <Value extends string>(props: SourcePickerProps<Valu
   const card = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState<Value>(
-    props.mode === 'single' ? props.value : (props.values[0] ?? options[0]!.value)
+    props.mode === 'single' ? props.value : options[0]!.value
   );
   const [position, setPosition] = useState({ left: 0, above: false });
   const current = options.find(option => option.value === preview) ?? options[0]!;
-  const selected = (value: Value) =>
-    props.mode === 'single' ? props.value === value : props.values.includes(value);
+  const selected = (value: Value) => props.mode === 'single' && props.value === value;
   const selectionText =
     props.mode === 'single'
       ? options.find(option => option.value === props.value)!.label
-      : props.values.length === 0
-        ? 'Choose audio sources'
-        : props.values.length === 1
-          ? options.find(option => option.value === props.values[0])!.label
-          : `${props.values.length} sources selected`;
+      : 'Add source';
   const expanded = open && !disabled;
   const setHost = useCallback((node: HTMLDivElement | null) => {
     host.current = node;
     if (node) setRoot(node.shadowRoot ?? node.attachShadow({ mode: 'open' }));
   }, []);
   const commit = (next: Value) => {
-    if (props.mode === 'multiple') {
-      props.onChange(
-        selected(next) ? props.values.filter(value => value !== next) : [...props.values, next]
-      );
+    if (props.mode === 'add') {
+      setPreview(next);
       return;
     }
     setOpen(false);
@@ -119,7 +115,7 @@ export const SourcePicker = <Value extends string>(props: SourcePickerProps<Valu
   }, [expanded, current.description, root]);
 
   return (
-    <div ref={setHost} className={className} data-katakit-source-picker="">
+    <div ref={setHost} className={className} data-mode={props.mode} data-katakit-source-picker="">
       {root &&
         createPortal(
           <>
@@ -151,9 +147,7 @@ export const SourcePicker = <Value extends string>(props: SourcePickerProps<Valu
                 className="trigger"
                 disabled={disabled}
                 onClick={() => {
-                  setPreview(
-                    props.mode === 'single' ? props.value : (props.values[0] ?? options[0]!.value)
-                  );
+                  setPreview(props.mode === 'single' ? props.value : options[0]!.value);
                   setOpen(!expanded);
                 }}
                 onKeyDown={event => {
@@ -161,11 +155,7 @@ export const SourcePicker = <Value extends string>(props: SourcePickerProps<Valu
                     event.preventDefault();
                     if (expanded) move(event.key === 'ArrowDown' ? 1 : -1);
                     else {
-                      setPreview(
-                        props.mode === 'single'
-                          ? props.value
-                          : (props.values[0] ?? options[0]!.value)
-                      );
+                      setPreview(props.mode === 'single' ? props.value : options[0]!.value);
                       setOpen(true);
                     }
                   } else if (expanded && event.key === 'Home') {
@@ -195,13 +185,7 @@ export const SourcePicker = <Value extends string>(props: SourcePickerProps<Valu
                   style={{ left: position.left }}
                   data-above={position.above}
                 >
-                  <div
-                    id={id}
-                    className="options"
-                    role="listbox"
-                    aria-label={label}
-                    aria-multiselectable={props.mode === 'multiple' || undefined}
-                  >
+                  <div id={id} className="options" role="listbox" aria-label={label}>
                     {options.map((option, index) => (
                       <button
                         key={option.value}
@@ -209,7 +193,11 @@ export const SourcePicker = <Value extends string>(props: SourcePickerProps<Valu
                         type="button"
                         role="option"
                         aria-label={option.label}
-                        aria-selected={selected(option.value)}
+                        aria-selected={
+                          props.mode === 'single'
+                            ? selected(option.value)
+                            : option.value === current.value
+                        }
                         aria-describedby={`${id}-${index}-description`}
                         className="option"
                         data-preview={option.value === current.value}
@@ -231,7 +219,11 @@ export const SourcePicker = <Value extends string>(props: SourcePickerProps<Valu
                       <button
                         type="button"
                         className="source-action"
-                        disabled={disabled || current.action.disabled || !selected(current.value)}
+                        disabled={
+                          disabled ||
+                          current.action.disabled ||
+                          (props.mode === 'single' && !selected(current.value))
+                        }
                         onClick={() => {
                           current.action?.onClick();
                           setOpen(false);

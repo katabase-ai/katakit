@@ -1,6 +1,11 @@
-import { useId, useState, type ComponentProps, type ReactNode } from 'react';
+import { useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Select } from '@base-ui/react/select';
-import { AudioCaptureControls, MicrophoneIndicator, TranscriptTurns } from '@katakit/react';
+import {
+  AudioCaptureControls,
+  MicrophoneIndicator,
+  TranscriptTurns,
+  type AudioCaptureInstance,
+} from '@katakit/react';
 import './widget-previews.css';
 
 const transcriptLines = [
@@ -321,7 +326,19 @@ const CapturePreview = () => {
     'single-source'
   );
   const [source, setSource] = useState<(typeof audioSourceOptions)[number]['value']>('clip');
-  const [sources, setSources] = useState<('microphone' | 'clip' | 'tab')[]>(['microphone']);
+  type Source = (typeof audioSourceOptions)[number]['value'];
+  type PreviewInstance = {
+    id: string;
+    source: Source;
+    label: string;
+    active: boolean;
+    ignored?: boolean;
+  };
+  const nextId = useRef(3);
+  const [instances, setInstances] = useState<PreviewInstance[]>([
+    { id: 'tab-1', source: 'tab', label: 'Shared tab', active: true },
+    { id: 'clip-2', source: 'clip', label: 'Speech.wav', active: true },
+  ]);
   const [disabled, setDisabled] = useState(false);
   const busy = scenario === 'loading';
   const failed = scenario === 'error';
@@ -337,6 +354,74 @@ const CapturePreview = () => {
           },
         }
   );
+  const updateInstance = (id: string, change: Partial<PreviewInstance>) =>
+    setInstances(current =>
+      current.map(instance => (instance.id === id ? { ...instance, ...change } : instance))
+    );
+  const removeInstance = (id: string) =>
+    setInstances(current => current.filter(instance => instance.id !== id));
+  const addSources = audioSourceOptions.map(option => ({
+    ...option,
+    action: {
+      label:
+        option.value === 'microphone'
+          ? 'Add microphone'
+          : option.value === 'clip'
+            ? 'Upload file'
+            : 'Choose tab',
+      onClick: () => {
+        const id = nextId.current++;
+        // Simulate a completed file/tab choice; no browser permission or capture occurs.
+        setInstances(current => [
+          ...current,
+          {
+            id: `${option.value}-${id}`,
+            source: option.value,
+            label:
+              option.value === 'clip'
+                ? `Clip ${id}.wav`
+                : option.value === 'tab'
+                  ? `Shared tab ${id}`
+                  : `Microphone ${id}`,
+            active: option.value !== 'microphone',
+          },
+        ]);
+      },
+    },
+  }));
+  const presentedInstances: AudioCaptureInstance<Source>[] = instances.map(instance => ({
+    ...instance,
+    status: instance.ignored
+      ? 'Ignored — tab still shared'
+      : instance.active
+        ? 'Transcribing'
+        : instance.source === 'microphone'
+          ? 'Ready'
+          : 'Paused',
+    level: instance.active && !instance.ignored ? 0.36 : 0,
+    actions: [
+      {
+        label:
+          instance.source === 'tab'
+            ? instance.ignored
+              ? 'Resume'
+              : 'Ignore'
+            : instance.active
+              ? 'Pause'
+              : instance.source === 'clip'
+                ? 'Play'
+                : 'Start',
+        onClick: () =>
+          updateInstance(
+            instance.id,
+            instance.source === 'tab'
+              ? { ignored: !instance.ignored, active: !!instance.ignored }
+              : { active: !instance.active }
+          ),
+      },
+      { label: 'Remove', destructive: true, onClick: () => removeInstance(instance.id) },
+    ],
+  }));
   const common = {
     active,
     level: 0.36,
@@ -417,15 +502,12 @@ const CapturePreview = () => {
             />
           ) : (
             <AudioCaptureControls
-              {...common}
               mode="multiple-sources"
-              sources={presentedSources}
-              sourceLabel="Audio sources"
-              values={sources}
-              onSourcesChange={next => {
-                setActive(false);
-                setSources(next);
-              }}
+              sources={addSources}
+              sourceLabel="Add audio source"
+              instances={presentedInstances}
+              disabled={busy || disabled}
+              error={failed ? 'Audio access was denied (simulated).' : undefined}
             />
           )}
         </div>

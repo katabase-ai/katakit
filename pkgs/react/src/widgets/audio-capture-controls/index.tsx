@@ -1,13 +1,18 @@
 import { useCallback, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MicrophoneIndicator } from '../microphone-indicator';
-import { SourcePicker, type AudioCaptureSourceOption } from './source-picker';
+import { SourceInstance, type AudioCaptureInstance } from './source-instance';
+import {
+  SourcePicker,
+  type AudioCaptureAddSourceOption,
+  type AudioCaptureSourceOption,
+} from './source-picker';
 import { audioCaptureControlsStyles } from './styles';
 
-export type { AudioCaptureSourceOption } from './source-picker';
+export type { AudioCaptureSourceOption, AudioCaptureAddSourceOption } from './source-picker';
+export type { AudioCaptureInstance, AudioCaptureInstanceAction } from './source-instance';
 
-/** The host owns capture, source handoffs, permissions and consent in every mode. */
-export type AudioCaptureControlsProps<Value extends string = string> = {
+type DirectCaptureProps = {
   active: boolean;
   level?: number;
   /** Visible button text, including any loading or retry wording chosen by the host. */
@@ -16,22 +21,24 @@ export type AudioCaptureControlsProps<Value extends string = string> = {
   buttonLabel?: string;
   /** Description announced when focus reaches the button and as a status update. */
   status: string;
-  /** Optional error reported by the host, announced as an alert. */
-  error?: string;
-  /** Disables both the source selector (if present) and the capture action. */
-  disabled?: boolean;
   onToggle: () => void;
+};
+
+/** The host owns capture, source handoffs, permissions and consent in every mode. */
+export type AudioCaptureControlsProps<Value extends string = string> = {
+  /** Disables selection and source menus while the host is unavailable. */
+  disabled?: boolean;
+  /** Optional host error, for example when adding a source fails. */
+  error?: string;
 } & (
-  | {
+  | (DirectCaptureProps & {
       mode?: 'microphone';
       sources?: never;
       sourceLabel?: never;
       value?: never;
       onSourceChange?: never;
-      values?: never;
-      onSourcesChange?: never;
-    }
-  | {
+    })
+  | (DirectCaptureProps & {
       mode: 'single-source';
       /** Described alternatives; at least one with a unique value. */
       sources: readonly AudioCaptureSourceOption<Value>[];
@@ -39,17 +46,20 @@ export type AudioCaptureControlsProps<Value extends string = string> = {
       value: Value;
       /** Selection only; stop/drain the old input before updating value. */
       onSourceChange: (value: Value) => void;
-      values?: never;
-      onSourcesChange?: never;
-    }
+    })
   | {
       mode: 'multiple-sources';
-      /** Described sources that the host can capture together. */
-      sources: readonly AudioCaptureSourceOption<Value>[];
+      /** Each add-source choice has a direct host action. Previewing never invokes it. */
+      sources: readonly AudioCaptureAddSourceOption<Value>[];
       sourceLabel: string;
-      values: readonly Value[];
-      /** Selection only; the host owns any active input changes. */
-      onSourcesChange: (values: Value[]) => void;
+      /** Captured instances; IDs are unique even when source types repeat. */
+      instances: readonly AudioCaptureInstance<Value>[];
+      active?: never;
+      level?: never;
+      buttonText?: never;
+      buttonLabel?: never;
+      status?: never;
+      onToggle?: never;
       value?: never;
       onSourceChange?: never;
     }
@@ -59,8 +69,18 @@ export type AudioCaptureControlsProps<Value extends string = string> = {
 export const AudioCaptureControls = <Value extends string>(
   props: AudioCaptureControlsProps<Value>
 ) => {
-  const { active, level, buttonText, buttonLabel, status, error, disabled, onToggle } = props;
+  const { error, disabled } = props;
   const statusId = useId();
+  if (props.mode === 'multiple-sources') {
+    if (new Set(props.instances.map(instance => instance.id)).size !== props.instances.length)
+      throw new Error('AudioCaptureControls instance IDs must be unique');
+    if (
+      props.instances.some(
+        instance => !props.sources.some(source => source.value === instance.source)
+      )
+    )
+      throw new Error('AudioCaptureControls instance source must match an add-source option');
+  }
   const [root, setRoot] = useState<ShadowRoot | null>(null);
   const host = useCallback((node: HTMLDivElement | null) => {
     if (node) setRoot(node.shadowRoot ?? node.attachShadow({ mode: 'open' }));
@@ -71,47 +91,56 @@ export const AudioCaptureControls = <Value extends string>(
         createPortal(
           <>
             <style>{audioCaptureControlsStyles}</style>
-            <div className="controls">
-              <MicrophoneIndicator active={active} level={level} />
-              {props.mode === 'single-source' && (
+            {props.mode === 'multiple-sources' ? (
+              <div className="multi-controls">
+                {props.instances.length ? (
+                  <ul className="source-list" aria-label="Audio sources">
+                    {props.instances.map(instance => (
+                      <SourceInstance key={instance.id} instance={instance} disabled={disabled} />
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="empty-status" role="status">
+                    No sources added
+                  </p>
+                )}
                 <SourcePicker
-                  mode="single"
+                  mode="add"
                   className="source-picker"
                   label={props.sourceLabel}
                   options={props.sources}
-                  value={props.value}
-                  onChange={props.onSourceChange}
                   disabled={disabled}
                 />
-              )}
-              {props.mode === 'multiple-sources' && (
-                <SourcePicker
-                  mode="multiple"
-                  className="source-picker"
-                  label={props.sourceLabel}
-                  options={props.sources}
-                  values={props.values}
-                  onChange={props.onSourcesChange}
+              </div>
+            ) : (
+              <div className="controls">
+                <MicrophoneIndicator active={props.active} level={props.level} />
+                {props.mode === 'single-source' && (
+                  <SourcePicker
+                    mode="single"
+                    className="source-picker"
+                    label={props.sourceLabel}
+                    options={props.sources}
+                    value={props.value}
+                    onChange={props.onSourceChange}
+                    disabled={disabled}
+                  />
+                )}
+                <button
+                  type="button"
+                  className="capture-action"
                   disabled={disabled}
-                />
-              )}
-              <button
-                type="button"
-                className="capture-action"
-                disabled={
-                  disabled ||
-                  (props.mode === 'multiple-sources' && props.values.length === 0 && !active)
-                }
-                onClick={onToggle}
-                aria-label={buttonLabel}
-                aria-describedby={statusId}
-              >
-                {buttonText}
-              </button>
-              <span id={statusId} className="status" role="status">
-                {status}
-              </span>
-            </div>
+                  onClick={props.onToggle}
+                  aria-label={props.buttonLabel}
+                  aria-describedby={statusId}
+                >
+                  {props.buttonText}
+                </button>
+                <span id={statusId} className="status" role="status">
+                  {props.status}
+                </span>
+              </div>
+            )}
             {error && (
               <p className="error" role="alert">
                 {error}

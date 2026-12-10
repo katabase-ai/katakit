@@ -42,6 +42,7 @@ export const audioSourcePickerStyles = `
   transform: rotate(45deg); visibility: hidden;
 }
 .option[aria-selected='true']::before { visibility: visible; }
+:host([data-mode='add']) .option::before { visibility: hidden; }
 .option[data-preview='true'] {
   background: var(--color-accent-wash, #e8f0fd);
   color: var(--color-accent-deep, var(--color-ink, #164d9c));
