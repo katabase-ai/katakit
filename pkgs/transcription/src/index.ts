@@ -2,6 +2,8 @@ import type {
   TranscriptionState,
   EngineSession,
   TranscriptionCallbacks,
+  TranscriptionSegment,
+  TranscriptionTurn,
   Transcriber,
   TranscriptionEngine,
 } from './types';
@@ -13,6 +15,7 @@ export type {
   TranscriptionSegment,
   TranscriptionState,
   TranscriptionCallbacks,
+  TranscriptionTurn,
   Transcriber,
   TranscriptionEngine,
   EngineEvents,
@@ -116,8 +119,18 @@ export const createTranscriber = (
       onProvisional: (text: string) => {
         if (!disposed && !failure) options.onProvisional?.(text);
       },
-      onFinal: (segment: Parameters<TranscriptionCallbacks['onFinal']>[0]) => {
-        if (!disposed && !failure) options.onFinal(segment);
+      onFinal: (segment: TranscriptionSegment) => {
+        if (!disposed && !failure) {
+          try {
+            options.onUtterance?.(segment);
+          } finally {
+            // A failing optional observer must not swallow the legacy final result.
+            options.onFinal(segment);
+          }
+        }
+      },
+      onTurn: (turn: TranscriptionTurn) => {
+        if (!disposed && !failure) options.onTurn?.(turn);
       },
       onError: fail,
     };

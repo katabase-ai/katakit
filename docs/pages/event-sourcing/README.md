@@ -11,4 +11,8 @@ or migrate one that currently keeps mutable content in a store or component stat
 3. [Migrate an existing application](migration.md): inventory existing writers,
    decide what happens to saved data, and cut over one feature at a time.
 
+The [transcription architecture draft](transcription-architecture.md) applies the design
+method to recognition observations and turn boundaries. It records proposed contracts and
+open decisions, not the current public API.
+
 For the precise runtime and effect APIs, see the [core reference](../reference/core.md).

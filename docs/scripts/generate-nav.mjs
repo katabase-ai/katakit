@@ -21,8 +21,15 @@ const conceptOrder = [
   'plugins.md',
   'persistence.md',
   'templates.md',
+  'conversations-and-transcripts.md',
+  'speech-recognition.md',
 ];
-const eventSourcingOrder = ['designing.md', 'implementation-standards.md', 'migration.md'];
+const eventSourcingOrder = [
+  'designing.md',
+  'transcription-architecture.md',
+  'implementation-standards.md',
+  'migration.md',
+];
 const contributingOrder = [
   'how-to-get-started.md',
   'how-we-design-features-and-changes.md',

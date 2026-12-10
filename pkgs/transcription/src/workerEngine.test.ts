@@ -41,11 +41,21 @@ describe('library-owned recognition worker', () => {
     worker.autoStart = false;
     const results: TranscriptionSegment[] = [];
     const onStop = vi.fn();
+    const onTurn = vi.fn();
+    const deliveries: string[] = [];
     const states: TranscriptionState[] = [];
     const model = createTranscriber({
       engine: engine(worker),
-      onFinal: result => results.push(result),
-      onStop,
+      onUtterance: result => deliveries.push(`utterance:${result.id}`),
+      onFinal: result => {
+        results.push(result);
+        deliveries.push(`final:${result.id}`);
+      },
+      onTurn,
+      onStop: () => {
+        deliveries.push('stop');
+        onStop();
+      },
       onState: state => states.push(state),
     });
     const start = model.start({ sourceId: 'input' });
@@ -73,6 +83,8 @@ describe('library-owned recognition worker', () => {
     await stop;
     expect(results).toEqual([{ sourceId: 'input', id: '1', text: 'Tail.' }]);
     expect(onStop).toHaveBeenCalledOnce();
+    expect(deliveries).toEqual(['utterance:1', 'final:1', 'stop']);
+    expect(onTurn).not.toHaveBeenCalled();
     worker.autoStart = true;
     await model.start();
     expect(worker.requests.filter(request => request.type === 'load')).toHaveLength(1);
@@ -110,6 +122,29 @@ describe('library-owned recognition worker', () => {
     await model.dispose();
   });
 
+  it('forwards evidenced turns in worker message order before the stop acknowledgment', async () => {
+    const worker = new FakeWorker();
+    const delivered: string[] = [];
+    const model = createTranscriber({
+      engine: engine(worker),
+      onUtterance: segment => delivered.push(`utterance:${segment.id}`),
+      onFinal: segment => delivered.push(`final:${segment.id}`),
+      onTurn: turn => delivered.push(`turn:${turn.sourceId}:${turn.endMs}`),
+      onStop: () => delivered.push('stop'),
+    });
+    await model.start({ sourceId: 'session' });
+    const stop = model.stop();
+    await vi.waitFor(() => expect(worker.requests.at(-1)?.type).toBe('stop'));
+    worker.send({ type: 'final', segment: { id: '1', sourceId: 'session', text: 'Hello' } });
+    worker.send({ type: 'turn', turn: { sourceId: 'session', endMs: 450 } });
+    const request = worker.requests.at(-1)!;
+    if (request.type !== 'stop') throw new Error('Expected a stop request');
+    worker.send({ type: 'complete', id: request.id });
+    await stop;
+    expect(delivered).toEqual(['utterance:1', 'final:1', 'turn:session:450', 'stop']);
+    await model.dispose();
+  });
+
   it('rejects pending loading and releases a failed worker before a fresh owner retries', async () => {
     const first = new FakeWorker();
     first.autoLoad = false;
@@ -141,7 +176,9 @@ describe('library-owned recognition worker', () => {
   it('unblocks a failed drain and ignores results from the terminated worker', async () => {
     const worker = new FakeWorker();
     const onFinal = vi.fn();
-    const model = createTranscriber({ engine: engine(worker), onFinal });
+    const onTurn = vi.fn();
+    const onUtterance = vi.fn();
+    const model = createTranscriber({ engine: engine(worker), onFinal, onTurn, onUtterance });
     await model.start();
     const stop = model.stop();
     const rejected = (async () => {
@@ -152,7 +189,10 @@ describe('library-owned recognition worker', () => {
     await rejected;
     await model.dispose();
     worker.send({ type: 'final', segment: { sourceId: 'late', id: '1', text: 'late' } });
+    worker.send({ type: 'turn', turn: { sourceId: 'late' } });
     expect(onFinal).not.toHaveBeenCalled();
+    expect(onUtterance).not.toHaveBeenCalled();
+    expect(onTurn).not.toHaveBeenCalled();
     expect(worker.terminate).toHaveBeenCalledOnce();
   });
 });

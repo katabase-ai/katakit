@@ -44,16 +44,18 @@ describe('generic transcription worker runtime', () => {
       stop: () => {
         calls.push('stop');
         sink.onFinal({ sourceId, id: '1', text: 'Final.' });
+        sink.onTurn({ sourceId, endMs: 1800 });
       },
       close: vi.fn(),
     });
     await vi.waitFor(() => expect(messages.at(-1)).toEqual({ type: 'complete', id: 2 }));
     expect(calls).toEqual(['start', 'write', 'stop']);
     expect(messages).toContainEqual({ type: 'provisional', text: 'preview' });
-    expect(messages.at(-2)).toEqual({
+    expect(messages.at(-3)).toEqual({
       type: 'final',
       segment: { sourceId: 'session', id: '1', text: 'Final.' },
     });
+    expect(messages.at(-2)).toEqual({ type: 'turn', turn: { sourceId: 'session', endMs: 1800 } });
     send({ type: 'dispose', id: 3 });
     await vi.waitFor(() => expect(messages.at(-1)).toEqual({ type: 'complete', id: 3 }));
     expect((await loaded.promise).close).toHaveBeenCalledOnce();
