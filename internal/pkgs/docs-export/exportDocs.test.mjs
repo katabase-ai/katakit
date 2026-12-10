@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { exportDocs, guideSlug, rewriteLinks } from './exportDocs.mjs';
@@ -51,6 +51,17 @@ test('export contains authored pages but no generated API pages or files', async
     assert.ok(manifest.pages.every(page => !page.slug.startsWith('api/')));
     assert.equal(existsSync(join(output, 'content/api')), false);
     assert.equal(existsSync(join(output, '.reference')), false);
+    const core = manifest.pages.find(page => page.sourcePath === 'docs/pages/reference/core.md');
+    const hook = manifest.pages.find(
+      page => page.sourcePath === 'docs/pages/reference/react/use-observable.md'
+    );
+    assert.ok(core);
+    assert.ok(hook);
+    assert.match(
+      await readFile(join(output, core.file), 'utf8'),
+      /^---\nsubjectMaturity:\n  kind: feature\n  level: unknown\n---\n/
+    );
+    assert.doesNotMatch(await readFile(join(output, hook.file), 'utf8'), /subjectMaturity:/);
     assert.ok(
       manifest.packages
         .find(entry => entry.package === '@katakit/core')

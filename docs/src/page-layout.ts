@@ -1,4 +1,4 @@
-import type { Maturity } from './maturity';
+import type { Maturity, SubjectMaturity } from './maturity';
 
 // The small HTML-tree shape we inspect and create; no dependency on a renderer's private types.
 type HtmlNode = {
@@ -67,6 +67,63 @@ const tocList = (headings: Heading[]): HtmlNode =>
     })
   );
 
+const maturityBadge = ({
+  label,
+  description,
+  level,
+  notes,
+  id,
+  href,
+}: {
+  label: string;
+  description: string;
+  level: string;
+  notes?: string;
+  id: string;
+  href: string;
+}): HtmlNode[] => [
+  element(
+    'span',
+    { className: ['docs-maturity-badge', `docs-maturity-badge--${level.replaceAll(' ', '-')}`] },
+    [
+      element('a', { href }, [text(`${label}: ${level[0].toUpperCase()}${level.slice(1)}`)]),
+      ...(notes
+        ? [
+            element(
+              'button',
+              {
+                type: 'button',
+                className: [
+                  'docs-maturity-info',
+                  ...(id === 'subject-maturity-note' ? ['docs-maturity-info--subject'] : []),
+                ],
+                popoverTarget: id,
+                ariaLabel: `Show ${description} maturity note`,
+              },
+              [text('ⓘ')]
+            ),
+          ]
+        : []),
+    ]
+  ),
+  ...(notes
+    ? [
+        element(
+          'div',
+          {
+            id,
+            popover: 'auto',
+            className: [
+              'docs-maturity-popover',
+              ...(id === 'subject-maturity-note' ? ['docs-maturity-popover--subject'] : []),
+            ],
+          },
+          [text(notes)]
+        ),
+      ]
+    : []),
+];
+
 /**
  * Run after rehype-slug: the contents links use the exact IDs of the rendered headings,
  * including duplicate titles and inline Markdown. Keep title/sidebar/body in reading order;
@@ -77,10 +134,12 @@ export const rehypePageLayout =
     sourceHref,
     markdownHref,
     maturity,
+    subjectMaturity,
   }: {
     sourceHref: string;
     markdownHref: string;
     maturity: Maturity;
+    subjectMaturity?: SubjectMaturity;
   }) =>
   (tree: HtmlNode) => {
     const nodes = tree.children ?? [];
@@ -101,42 +160,21 @@ export const rehypePageLayout =
         element('a', { href: markdownHref }, [text('View Markdown')]),
       ]),
       element('div', { className: ['docs-maturity'] }, [
-        element(
-          'span',
-          {
-            className: [
-              'docs-maturity-badge',
-              `docs-maturity-badge--${maturity.level.replaceAll(' ', '-')}`,
-            ],
-          },
-          [
-            element('a', { href: '/contributing/how-we-track-maturity-levels' }, [
-              text(`Docs: ${maturity.level[0].toUpperCase()}${maturity.level.slice(1)}`),
-            ]),
-            ...(maturity.notes
-              ? [
-                  element(
-                    'button',
-                    {
-                      type: 'button',
-                      className: ['docs-maturity-info'],
-                      popoverTarget: 'docs-maturity-note',
-                      ariaLabel: 'Show documentation maturity note',
-                    },
-                    [text('ⓘ')]
-                  ),
-                ]
-              : []),
-          ]
-        ),
-        ...(maturity.notes
-          ? [
-              element(
-                'div',
-                { id: 'docs-maturity-note', popover: 'auto', className: ['docs-maturity-popover'] },
-                [text(maturity.notes)]
-              ),
-            ]
+        ...maturityBadge({
+          label: 'Docs',
+          description: 'documentation',
+          ...maturity,
+          id: 'docs-maturity-note',
+          href: '/contributing/how-we-track-maturity-levels',
+        }),
+        ...(subjectMaturity
+          ? maturityBadge({
+              label: subjectMaturity.kind === 'feature' ? 'Feature' : 'Starter',
+              description: subjectMaturity.kind,
+              ...subjectMaturity,
+              id: 'subject-maturity-note',
+              href: '/contributing/how-we-track-maturity-levels#feature-and-starter-maturity',
+            })
           : []),
       ]),
     ]);

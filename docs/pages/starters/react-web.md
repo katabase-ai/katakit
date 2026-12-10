@@ -1,3 +1,9 @@
+---
+subjectMaturity:
+  kind: starter
+  level: unknown
+---
+
 # React application starter
 
 The [React starter](https://github.com/katabase-ai/katakit/tree/main/examples/starters/react-web) is a browser application that recognizes microphone speech locally with Moonshine Tiny and displays Katakit conversation turns. Its interface includes recording controls, provisional speech, and completed turns.

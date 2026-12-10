@@ -426,6 +426,15 @@
 .docs-maturity-badge--carefully-edited {
   color: var(--color-success);
 }
+.docs-maturity-badge--experimental {
+  color: var(--color-error);
+}
+.docs-maturity-badge--beta {
+  color: var(--color-accent-deep);
+}
+.docs-maturity-badge--stable {
+  color: var(--color-success);
+}
 .docs-maturity-popover {
   position: fixed;
   inset: auto;
@@ -448,6 +457,12 @@
 .docs-maturity-info {
   anchor-name: --docs-maturity-note;
 }
+.docs-maturity-info--subject {
+  anchor-name: --subject-maturity-note;
+}
+.docs-maturity-popover--subject {
+  position-anchor: --subject-maturity-note;
+}
 @supports not (top: anchor(bottom)) {
   .docs-maturity-popover {
     inset: 50% auto auto 50%;
@@ -458,6 +473,11 @@
   margin-top: var(--space-md);
   padding-top: var(--space-md);
   border-top: 1px solid var(--color-rule);
+}
+.docs-maturity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
 }
 .docs-provenance {
   display: flex;

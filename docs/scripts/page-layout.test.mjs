@@ -7,7 +7,7 @@ import rehypeSlug from 'rehype-slug';
 import remarkGfm from 'remark-gfm';
 import { rehypePageLayout } from '../src/page-layout.ts';
 
-const render = source =>
+const render = (source, subjectMaturity) =>
   renderToStaticMarkup(
     createElement(
       Markdown,
@@ -21,6 +21,7 @@ const render = source =>
               sourceHref: 'https://github.com/katabase-ai/katakit/blob/main/docs/pages/example.md',
               markdownHref: '/assets/example.md',
               maturity: { level: 'pure vibes' },
+              subjectMaturity,
             },
           ],
         ],
@@ -35,6 +36,7 @@ test('page contents link to actual rendered IDs, including inline formatting and
   assert.doesNotMatch(html, /Documentation maturity/);
   assert.match(html, /docs-maturity-badge--pure-vibes[^>]*><a[^>]*>Docs: Pure vibes<\/a><\/span>/);
   assert.doesNotMatch(html, /docs-maturity-info|docs-maturity-popover/);
+  assert.doesNotMatch(html, /Feature:|Starter:/);
   assert.match(
     html,
     /Authored-page preview[\s\S]*View Markdown<\/a><\/div><div class="docs-maturity">/
@@ -51,6 +53,57 @@ test('page contents link to actual rendered IDs, including inline formatting and
     /href="https:\/\/github\.com\/katabase-ai\/katakit\/blob\/main\/docs\/pages\/example.md"/
   );
   assert.match(html, /href="\/assets\/example.md">View Markdown/);
+});
+
+test('a canonical feature page shows a separate unknown rating without rating symbol pages', () => {
+  const html = render('# Core', { kind: 'feature', level: 'unknown' });
+  assert.match(html, /Docs: Pure vibes/);
+  assert.match(
+    html,
+    /href="\/contributing\/how-we-track-maturity-levels#feature-and-starter-maturity">Feature: Unknown<\/a>/
+  );
+  assert.doesNotMatch(html, /Starter:|subject-maturity-note/);
+});
+
+test('starter notes use an independent, escaped popover target', () => {
+  const html = render('# Starter', {
+    kind: 'starter',
+    level: 'experimental',
+    notes: 'Not tested in <a host>.',
+  });
+  assert.match(html, /Starter: Experimental/);
+  assert.match(html, /popoverTarget="subject-maturity-note"/);
+  assert.match(html, /aria-label="Show starter maturity note"/);
+  assert.match(html, /id="subject-maturity-note" popover="auto"/);
+  assert.match(html, /Not tested in &lt;a host&gt;\./);
+  assert.doesNotMatch(html, /id="docs-maturity-note"/);
+});
+
+test('documentation and subject notes retain separate popover targets', () => {
+  const html = renderToStaticMarkup(
+    createElement(
+      Markdown,
+      {
+        rehypePlugins: [
+          rehypeSlug,
+          [
+            rehypePageLayout,
+            {
+              sourceHref: '/source',
+              markdownHref: '/source.md',
+              maturity: { level: 'reviewed', notes: 'Docs reviewed.' },
+              subjectMaturity: { kind: 'starter', level: 'beta', notes: 'Host pending.' },
+            },
+          ],
+        ],
+      },
+      '# Starter'
+    )
+  );
+  assert.match(html, /popoverTarget="docs-maturity-note"/);
+  assert.match(html, /popoverTarget="subject-maturity-note"/);
+  assert.match(html, /id="docs-maturity-note" popover="auto"[^>]*>Docs reviewed\./);
+  assert.match(html, /id="subject-maturity-note" popover="auto"[^>]*>Host pending\./);
 });
 
 test('the badge links to the explanation and offers a note popover only when notes exist', () => {

@@ -1,3 +1,10 @@
+---
+subjectMaturity:
+  kind: starter
+  level: experimental
+  notes: A real chat host has not yet rendered this card.
+---
+
 # MCP App card — WIP
 
 The [MCP App starter](https://github.com/katabase-ai/katakit/tree/main/examples/starters/mcp-app) is **work in progress** and does **not** transcribe audio. Its current card adds typed sample notes to a Katakit-backed list in browser memory; a local browser preview and MCP stdio/resource tests exercise only that path. A real chat host has not rendered it in a manual test.
