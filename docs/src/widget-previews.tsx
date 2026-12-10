@@ -52,6 +52,12 @@ const scenarioOptions = [
   { value: 'loading', label: 'Loading (disabled)' },
   { value: 'error', label: 'Permission error' },
 ] as const;
+const sizeOptions = [
+  { value: 'large', label: 'Large' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'small', label: 'Small' },
+  { value: 'tiny', label: 'Tiny' },
+] as const;
 
 const PreviewSelect = <Value extends string>({
   label,
@@ -207,19 +213,12 @@ const TranscriptPreview = () => {
 const MicrophonePreview = () => {
   const [active, setActive] = useState(true);
   const [level, setLevel] = useState(0.36);
-  const [small, setSmall] = useState(false);
+  const [size, setSize] = useState<(typeof sizeOptions)[number]['value']>('medium');
   return (
     <section className="widget-preview" aria-label="MicrophoneIndicator preview">
       <PreviewControls
         configuration={
-          <label>
-            <input
-              type="checkbox"
-              checked={small}
-              onChange={event => setSmall(event.target.checked)}
-            />{' '}
-            Small
-          </label>
+          <PreviewSelect label="Size" value={size} items={sizeOptions} onValueChange={setSize} />
         }
         scenario={
           <>
@@ -248,7 +247,7 @@ const MicrophonePreview = () => {
         }
       />
       <div className="widget-preview-stage" data-widget-screenshot="microphone-indicator">
-        <MicrophoneIndicator active={active} level={level} size={small ? 'small' : 'default'} />
+        <MicrophoneIndicator active={active} level={level} size={size} />
       </div>
     </section>
   );

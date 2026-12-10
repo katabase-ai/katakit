@@ -6,7 +6,7 @@ level. It is a passive display of state supplied by the application.
 ![Active microphone indicator with a partially filled blue level glyph.](/widgets/microphone-indicator.png)
 
 The preview supplies an active state and a level of `0.36`. In the local docs
-viewer, adjust the simulated level, switch activity off, or try the smaller size.
+viewer, adjust the simulated level, switch activity off, or choose a size.
 No microphone is opened.
 
 ## Use MicrophoneIndicator
@@ -28,7 +28,9 @@ Pass a normalized level from 0 to 1. The display clamps out-of-range readings,
 ignores non-finite readings, and lifts quiet levels visually with a square-root
 response without changing the audio. Inactive state always displays zero.
 
-Use `size="small"` for a compact 32px indicator; the default is 44px.
+Choose `size="large"` (56px), `"medium"` (44px), `"small"` (32px), or
+`"tiny"` (24px). Omit `size` for the existing 44px default; `size="default"`
+remains a supported alias for medium.
 
 ## Presentation and accessibility
 
