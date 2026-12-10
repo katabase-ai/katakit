@@ -11,6 +11,14 @@
 .widget-preview-audio-source {
   width: min(100%, 15rem);
 }
+.widget-preview--audio-source {
+  /* The picker can place its menu above the trigger near the viewport bottom. */
+  overflow: visible;
+}
+.widget-preview--audio-source .widget-preview-stage {
+  min-height: 22rem;
+  border-radius: 0 0 var(--radius-input) var(--radius-input);
+}
 .widget-preview-toolbar {
   position: relative;
   padding: var(--space-md) var(--space-lg);

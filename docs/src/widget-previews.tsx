@@ -375,7 +375,10 @@ const AudioSourcePreview = () => {
   const [source, setSource] = useState<(typeof audioSourceOptions)[number]['value']>('microphone');
   const [disabled, setDisabled] = useState(false);
   return (
-    <section className="widget-preview" aria-label="AudioSourcePicker preview">
+    <section
+      className="widget-preview widget-preview--audio-source"
+      aria-label="AudioSourcePicker preview"
+    >
       <PreviewControls
         scenario={
           <label>
