@@ -67,6 +67,29 @@ const tocList = (headings: Heading[]): HtmlNode =>
     })
   );
 
+// Render only the authored empty fragment aliases; other raw HTML stays escaped.
+// The exported Markdown keeps these anchors for consumers outside the local viewer.
+const restoreFragmentAliases = (node: HtmlNode): void => {
+  if (!node.children) return;
+  const children: HtmlNode[] = [];
+  for (let index = 0; index < node.children.length; index++) {
+    const child = node.children[index];
+    const alias = child.type === 'raw' && /^<a id="([a-z][a-z0-9-]*)">$/.exec(child.value ?? '');
+    if (
+      alias &&
+      node.children[index + 1]?.type === 'raw' &&
+      node.children[index + 1].value === '</a>'
+    ) {
+      children.push(element('span', { id: alias[1], className: ['docs-fragment-alias'] }, []));
+      index++;
+    } else {
+      restoreFragmentAliases(child);
+      children.push(child);
+    }
+  }
+  node.children = children;
+};
+
 // Lucide icons inlined here so the local viewer does not need an icon dependency.
 const maturityIcon = (name: 'book-open' | 'box' | 'rocket'): HtmlNode => {
   const path = (d: string) => element('path', { d }, []);
@@ -212,6 +235,7 @@ export const rehypePageLayout =
     subjectMaturity?: SubjectMaturity;
   }) =>
   (tree: HtmlNode) => {
+    restoreFragmentAliases(tree);
     const nodes = tree.children ?? [];
     const title = nodes.find(node => node.tagName === 'h1');
     const headings = headingTree(nodes);

@@ -34,8 +34,10 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   See [How we track maturity levels](pages/contributing/how-we-track-maturity-levels.md).
 - `reference/core.md` owns the example, built-in event log, and ownership guidance,
   as well as the canonical Core rating. Its API pages live in `reference/core/` beneath
-  it in navigation. Keep existing overview sections usable and link directly to API
-  pages for their contracts. `reference/transcription.md` remains a single-page reference.
+  it in navigation. Preserve old overview fragments with empty `<a id="fragment"></a>`
+  aliases beside the corresponding API links when moving a heading; the local viewer
+  renders only that exact empty-anchor form. Link directly to API pages for their
+  contracts. `reference/transcription.md` remains a single-page reference.
   API pages do not inherit a subject rating.
 - Keep package README files focused on package setup and entry points; link to
   authored pages for extended explanations instead of maintaining duplicate prose.

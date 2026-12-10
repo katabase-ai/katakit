@@ -6,14 +6,7 @@ subjectMaturity:
 
 # @katakit/core
 
-`@katakit/core` connects typed plugins in a framework-independent runtime. Plugins expose streams of values, callable methods, and effects that react to stream values. The application owns the UI, inputs, storage, and external connections. The built-in event log records accepted facts so projections can reconstruct application content.
-
-Choose the reference for the part you are building:
-
-- [`makeKatakit`](core/make-katakit.md) — construct and start a runtime and look up registered plugins.
-- [Plugin definitions](core/plugins.md) — configure observables, methods, and effects.
-- [Effects](core/effects.md) — schedule handlers and avoid repeating live work during replay.
-- [Reactive helpers](core/reactive-helpers.md) — derive current values and collect stream deliveries.
+`@katakit/core` connects configured plugins in a framework-independent runtime. Plugins can expose streams of values, callable methods, and effects that react to streams. Every runtime includes an event log: methods can record events, and projections derive application content from those events. The application owns the UI, inputs, storage, external connections, and the runtime's lifetime.
 
 For a guided application, start with the [Tutorial](../concepts/README.md). The [Event Sourcing guide](../event-sourcing/README.md) covers domain events and projection design.
 
@@ -47,9 +40,7 @@ running.getMethods(EventLogPlugin).emitEvent({ type: 'message', text: 'Hello' })
 console.log(running.getObservables(MessageCountPlugin).count$.get()); // 1
 ```
 
-## makeKatakit
-
-See the [`makeKatakit` reference](core/make-katakit.md) for registration, start, and lookup behavior.
+`MessageCountPlugin` derives its count from the built-in log's event stream. The runtime registers the configured plugin, and `emitEvent` records the message; the projection updates without keeping a second writable count. See the [API references](#api-reference) for the runtime, plugin, effect, and reactive helper contracts.
 
 ## Built-in event log
 
@@ -72,18 +63,6 @@ console.log(events$.getAll().map(e => e.type)); // ['opened', 'closed']
 Core appends the payload with `meta.seq` (the prior event count) and `meta.timestamp` (a `Date`). The application validates external input before emitting it and validates complete recorded events before supplying `existingEvents`. The standalone `@katakit/event-log` package is retired.
 
 For event choices, replay-safe effects, and storage boundaries, see [designing event-sourced applications](../event-sourcing/designing.md).
-
-## makeKatakitPlugin
-
-See [plugin definitions](core/plugins.md) for callback contexts and dependency lookup.
-
-## makeEffect
-
-See [effects](core/effects.md) for handler scheduling, backpressure, and `skipReplay()`.
-
-## Reactive helpers
-
-See [reactive helpers](core/reactive-helpers.md) for `property`, `eager`, `evolve`, and replay utilities.
 
 ## Ownership and shutdown
 
@@ -118,3 +97,10 @@ running.stop();
 The host owns resources it creates outside Katakit. For example, stopping a microphone recording drains recognition and can leave the runtime available for another recording. At the end of the session, drain the input before stopping Katakit so plugins can process the last words.
 
 Unsubscribing a view releases that subscription. It does not release subscriptions made by `property`, `optionalProperty`, `eager`, or runtime effects. A long-lived application must explicitly bound the source streams and external work it owns.
+
+## API reference
+
+- <a id="makekatakit"></a>[`makeKatakit`](core/make-katakit.md) — construct and start a runtime; look up registered plugins.
+- <a id="makekatakitplugin"></a>[`makeKatakitPlugin`](core/plugins.md) — configure observables, methods, and effects.
+- <a id="makeeffect"></a>[`makeEffect`](core/effects.md) — schedule handlers and choose backpressure for live work.
+- <a id="reactive-helpers"></a>[Reactive helpers](core/reactive-helpers.md) — derive current values and handle replayed streams.

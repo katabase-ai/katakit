@@ -59,6 +59,19 @@ test('page contents link to actual rendered IDs, including inline formatting and
   assert.match(html, /href="\/assets\/example.md">View Markdown/);
 });
 
+test('empty fragment aliases remain navigable without cluttering contents or enabling raw HTML', () => {
+  const html = render(
+    '# Core\n\n## API reference\n\n- <a id="makekatakit"></a>[`makeKatakit`](core/make-katakit.md)\n\n<script>alert(1)</script>'
+  );
+  assert.match(
+    html,
+    /<span id="makekatakit" class="docs-fragment-alias"><\/span><a href="core\/make-katakit.md">/
+  );
+  assert.match(html, /href="#api-reference">API reference<\/a>/);
+  assert.doesNotMatch(html, /href="#makekatakit"|<script>/);
+  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+});
+
 test('a canonical feature page shows a separate unknown rating without rating symbol pages', () => {
   const html = render('# Core', { kind: 'feature', level: 'unknown' });
   assert.match(html, /popoverTarget="docs-maturity-card"/);

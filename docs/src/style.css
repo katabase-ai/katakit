@@ -220,6 +220,9 @@
   scroll-margin-top: var(--space-lg);
   overflow-wrap: anywhere;
 }
+.docs-fragment-alias {
+  scroll-margin-top: var(--space-lg);
+}
 .docs-body {
   min-width: 0;
 }

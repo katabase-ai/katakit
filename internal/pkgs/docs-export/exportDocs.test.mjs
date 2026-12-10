@@ -72,6 +72,7 @@ test('export contains authored pages but no generated API pages or files', async
     );
     assert.match(await readFile(join(output, core.file), 'utf8'), /## Built-in event log/);
     assert.match(await readFile(join(output, core.file), 'utf8'), /## Ownership and shutdown/);
+    assert.match(await readFile(join(output, core.file), 'utf8'), /<a id="makekatakit"><\/a>/);
     assert.doesNotMatch(await readFile(join(output, hook.file), 'utf8'), /subjectMaturity:/);
     assert.doesNotMatch(await readFile(join(output, coreTopic.file), 'utf8'), /subjectMaturity:/);
     assert.ok(
