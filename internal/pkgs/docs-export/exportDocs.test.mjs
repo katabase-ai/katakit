@@ -32,7 +32,7 @@ test('missing local content fails instead of becoming an external or default-pag
 });
 
 test('authored front matter survives link rewriting as front matter', () => {
-  const yaml = '---\nmaturity:\n  level: beta\n  notes: Review in progress.\n---\n';
+  const yaml = '---\nmaturity:\n  level: reviewed\n  notes: Review in progress.\n---\n';
   const markdown = rewriteLinks({
     markdown: `${yaml}\n# Example\n\n[Guide](next.md)`,
     file: 'example.md',

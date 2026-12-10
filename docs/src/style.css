@@ -420,13 +420,10 @@
   outline-offset: 2px;
   border-radius: 999px;
 }
-.docs-maturity-badge--experimental {
-  color: var(--color-error);
-}
-.docs-maturity-badge--beta {
+.docs-maturity-badge--reviewed {
   color: var(--color-accent-deep);
 }
-.docs-maturity-badge--approved {
+.docs-maturity-badge--carefully-edited {
   color: var(--color-success);
 }
 .docs-maturity-popover {

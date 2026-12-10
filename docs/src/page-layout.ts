@@ -103,7 +103,12 @@ export const rehypePageLayout =
       element('div', { className: ['docs-maturity'] }, [
         element(
           'span',
-          { className: ['docs-maturity-badge', `docs-maturity-badge--${maturity.level}`] },
+          {
+            className: [
+              'docs-maturity-badge',
+              `docs-maturity-badge--${maturity.level.replaceAll(' ', '-')}`,
+            ],
+          },
           [
             element('a', { href: '/contributing/how-we-track-maturity-levels' }, [
               text(`Docs: ${maturity.level[0].toUpperCase()}${maturity.level.slice(1)}`),

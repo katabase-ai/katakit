@@ -14,13 +14,13 @@ test('all authored pages have valid maturity metadata', () => {
   }
 });
 
-test('untagged pages show unknown without changing their Markdown', () => {
+test('untagged pages default to pure vibes without changing their Markdown', () => {
   const markdown = '# A page\n\n---\n\nContent';
-  assert.deepEqual(parseMaturity(markdown), { markdown, maturity: { level: 'unknown' } });
+  assert.deepEqual(parseMaturity(markdown), { markdown, maturity: { level: 'pure vibes' } });
 });
 
 test('front matter is removed and the allowed maturity levels are retained', () => {
-  for (const level of ['experimental', 'beta', 'approved']) {
+  for (const level of ['pure vibes', 'reviewed', 'carefully edited']) {
     assert.deepEqual(parseMaturity(`---\nmaturity:\n  level: ${level}\n---\n\n# A page`), {
       markdown: '\n# A page',
       maturity: { level },
@@ -31,28 +31,29 @@ test('front matter is removed and the allowed maturity levels are retained', () 
 test('notes are optional and kept as plain text', () => {
   assert.deepEqual(
     parseMaturity(
-      '---\nmaturity:\n  notes: Check the API: details may change.\n  level: beta\n---\n# Title'
+      '---\nmaturity:\n  notes: Check the API: details may change.\n  level: reviewed\n---\n# Title'
     ),
     {
       markdown: '# Title',
-      maturity: { level: 'beta', notes: 'Check the API: details may change.' },
+      maturity: { level: 'reviewed', notes: 'Check the API: details may change.' },
     }
   );
   assert.deepEqual(parseMaturity('---\ntitle: Example\n---\n# Title'), {
     markdown: '# Title',
-    maturity: { level: 'unknown' },
+    maturity: { level: 'pure vibes' },
   });
 });
 
-test('invalid or incomplete maturity values fail rather than silently appearing unknown', () => {
+test('invalid or incomplete maturity values fail rather than silently defaulting', () => {
   for (const yaml of [
     'maturity:\n  level: stable',
     'maturity:',
     'maturity:\n  notes: Missing level',
-    'maturity:\n  level: beta\n  level: approved',
-    'maturity:\n  level: beta\nmaturity:\n  level: approved',
-    'maturity:\n  level: beta\n  unsupported: value',
-    'maturity: beta',
+    'maturity:\n  level: beta',
+    'maturity:\n  level: reviewed\n  level: carefully edited',
+    'maturity:\n  level: reviewed\nmaturity:\n  level: carefully edited',
+    'maturity:\n  level: reviewed\n  unsupported: value',
+    'maturity: reviewed',
   ]) {
     assert.throws(() => parseMaturity(`---\n${yaml}\n---\n# Title`));
   }

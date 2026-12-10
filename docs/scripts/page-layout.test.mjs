@@ -20,7 +20,7 @@ const render = source =>
             {
               sourceHref: 'https://github.com/katabase-ai/katakit/blob/main/docs/pages/example.md',
               markdownHref: '/assets/example.md',
-              maturity: { level: 'unknown' },
+              maturity: { level: 'pure vibes' },
             },
           ],
         ],
@@ -33,7 +33,7 @@ test('page contents link to actual rendered IDs, including inline formatting and
   const html = render('# Example\n\nIntro.\n\n## Use `foo`\n\n### **Nested**\n\n## Use `foo`');
   assert.match(html, /<h1 id="example">Example<\/h1><aside/);
   assert.doesNotMatch(html, /Documentation maturity/);
-  assert.match(html, /docs-maturity-badge--unknown[^>]*><a[^>]*>Docs: Unknown<\/a><\/span>/);
+  assert.match(html, /docs-maturity-badge--pure-vibes[^>]*><a[^>]*>Docs: Pure vibes<\/a><\/span>/);
   assert.doesNotMatch(html, /docs-maturity-info|docs-maturity-popover/);
   assert.match(
     html,
@@ -65,7 +65,7 @@ test('the badge links to the explanation and offers a note popover only when not
             {
               sourceHref: '/source',
               markdownHref: '/markdown',
-              maturity: { level: 'beta', notes: 'Review is ongoing.' },
+              maturity: { level: 'carefully edited', notes: 'Review is ongoing.' },
             },
           ],
         ],
@@ -75,7 +75,7 @@ test('the badge links to the explanation and offers a note popover only when not
   );
   assert.match(
     html,
-    /href="\/contributing\/how-we-track-maturity-levels">Docs: Beta<\/a><button[^>]*popoverTarget="docs-maturity-note"[^>]*aria-label="Show documentation maturity note"[^>]*>ⓘ<\/button><\/span><div id="docs-maturity-note" popover="auto" class="docs-maturity-popover">Review is ongoing\.<\/div>/
+    /href="\/contributing\/how-we-track-maturity-levels">Docs: Carefully edited<\/a><button[^>]*popoverTarget="docs-maturity-note"[^>]*aria-label="Show documentation maturity note"[^>]*>ⓘ<\/button><\/span><div id="docs-maturity-note" popover="auto" class="docs-maturity-popover">Review is ongoing\.<\/div>/
   );
 });
 

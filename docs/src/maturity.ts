@@ -1,10 +1,10 @@
-export type MaturityLevel = 'experimental' | 'beta' | 'approved';
-export type Maturity = { level: MaturityLevel | 'unknown'; notes?: string };
+export type MaturityLevel = 'pure vibes' | 'reviewed' | 'carefully edited';
+export type Maturity = { level: MaturityLevel; notes?: string };
 
 /** Read the supported maturity fields without rendering front matter as page content. */
 export const parseMaturity = (source: string): { markdown: string; maturity: Maturity } => {
   const match = source.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n/);
-  if (!match) return { markdown: source, maturity: { level: 'unknown' } };
+  if (!match) return { markdown: source, maturity: { level: 'pure vibes' } };
 
   let inMaturity = false;
   let seenMaturity = false;
@@ -33,13 +33,13 @@ export const parseMaturity = (source: string): { markdown: string; maturity: Mat
     }
   }
   if (seenMaturity) {
-    if (level !== 'experimental' && level !== 'beta' && level !== 'approved')
+    if (level !== 'pure vibes' && level !== 'reviewed' && level !== 'carefully edited')
       throw new Error(`Invalid maturity level: ${level ?? '(missing)'}`);
   }
   return {
     markdown: source.slice(match[0].length),
     maturity: {
-      level: (level as MaturityLevel | undefined) ?? 'unknown',
+      level: (level as MaturityLevel | undefined) ?? 'pure vibes',
       ...(notes ? { notes } : {}),
     },
   };
