@@ -16,7 +16,7 @@ maturity:
 ---
 ```
 
-`level` must be `pure vibes`, `reviewed`, or `carefully edited`. `notes` is an optional, single-line plain-text explanation shown at the bottom of the badge's card. Omit the entire block until a page needs an explicit level or note; the viewer displays **Pure vibes** by default. Click a badge to read what its level means and find a link to this guide. The badge itself shows only the level; its icon and card identify what is being rated. A documentation label reflects work on the page, not a promise that an API or feature is production-ready. Badges currently appear only in the local viewer, not on the published website.
+`level` must be `pure vibes`, `reviewed`, or `carefully edited`. `notes` is an optional, single-line plain-text explanation shown at the bottom of the badge's card. Omit the entire block until a page needs an explicit level or note; the viewer displays **Pure vibes** by default. Hover over a badge to read what its level means and find a link to this guide; you can also click it, including on touch devices or with a keyboard. The badge itself shows only the level; its icon and card identify what is being rated. A documentation label reflects work on the page, not a promise that an API or feature is production-ready. Badges currently appear only in the local viewer, not on the published website.
 
 ## Feature and starter maturity
 
