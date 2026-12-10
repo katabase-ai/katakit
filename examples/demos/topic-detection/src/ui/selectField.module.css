@@ -79,15 +79,18 @@
 }
 .option::before {
   content: '';
-  flex: 0 0 1rem;
+  flex: 0 0 0.55rem;
   box-sizing: border-box;
-  width: 1rem;
-  height: 1rem;
-  border-radius: 50%;
-  border: 1px solid var(--color-rule-2, var(--color-rule));
+  width: 0.55rem;
+  height: 0.85rem;
+  margin: 0 0.225rem 0.2rem;
+  border: solid var(--color-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  visibility: hidden;
 }
 .option[aria-selected='true']::before {
-  border: 5px solid var(--color-accent);
+  visibility: visible;
 }
 .option[data-preview='true'] {
   background: var(--color-accent-wash);

@@ -36,10 +36,12 @@ export const audioSourcePickerStyles = `
   color: inherit; font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer;
 }
 .option::before {
-  content: ''; flex: 0 0 1rem; width: 1rem; height: 1rem;
-  border-radius: 50%; border: 1px solid var(--color-rule-2, var(--color-rule, #778599));
+  content: ''; flex: 0 0 0.55rem; width: 0.55rem; height: 0.85rem;
+  margin: 0 0.225rem 0.2rem;
+  border: solid var(--color-accent, #175fc9); border-width: 0 2px 2px 0;
+  transform: rotate(45deg); visibility: hidden;
 }
-.option[aria-selected='true']::before { border: 5px solid var(--color-accent, #175fc9); }
+.option[aria-selected='true']::before { visibility: visible; }
 .option[data-preview='true'] {
   background: var(--color-accent-wash, #e8f0fd);
   color: var(--color-accent-deep, var(--color-ink, #164d9c));
