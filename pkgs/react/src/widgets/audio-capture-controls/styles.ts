@@ -88,8 +88,6 @@ export const audioCaptureControlsStyles = `
 .source-action-tooltip { top: calc(100% + 6px); left: 0; }
 .source-action-wrap:last-child .source-action-tooltip { left: auto; right: 0; }
 .source-card-action:hover:not(:disabled) { background: var(--color-rule, #d5dce6); color: var(--color-ink, #1a2333); }
-.source-card-action[data-destructive='true'] { color: var(--color-error, #b42318); }
-.source-card-action[data-destructive='true']:hover:not(:disabled) { background: var(--color-error-wash, #fdf0ee); color: var(--color-error, #b42318); }
 .source-card-action:disabled { opacity: 0.6; cursor: default; }
 .source-error { margin: 4px 0; color: var(--color-error, #b42318); font-size: 0.8125rem; }
 .source-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
