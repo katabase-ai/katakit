@@ -6,14 +6,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { performance } from 'node:perf_hooks';
 import { Application } from 'typedoc';
-import { MarkdownPageEvent } from 'typedoc-plugin-markdown';
 import ts from 'typescript';
 import { remark } from 'remark';
 import GithubSlugger from 'github-slugger';
 import remarkGfm from 'remark-gfm';
 import { buildNav } from '../../../docs/scripts/generate-nav.mjs';
 import { checkLinks } from '../../../docs/scripts/check-links.mjs';
-import { renderPluginReference } from './renderPluginReference.mjs';
 
 const directory = dirname(fileURLToPath(import.meta.url));
 const root = resolve(directory, '../../..');
@@ -46,8 +44,12 @@ export const guideSlug = path => path.replace(/(?:^|\/)README\.md$/, '').replace
 
 /** Rewrite through the complete page inventory, rejecting missing targets before publication. */
 export const rewriteLinks = ({ markdown, file, destinations }) => {
+  // Remark treats YAML front matter as Markdown thematic breaks; retain it verbatim
+  // so the exported guide still carries the page's authored metadata.
+  const frontMatter = markdown.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n/);
+  const prefix = frontMatter?.[0] ?? '';
   const processor = remark().use(remarkGfm);
-  const tree = processor.parse(markdown);
+  const tree = processor.parse(markdown.slice(prefix.length));
   walk(tree, node => {
     if (!['link', 'image', 'definition'].includes(node.type) || !node.url) return;
     if (/^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(node.url)) return;
@@ -57,7 +59,7 @@ export const rewriteLinks = ({ markdown, file, destinations }) => {
     if (!destination) throw new Error(`${file}: unresolved documentation link ${node.url}`);
     node.url = `${posix.relative(posix.dirname(destinations[file]), destination) || posix.basename(destination)}${target.search}${target.hash}`;
   });
-  return processor.stringify(tree);
+  return prefix + processor.stringify(tree);
 };
 
 /** Export only documentation projections; consumer-specific routes and React stay outside this tool. */
@@ -115,28 +117,17 @@ export const exportDocs = async ({ output }) => {
   });
   const extractionStarted = performance.now();
   const app = await Application.bootstrapWithPlugins({
-    plugin: ['typedoc-plugin-markdown'],
     tsconfig: join(directory, 'tsconfig.reference.json'),
     entryPoints: entryPoints.filter((_, index) => coverage[index].symbols.length),
-    name: 'Katakit API',
-    readme: 'none',
-    out: join(output, '.reference'),
-    gitRevision: revision,
-    sourceLinkTemplate: `https://github.com/katabase-ai/katakit/blob/${revision}/{path}#L{line}`,
     basePath: root,
     excludePrivate: true,
     excludeInternal: true,
-    entryFileName: 'README.md',
-    outputFileStrategy: 'members',
-    hidePageHeader: true,
-    hideBreadcrumbs: true,
     validation: { notExported: false, invalidLink: true, notDocumented: false },
   });
   const project = await app.convert();
   if (!project || app.logger.hasErrors()) throw new Error('Public API conversion failed');
   app.validate(project);
   if (app.logger.hasErrors()) throw new Error('Public API validation failed');
-  const referenceSymbols = {};
   for (const entry of coverage) {
     if (!entry.symbols.length) continue;
     const moduleName = entry.sourcePath.replace(/\/index\.ts$/, '').replace(/\.tsx?$/, '');
@@ -145,20 +136,7 @@ export const exportDocs = async ({ output }) => {
     const names = (module.children ?? []).map(reflection => reflection.name);
     const missing = entry.symbols.filter(name => !names.includes(name));
     if (missing.length) throw new Error(`${entry.package}: omitted exports ${missing.join(', ')}`);
-    const source = program.getSourceFile(join(root, entry.sourcePath));
-    const symbols = checker.getExportsOfModule(checker.getSymbolAtLocation(source));
-    for (const reflection of module.children ?? []) {
-      const symbol = symbols.find(symbol => symbol.name === reflection.name);
-      if (symbol) referenceSymbols[reflection.id] = { symbol, source };
-    }
   }
-  app.renderer.on(MarkdownPageEvent.END, event => {
-    const reference = referenceSymbols[event.model.id];
-    if (reference)
-      event.contents = renderPluginReference({ ...reference, checker, markdown: event.contents });
-  });
-  await app.generateOutputs(project);
-  if (app.logger.hasErrors()) throw new Error('API Markdown generation failed');
   const extractionMs = performance.now() - extractionStarted;
   const guideRoot = join(root, 'docs/pages');
   const guideFiles = (await filesIn(guideRoot)).filter(file => file.endsWith('.md'));
@@ -202,39 +180,6 @@ export const exportDocs = async ({ output }) => {
       sourcePath: relative(root, file),
     });
   }
-  const referenceRoot = join(output, '.reference');
-  const referenceFiles = (await filesIn(referenceRoot)).filter(file => file.endsWith('.md'));
-  const referenceDestinations = Object.fromEntries(
-    referenceFiles.map(file => {
-      const original = relative(referenceRoot, file);
-      return [
-        original,
-        `${guideSlug(`api/${original.replace(/^pkgs\/([^/]+)\/src(?=\/)/, '$1')}`)}.md`,
-      ];
-    })
-  );
-  for (const file of referenceFiles) {
-    const original = relative(referenceRoot, file);
-    const exported = referenceDestinations[original];
-    const markdown = rewriteLinks({
-      markdown: (await readFile(file, 'utf8')).replace(/^# pkgs\/([^/]+)\/src$/m, '# @katakit/$1'),
-      file: original,
-      destinations: referenceDestinations,
-    });
-    await mkdir(dirname(join(output, 'content', exported)), { recursive: true });
-    await writeFile(join(output, 'content', exported), markdown);
-    pages.push({
-      slug: exported.replace(/\.md$/, ''),
-      kind: 'api',
-      title: textOf(
-        remark()
-          .parse(markdown)
-          .children.find(node => node.type === 'heading')
-      ),
-      file: `content/${exported}`,
-    });
-  }
-  await rm(referenceRoot, { recursive: true });
   const exportedPages = Object.fromEntries(pages.map(page => [page.file, page]));
   for (const page of pages) {
     const slugger = new GithubSlugger();
@@ -285,7 +230,7 @@ export const exportDocs = async ({ output }) => {
     timings: { extractionMs, exportMs: performance.now() - started },
     packages: coverage,
     nonCodeExports,
-    // Authored pages own navigation. Retain generated URLs for existing links and export coverage.
+    // Only authored pages become routes; packages retain public-export coverage.
     navigation: buildNav(),
     pages,
     assets,

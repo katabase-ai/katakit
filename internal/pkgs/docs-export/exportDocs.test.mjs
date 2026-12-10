@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { guideSlug, rewriteLinks } from './exportDocs.mjs';
+import { existsSync } from 'node:fs';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { exportDocs, guideSlug, rewriteLinks } from './exportDocs.mjs';
 
 test('landing-page normalization preserves nested guide links and anchors', () => {
   assert.equal(guideSlug('reference/plugins/README.md'), 'reference/plugins');
@@ -25,4 +29,39 @@ test('missing local content fails instead of becoming an external or default-pag
       }),
     /unresolved documentation link/
   );
+});
+
+test('authored front matter survives link rewriting as front matter', () => {
+  const yaml = '---\nmaturity:\n  level: beta\n  notes: Review in progress.\n---\n';
+  const markdown = rewriteLinks({
+    markdown: `${yaml}\n# Example\n\n[Guide](next.md)`,
+    file: 'example.md',
+    destinations: { 'example.md': 'example.md', 'next.md': 'next.md' },
+  });
+  assert.ok(markdown.startsWith(yaml));
+  assert.match(markdown, /\[Guide\]\(next\.md\)/);
+});
+
+test('export contains authored pages but no generated API pages or files', async () => {
+  const output = await mkdtemp(join(tmpdir(), 'katakit-docs-export-'));
+  try {
+    const manifest = await exportDocs({ output });
+    assert.ok(manifest.pages.length > 0);
+    assert.ok(manifest.pages.every(page => page.kind === 'guide'));
+    assert.ok(manifest.pages.every(page => !page.slug.startsWith('api/')));
+    assert.equal(existsSync(join(output, 'content/api')), false);
+    assert.equal(existsSync(join(output, '.reference')), false);
+    assert.ok(
+      manifest.packages
+        .find(entry => entry.package === '@katakit/core')
+        ?.symbols.includes('KatakitConfig')
+    );
+    assert.ok(
+      manifest.packages
+        .find(entry => entry.package === '@katakit/transcription' && entry.subpath === './browser')
+        ?.symbols.includes('defaultTranscriptionModel')
+    );
+  } finally {
+    await rm(output, { recursive: true, force: true });
+  }
 });

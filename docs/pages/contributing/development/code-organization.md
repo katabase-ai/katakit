@@ -91,7 +91,7 @@ using dependencies already declared by a package.
    not publishable. Keep tests controlled and cover observable lifecycle/error behavior rather
    than duplicating implementation details.
 3. Add public API descriptions beside declarations and follow
-   [documentation package coverage](https://github.com/katabase-ai/katakit/blob/main/docs/EXPORT.md#package-coverage).
+   [documentation package coverage](https://github.com/katabase-ai/katakit/blob/main/docs/EXPORT.md#public-export-coverage).
    Run affected standalone copy checks against freshly packed libraries; inspect what the
    packages contain.
 

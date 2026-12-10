@@ -1,3 +1,5 @@
+import type { Maturity } from './maturity';
+
 // The small HTML-tree shape we inspect and create; no dependency on a renderer's private types.
 type HtmlNode = {
   type: string;
@@ -71,7 +73,15 @@ const tocList = (headings: Heading[]): HtmlNode =>
  * CSS moves the sidebar into the right-hand column only when there is room.
  */
 export const rehypePageLayout =
-  ({ sourceHref, markdownHref }: { sourceHref: string; markdownHref: string }) =>
+  ({
+    sourceHref,
+    markdownHref,
+    maturity,
+  }: {
+    sourceHref: string;
+    markdownHref: string;
+    maturity: Maturity;
+  }) =>
   (tree: HtmlNode) => {
     const nodes = tree.children ?? [];
     const title = nodes.find(node => node.tagName === 'h1');
@@ -89,6 +99,40 @@ export const rehypePageLayout =
         element('span', {}, [text('Authored-page preview')]),
         element('a', { href: sourceHref }, [text('Source on GitHub')]),
         element('a', { href: markdownHref }, [text('View Markdown')]),
+      ]),
+      element('div', { className: ['docs-maturity'] }, [
+        element(
+          'span',
+          { className: ['docs-maturity-badge', `docs-maturity-badge--${maturity.level}`] },
+          [
+            element('a', { href: '/contributing/how-we-track-maturity-levels' }, [
+              text(`Docs: ${maturity.level[0].toUpperCase()}${maturity.level.slice(1)}`),
+            ]),
+            ...(maturity.notes
+              ? [
+                  element(
+                    'button',
+                    {
+                      type: 'button',
+                      className: ['docs-maturity-info'],
+                      popoverTarget: 'docs-maturity-note',
+                      ariaLabel: 'Show documentation maturity note',
+                    },
+                    [text('ⓘ')]
+                  ),
+                ]
+              : []),
+          ]
+        ),
+        ...(maturity.notes
+          ? [
+              element(
+                'div',
+                { id: 'docs-maturity-note', popover: 'auto', className: ['docs-maturity-popover'] },
+                [text(maturity.notes)]
+              ),
+            ]
+          : []),
       ]),
     ]);
     tree.children = [

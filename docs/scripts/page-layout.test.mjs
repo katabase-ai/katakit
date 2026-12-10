@@ -20,6 +20,7 @@ const render = source =>
             {
               sourceHref: 'https://github.com/katabase-ai/katakit/blob/main/docs/pages/example.md',
               markdownHref: '/assets/example.md',
+              maturity: { level: 'unknown' },
             },
           ],
         ],
@@ -31,6 +32,13 @@ const render = source =>
 test('page contents link to actual rendered IDs, including inline formatting and duplicates', () => {
   const html = render('# Example\n\nIntro.\n\n## Use `foo`\n\n### **Nested**\n\n## Use `foo`');
   assert.match(html, /<h1 id="example">Example<\/h1><aside/);
+  assert.doesNotMatch(html, /Documentation maturity/);
+  assert.match(html, /docs-maturity-badge--unknown[^>]*><a[^>]*>Docs: Unknown<\/a><\/span>/);
+  assert.doesNotMatch(html, /docs-maturity-info|docs-maturity-popover/);
+  assert.match(
+    html,
+    /Authored-page preview[\s\S]*View Markdown<\/a><\/div><div class="docs-maturity">/
+  );
   assert.equal((html.match(/<h1 /g) ?? []).length, 1);
   assert.match(html, /href="#use-foo">Use foo<\/a>/);
   assert.match(html, /href="#use-foo-1">Use foo<\/a>/);
@@ -43,6 +51,32 @@ test('page contents link to actual rendered IDs, including inline formatting and
     /href="https:\/\/github\.com\/katabase-ai\/katakit\/blob\/main\/docs\/pages\/example.md"/
   );
   assert.match(html, /href="\/assets\/example.md">View Markdown/);
+});
+
+test('the badge links to the explanation and offers a note popover only when notes exist', () => {
+  const html = renderToStaticMarkup(
+    createElement(
+      Markdown,
+      {
+        rehypePlugins: [
+          rehypeSlug,
+          [
+            rehypePageLayout,
+            {
+              sourceHref: '/source',
+              markdownHref: '/markdown',
+              maturity: { level: 'beta', notes: 'Review is ongoing.' },
+            },
+          ],
+        ],
+      },
+      '# Title'
+    )
+  );
+  assert.match(
+    html,
+    /href="\/contributing\/how-we-track-maturity-levels">Docs: Beta<\/a><button[^>]*popoverTarget="docs-maturity-note"[^>]*aria-label="Show documentation maturity note"[^>]*>ⓘ<\/button><\/span><div id="docs-maturity-note" popover="auto" class="docs-maturity-popover">Review is ongoing\.<\/div>/
+  );
 });
 
 test('skipped heading levels nest beneath their closest preceding parent', () => {
