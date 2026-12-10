@@ -116,6 +116,7 @@ const TranscriptPreview = () => {
   const [empty, setEmpty] = useState(false);
   const [order, setOrder] = useState<'newest-first' | 'oldest-first'>('newest-first');
   const [showDuration, setShowDuration] = useState(false);
+  const [showIndices, setShowIndices] = useState(true);
   return (
     <section className="widget-preview" aria-label="TranscriptTurns preview">
       <PreviewControls>
@@ -136,16 +137,23 @@ const TranscriptPreview = () => {
           />{' '}
           Empty transcript
         </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={showIndices}
+            onChange={event => setShowIndices(event.target.checked)}
+          />{' '}
+          Show indices
+        </label>
       </PreviewControls>
       <div className="widget-preview-stage" data-widget-screenshot="transcript-turns">
         <TranscriptTurns
           completedTurns={empty ? [] : turns}
           currentTurn={empty ? undefined : { text: 'We can stop for coffee', startMs: 8000 }}
           provisionalText={empty ? undefined : 'near the bridge'}
-          currentLabel="Current turn"
-          provisionalLabel="Provisional text"
           order={order}
           showDuration={showDuration}
+          showIndices={showIndices}
         />
       </div>
     </section>

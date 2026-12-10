@@ -6,8 +6,8 @@ the current turn, and provisional recognition text from host-supplied data.
 ![Two completed turns, a current turn, and provisional text in the dark transcript panel.](/widgets/transcript-turns.png)
 
 The preview uses sample text and audio offsets. In the local docs viewer, change
-the ordering, show durations, or switch to an empty transcript. Current and
-provisional labels make the different kinds of text explicit.
+the ordering, toggle indices and durations, or switch to an empty transcript.
+Provisional text appears in italics.
 
 ## Use TranscriptTurns
 
@@ -32,13 +32,21 @@ The default presentation is a compact scrolling view, newest first; numbers stil
 follow chronological order. Use `order="oldest-first"` to read from the beginning,
 and `layout="full"` to let the panel grow with its contents.
 
+`showIndices={false}` hides the turn-number column; it defaults to true. Hiding
+indices does not change the input order or how turns are numbered.
+
 `startMs` and `endMs` are optional audio offsets. If there is no trustworthy timing,
 omit them. By default starting timestamps appear when supplied; `showTimestamps={false}`
 hides them. `showDuration` defaults to false; when enabled, the widget computes
-`endMs - startMs` only when both endpoints exist and are valid. This elapsed interval
+`endMs - startMs` only when both endpoints exist and are valid, displaying it in a
+column after the start time and before the transcript text. This elapsed interval
 can include pauses between segments; it is not speaking time. `formatTime` overrides
 starting-time formatting and can return `undefined` to hide a time. It receives
 `undefined` for an untimed turn, so callers can explicitly label missing times.
+
+Rows share the same columns. Missing indices, start times, or durations leave
+empty cells, keeping transcript text aligned; disabling a column removes it for
+every row. Provisional text has no index or timing values.
 
 `emptyMessage` replaces “No turns yet.” when all content inputs are empty.
 `currentLabel` and `provisionalLabel` add optional status text beneath those entries.
