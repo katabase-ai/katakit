@@ -32,12 +32,7 @@ function SimulatedSourceSelection() {
   const [source, setSource] = useState<(typeof sources)[number]['value']>('microphone');
 
   return (
-    <AudioSourcePicker
-      label="Audio source"
-      options={sources}
-      value={source}
-      onChange={setSource}
-    />
+    <AudioSourcePicker label="Audio source" options={sources} value={source} onChange={setSource} />
   );
 }
 ```
