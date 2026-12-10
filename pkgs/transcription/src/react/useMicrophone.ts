@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createMicrophoneStream } from '../browser/microphone';
 
 export const useMicrophone = () => {
@@ -19,6 +19,12 @@ export const useMicrophone = () => {
     handle?.stop();
     setHandle(null);
   };
+
+  useEffect(() => {
+    return () => {
+      handle?.stop();
+    };
+  }, [handle]);
 
   return {
     stream: handle?.stream,

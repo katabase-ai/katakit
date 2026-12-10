@@ -63,7 +63,7 @@ export const createMicrophoneStream = async () => {
 
     const node = new AudioWorkletNode(audioContext, 'mic', { numberOfOutputs: 0 });
 
-    const stop = () => {
+    const close = () => {
       track.onended = null;
       node.port.onmessage = null;
       node.port.close();
@@ -79,12 +79,16 @@ export const createMicrophoneStream = async () => {
         };
         track.onended = () => {
           controller.close();
-          void stop();
+          void close();
         };
         source.connect(node);
       },
-      cancel: stop,
+      cancel: close,
     });
+
+    const stop = () => {
+      stream.cancel();
+    };
 
     return { stream, sampleRate: audioContext.sampleRate, getLevel, stop };
   } catch (error) {

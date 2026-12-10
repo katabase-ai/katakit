@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMicrophone } from './useMicrophone';
 
+/** Sample the active microphone's RMS level for display. */
 export const useMicrophoneLevel = (
   microphone: Pick<ReturnType<typeof useMicrophone>, 'getLevel'> | undefined
 ) => {

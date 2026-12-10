@@ -116,5 +116,9 @@ const addAudioChunk = async (chunk: Float32Array, sampleRate: number) => {
 
 const stop = async () => {
   const transcriber = await getTranscriber();
-  transcriber.stop();
+  try {
+    transcriber.stop();
+  } finally {
+    transcriber.close();
+  }
 };

@@ -1,6 +1,6 @@
 import { Emitter } from 'mitt';
 import { TranscriptionAdapter, TranscriptionEvents } from '../adapters/adapter';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export type TranscriberState =
   | { status: 'idle' }
@@ -45,13 +45,19 @@ export const useTranscriber = <T extends TranscriptionEvents>({
     setState({ status: 'active' });
   };
 
+  const mounted = useRef(false);
+
   useEffect(() => {
+    if (mounted.current) return;
+    mounted.current = true;
+
     const reader = input.getReader();
 
     startAdapter(reader);
 
     return () => {
       reader.cancel();
+      adapter.stop();
     };
   }, [adapter.key]);
 
