@@ -86,9 +86,10 @@ test('single-source options only preview; the card button selects without starti
   fireEvent.keyDown(trigger, { key: 'Escape' });
   expect(trigger.getAttribute('aria-expanded')).toBe('false');
   fireEvent.click(trigger);
-  fireEvent.pointerEnter(option('Upload clip'));
+  // Assistive technology can dispatch a click without hover or focus first.
   fireEvent.click(option('Upload clip'));
   expect(onSourceChange).not.toHaveBeenCalled();
+  expect(shadow.querySelector('.description strong')?.textContent).toBe('Upload clip');
   expect(option('Microphone').getAttribute('aria-selected')).toBe('true');
   expect(option('Upload clip').getAttribute('aria-selected')).toBe('false');
   expect(shadow.querySelector('.source-action')?.textContent).toBe('Select Upload clip');
@@ -289,7 +290,8 @@ test('add-source preview is passive and repeated actions can add instances of th
     root.querySelector('[data-source-id="clip-2"] [data-recording]')?.getAttribute('data-recording')
   ).toBe('false');
   fireEvent.click(trigger);
-  fireEvent.pointerEnter(option('Tab audio'));
+  fireEvent.click(option('Tab audio'));
+  expect(shadow.querySelector('.description strong')?.textContent).toBe('Tab audio');
   expect(chooseTab).not.toHaveBeenCalled();
   fireEvent.click(shadow.querySelector('.source-action')!);
   expect(chooseTab).toHaveBeenCalledOnce();

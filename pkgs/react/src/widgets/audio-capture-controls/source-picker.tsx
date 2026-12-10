@@ -196,6 +196,7 @@ export const SourcePicker = <Value extends string>(props: SourcePickerProps<Valu
                         data-preview={option.value === current.value}
                         onPointerEnter={() => setPreview(option.value)}
                         onFocus={() => setPreview(option.value)}
+                        onClick={() => setPreview(option.value)}
                       >
                         {option.label}
                         <span id={`${id}-${index}-description`} className="sr-only">
