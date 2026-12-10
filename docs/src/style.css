@@ -262,6 +262,17 @@
   border-radius: var(--radius-card);
   white-space: pre;
 }
+.prose pre .syntax-token {
+  color: var(--shiki-light, inherit);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .prose pre .syntax-token {
+    color: var(--shiki-dark, inherit);
+  }
+}
+[data-theme='dark'] .prose pre .syntax-token {
+  color: var(--shiki-dark, inherit);
+}
 .copyable-code {
   position: relative;
   margin-block: var(--space-lg);

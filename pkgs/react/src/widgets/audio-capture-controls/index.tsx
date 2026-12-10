@@ -1,5 +1,5 @@
-import { useCallback, useId, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useId } from 'react';
+import { ShadowRootHost } from '../../shadow-root-host';
 import { MicrophoneIndicator } from '../microphone-indicator';
 import { SourceInstance, type AudioCaptureInstance } from './source-instance';
 import {
@@ -85,80 +85,68 @@ export const AudioCaptureControls = <Value extends string>(
     )
       throw new Error('AudioCaptureControls instance source must match an add-source option');
   }
-  const [root, setRoot] = useState<ShadowRoot | null>(null);
-  const host = useCallback((node: HTMLDivElement | null) => {
-    if (node) setRoot(node.shadowRoot ?? node.attachShadow({ mode: 'open' }));
-  }, []);
   return (
-    <div ref={host} data-katakit-audio-capture-controls="" data-mode={props.mode ?? 'microphone'}>
-      {root &&
-        createPortal(
-          <>
-            <style>{audioCaptureControlsStyles}</style>
-            {props.mode === 'multiple-sources' ? (
-              <div className="multi-controls">
-                <ul className="source-list" aria-label="Audio sources">
-                  {props.instances.length ? (
-                    props.instances.map(instance => (
-                      <SourceInstance key={instance.id} instance={instance} disabled={disabled} />
-                    ))
-                  ) : (
-                    <li
-                      className="empty-indicator"
-                      role="status"
-                      aria-label="No audio sources added"
-                    >
-                      <span aria-hidden="true">
-                        <MicrophoneIndicator active={false} />
-                      </span>
-                    </li>
-                  )}
-                </ul>
-                <SourcePicker
-                  mode="add"
-                  className="source-picker"
-                  label={props.sourceLabel}
-                  options={props.sources}
-                  disabled={disabled}
-                />
-              </div>
-            ) : (
-              <div className="controls">
-                <MicrophoneIndicator active={props.active} level={props.level} />
-                {props.mode === 'single-source' && (
-                  <SourcePicker
-                    mode="single"
-                    className="source-picker"
-                    label={props.sourceLabel}
-                    options={props.sources}
-                    value={props.value}
-                    onChange={props.onSourceChange}
-                    disabled={disabled}
-                  />
-                )}
-                <button
-                  type="button"
-                  className="capture-action"
-                  disabled={disabled}
-                  onClick={props.onToggle}
-                  aria-label={props.buttonLabel}
-                  aria-describedby={statusId}
-                >
-                  {props.buttonText}
-                </button>
-                <span id={statusId} className="status" role="status">
-                  {props.status}
-                </span>
-              </div>
+    <ShadowRootHost data-katakit-audio-capture-controls="" data-mode={props.mode ?? 'microphone'}>
+      <>
+        <style>{audioCaptureControlsStyles}</style>
+        {props.mode === 'multiple-sources' ? (
+          <div className="multi-controls">
+            <ul className="source-list" aria-label="Audio sources">
+              {props.instances.length ? (
+                props.instances.map(instance => (
+                  <SourceInstance key={instance.id} instance={instance} disabled={disabled} />
+                ))
+              ) : (
+                <li className="empty-indicator" role="status" aria-label="No audio sources added">
+                  <span aria-hidden="true">
+                    <MicrophoneIndicator active={false} />
+                  </span>
+                </li>
+              )}
+            </ul>
+            <SourcePicker
+              mode="add"
+              className="source-picker"
+              label={props.sourceLabel}
+              options={props.sources}
+              disabled={disabled}
+            />
+          </div>
+        ) : (
+          <div className="controls">
+            <MicrophoneIndicator active={props.active} level={props.level} />
+            {props.mode === 'single-source' && (
+              <SourcePicker
+                mode="single"
+                className="source-picker"
+                label={props.sourceLabel}
+                options={props.sources}
+                value={props.value}
+                onChange={props.onSourceChange}
+                disabled={disabled}
+              />
             )}
-            {error && (
-              <p className="error" role="alert">
-                {error}
-              </p>
-            )}
-          </>,
-          root
+            <button
+              type="button"
+              className="capture-action"
+              disabled={disabled}
+              onClick={props.onToggle}
+              aria-label={props.buttonLabel}
+              aria-describedby={statusId}
+            >
+              {props.buttonText}
+            </button>
+            <span id={statusId} className="status" role="status">
+              {props.status}
+            </span>
+          </div>
         )}
-    </div>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+      </>
+    </ShadowRootHost>
   );
 };
