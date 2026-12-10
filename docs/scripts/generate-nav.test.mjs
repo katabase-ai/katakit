@@ -64,6 +64,7 @@ test('navigation follows the section order and uses directory READMEs as landing
           children: [
             { label: 'Agent skills', slug: 'contributing/development/agent-skills' },
             { label: 'Code organization', slug: 'contributing/development/code-organization' },
+            { label: 'React package styling', slug: 'contributing/development/react-styling' },
             {
               label: 'Scripts and Commands',
               slug: 'contributing/development/scripts-and-commands',

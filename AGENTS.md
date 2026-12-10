@@ -60,6 +60,9 @@ unrelated work.
 - Run the focused behavior checks for changed code and the affected contributor checks.
   Verify copyability and published-package behavior outside the workspace where relevant.
   Report commands, outcomes, skipped checks, and limits of mocked or build-only evidence.
+- Attach screenshots made only for PR review to the PR description, not to the branch.
+  Version images only when the repository itself uses them (for example, in a README
+  or published guide). See [visual review evidence](docs/pages/contributing/how-we-review-prs.md#visual-review-evidence).
 - Fix substantive review findings before repeating the affected pattern. Defer cosmetic
   cleanup explicitly rather than folding speculative extractions into unrelated changes.
 

@@ -30,6 +30,36 @@ The contributor makes the change understandable without requiring reviewers to r
 
 The description stays focused on this change. The linked design holds the broader discussion; the PR explains what was built and how it was checked.
 
+### Visual review evidence
+
+For a visible UI change or a styling-only refactor, show the relevant state in the
+PR description. If the intended appearance is unchanged, match the viewport,
+theme, data, and interaction state in before-and-after captures; say which
+revisions were compared. A screenshot demonstrates the rendered result, not
+that every state or consuming application was checked.
+
+Screenshots made only for review belong to the PR as GitHub attachments, not in
+the branch. Keep a source image in the repository only when a README, published
+guide, or application actually uses it. Older checked-in PR evidence is not a
+pattern to repeat. With GitHub CLI 2.99 or later, put local image references
+in the description and attach the same files when editing the PR:
+
+```md
+| Before                  | After                 |
+| ----------------------- | --------------------- |
+| ![Before](./before.jpg) | ![After](./after.jpg) |
+```
+
+```sh
+gh pr edit 123 --body-file description.md --attach ./before.jpg --attach ./after.jpg
+```
+
+The CLI replaces those local paths with hosted attachment URLs. If the CLI
+lacks `--attach`, upload the images in GitHub's PR description editor instead;
+do not substitute repository-hosted image files. Check the rendered description
+and the PR's changed-file list before requesting review. Deleting a committed
+image in a follow-up commit removes it from the diff but not from branch history.
+
 ## Adversarial review by agents
 
 The agent looks for reasons the change might be wrong or costly to maintain:
