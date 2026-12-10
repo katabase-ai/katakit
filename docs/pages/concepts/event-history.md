@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Derive state from events
 
 Continue with `eventLog.ts` from [Start a runtime](runtime.md). The event log records what happened. A **projection** accumulates those events into the value an interface needs, such as the list of message texts.

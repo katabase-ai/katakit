@@ -33,6 +33,17 @@ export const checkLinks = () => {
     const definitions = new Map();
     walk(tree, node => {
       if (node.type === 'heading') ids.add(headingSlugs.slug(text(node)));
+      // Authored empty anchors preserve fragments moved out of the overview headings.
+      for (let index = 0; index < (node.children?.length ?? 0) - 1; index++) {
+        const child = node.children[index];
+        const alias = child.type === 'html' && /^<a id="([a-z][a-z0-9-]*)">$/.exec(child.value);
+        if (
+          alias &&
+          node.children[index + 1].type === 'html' &&
+          node.children[index + 1].value === '</a>'
+        )
+          ids.add(alias[1]);
+      }
       if (node.type === 'definition') definitions.set(node.identifier, node.url);
     });
     headings.set(slug, ids);

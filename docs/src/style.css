@@ -220,6 +220,9 @@
   scroll-margin-top: var(--space-lg);
   overflow-wrap: anywhere;
 }
+.docs-fragment-alias {
+  scroll-margin-top: var(--space-lg);
+}
 .docs-body {
   min-width: 0;
 }
@@ -387,33 +390,30 @@
 .docs-maturity-badge {
   display: inline-flex;
   align-items: center;
-  border: 1px solid currentColor;
   border-radius: 999px;
   font-size: var(--text-xs);
   color: var(--color-muted);
+  background: color-mix(in srgb, currentColor 10%, transparent);
 }
-.docs-maturity-badge a {
+.docs-maturity-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375em;
   padding: var(--space-xs) var(--space-sm);
-  color: inherit;
-  text-decoration: none;
-}
-.docs-maturity-badge a:hover {
-  text-decoration: underline;
-}
-.docs-maturity-info {
-  align-self: stretch;
-  padding: 0 var(--space-sm) 0 var(--space-xs);
   border: 0;
-  border-left: 1px solid currentColor;
-  border-radius: 0 999px 999px 0;
-  background: none;
+  border-radius: 999px;
+  background: transparent;
   color: inherit;
-  cursor: pointer;
   font: inherit;
-  font-size: var(--text-sm);
+  cursor: pointer;
 }
-.docs-maturity-info:hover {
-  background: var(--color-paper-2);
+.docs-maturity-badge svg {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+.docs-maturity-trigger:hover {
+  color: var(--color-ink);
 }
 .docs-maturity-badge :focus-visible {
   outline: 2px solid var(--color-focus);
@@ -426,16 +426,27 @@
 .docs-maturity-badge--carefully-edited {
   color: var(--color-success);
 }
+.docs-maturity-badge--experimental {
+  color: var(--color-error);
+}
+.docs-maturity-badge--beta {
+  color: var(--color-accent-deep);
+}
+.docs-maturity-badge--stable {
+  color: var(--color-success);
+}
 .docs-maturity-popover {
   position: fixed;
   inset: auto;
   margin: 0;
-  top: anchor(bottom);
-  left: anchor(left);
-  position-anchor: --docs-maturity-note;
-  position-try-fallbacks: flip-inline, flip-block;
-  max-width: min(300px, calc(100vw - 32px));
-  padding: var(--space-sm);
+  top: calc(anchor(bottom) + 10px);
+  left: clamp(16px, anchor(left), calc(100vw - min(290px, 100vw - 32px) - 16px));
+  position-anchor: --docs-maturity-trigger;
+  position-try-fallbacks: flip-block;
+  box-sizing: border-box;
+  width: min(290px, calc(100vw - 32px));
+  padding: 0;
+  overflow: visible;
   border: 1px solid var(--color-rule-2);
   border-radius: var(--radius-input);
   box-shadow: 0 8px 24px light-dark(#1c202422, #0008);
@@ -445,19 +456,78 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
-.docs-maturity-info {
-  anchor-name: --docs-maturity-note;
+.docs-maturity-popover-body {
+  box-sizing: border-box;
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: var(--space-md);
+}
+.docs-maturity-popover::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: calc(var(--maturity-caret-x, 20px) - 6px);
+  width: 10px;
+  height: 10px;
+  border-top: 1px solid var(--color-rule-2);
+  border-left: 1px solid var(--color-rule-2);
+  background: var(--color-paper);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.docs-maturity-popover[data-side='top']::before {
+  top: auto;
+  bottom: -6px;
+  border: 0;
+  border-right: 1px solid var(--color-rule-2);
+  border-bottom: 1px solid var(--color-rule-2);
+}
+.docs-maturity-popover-title {
+  display: block;
+  font: 600 1em/1.4 var(--font-display);
+}
+.docs-maturity-popover-description {
+  margin: var(--space-xs) 0 0;
+}
+.docs-maturity-popover a {
+  display: inline-block;
+  margin-top: var(--space-sm);
+}
+.docs-maturity-popover-note {
+  margin-top: var(--space-md);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--color-rule);
+}
+.docs-maturity-popover-note p {
+  margin: var(--space-xs) 0 0;
+}
+.docs-maturity-trigger {
+  anchor-name: --docs-maturity-trigger;
+}
+.docs-maturity-trigger--subject {
+  anchor-name: --subject-maturity-trigger;
+}
+.docs-maturity-popover--subject {
+  position-anchor: --subject-maturity-trigger;
 }
 @supports not (top: anchor(bottom)) {
   .docs-maturity-popover {
     inset: 50% auto auto 50%;
     transform: translate(-50%, -50%);
   }
+  .docs-maturity-popover::before {
+    display: none;
+  }
 }
 .docs-provenance + .docs-maturity {
   margin-top: var(--space-md);
   padding-top: var(--space-md);
   border-top: 1px solid var(--color-rule);
+}
+.docs-maturity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
 }
 .docs-provenance {
   display: flex;

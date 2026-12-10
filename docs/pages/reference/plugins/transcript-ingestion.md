@@ -1,3 +1,8 @@
+---
+featureMaturity:
+  level: experimental
+---
+
 # @katakit/transcript-ingestion
 
 The plugin records segments in core's built-in event log and groups them into conversation turns. The application supplies text and owns its audio source and storage.

@@ -1,3 +1,8 @@
+---
+featureMaturity:
+  level: experimental
+---
+
 # @katakit/transcription
 
 `@katakit/transcription` provides Moonshine and Whisper recognition independently of React,

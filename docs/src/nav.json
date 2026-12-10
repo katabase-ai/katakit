@@ -140,7 +140,25 @@
     "children": [
       {
         "label": "@katakit/core",
-        "slug": "reference/core"
+        "slug": "reference/core",
+        "children": [
+          {
+            "label": "makeKatakit",
+            "slug": "reference/core/make-katakit"
+          },
+          {
+            "label": "makeKatakitPlugin",
+            "slug": "reference/core/plugins"
+          },
+          {
+            "label": "makeEffect",
+            "slug": "reference/core/effects"
+          },
+          {
+            "label": "Reactive helpers",
+            "slug": "reference/core/reactive-helpers"
+          }
+        ]
       },
       {
         "label": "@katakit/persistence",

@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: carefully edited
+---
+
 # How we review PRs
 
 To keep PR reviews rigorous and fast, we divide the work into three responsibilities.

@@ -28,6 +28,19 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
 - Describe public symbols beside their source declarations with JSDoc. The exporter
   validates public symbols but does not publish generated API pages; explain contracts
   readers need in authored Reference pages, without a separate page for every type.
+- Use `featureMaturity` only on a canonical page for the rated feature, including a
+  package overview, a specific API symbol, a starter collection, or an individual starter.
+  Rate it independently of the page's documentation maturity. A child API page or starter
+  guide does not inherit its parent's rating; add an explicit rating only when assigned.
+  Tutorials do not inherit feature ratings; link to the canonical page instead.
+  See [How we track maturity levels](pages/contributing/how-we-track-maturity-levels.md).
+- `reference/core.md` owns the example, built-in event log, and ownership guidance,
+  as well as the canonical Core rating. Its API pages live in `reference/core/` beneath
+  it in navigation. Preserve old overview fragments with empty `<a id="fragment"></a>`
+  aliases beside the corresponding API links when moving a heading; the local viewer
+  renders only that exact empty-anchor form. Link directly to API pages for their
+  contracts. `reference/transcription.md` remains a single-page reference.
+  API pages may have their own explicitly assigned feature rating, not an inherited Core rating.
 - Keep package README files focused on package setup and entry points; link to
   authored pages for extended explanations instead of maintaining duplicate prose.
 - Each page needs a level-one title. Directories define page URLs; a section's
@@ -52,7 +65,8 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   Application starters explicitly orders React, Chrome extension, Electron, and Obsidian directly under
   the section without changing their URLs. The WIP MCP App page is omitted from navigation.
   Reference lists package pages directly under their full `@katakit/*` names, retaining
-  existing plugin URLs. Under `@katakit/react`, list `useKatakit`, `useKatakitInit`,
+  existing plugin URLs. Under `@katakit/core`, list `makeKatakit`, plugin definitions,
+  effects, then reactive helpers. Under `@katakit/react`, list `useKatakit`, `useKatakitInit`,
   `useObservable`, and `useObservableLatest` first, followed by KatakitDevTools and
   the remaining components alphabetically by public name. Each hook has its own
   reference page; the React landing page explains how to choose hooks and who owns

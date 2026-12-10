@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Style guide
 
 Katakit documentation falls into four broad categories:

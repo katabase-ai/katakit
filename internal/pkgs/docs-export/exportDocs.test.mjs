@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { exportDocs, guideSlug, rewriteLinks } from './exportDocs.mjs';
@@ -32,7 +32,7 @@ test('missing local content fails instead of becoming an external or default-pag
 });
 
 test('authored front matter survives link rewriting as front matter', () => {
-  const yaml = '---\nmaturity:\n  level: reviewed\n  notes: Review in progress.\n---\n';
+  const yaml = '---\ndocumentationMaturity:\n  level: reviewed\n  note: Review in progress.\n---\n';
   const markdown = rewriteLinks({
     markdown: `${yaml}\n# Example\n\n[Guide](next.md)`,
     file: 'example.md',
@@ -56,6 +56,68 @@ test('export contains authored pages but no generated API pages or files', async
     assert.ok(manifest.pages.every(page => !page.slug.startsWith('api/')));
     assert.equal(existsSync(join(output, 'content/api')), false);
     assert.equal(existsSync(join(output, '.reference')), false);
+    const core = manifest.pages.find(page => page.sourcePath === 'docs/pages/reference/core.md');
+    const widgets = manifest.pages.find(
+      page => page.sourcePath === 'docs/pages/developer-widgets.md'
+    );
+    const starter = manifest.pages.find(
+      page => page.sourcePath === 'docs/pages/starters/mcp-app.md'
+    );
+    const starterCatalog = manifest.pages.find(
+      page => page.sourcePath === 'docs/pages/starters/README.md'
+    );
+    const hook = manifest.pages.find(
+      page => page.sourcePath === 'docs/pages/reference/react/use-observable.md'
+    );
+    const reactWidget = manifest.pages.find(
+      page => page.sourcePath === 'docs/pages/reference/react/audio-capture-controls.md'
+    );
+    const coreTopic = manifest.pages.find(page => page.slug === 'reference/core/make-katakit');
+    assert.ok(core);
+    assert.ok(widgets);
+    assert.ok(starter);
+    assert.ok(starterCatalog);
+    assert.ok(hook);
+    assert.ok(reactWidget);
+    assert.ok(coreTopic);
+    assert.ok(
+      manifest.pages.every(
+        page => page.slug !== 'reference/core/runtime' && page.slug !== 'reference/core/event-log'
+      )
+    );
+    assert.ok(manifest.pages.some(page => page.slug === 'reference/transcription'));
+    assert.ok(manifest.pages.every(page => !page.slug.startsWith('reference/transcription/')));
+    assert.match(
+      await readFile(join(output, core.file), 'utf8'),
+      /^---\ndocumentationMaturity:\n  level: reviewed\nfeatureMaturity:\n  level: beta\n---\n/
+    );
+    assert.match(
+      await readFile(join(output, widgets.file), 'utf8'),
+      /^---\ndocumentationMaturity:\n  level: carefully edited\n---\n/
+    );
+    assert.match(
+      await readFile(join(output, starter.file), 'utf8'),
+      /^---\nfeatureMaturity:\n  level: experimental\n  note: A real chat host has not yet rendered this card\.\n---\n/
+    );
+    assert.match(
+      await readFile(join(output, starterCatalog.file), 'utf8'),
+      /^---\nfeatureMaturity:\n  level: experimental\n---\n/
+    );
+    assert.match(
+      await readFile(join(output, hook.file), 'utf8'),
+      /^---\ndocumentationMaturity:\n  level: reviewed\nfeatureMaturity:\n  level: beta\n---\n/
+    );
+    assert.match(
+      await readFile(join(output, reactWidget.file), 'utf8'),
+      /^---\ndocumentationMaturity:\n  level: reviewed\nfeatureMaturity:\n  level: experimental\n---\n/
+    );
+    assert.match(
+      await readFile(join(output, coreTopic.file), 'utf8'),
+      /^---\ndocumentationMaturity:\n  level: reviewed\nfeatureMaturity:\n  level: beta\n---\n/
+    );
+    assert.match(await readFile(join(output, core.file), 'utf8'), /## Built-in event log/);
+    assert.match(await readFile(join(output, core.file), 'utf8'), /## Ownership and shutdown/);
+    assert.match(await readFile(join(output, core.file), 'utf8'), /<a id="makekatakit"><\/a>/);
     assert.ok(
       manifest.packages
         .find(entry => entry.package === '@katakit/core')
