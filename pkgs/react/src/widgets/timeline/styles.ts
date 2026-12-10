@@ -16,7 +16,7 @@ button { cursor: pointer; }
 button:focus-visible, .viewport:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; background: var(--soft); border-radius: 8px 8px 0 0; }
 .clock, .timing { color: var(--muted); font-size: .75rem; }
-.tools { display: flex; gap: 3px; }
+.tools { display: flex; gap: 3px; margin-left: auto; }
 .tools button { background: transparent; border: 0; border-radius: 5px; padding: 5px 9px; min-height: 32px; font-size: .75rem; }
 .tools button:hover { background: var(--paper); }
 .tools button[aria-pressed=true] { color: var(--accent); background: var(--color-accent-wash, #e8f0fd); }
@@ -27,6 +27,7 @@ button:focus-visible, .viewport:focus-visible, input:focus-visible { outline: 2p
 .viewport { max-height: 320px; overflow: auto; background: var(--soft); border-radius: 0 0 8px 8px; overscroll-behavior: contain; }
 .ruler, .lane { display: flex; width: max-content; }
 .ruler { position: sticky; top: 0; z-index: 4; background: var(--soft); }
+.ruler-compact .lane-label, .ruler-compact .ticks { height: 8px; padding-block: 0; }
 .lane-label { position: sticky; left: 0; z-index: 3; flex: 0 0 130px; width: 130px; display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--soft); font-size: .78rem; }
 .lane { --lane: var(--color-accent, #175fc9); }
 .lane[data-color="0"] { --lane: var(--color-success, #287b3f); }

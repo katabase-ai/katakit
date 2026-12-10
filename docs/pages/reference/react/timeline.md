@@ -94,7 +94,7 @@ range. `relative` (the default) labels ticks, item accessibility names, and
 selection details in seconds from the origin. `absolute` uses seconds in the
 caller-supplied millisecond coordinates instead, **not** a formatted date or
 wall-clock time. `hidden` removes the clock heading, tick labels, item timing
-details, and timing from accessibility names, but keeps the grid, positions, playhead,
+details, and timing from accessibility names, and compacts the empty ruler row; it keeps the grid, positions, playhead,
 and selection. Durations in the details panel remain elapsed seconds in both
 visible modes. A caller can retain the underlying times regardless of mode.
 

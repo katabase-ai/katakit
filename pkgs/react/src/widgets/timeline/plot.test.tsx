@@ -384,6 +384,7 @@ test('hidden time labels keep geometry, selection, and grid without exposing tim
   expect(view.queryByText('0s')).toBeNull();
   expect(view.container.querySelectorAll('.ticks span')).toHaveLength(0);
   expect(view.container.querySelectorAll('.grid-line')).toHaveLength(gridCount);
+  expect(view.container.querySelector('.ruler')?.classList.contains('ruler-compact')).toBe(true);
   expect(view.getByLabelText('Playhead')).toBeTruthy();
   expect(view.getByText('First')).toBeTruthy();
   expect(view.container.querySelector('.timing')).toBeNull();

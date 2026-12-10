@@ -195,7 +195,7 @@ export const TimelinePlot = ({
         aria-label="Scrollable timeline"
         {...handlers}
       >
-        <div className="ruler">
+        <div className={timeLabelMode === 'hidden' ? 'ruler ruler-compact' : 'ruler'}>
           <div className="lane-label" ref={heading} />
           <div className="ticks" style={{ width: length }} aria-hidden="true">
             {timeLabelMode !== 'hidden' &&
