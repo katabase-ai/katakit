@@ -53,8 +53,6 @@ export const useTranscriber = <T extends TranscriberEvents>({
     });
 
     await adapterMemo.start();
-
-    setState({ status: 'active' });
   };
 
   // prevent react strict mode
