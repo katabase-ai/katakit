@@ -37,8 +37,9 @@ conversation turns, it connects the results to
 owns that connection and the Katakit runtime receiving results; neither the
 recognizer nor the plugin implicitly owns the other.
 
-Start with [microphone input](transcription/microphone.md), then
-[transcribers and listeners](transcription/transcribers.md), and finally the
-[Moonshine-specific setup](transcription/moonshine.md). The package
+Start with <a id="browser-capture"></a>[microphone input](transcription/microphone.md),
+then <a id="react-ownership"></a>[transcribers and listeners](transcription/transcribers.md),
+and finally the <a id="moonshine"></a>[Moonshine-specific setup](transcription/moonshine.md).
+The package
 [README](https://github.com/katabase-ai/katakit/blob/main/pkgs/transcription/README.md)
 lists its public entry points.

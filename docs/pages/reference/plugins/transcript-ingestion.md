@@ -27,8 +27,8 @@ projections, and replay contract.
 
 ## Connect recognized text
 
-For example, a React component with access to a Moonshine transcriber and a
-running Katakit instance can subscribe where that runtime lives, rather than
+<a id="example"></a>For example, a React component with access to a Moonshine
+transcriber and a running Katakit instance can subscribe where that runtime lives, rather than
 coupling the long-lived microphone owner to one runtime:
 
 ```tsx
@@ -72,9 +72,11 @@ drain; see [transcriber lifecycle](../transcription/transcribers.md#direct-adapt
 
 ## Choose the next page
 
-- [Segments and event history](transcript-ingestion/segments.md) covers input
-  methods, event types, projections, and replay.
+- <a id="configuration"></a><a id="methods"></a>
+  <a id="events-and-observables"></a>[Segments and event history](transcript-ingestion/segments.md)
+  covers input methods, event types, projections, and replay.
 - [Conversation turns](transcript-ingestion/turns.md) covers silence-based
   grouping, shutdown, and pending turns.
-- [Words and transcript chunks](transcript-ingestion/words-and-chunks.md) covers
+- <a id="word-timestamps-and-transcript-chunks"></a>
+  [Words and transcript chunks](transcript-ingestion/words-and-chunks.md) covers
   estimated word times and streaming chunks for downstream consumers.
