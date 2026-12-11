@@ -8,7 +8,7 @@ featureMaturity:
 # AudioCaptureControls
 
 `AudioCaptureControls` from `@katakit/react` combines a
-[microphone indicator](microphone-indicator.md) with a button, status, and optional
+[microphone indicator](microphone-indicator.md) with a button, optional status, and optional
 error. The application supplies their state and handles button clicks.
 
 ![Inactive microphone indicator beside a Start button and Microphone off status.](/widgets/audio-capture-controls.png)
@@ -55,7 +55,7 @@ show an error message, and clear it when the problem is resolved.
 
 `buttonLabel` defaults to the visible `buttonText`; override it when the action
 needs a fuller accessible name. The native button supports keyboard activation.
-`status` is announced politely and describes the button. `error` is announced as
+When provided, `status` is announced politely and describes the button. `error` is announced as
 an alert when present.
 
 The controls bundle their styles in a shadow root. They inherit the host's

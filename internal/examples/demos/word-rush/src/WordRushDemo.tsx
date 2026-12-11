@@ -65,7 +65,7 @@ const MountedRound = ({
     if (mounted.current || ready.signal.aborted) return;
     mounted.current = true;
     try {
-      if (!capture.isListening())
+      if (capture.isListening && !capture.isListening())
         throw new WordRushRequestError('The microphone stopped during setup. Try again.');
       if (!session.begin())
         throw (

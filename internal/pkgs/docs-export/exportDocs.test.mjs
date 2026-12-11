@@ -126,7 +126,12 @@ test('export contains authored pages but no generated API pages or files', async
     assert.ok(
       manifest.packages
         .find(entry => entry.package === '@katakit/transcription' && entry.subpath === './browser')
-        ?.symbols.includes('defaultTranscriptionModel')
+        ?.symbols.includes('createMicrophoneStream')
+    );
+    assert.ok(
+      manifest.packages
+        .find(entry => entry.package === '@katakit/transcription' && entry.subpath === './adapters/moonshine')
+        ?.symbols.includes('moonshine')
     );
   } finally {
     await rm(output, { recursive: true, force: true });

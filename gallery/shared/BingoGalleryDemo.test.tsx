@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
-import { createMicrophoneTranscriber } from '@katakit/transcription/browser';
+import { createGalleryCapture } from './galleryCapture';
 import { GallerySpeechProvider } from './GallerySpeechProvider';
 import { BingoGalleryDemo } from './BingoGalleryDemo';
 
-vi.mock('@katakit/transcription/browser', async importOriginal => ({
-  ...(await importOriginal<typeof import('@katakit/transcription/browser')>()),
-  createMicrophoneTranscriber: vi.fn(),
+vi.mock('./galleryCapture', async importOriginal => ({
+  ...(await importOriginal<typeof import('./galleryCapture')>()),
+  createGalleryCapture: vi.fn(),
 }));
 afterEach(cleanup);
 
@@ -15,7 +15,7 @@ test('changing Bingo word lists stops and drains capture before dealing a new ca
   let sourceId: string | undefined;
   let finalText = '';
   const stop = vi.fn(async () => {});
-  vi.mocked(createMicrophoneTranscriber).mockImplementation(options => {
+  vi.mocked(createGalleryCapture).mockImplementation(options => {
     stop.mockImplementation(async () => {
       if (!sourceId) return;
       options.onFinal({ id: 'last', sourceId, text: finalText });
@@ -54,7 +54,7 @@ test('changing Bingo word lists stops and drains capture before dealing a new ca
   });
   expect(stop).toHaveBeenCalledTimes(1);
   expect(screen.getByRole('button', { name: 'Start listening' })).toBeDefined();
-  expect(createMicrophoneTranscriber).toHaveBeenCalledTimes(1);
+  expect(createGalleryCapture).toHaveBeenCalledTimes(1);
   view.rerender(<GallerySpeechProvider>{null}</GallerySpeechProvider>);
   view.rerender(
     <GallerySpeechProvider>
@@ -68,7 +68,7 @@ test('a pending stop keeps the old Bingo card until capture drains', async () =>
   let resolveStop!: () => void;
   const stopped = new Promise<void>(resolve => (resolveStop = resolve));
   const stop = vi.fn(() => stopped);
-  vi.mocked(createMicrophoneTranscriber).mockImplementation(options => ({
+  vi.mocked(createGalleryCapture).mockImplementation(options => ({
     load: async () => {},
     start: async () => options.onState?.({ phase: 'running' }),
     stop: async () => {
@@ -105,7 +105,7 @@ test('changing word lists cancels a pending microphone start', async () => {
   const dispose = vi.fn(async () => {
     resolveStart();
   });
-  vi.mocked(createMicrophoneTranscriber).mockImplementation(options => ({
+  vi.mocked(createGalleryCapture).mockImplementation(options => ({
     load: async () => {},
     start: async () => {
       options.onState?.({ phase: 'starting' });

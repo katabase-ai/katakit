@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createGallerySpeech } from './createGallerySpeech';
+import { createGalleryCapture } from './galleryCapture';
 import { GalleryInferenceProvider } from './GalleryInferenceProvider';
 import { GalleryEventsContext, type GalleryEvent } from './galleryEvents';
 
@@ -29,6 +30,7 @@ export const GallerySpeechProvider = ({
   onEvent?: (event: GalleryEvent) => void;
 }) => {
   const [session, setSession] = useState<Session>();
+  const [engine, renderEngine] = useState<ReactNode>(null);
   // The speech owner outlives renders, so it reads the host's current handler and demo here.
   const host = useRef<{ onEvent?: (event: GalleryEvent) => void; demoId?: string }>({});
   useEffect(() => {
@@ -51,6 +53,7 @@ export const GallerySpeechProvider = ({
   );
   useEffect(() => {
     const owner = createGallerySpeech({
+      createTranscriber: options => createGalleryCapture(options, renderEngine),
       onEvent: events.report,
       getDemoId: () => host.current.demoId,
     });
@@ -70,6 +73,7 @@ export const GallerySpeechProvider = ({
   return (
     <GalleryEventsContext value={events}>
       <GalleryInferenceProvider>
+        {engine}
         <GallerySpeechContext value={session}>{children}</GallerySpeechContext>
       </GalleryInferenceProvider>
     </GalleryEventsContext>

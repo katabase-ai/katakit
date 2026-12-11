@@ -1,11 +1,9 @@
-import {
-  defaultTranscriptionModel,
-  transcriptionModels,
-  type TranscriptionModelId,
-} from '@katakit/transcription/browser';
-export const models = transcriptionModels.map(model => ({
-  ...model,
-  detail: model.provisional ? 'Live transcription' : '10-second chunks; no live preview',
-}));
-export type ModelId = TranscriptionModelId;
-export const defaultModel: ModelId = defaultTranscriptionModel;
+import type { moonshine } from '@katakit/transcription/adapters/moonshine';
+
+export type ModelId = Parameters<typeof moonshine>[0]['arch'];
+export const models = {
+  tiny: 'Moonshine Tiny Streaming',
+  small: 'Moonshine Small Streaming',
+  medium: 'Moonshine Medium Streaming',
+} satisfies Record<ModelId, string>;
+export const defaultModel: ModelId = 'small';

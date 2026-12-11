@@ -5,77 +5,42 @@ featureMaturity:
 
 # @katakit/transcription
 
-`@katakit/transcription` provides Moonshine and Whisper recognition independently of React,
-RxJS, and the Katakit plugin system. React applications can use the optional
-`useMicrophoneTranscriber` hook from `@katakit/transcription/react`. Browser applications can use its microphone helper;
-applications with their own PCM source can use `createBrowserTranscriber` or supply an engine
-to the base `createTranscriber` API. The [transcript ingestion plugin](plugins/transcript-ingestion.md)
-can optionally group final segments into turns.
+Capture and recognition are separate. A browser microphone supplies mono `Float32Array` samples at its `AudioContext` sample rate. An application can also supply PCM from another source.
 
-## Browser quick start
-
-Install `@katakit/transcription`. With Vite, serve and copy its packaged runtime assets:
+## Browser capture
 
 ```ts
-import { defineConfig } from 'vite';
-import { transcriptionAssetsPlugin } from '@katakit/transcription/vite';
+import { createMicrophoneStream } from '@katakit/transcription/browser';
 
-export default defineConfig({ plugins: [transcriptionAssetsPlugin({ isolate: true })] });
+const microphone = await createMicrophoneStream(); // Call from a user action.
+const { stream, sampleRate } = microphone;
+// Hand stream and sampleRate to a consumer. To end capture:
+await microphone.stop();
 ```
 
-Moonshine runs WebAssembly on multiple threads and uses `SharedArrayBuffer` to share memory
-between them. Browsers restrict shared memory to **cross-origin isolated** pages, which enforce
-stricter rules for interacting with other sites. The page must also use HTTPS or localhost.
+Stopping closes the stream after any queued samples. Cancelling its reader also releases the microphone. `getLevel()` samples the current RMS level independently of the PCM reader.
 
-`isolate: true` enables this isolation in Vite's development and preview servers by adding two
-HTTP response headers:
-
-- **Cross-Origin-Opener-Policy (COOP)**: `Cross-Origin-Opener-Policy: same-origin` separates the
-  page from windows opened on other origins. See [COOP on MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Opener-Policy).
-- **Cross-Origin-Embedder-Policy (COEP)**: `Cross-Origin-Embedder-Policy: require-corp` requires
-  resources loaded from other origins to permit that use through CORS or a Cross-Origin-Resource-Policy
-  response header. Resources without that permission are blocked. See [COEP on MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Embedder-Policy).
-
-For production, configure your web server or hosting provider to send these headers too;
-Vite's setting does not configure the deployed host. Check `window.crossOriginIsolated` in
-the browser console on the running page: it should be `true` before starting Moonshine.
-Whisper does not require cross-origin isolation. Omit `isolate: true` for Whisper-only applications
-or when your host already supplies the headers.
+## Moonshine
 
 ```ts
-import { createMicrophoneTranscriber } from '@katakit/transcription/browser';
+import { moonshine } from '@katakit/transcription/adapters/moonshine';
 
-const input = createMicrophoneTranscriber({
-  model: 'moonshine-small',
-  onFinal: segment => console.log(segment),
-});
-await input.start(); // From a user action.
-// Later: await input.stop(); await input.dispose();
+const adapter = moonshine({ arch: 'small' });
 ```
 
-## Configuration and output
+The architecture names select streaming models. Moonshine 0.1.6's English catalog provides `tiny`, `small`, and `medium`. The SDK defines Base Streaming (`base`), but its English catalog has no model for that architecture.
 
-- `model` selects a recognizer; the default is `moonshine-small`. `moonshine-tiny` and `moonshine-medium` also support streaming provisional results. `whisper-tiny` delivers final results from audio chunks.
-- `assetsBaseUrl` locates the packaged worker and WASM assets; it defaults to `/transcription-assets/`.
-- `onFinal(segment)` receives `{ id, sourceId, text, startMs?, endMs? }`. Times are milliseconds relative to the recognition session.
-- `onProvisional(text)` receives mutable interim text where the model supports it. Keep this separate from finalized segments.
-- `onState(state)` reports phase, optional loading progress, and errors. `onLevel(level)` reports microphone activity from 0 to 1.
-- `onStop()` marks the end of a capture session after pending recognition has drained, including when recognition ends with an error.
+Subscribe to `adapter.emitter` for `loading` (`loaded`, `total`), `provisionalSegment` (`text`), `segment` (`text`, `startMs`, `endMs`), and `error` (`error`). Final segment times are milliseconds.
 
-## Lifecycle
+`await adapter.start()` starts the worker and requests model loading. It does not confirm that the model is ready. `addAudioChunk(samples, sampleRate)` submits PCM, and `adapter.stop()` asks the worker to stop. There is no acknowledgement that unfinished speech has been finalized. The root entry point exposes the shared adapter types without importing a provider or React.
 
-Construction does not request microphone permission or download a model. `load()` optionally preloads the model. `start({ sourceId? })` loads as needed and starts a session; call it from a user action. If omitted, the source ID is generated for that session.
-
-`stop()` closes capture and drains accepted recognition work, including remaining final results. It keeps the model loaded for another start. `dispose()` releases capture, model, and worker resources and is terminal. Call `stop()` before `dispose()` when you need final results. Awaited operations can reject; handle failures in the application's event handlers.
-
-Model weights download on first use; recognition processes audio locally.
+The browser must support microphone access and AudioWorklet for capture. Serve over HTTPS or localhost. Moonshine imports its WASM SDK from jsDelivr; model weights also download on first use. Its threaded runtime requires cross-origin isolation: configure `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` on the host. Content security policies must allow the inline worker, worklet, SDK, WASM execution, and model downloads.
 
 ## React ownership
 
-`useMicrophoneTranscriber({ model })` owns capture for a component's lifetime. It returns `state`, `listening`, `busy`, `toggle`, and an event emitter. Pass the result to `useMicrophoneTranscriberCallbacks` for final segments (`onTranscriptionSegment`), provisional text, and capture lifecycle notifications, or to `useMicrophoneLevel` for a meter. `onFlush` means recognition has drained, not that the Katakit runtime has stopped. The hook releases its transcriber on unmount; the application owns the runtime receiving its results.
+`useMicrophone()` owns capture from `enable()` until `disable()` or unmount. `useMicrophoneLevel(microphone)` polls the active microphone for display. Pass an available stream to `useTranscriber({ adapter, input, sampleRate })` to feed recognition. It returns `{ state, emitter }`; `useTranscriberListeners()` subscribes to recognition events. Ending capture stops supplying PCM. The recognizer can stay loaded until replacement or unmount.
 
 This manages capture resources. Use [Katakit's observable hooks](react/README.md#react-integration-hooks) separately for subscriptions to runtime observables. The [React starter](../starters/react-web.md) shows a complete application.
 
 See the [package guide](https://github.com/katabase-ai/katakit/blob/main/pkgs/transcription/README.md)
-for model capabilities, PCM and custom-engine examples, lifecycle and error handling,
-non-Vite asset setup, production hosting, and application support boundaries.
+for the adapter API and browser hosting requirements.

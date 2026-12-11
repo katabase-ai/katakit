@@ -1,0 +1,72 @@
+// @vitest-environment happy-dom
+import { act, fireEvent, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { expect, test, vi } from 'vitest';
+import { moonshine } from '@katakit/transcription/adapters/moonshine';
+import { useMicrophone } from '@katakit/transcription/react';
+
+vi.mock('@katakit/transcription/adapters/moonshine', { spy: true });
+vi.mock('@katakit/transcription/react', async original => ({
+  ...(await original<typeof import('@katakit/transcription/react')>()),
+  useMicrophone: vi.fn(),
+}));
+
+test('cancelling standalone microphone permission leaves the timer untouched and allows a fresh round', async ({
+  onTestFinished,
+}) => {
+  const adapter = moonshine({ arch: 'small' });
+  adapter.start = vi.fn(async () => {});
+  adapter.stop = vi.fn();
+  vi.mocked(moonshine).mockReturnValue(adapter);
+  const permission = Promise.withResolvers<void>();
+  const disable = vi.fn();
+  vi.mocked(useMicrophone).mockImplementation(() => {
+    const [enabled, setEnabled] = useState(false);
+    return {
+      enabled,
+      stream: undefined,
+      sampleRate: undefined,
+      getLevel: undefined,
+      enable: async () => {
+        await permission.promise;
+        setEnabled(true);
+      },
+      disable: () => {
+        disable();
+        setEnabled(false);
+      },
+    };
+  });
+  const container = document.createElement('div');
+  container.id = 'root';
+  document.body.append(container);
+  const root = createRoot(container);
+  vi.doMock('react-dom/client', () => ({ createRoot: () => root }));
+  vi.stubEnv('VITE_WORD_RUSH_ENDPOINT', '/chat');
+  vi.stubEnv('VITE_WORD_RUSH_MODEL', 'test');
+  vi.stubEnv('VITE_WORD_RUSH_DECISION_ENDPOINT', '/decisions');
+  vi.stubEnv('VITE_WORD_RUSH_DECISION_MODEL', 'test');
+  onTestFinished(() => {
+    act(() => root.unmount());
+    vi.doUnmock('react-dom/client');
+    vi.unstubAllEnvs();
+    container.remove();
+  });
+  await act(async () => {
+    await import('../../internal/examples/demos/word-rush/src/App');
+  });
+  const start = () => screen.getByRole('button', { name: 'Start round' });
+  expect(start().hasAttribute('disabled')).toBe(true);
+  act(() => adapter.emitter.emit('loading', { loaded: 1, total: 1 }));
+  fireEvent.click(start());
+  fireEvent.click(await screen.findByRole('button', { name: 'Cancel setup' }));
+  await screen.findByRole('button', { name: 'Start round' });
+  await act(async () => permission.resolve());
+  expect(disable).toHaveBeenCalledOnce();
+  expect(screen.getByRole('timer').textContent).toBe('1:00');
+  act(() => adapter.emitter.emit('segment', { text: 'seal', startMs: 0, endMs: 350 }));
+  fireEvent.click(start());
+  await screen.findByRole('button', { name: 'End round' });
+  expect(screen.queryByRole('button', { name: 'Remove Seal' })).toBeNull();
+});

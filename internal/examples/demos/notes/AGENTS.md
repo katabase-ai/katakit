@@ -13,8 +13,8 @@ completions; the standalone host selects `z-ai/glm-5.3`. Vite variables are visi
 browser: use them only locally. Public hosts should use a proxy with anonymous admission.
 Without both variables, capture and local transcription still work, and the page explains
 that notes need a model connection.
-On first capture, the recognizer downloads its model and requests microphone permission.
-The Vite transcription-assets plugin serves worker/WASM assets and local isolation headers.
+Opening the standalone demo prepares Moonshine Small Streaming; **Start** requests microphone permission.
+The transcription package provides the built worker, and Vite sets local isolation headers.
 Production must supply document COOP `same-origin`, document/worker COEP `require-corp`,
 and the assets. Audio stays on-device; finalized text goes to the configured model.
 
@@ -29,9 +29,10 @@ with the persistent `NotesView.tsx`. The connection component owns admission whe
 retry, reconnection, and visit cancellation; it passes connection feedback to the view.
 The view subscribes to focused projections and stays mounted before model readiness and across
 pause/resume. Model readiness enables processing within the existing runtime, not a new document.
-`App.tsx` owns standalone capture through `createNotesCapture.ts`; the gallery supplies shared input.
-The capture owner retains its source callbacks through awaited stop/drain, disposes the microphone,
-then closes the runtime. A pending load or permission request is disposed immediately.
+`App.tsx` owns standalone capture through `useMicrophone()` and passes its stream and sample rate
+to `useTranscriber()`. `createNotesCapture.ts` forwards drafts and timed final segments to the
+visit while recording. **Pause** stops accepting input immediately, clears provisional text,
+and releases capture. The gallery supplies its own shared input.
 `createNotesDemo.ts` registers transcript ingestion and Notes in one runtime, in that order.
 Ingestion records source-neutral transcription segments, provisional text, and completed conversation turns;
 Notes consumes those turns directly. `transcriptInput.ts` adapts source-scoped IDs and audio times
@@ -79,8 +80,8 @@ without clearing content, then reconnects if still listening. Failed admission a
 twice on their own; a new listening start retries once more. Never fail a whole response for a
 misused note ID: apply the rest (see `applyNotesResult.ts`).
 
-Stopping capture keeps the view, runtime, and admitted connection alive: final recognition can
-drain into the transcript, turn grouping can finish, and delayed inference can update the notes
+Stopping capture keeps the view, runtime, and admitted connection alive: already delivered
+segments can finish grouping into turns, and delayed inference can update the notes
 while listening is stopped. Resuming keeps the same history and does not reprocess accepted turns.
 
 ## Event model
@@ -133,10 +134,10 @@ Completed turns remain in the numbered transcript for the visit and are availabl
 and replay. Requests include the outline, pending turns, and up to six preceding context turns.
 Oversized input pauses instead of dropping content. Replacing a connection invalidates its request
 immediately; recovery does not wait for an aborted transport to settle. Unmount aborts admission and requests
-immediately; the input owner then drains capture before runtime close. Runtime shutdown aborts
+immediately. The standalone host closes the visit without waiting for unfinished speech. Runtime shutdown aborts
 Notes work before ingestion records its final pending turn. That final turn remains available for
 export and later resumption, even when shutdown precedes the silence boundary. `flush()` clears
-provisional text after capture drain; it does not force a turn boundary.
+provisional text; it does not force a turn boundary or ask the recognizer for a final phrase.
 Standalone unmount releases the recognizer; the gallery can retain its ready recognizer across
 routes. Pending microphone permission and late grants must be cancelled.
 

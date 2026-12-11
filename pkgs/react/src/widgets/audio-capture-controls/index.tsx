@@ -13,7 +13,7 @@ export type AudioCaptureControlsProps = {
   /** Accessible button name; defaults to the visible text. */
   buttonLabel?: string;
   /** Description announced when focus reaches the button and as a status update. */
-  status: string;
+  status?: string;
   /** Optional error reported by the host, announced as an alert. */
   error?: string;
   disabled?: boolean;
@@ -45,17 +45,19 @@ export const AudioCaptureControls = ({
             disabled={disabled}
             onClick={onToggle}
             aria-label={buttonLabel}
-            aria-describedby={statusId}
+            aria-describedby={status ? statusId : undefined}
           >
             {buttonText}
           </button>
-          <span
-            id={statusId}
-            className="text-[0.8125rem] text-[var(--color-muted,#667085)]"
-            role="status"
-          >
-            {status}
-          </span>
+          {status && (
+            <span
+              id={statusId}
+              className="text-[0.8125rem] text-[var(--color-muted,#667085)]"
+              role="status"
+            >
+              {status}
+            </span>
+          )}
         </div>
         {error && (
           <p className="my-3 text-[var(--color-error,#b42318)]" role="alert">

@@ -1,89 +1,109 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const root = dirname(import.meta.dirname);
 const fixture = await mkdtemp(join(tmpdir(), 'transcription-package-'));
-const run = (command, args, cwd = fixture) =>
-  execFileSync(command, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+const modules = join(fixture, 'node_modules');
+const directory = join(modules, '@katakit/transcription');
+const options = { cwd: fixture, stdio: 'inherit' };
 try {
-  run('pnpm', ['pack', '--pack-destination', fixture], root);
-  const source = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
-  const archive = `${source.name.replace(/^@/, '').replace('/', '-')}-${source.version}.tgz`;
-  const directory = join(fixture, 'node_modules/@katakit/transcription');
+  const manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
+  const pack = ['pack', '--pack-destination', fixture];
+  if (process.env.npm_execpath) {
+    execFileSync(process.execPath, [process.env.npm_execpath, ...pack], { cwd: root });
+  } else {
+    execFileSync('pnpm', pack, { cwd: root });
+  }
   await mkdir(directory, { recursive: true });
-  run('tar', ['-xf', join(fixture, archive), '-C', directory, '--strip-components=1']);
-  const manifest = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8'));
-  assert.deepEqual(manifest.dependencies ?? {}, {});
-  for (const entry of Object.values(manifest.exports))
-    if (typeof entry === 'object') assert.ok(!('source' in entry));
+  const archive = `katakit-transcription-${manifest.version}.tgz`;
+  execFileSync('tar', ['-xf', archive, '-C', directory, '--strip-components=1'], options);
+  const packed = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8'));
+  assert.deepEqual(Object.keys(packed.exports).toSorted(), [
+    '.',
+    './adapters/moonshine',
+    './browser',
+    './react',
+  ]);
+  for (const entry of Object.values(packed.exports)) assert.ok(!('source' in entry));
+
+  // Model a TypeScript consumer with the runtime dependency, React peer, and React types.
+  await mkdir(join(modules, '@types'));
+  for (const name of ['mitt', 'react', '@types/react']) {
+    await symlink(
+      await realpath(join(root, 'node_modules', name)),
+      join(modules, name),
+      'junction'
+    );
+  }
   await writeFile(join(fixture, 'package.json'), '{"type":"module"}');
   await writeFile(
     join(fixture, 'smoke.mjs'),
     `
-import assert from 'node:assert/strict';
-import { createTranscriber } from '@katakit/transcription';
-import { createMicrophoneTranscriber, createBrowserTranscriber } from '@katakit/transcription/browser';
-import { moonshine } from '@katakit/transcription/moonshine';
-import { whisper } from '@katakit/transcription/whisper';
-import { copyTranscriptionAssets } from '@katakit/transcription/assets';
-const results = [];
-const input = createTranscriber({
-  engine: async events => ({ start() {}, write() {}, stop() { events.onFinal({id:'1',sourceId:'test',text:'done'}); }, close() {} }),
-  onFinal: result => results.push(result),
-});
-await input.start(); await input.stop(); await input.dispose();
-assert.equal(results[0].text, 'done');
-for (const factory of [createMicrophoneTranscriber, createBrowserTranscriber, moonshine, whisper]) assert.equal(typeof factory, 'function');
-await copyTranscriptionAssets('./public/transcription-assets');
-`
+    import assert from 'node:assert/strict';
+    import '@katakit/transcription';
+    import { createMicrophoneStream } from '@katakit/transcription/browser';
+    import { moonshine } from '@katakit/transcription/adapters/moonshine';
+    import { useMicrophone, useMicrophoneLevel, useTranscriber } from '@katakit/transcription/react';
+    assert.equal(typeof moonshine({ arch: 'small' }).start, 'function');
+    for (const fn of [createMicrophoneStream, useMicrophone, useMicrophoneLevel, useTranscriber])
+      assert.equal(typeof fn, 'function');
+  `
   );
-  for (const args of [[], ['--conditions=source']]) run(process.execPath, [...args, 'smoke.mjs']);
+  execFileSync(process.execPath, ['--conditions=source', 'smoke.mjs'], options);
+  await writeFile(
+    join(fixture, 'base.ts'),
+    `
+    import type { TranscriberAdapter, TranscriberEvents } from '@katakit/transcription';
+    export type Adapter = TranscriberAdapter<TranscriberEvents>;
+  `
+  );
+  await writeFile(
+    join(fixture, 'browser.ts'),
+    `
+    import { createMicrophoneStream } from '@katakit/transcription/browser';
+    import { moonshine } from '@katakit/transcription/adapters/moonshine';
+    import { useTranscriber } from '@katakit/transcription/react';
+    const { stream, sampleRate } = await createMicrophoneStream();
+    const { emitter } = useTranscriber({ adapter: moonshine({ arch: 'small' }), input: stream, sampleRate });
+    emitter.on('segment', ({ text }) => text.toUpperCase());
+  `
+  );
   const require = createRequire(import.meta.url);
   const tsc = join(dirname(require.resolve('typescript/package.json')), 'bin/tsc');
-  const headless = `import { createTranscriber, type TranscriptionEngine } from '@katakit/transcription';
-const engine: TranscriptionEngine = async events => ({start(sourceId) {}, write(audio, rate) {}, stop() {}, close() {}});
-const speech = createTranscriber({engine,onFinal: segment => { const text: string = segment.text; }});
-await speech.start({sourceId:'node'}); await speech.dispose();`;
-  const browser = `import { createMicrophoneTranscriber } from '@katakit/transcription/browser';
-import { moonshine } from '@katakit/transcription/moonshine';
-const input = createMicrophoneTranscriber({model:'whisper-tiny',onFinal: segment => {},onState: state => { const code: string | undefined = state.error?.code; }});
-await input.start(); await input.stop(); await input.dispose();`;
-  for (const [name, content, libs] of [
-    ['headless', headless, 'es2022'],
-    ['browser', browser, 'es2022,dom'],
+  for (const [file, libs] of [
+    ['base.ts', 'es2022'],
+    ['browser.ts', 'es2022,dom'],
   ]) {
-    await writeFile(join(fixture, `${name}.ts`), content);
-    for (const resolution of ['bundler', 'nodenext'])
-      run(process.execPath, [
-        tsc,
-        '--ignoreConfig',
-        '--noEmit',
-        '--strict',
-        '--target',
-        'es2022',
-        '--lib',
-        libs,
-        '--moduleResolution',
-        resolution,
-        '--module',
-        resolution === 'bundler' ? 'esnext' : 'nodenext',
-        '--customConditions',
-        'source',
-        `${name}.ts`,
-      ]);
+    for (const [resolution, module] of [
+      ['bundler', 'esnext'],
+      ['nodenext', 'nodenext'],
+    ]) {
+      execFileSync(
+        process.execPath,
+        [
+          tsc,
+          '--ignoreConfig',
+          '--noEmit',
+          '--strict',
+          '--target',
+          'es2022',
+          '--lib',
+          libs,
+          '--moduleResolution',
+          resolution,
+          '--module',
+          module,
+          file,
+        ],
+        options
+      );
+    }
   }
-  assert.ok(
-    (await readFile(join(fixture, 'public/transcription-assets/onnx/ort-wasm-simd.wasm'))).length >
-      0
-  );
-  console.log(
-    'Packed package runs and typechecks without React, RxJS, provider SDKs, workspace aliases, or DOM types for the base API.'
-  );
+  console.log('Verified all four packed entry points and their consumer types.');
 } finally {
   await rm(fixture, { recursive: true, force: true });
 }

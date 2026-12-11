@@ -2,10 +2,7 @@
 import { Suspense, useState } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
-import {
-  createMicrophoneTranscriber,
-  type MicrophoneOptions,
-} from '@katakit/transcription/browser';
+import { createGalleryCapture, type CaptureOptions } from './galleryCapture';
 import { GallerySpeechProvider } from './GallerySpeechProvider';
 import { GalleryModeProvider } from './GalleryModeProvider';
 import { GalleryDemo } from './GalleryDemo';
@@ -13,9 +10,9 @@ import { colorClashGalleryDemo } from './galleryDemos';
 import { GalleryConsentProvider } from './GalleryConsentProvider';
 import { GalleryTermsContext } from './GalleryTermsContext';
 
-vi.mock('@katakit/transcription/browser', async importOriginal => ({
-  ...(await importOriginal<typeof import('@katakit/transcription/browser')>()),
-  createMicrophoneTranscriber: vi.fn(),
+vi.mock('./galleryCapture', async importOriginal => ({
+  ...(await importOriginal<typeof import('./galleryCapture')>()),
+  createGalleryCapture: vi.fn(),
 }));
 
 afterEach(() => {
@@ -26,7 +23,7 @@ afterEach(() => {
 
 const fixture = ({ pendingFirstStart = false } = {}) => {
   const inputs: {
-    callbacks: MicrophoneOptions;
+    callbacks: CaptureOptions;
     sourceId?: string;
     tail?: Promise<void>;
     dispose: ReturnType<typeof vi.fn>;
@@ -34,7 +31,7 @@ const fixture = ({ pendingFirstStart = false } = {}) => {
     stop: ReturnType<typeof vi.fn>;
   }[] = [];
   const microphone = vi.fn();
-  vi.mocked(createMicrophoneTranscriber).mockImplementation(callbacks => {
+  vi.mocked(createGalleryCapture).mockImplementation(callbacks => {
     let disposed = false;
     let finishStart: (() => void) | undefined;
     const input = {

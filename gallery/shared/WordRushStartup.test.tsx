@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
-import { createRoot } from 'react-dom/client';
 import type { MicrophoneOptions } from '@katakit/transcription/browser';
 import { Gallery } from './Gallery';
 import { GallerySpeechProvider } from './GallerySpeechProvider';
@@ -20,9 +19,9 @@ const decisions = {
 };
 
 const capture = vi.hoisted(() => ({ create: vi.fn() }));
-vi.mock('@katakit/transcription/browser', async importOriginal => ({
-  ...(await importOriginal<typeof import('@katakit/transcription/browser')>()),
-  createMicrophoneTranscriber: (options: MicrophoneOptions) => capture.create(options),
+vi.mock('./galleryCapture', async importOriginal => ({
+  ...(await importOriginal<typeof import('./galleryCapture')>()),
+  createGalleryCapture: (options: MicrophoneOptions) => capture.create(options),
 }));
 afterEach(() => {
   cleanup();
@@ -155,48 +154,6 @@ test('the real gallery adapter has one round action, waits for both services, an
   expect(screen.getByRole('button', { name: 'Next round' })).toBe(end);
   view.unmount();
   await act(async () => {});
-});
-
-test('standalone cancellation disposes pending capture and a late old callback cannot finish the next round', async ({
-  onTestFinished,
-}) => {
-  const old = microphone();
-  const container = document.createElement('div');
-  container.id = 'root';
-  document.body.append(container);
-  const root = createRoot(container);
-  vi.doMock('react-dom/client', () => ({ createRoot: () => root }));
-  vi.stubEnv('VITE_WORD_RUSH_ENDPOINT', '/chat');
-  vi.stubEnv('VITE_WORD_RUSH_MODEL', 'test');
-  vi.stubEnv('VITE_WORD_RUSH_DECISION_ENDPOINT', '/decisions');
-  vi.stubEnv('VITE_WORD_RUSH_DECISION_MODEL', 'test');
-  onTestFinished(() => {
-    if (container.hasChildNodes()) act(() => root.unmount());
-    vi.doUnmock('react-dom/client');
-    vi.unstubAllEnvs();
-    container.remove();
-  });
-  await act(async () => {
-    await import('../../examples/demos/word-rush/src/App');
-  });
-  fireEvent.click(await screen.findByRole('button', { name: 'Start round' }));
-  await screen.findByText('Downloading speech model… 50%');
-  fireEvent.click(screen.getByRole('button', { name: 'Cancel setup' }));
-  await act(async () => {});
-  expect(old.dispose).toHaveBeenCalledOnce();
-  expect(screen.getByRole('heading', { name: 'Ready when you are.' })).toBeDefined();
-  expect(screen.getByRole('timer').textContent).toBe('1:00');
-  const next = microphone();
-  fireEvent.click(screen.getByRole('button', { name: 'Start round' }));
-  await act(async () => {
-    next.ready.resolve();
-  });
-  expect(screen.getByRole('button', { name: 'End round' })).toBeDefined();
-  act(() => old.final());
-  expect(screen.queryByRole('button', { name: 'Remove Seal' })).toBeNull();
-  act(() => root.unmount());
-  await act(async () => {});
-  expect(next.dispose).toHaveBeenCalledOnce();
 });
 
 test('the gallery requires a model connection and has no alternative input or judging mode', async () => {
