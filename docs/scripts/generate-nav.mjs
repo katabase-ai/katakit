@@ -45,6 +45,9 @@ const referenceDetailsOrder = {
   transcription: ['microphone.md', 'transcribers.md', 'moonshine.md'],
   'transcript-ingestion': ['segments.md', 'turns.md', 'words-and-chunks.md'],
 };
+const hasReferenceDetails = (directory, name) =>
+  (directory === join(pages, 'reference') && name === 'transcription') ||
+  (directory === join(pages, 'reference/plugins') && name === 'transcript-ingestion');
 
 const titleOf = path => {
   const title = readFileSync(path, 'utf8').match(/^# (.+)$/m)?.[1];
@@ -57,11 +60,7 @@ export const buildNav = (directory = pages) => {
   const isRoot = directory === pages;
   const items = readdirSync(directory, { withFileTypes: true })
     .filter(entry => {
-      if (entry.isDirectory())
-        return !(
-          existsSync(join(directory, `${entry.name}.md`)) &&
-          !existsSync(join(directory, entry.name, 'README.md'))
-        );
+      if (entry.isDirectory()) return !hasReferenceDetails(directory, entry.name);
       if (!entry.isFile() || !entry.name.endsWith('.md') || entry.name === 'README.md')
         return false;
       return true;
@@ -103,10 +102,9 @@ export const buildNav = (directory = pages) => {
         };
       }
       const childDirectory = join(directory, entry.name.replace(/\.md$/, ''));
-      const details =
-        existsSync(childDirectory) && !existsSync(join(childDirectory, 'README.md'))
-          ? buildNav(childDirectory)
-          : [];
+      const details = hasReferenceDetails(directory, entry.name.replace(/\.md$/, ''))
+        ? buildNav(childDirectory)
+        : [];
       return {
         label: titleOf(path),
         slug: relative(pages, path).split(sep).join('/').replace(/\.md$/, ''),

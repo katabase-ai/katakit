@@ -53,6 +53,7 @@ test('export contains authored pages but no generated API pages or files', async
     });
     assert.ok(manifest.pages.length > 0);
     assert.ok(manifest.pages.every(page => page.kind === 'guide'));
+    assert.ok(manifest.pages.every(page => page.sourcePath.startsWith('docs/pages/')));
     assert.ok(manifest.pages.every(page => !page.slug.startsWith('api/')));
     assert.equal(existsSync(join(output, 'content/api')), false);
     assert.equal(existsSync(join(output, '.reference')), false);
@@ -86,7 +87,17 @@ test('export contains authored pages but no generated API pages or files', async
       )
     );
     assert.ok(manifest.pages.some(page => page.slug === 'reference/transcription'));
-    assert.ok(manifest.pages.every(page => !page.slug.startsWith('reference/transcription/')));
+    assert.deepEqual(
+      manifest.pages
+        .filter(page => page.slug.startsWith('reference/transcription/'))
+        .map(page => page.sourcePath)
+        .toSorted(),
+      [
+        'docs/pages/reference/transcription/microphone.md',
+        'docs/pages/reference/transcription/moonshine.md',
+        'docs/pages/reference/transcription/transcribers.md',
+      ]
+    );
     assert.match(
       await readFile(join(output, core.file), 'utf8'),
       /^---\ndocumentationMaturity:\n  level: reviewed\nfeatureMaturity:\n  level: beta\n---\n/
@@ -130,7 +141,10 @@ test('export contains authored pages but no generated API pages or files', async
     );
     assert.ok(
       manifest.packages
-        .find(entry => entry.package === '@katakit/transcription' && entry.subpath === './adapters/moonshine')
+        .find(
+          entry =>
+            entry.package === '@katakit/transcription' && entry.subpath === './adapters/moonshine'
+        )
         ?.symbols.includes('moonshine')
     );
   } finally {
