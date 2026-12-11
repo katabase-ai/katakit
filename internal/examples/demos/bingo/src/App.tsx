@@ -20,17 +20,25 @@ const BrowserBingoDemo = () => {
     sampleRate: microphone.sampleRate,
   });
 
+  const state =
+    !microphone.enabled || transcriber.state.status === 'idle'
+      ? 'inactive'
+      : transcriber.state.status === 'loading'
+        ? 'loading'
+        : 'active';
+
   return (
     <TranscriberContext value={transcriber}>
-      {JSON.stringify(transcriber.state)}
       <DemoPageWrapper
         title="Bingo"
         description="Say it in the conversation. See it on the card. Five in a row wins!"
         controls={
           <AudioCaptureControls
-            active={microphone.enabled}
+            state={state}
+            active={microphone.enabled || transcriber.state.status === 'active'}
             level={microphoneLevel}
             onEnable={() => microphone.enable()}
+            onDisable={() => microphone.disable()}
           />
         }
       >

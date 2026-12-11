@@ -5,52 +5,37 @@ export { MicrophoneIndicator } from '@katakit/react';
 
 /** Presentation only: the standalone host remains responsible for capture and cleanup. */
 export const AudioCaptureControls = ({
-  active,
+  state,
   level,
-  startLabel = 'Start',
-  stopLabel = 'Pause',
   children,
   onEnable,
+  onDisable,
 }: {
+  state: 'inactive' | 'loading' | 'active';
   active: boolean;
   level?: number;
-  startLabel?: string;
-  stopLabel?: string;
   children?: ReactNode;
   onEnable: () => void;
+  onDisable: () => void;
 }) => {
-  // const settingUp = input.phase === 'loading' || input.phase === 'starting';
-  // const status =
-  //   input.phase === 'loading'
-  //     ? `Downloading speech model…${input.progress === undefined ? '' : ` ${Math.round(input.progress * 100)}%`}`
-  //     : input.phase === 'starting'
-  //       ? 'Allow microphone access in your browser.'
-  //       : active
-  //         ? 'Listening locally'
-  //         : 'Microphone off';
+  const buttonText = {
+    inactive: 'Start',
+    loading: 'Preparing…',
+    active: 'Pause',
+  }[state];
   return (
     <>
       <CaptureWidget
-        active={active}
+        active={state === 'active'}
         level={level}
-        // todo: make this onEnable as well
-        onToggle={onEnable}
-        status={'test'}
-        buttonText={
-          'test'
-          // active ? stopLabel : settingUp ? 'Preparing…' : input.error ? 'Try again' : startLabel
-        }
-        buttonLabel={
-          'test'
-          // active
-          //   ? 'Pause listening'
-          //   : settingUp
-          //     ? undefined
-          //     : startLabel === 'Start'
-          //       ? 'Start listening'
-          //       : startLabel
-        }
-        // error={input.error?.message}
+        onToggle={() => {
+          if (state === 'inactive') {
+            onEnable();
+          } else {
+            onDisable();
+          }
+        }}
+        buttonText={buttonText}
       />
       {children}
     </>
