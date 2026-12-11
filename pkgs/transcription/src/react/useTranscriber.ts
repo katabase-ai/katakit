@@ -1,6 +1,6 @@
 import { Emitter } from 'mitt';
 import { TranscriptionAdapter, TranscriptionEvents } from '../adapters/adapter';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 export type TranscriberState =
   | { status: 'idle' }
@@ -21,6 +21,8 @@ export const useTranscriber = <T extends TranscriptionEvents>({
   input?: ReadableStream;
   sampleRate?: number;
 }) => {
+  const adapterMemo = useMemo(() => adapter, [adapter.key]);
+
   const [state, setState] = useState<TranscriberState>({ status: 'idle' });
 
   const attachStream = async (reader: ReadableStreamDefaultReader<any>) => {
@@ -32,14 +34,14 @@ export const useTranscriber = <T extends TranscriptionEvents>({
       const { done, value } = await reader.read();
       if (done) break;
       if (value) {
-        adapter.addAudioChunk(value, sampleRate);
+        adapterMemo.addAudioChunk(value, sampleRate);
       }
     }
   };
 
   const startAdapter = async () => {
     console.log('Starting adapter');
-    (adapter.emitter as Emitter<TranscriptionEvents>).on('loading', data => {
+    (adapterMemo.emitter as Emitter<TranscriptionEvents>).on('loading', data => {
       const progress = data.loaded / data.total;
       // TODO: this isn't entirely correct, but it's hard to fix
       // without an RPC bus
@@ -50,7 +52,7 @@ export const useTranscriber = <T extends TranscriptionEvents>({
       }
     });
 
-    await adapter.start();
+    await adapterMemo.start();
 
     setState({ status: 'active' });
   };
@@ -66,7 +68,7 @@ export const useTranscriber = <T extends TranscriptionEvents>({
     startAdapter();
 
     return () => {
-      adapter.stop();
+      adapterMemo.stop();
       // reset this for the case of changing the adapter
       adapterStarted.current = false;
     };
@@ -91,7 +93,7 @@ export const useTranscriber = <T extends TranscriptionEvents>({
   }, [input, state]);
 
   return {
-    emitter: adapter.emitter,
+    emitter: adapterMemo.emitter,
     state,
   };
 };
