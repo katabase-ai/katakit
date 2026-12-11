@@ -66,6 +66,7 @@ if (example === 'gallery') {
     'bingo',
     'transcription',
     'notes',
+    'topic-detection',
     'list-extraction',
     'word-rush',
     'color-clash',
@@ -79,7 +80,7 @@ if (example === 'gallery') {
       else if (/\.(tsx?|css)$/.test(entry.name)) {
         const text = readFileSync(path, 'utf8')
           .replace(
-            /\.\.\/\.\.\/examples\/demos\/(bingo|transcription|notes|list-extraction|word-rush|color-clash)\//g,
+            /\.\.\/\.\.\/examples\/demos\/(bingo|transcription|notes|topic-detection|list-extraction|word-rush|color-clash)\//g,
             '../sources/$1/'
           )
           .replaceAll('../../internal/site-ui/', '../styles/');

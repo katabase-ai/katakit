@@ -14,7 +14,7 @@
 
 <!-- Capture the actual exported component, not a hand-drawn approximation. Keep
      the screenshot in docs/public/widgets/ so it also works in exported Markdown.
-     The local viewer enhances the three existing screenshot paths through
+     The local viewer enhances recognized screenshot paths through
      docs/src/widget-previews.tsx, with a Preview tag in the controls rather than
      a separate page heading. Use deterministic fixtures and user-driven
      controls to demonstrate meaningful states without permissions or downloads.

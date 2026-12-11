@@ -41,7 +41,9 @@ source checkout. They do not own application bootstraps, routing, or private ser
   may use their own tokens. Never import a global reset from portable gallery modules. `#gallery-scoped-styles`
 - `createGallerySpeech` wraps the delivered microphone transcriber. Keep a single active sink
   through awaited stop/drain, then close its runtime before creating the next. Keep only the model
-  across navigation. Hiding the tab stops capture; root teardown disposes it. `#gallery-input-lifecycle`
+  across navigation. Hiding the tab stops ordinary capture; the topic demo keeps a selected
+  shared browser tab running so the visitor can switch to it. Root teardown disposes it.
+  `#gallery-input-lifecycle`
 - Instantiate demos only from a granted lease. Keep host capture and view subscriptions
   under their respective owners; stop Katakit through its running instance. Plugin-owned
   cleanup belongs in `[START]`, not in the gallery adapter. `#gallery-runtime-cleanup`

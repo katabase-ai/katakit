@@ -26,7 +26,7 @@ export const GalleryDemoHeader = ({
   badge,
   children,
 }: {
-  demo: { title: string; description?: string };
+  demo: { title: string; description?: string; subtitle?: string };
   /** Information about the demo itself, above and to the right of its title. */
   badge?: ReactNode;
   children: ReactNode;
@@ -37,7 +37,7 @@ export const GalleryDemoHeader = ({
       <Capture value={capture}>
         <header className="gallery-demo-header">
           <h1>{demo.title}</h1>
-          {demo.description && <p>{demo.description}</p>}
+          {(demo.subtitle ?? demo.description) && <p>{demo.subtitle ?? demo.description}</p>}
           {badge && <div className="gallery-demo-header-badge">{badge}</div>}
           <div
             ref={node => setCapture(node ?? undefined)}

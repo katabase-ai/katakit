@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { expect, test, vi } from 'vitest';
 import type { MicrophoneOptions } from '@katakit/transcription/browser';
 import { TranscriptionError } from '@katakit/transcription';
@@ -60,6 +61,107 @@ const fixture = () => {
   return { owner, inputs, sink, events };
 };
 
+test('alternate input drains and disposes before navigation; tab capture is not counted as microphone permission', async () => {
+  const events: string[] = [];
+  const report = vi.fn();
+  const microphone = vi.fn();
+  const owner = createGallerySpeech({ createTranscriber: microphone, onEvent: report });
+  const sink = {
+    ingestSegment: vi.fn(() => events.push('final')),
+    updateProvisional: vi.fn(),
+    flush: vi.fn(),
+    close: () => events.push('close'),
+  };
+  let finish!: () => void;
+  const draining = new Promise<void>(resolve => {
+    finish = resolve;
+  });
+  let sourceId = '';
+  const lease = owner.attach(
+    () => sink,
+    options => ({
+      load: async () => {},
+      start: async input => {
+        sourceId = input!.sourceId!;
+        options.onState?.({ phase: 'starting' });
+        options.onState?.({ phase: 'running' });
+      },
+      stop: async () => {
+        events.push('stop');
+        await draining;
+        options.onFinal({ id: 'tail', sourceId, text: 'tail' });
+        options.onStop?.();
+      },
+      dispose: async () => {
+        events.push('dispose');
+      },
+      isMicrophone: () => false,
+      captureWhileHidden: () => true,
+    })
+  );
+  await lease.ready;
+  await owner.start();
+  expect(owner.captureWhileHidden()).toBe(true);
+  expect(owner.getSnapshot().microphoneVerified).toBe(false);
+  expect(report.mock.calls.some(([event]) => event.type === 'microphoneRequested')).toBe(false);
+  const release = lease.release();
+  const next = owner.attach(() => {
+    events.push('next');
+    return { ...sink, close: vi.fn() };
+  });
+  await vi.waitFor(() => expect(events).toContain('stop'));
+  expect(events).not.toContain('close');
+  finish();
+  await release;
+  await next.ready;
+  expect(events).toEqual(['stop', 'final', 'dispose', 'close', 'next']);
+  expect(owner.captureWhileHidden()).toBe(false);
+  expect(microphone).not.toHaveBeenCalled();
+  await owner.dispose();
+});
+
+test('hiding the page retains the sole shared-tab capture until the lease is released', async () => {
+  const owner = createGallerySpeech();
+  const sink = {
+    ingestSegment: vi.fn(),
+    updateProvisional: vi.fn(),
+    flush: vi.fn(),
+    close: vi.fn(),
+  };
+  let options!: MicrophoneOptions;
+  let sourceId = '';
+  const stop = vi.fn(async () => {
+    options.onFinal({ sourceId, id: 'tail', text: 'tab tail' });
+  });
+  const lease = owner.attach(
+    () => sink,
+    callbacks => {
+      options = callbacks;
+      return {
+        load: async () => {},
+        start: async input => {
+          sourceId = input?.sourceId ?? '';
+        },
+        stop,
+        dispose: async () => {},
+        captureWhileHidden: () => true,
+      };
+    }
+  );
+  await lease.ready;
+  await owner.start();
+  await owner.stop('tabHidden');
+  expect(stop).not.toHaveBeenCalled();
+  options.onFinal({ sourceId, id: 'next', text: 'tab continues' });
+  expect(sink.ingestSegment).toHaveBeenCalledWith(
+    expect.objectContaining({ text: 'tab continues' })
+  );
+  await lease.release();
+  expect(stop).toHaveBeenCalled();
+  expect(sink.ingestSegment).toHaveBeenCalledWith(expect.objectContaining({ text: 'tab tail' }));
+  await owner.dispose();
+});
+
 test('constructs lazily and retains the same loaded model after releasing and attaching demos', async () => {
   const { owner, inputs, sink } = fixture();
   const first = owner.attach(() => sink('first'));
@@ -76,6 +178,35 @@ test('constructs lazily and retains the same loaded model after releasing and at
   expect(owner.getSnapshot().input.phase).toBe('ready');
   await owner.dispose();
   expect(inputs[0]?.disposed).toBe(true);
+});
+
+test('failed alternate-input disposal closes its sink and blocks a new capture owner', async () => {
+  const owner = createGallerySpeech();
+  const sink = {
+    ingestSegment: vi.fn(),
+    updateProvisional: vi.fn(),
+    flush: vi.fn(),
+    close: vi.fn(),
+  };
+  const lease = owner.attach(
+    () => sink,
+    () => ({
+      load: async () => {},
+      start: async () => {},
+      stop: async () => {},
+      dispose: async () => {
+        throw new Error('Could not release capture');
+      },
+    })
+  );
+  await lease.ready;
+  await lease.release();
+  expect(sink.close).toHaveBeenCalledOnce();
+  expect(owner.getSnapshot().blocked).toBe(true);
+  const incoming = vi.fn(() => sink);
+  expect(await owner.attach(incoming).ready).toBeUndefined();
+  expect(incoming).not.toHaveBeenCalled();
+  await owner.dispose();
 });
 
 test('drains final results into the outgoing sink before closing it or creating the next runtime', async () => {

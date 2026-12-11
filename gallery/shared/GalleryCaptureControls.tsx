@@ -14,6 +14,27 @@ import { GalleryTermsContext } from './GalleryTermsContext';
 import { galleryTermsNotice, useGalleryConsent } from './GalleryConsentProvider';
 import './galleryCaptureControls.css';
 
+type Consent = ReturnType<typeof useGalleryConsent>;
+const acceptCaptureConsent = (consent: Consent, termsUrl: string | undefined, label: string) => {
+  if (termsUrl && !consent?.accepted)
+    consent?.accept({
+      buttonLabel: label,
+      termsUrl,
+      noticeText: `${galleryTermsNotice.beforeLink}${galleryTermsNotice.linkText}${galleryTermsNotice.afterLink}`,
+    });
+};
+
+/** Route a primary option activation through the same gallery consent and event boundary as Start. */
+export const useGalleryCaptureStart = () => {
+  const termsUrl = useContext(GalleryTermsContext);
+  const consent = useGalleryConsent();
+  const { report } = useGalleryEvents();
+  return (label: string) => {
+    report({ type: 'captureStartClicked' });
+    acceptCaptureConsent(consent, termsUrl, label);
+  };
+};
+
 type SpeechCaptureProps = {
   label?: string;
   /** Replaces default errors; Welcome presents this guidance beside its action. */
@@ -26,13 +47,19 @@ type SpeechCaptureProps = {
 /** One button presentation for shared speech capture and host-owned actions such as timed games. */
 const CaptureButton = ({
   secondary,
+  showNotice = true,
   className = '',
   ...button
-}: ButtonHTMLAttributes<HTMLButtonElement> & { secondary?: boolean; children: string }) => {
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  secondary?: boolean;
+  showNotice?: boolean;
+  children: string;
+}) => {
   const termsUrl = useContext(GalleryTermsContext);
   const consent = useGalleryConsent();
   const consentId = useId();
-  const showConsent = !!termsUrl && !secondary && !consent?.accepted;
+  const needsConsent = !!termsUrl && !secondary && !consent?.accepted;
+  const showConsent = needsConsent && showNotice;
   return (
     <>
       <button
@@ -40,12 +67,7 @@ const CaptureButton = ({
         type="button"
         onClick={event => {
           // The primary click accepts the notice even if model/microphone setup later fails.
-          if (showConsent)
-            consent?.accept({
-              buttonLabel: button.children,
-              termsUrl,
-              noticeText: `${galleryTermsNotice.beforeLink}${galleryTermsNotice.linkText}${galleryTermsNotice.afterLink}`,
-            });
+          if (needsConsent) acceptCaptureConsent(consent, termsUrl, button.children);
           button.onClick?.(event);
         }}
         aria-describedby={
@@ -70,6 +92,22 @@ const CaptureButton = ({
   );
 };
 
+/** The topic picker keeps the notice below its compact control row, not inside the card. */
+export const GalleryConsentNotice = () => {
+  const termsUrl = useContext(GalleryTermsContext);
+  const consent = useGalleryConsent();
+  if (!termsUrl || consent?.accepted) return null;
+  return (
+    <span className="gallery-capture-consent">
+      {galleryTermsNotice.beforeLink}
+      <a href={termsUrl} target="_blank" rel="noopener noreferrer">
+        {galleryTermsNotice.linkText}
+      </a>
+      {galleryTermsNotice.afterLink}
+    </span>
+  );
+};
+
 /**
  * Capture actions belong to the active demo, never the shared setup footer. Listening demos use
  * the shared speech owner and header placement. A controlled action stays where its host renders
@@ -86,6 +124,7 @@ export const GalleryCaptureControls = (
           'aria-disabled'?: boolean;
           secondary?: boolean;
           className?: string;
+          showNotice?: boolean;
         };
       }
 ) => {

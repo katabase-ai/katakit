@@ -305,6 +305,61 @@ importers:
         specifier: ^3.2.4
         version: 3.2.7(@types/debug@4.1.13)(@types/node@24.13.3)(happy-dom@18.0.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1)
 
+  examples/demos/topic-detection:
+    dependencies:
+      '@katakit/core':
+        specifier: 0.2.0
+        version: 0.2.0
+      '@katakit/transcript-ingestion':
+        specifier: 0.2.0
+        version: 0.2.0(@katakit/core@0.2.0)
+      '@katakit/transcription':
+        specifier: 0.2.0
+        version: 0.2.0(react@19.3.1)(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))
+      es-toolkit:
+        specifier: ^1.39.8
+        version: 1.53.2
+      react:
+        specifier: ^19.0.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.3.1(react@19.3.1)
+      rxjs:
+        specifier: ^7.8.2
+        version: 7.8.2
+      valibot:
+        specifier: 1.4.1
+        version: 1.4.1(typescript@7.0.2)
+    devDependencies:
+      '@testing-library/react':
+        specifier: ^16.1.0
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.0.0)(@types/react@19.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@types/node':
+        specifier: 24.13.3
+        version: 24.13.3
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.0.0
+      '@types/react-dom':
+        specifier: ^19.0.0
+        version: 19.0.0
+      '@vitejs/plugin-react':
+        specifier: ^4.4.0
+        version: 4.7.0(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))
+      happy-dom:
+        specifier: ^18.0.1
+        version: 18.0.1
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vite:
+        specifier: ^6.0.0
+        version: 6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1)
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@24.13.3)(happy-dom@18.0.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1)
+
   examples/demos/transcription:
     dependencies:
       '@katakit/core':
@@ -704,6 +759,64 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^4.4.0
         version: 4.7.0(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vite:
+        specifier: ^6.0.0
+        version: 6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1)
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@24.13.3)(happy-dom@18.0.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1)
+
+  internal/examples/demos/topic-detection:
+    dependencies:
+      '@katakit/core':
+        specifier: workspace:*
+        version: link:../../../../pkgs/core
+      '@katakit/react':
+        specifier: workspace:*
+        version: link:../../../../pkgs/react
+      '@katakit/transcript-ingestion':
+        specifier: workspace:*
+        version: link:../../../../pkgs/transcript-ingestion
+      '@katakit/transcription':
+        specifier: workspace:*
+        version: link:../../../../pkgs/transcription
+      es-toolkit:
+        specifier: ^1.39.8
+        version: 1.53.2
+      react:
+        specifier: ^19.0.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.3.1(react@19.3.1)
+      rxjs:
+        specifier: ^7.8.2
+        version: 7.8.2
+      valibot:
+        specifier: 1.4.1
+        version: 1.4.1(typescript@7.0.2)
+    devDependencies:
+      '@testing-library/react':
+        specifier: ^16.1.0
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.0.0)(@types/react@19.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@types/node':
+        specifier: 24.13.3
+        version: 24.13.3
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.0.0
+      '@types/react-dom':
+        specifier: ^19.0.0
+        version: 19.0.0
+      '@vitejs/plugin-react':
+        specifier: ^4.4.0
+        version: 4.7.0(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))
+      happy-dom:
+        specifier: ^18.0.1
+        version: 18.0.1
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -1727,6 +1840,9 @@ packages:
   '@jridgewell/trace-mapping@0.3.9':
     resolution: {integrity: sha512-3Belt6tdc8bPgAtbcmdtNJlirVoTmEb5e2gC94PnkwEW9jI6CAHUeoG85tjWP5WquqfavoMtMwiG4P926ZKKuQ==}
 
+  '@katakit/core@0.2.0':
+    resolution: {integrity: sha512-fhp2ykKr4V0KU67zQkjKa1ZnSx3QiBtJEeTZipvEKs2/AtAsCXDMXqp6O0NAcwy23VTx2L0rTwM9ddIp84++BQ==}
+
   '@katakit/core@0.3.0':
     resolution: {integrity: sha512-tKlg57NGZtam7uOQ65m33RhtxY2I6Et7LkhI0HFX3hXqCPh+HTQBjTgXOZTGBeuTvArvantDkQ4TJYwiWG/xlg==}
 
@@ -1736,6 +1852,11 @@ packages:
       '@katakit/core': ^0.3.0
       react: ^19.0.0
       react-dom: ^19.0.0
+
+  '@katakit/transcript-ingestion@0.2.0':
+    resolution: {integrity: sha512-9KsofPGkdLhDV1YPQpqZfr2BREk6sWTUa10+bkzuqOOevFCzlM500YtelKQq8/xD+4vPMMDLdurYNp327lUOmw==}
+    peerDependencies:
+      '@katakit/core': ^0.2.0
 
   '@katakit/transcript-ingestion@0.3.0':
     resolution: {integrity: sha512-nXnw3gHrjrqDIMMc3gyrxz4DgeStwwf4oQG206uv201/DFBTpV/+JfuXk3aS/kYkhKxjCmycAiNMset2hdngdg==}
@@ -5764,6 +5885,11 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
+  '@katakit/core@0.2.0':
+    dependencies:
+      rxjs: 7.8.2
+      rxjs-for-await: 1.0.0(rxjs@7.8.2)
+
   '@katakit/core@0.3.0':
     dependencies:
       rxjs: 7.8.2
@@ -5783,6 +5909,11 @@ snapshots:
       - '@date-fns/tz'
       - '@types/react'
       - date-fns
+
+  '@katakit/transcript-ingestion@0.2.0(@katakit/core@0.2.0)':
+    dependencies:
+      '@katakit/core': 0.2.0
+      rxjs: 7.8.2
 
   '@katakit/transcript-ingestion@0.3.0(@katakit/core@0.3.0)':
     dependencies:
