@@ -1,7 +1,7 @@
 import { resolveObjectURL } from 'node:buffer';
 import { runInNewContext } from 'node:vm';
 import { afterEach, expect, it, vi } from 'vitest';
-import { createMicrophoneHandle } from './index';
+import { createMicrophoneStream } from './index';
 
 const mockMicrophone = () => {
   const track = { stop: vi.fn(), onended: null as null | (() => void) };
@@ -19,6 +19,7 @@ const mockMicrophone = () => {
       audioWorklet = { addModule };
       resume = async () => {};
       close = closeContext;
+      createAnalyser = () => ({ fftSize: 2048 });
       createMediaStreamSource = () => source;
     }
   );
@@ -49,10 +50,10 @@ it('streams short worklet buffers in order at the capture rate and releases capt
       },
     });
   });
-  const { stream, sampleRate } = await createMicrophoneHandle();
+  const { stream, sampleRate } = await createMicrophoneStream();
   expect(sampleRate).toBe(48_000);
   const [name, Processor] = registerProcessor.mock.calls[0]!;
-  expect(source.connect).toHaveBeenCalledOnce();
+  expect(source.connect).toHaveBeenCalledWith(workletNode.mock.results[0]!.value);
   expect(workletNode.mock.calls[0]![1]).toBe(name);
   const processor = new Processor();
   const first = new Float32Array([0.25, -0.5]);
@@ -72,7 +73,7 @@ it('streams short worklet buffers in order at the capture rate and releases capt
 
 it('completes a pending read and releases the graph when the microphone track ends', async () => {
   const { track, port, source, closeContext } = mockMicrophone();
-  const { stream } = await createMicrophoneHandle();
+  const { stream } = await createMicrophoneStream();
   const pending = stream.getReader().read();
   track.onended!();
   expect(await pending).toEqual({ done: true, value: undefined });
@@ -81,11 +82,26 @@ it('completes a pending read and releases the graph when the microphone track en
   expect(closeContext).toHaveBeenCalledOnce();
 });
 
+it('allows Pause to stop a locked stream and drain queued audio, even when cleanup stops it again', async () => {
+  const { track, port, closeContext } = mockMicrophone();
+  const microphone = await createMicrophoneStream();
+  const reader = microphone.stream.getReader();
+  const chunk = new Float32Array([0.25]);
+  port.onmessage!(new MessageEvent('message', { data: chunk }));
+
+  await Promise.all([microphone.stop(), microphone.stop()]);
+  expect(await reader.read()).toEqual({ value: chunk, done: false });
+  expect(await reader.read()).toEqual({ value: undefined, done: true });
+  await reader.cancel();
+  expect(track.stop).toHaveBeenCalledOnce();
+  expect(closeContext).toHaveBeenCalledOnce();
+});
+
 it('closes the audio context when microphone permission is denied', async () => {
   const { getUserMedia, addModule, closeContext } = mockMicrophone();
   const denied = new DOMException('Denied', 'NotAllowedError');
   getUserMedia.mockRejectedValue(denied);
-  await expect(createMicrophoneHandle()).rejects.toBe(denied);
+  await expect(createMicrophoneStream()).rejects.toBe(denied);
   expect(addModule).not.toHaveBeenCalled();
   expect(closeContext).toHaveBeenCalledOnce();
 });
@@ -94,7 +110,7 @@ it('releases the acquired track if the worklet fails to load', async () => {
   const { track, addModule, closeContext } = mockMicrophone();
   const error = new Error('Worklet failed to load');
   addModule.mockRejectedValue(error);
-  await expect(createMicrophoneHandle()).rejects.toBe(error);
+  await expect(createMicrophoneStream()).rejects.toBe(error);
   expect(track.stop).toHaveBeenCalledOnce();
   expect(closeContext).toHaveBeenCalledOnce();
 });

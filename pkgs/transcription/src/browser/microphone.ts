@@ -63,32 +63,35 @@ export const createMicrophoneStream = async () => {
 
     const node = new AudioWorkletNode(audioContext, 'mic', { numberOfOutputs: 0 });
 
+    let closing: Promise<void> | undefined;
     const close = () => {
+      if (closing) return closing;
       track.onended = null;
       node.port.onmessage = null;
       node.port.close();
       source.disconnect();
       track.stop();
-      return audioContext.close();
+      closing = audioContext.close();
+      return closing;
+    };
+
+    let controller: ReadableStreamDefaultController<Float32Array>;
+    const stop = () => {
+      if (!closing) controller.close();
+      return close();
     };
 
     const stream = new ReadableStream<Float32Array>({
-      start(controller) {
+      start(streamController) {
+        controller = streamController;
         node.port.onmessage = (event: MessageEvent<Float32Array>) => {
           controller.enqueue(event.data);
         };
-        track.onended = () => {
-          controller.close();
-          void close();
-        };
+        track.onended = stop;
         source.connect(node);
       },
       cancel: close,
     });
-
-    const stop = () => {
-      stream.cancel();
-    };
 
     return { stream, sampleRate: audioContext.sampleRate, getLevel, stop };
   } catch (error) {
