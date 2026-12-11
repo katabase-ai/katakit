@@ -4,7 +4,6 @@ import type { ReqMessage, ResMessage } from './moonshine';
 
 const { load } = vi.hoisted(() => ({ load: vi.fn() }));
 vi.mock('https://cdn.jsdelivr.net/npm/@moonshine-ai/moonshine-wasm@0.1.6/dist/index.js', () => ({
-  ModelArch: { MediumStreaming: 5 },
   Transcriber: { load },
 }));
 
@@ -28,7 +27,7 @@ it('loads the selected model, forwards PCM, and emits the final timed segment on
     close: vi.fn(),
   };
   load.mockResolvedValue(model);
-  await send({ type: 'load', arch: 'medium' });
+  await send({ type: 'load', arch: 5 });
   expect(load).toHaveBeenCalledWith(expect.objectContaining({ language: 'en', modelArch: 5 }));
   expect(model.start).toHaveBeenCalledOnce();
   load.mock.calls[0]![0].onProgress(3, 10);

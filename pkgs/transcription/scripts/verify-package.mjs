@@ -30,8 +30,9 @@ try {
   ]);
   for (const entry of Object.values(packed.exports)) assert.ok(!('source' in entry));
 
-  // Give the external consumer only the runtime dependency and the optional React peer.
-  for (const name of ['mitt', 'react']) {
+  // Model a TypeScript consumer with the runtime dependency, React peer, and React types.
+  await mkdir(join(modules, '@types'));
+  for (const name of ['mitt', 'react', '@types/react']) {
     await symlink(
       await realpath(join(root, 'node_modules', name)),
       join(modules, name),
@@ -47,7 +48,7 @@ try {
     import { createMicrophoneStream } from '@katakit/transcription/browser';
     import { moonshine } from '@katakit/transcription/adapters/moonshine';
     import { useMicrophone, useMicrophoneLevel, useTranscriber } from '@katakit/transcription/react';
-    assert.equal(typeof moonshine(4).start, 'function');
+    assert.equal(typeof moonshine({ arch: 'small' }).start, 'function');
     for (const fn of [createMicrophoneStream, useMicrophone, useMicrophoneLevel, useTranscriber])
       assert.equal(typeof fn, 'function');
   `
@@ -56,8 +57,8 @@ try {
   await writeFile(
     join(fixture, 'base.ts'),
     `
-    import type { TranscriptionAdapter, TranscriptionEvents } from '@katakit/transcription';
-    export type Adapter = TranscriptionAdapter<TranscriptionEvents>;
+    import type { TranscriberAdapter, TranscriberEvents } from '@katakit/transcription';
+    export type Adapter = TranscriberAdapter<TranscriberEvents>;
   `
   );
   await writeFile(
@@ -67,7 +68,7 @@ try {
     import { moonshine } from '@katakit/transcription/adapters/moonshine';
     import { useTranscriber } from '@katakit/transcription/react';
     const { stream, sampleRate } = await createMicrophoneStream();
-    const { emitter } = useTranscriber({ adapter: moonshine(4), input: stream, sampleRate });
+    const { emitter } = useTranscriber({ adapter: moonshine({ arch: 'small' }), input: stream, sampleRate });
     emitter.on('segment', ({ text }) => text.toUpperCase());
   `
   );

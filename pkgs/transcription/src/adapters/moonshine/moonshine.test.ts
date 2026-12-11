@@ -33,7 +33,7 @@ it('sends ordered commands with the original sample rates and routes worker even
   transcriber.addAudioChunk(second, 16_000);
   transcriber.stop();
   expect(worker.postMessage.mock.calls.map(([message]) => message)).toEqual([
-    { type: 'load', arch: 'small' },
+    { type: 'load', arch: 4 },
     { type: 'addAudioChunk', chunk: first, sampleRate: 48_000 },
     { type: 'addAudioChunk', chunk: second, sampleRate: 16_000 },
     { type: 'stop' },

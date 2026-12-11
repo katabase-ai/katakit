@@ -11,14 +11,13 @@ test('presents host wording, state and action without starting capture itself', 
       active={false}
       buttonText="Start"
       buttonLabel="Start listening"
-      status="Microphone off"
       onToggle={onToggle}
     />
   );
   const root = view.container.firstElementChild!.shadowRoot!;
   const button = root.querySelector('button')!;
   expect(button.getAttribute('aria-label')).toBe('Start listening');
-  expect(root.querySelector('[role=status]')?.textContent).toBe('Microphone off');
+  expect(button.textContent).toBe('Start');
   fireEvent.click(button);
   expect(onToggle).toHaveBeenCalledOnce();
   view.rerender(
@@ -26,12 +25,12 @@ test('presents host wording, state and action without starting capture itself', 
       active
       level={0.36}
       buttonText="Pause"
-      status="Listening locally"
       disabled
       error="Permission denied"
       onToggle={onToggle}
     />
   );
+  expect(button.textContent).toBe('Pause');
   expect(button.disabled).toBe(true);
   fireEvent.click(button);
   expect(onToggle).toHaveBeenCalledOnce();
