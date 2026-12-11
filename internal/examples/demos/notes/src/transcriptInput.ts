@@ -1,9 +1,8 @@
 import { makeKatakit, skipReplay } from '@katakit/core';
 import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
-import type { TranscriptionSegment } from '@katakit/transcription';
+import type { NotesTurn } from './notesEvents';
 import { map } from 'rxjs';
 
-type SourceSegment = TranscriptionSegment & { speaker?: string };
 // Ingestion takes numeric audio offsets. Keep missing offsets distinct from a genuine 00:00.
 const sourceTimes = (turn: { startMs: number; endMs: number }) => ({
   startMs: turn.startMs < 0 ? undefined : turn.startMs,
@@ -40,7 +39,7 @@ export const createTranscriptInput = () => {
     provisional$: views.provisionalTranscriptionSegment$.pipe(
       map(value => value?.text || undefined)
     ),
-    ingestSegment: (segment: SourceSegment) => {
+    ingestSegment: (segment: NotesTurn) => {
       const text = segment.text.trim();
       const id = JSON.stringify([segment.sourceId, segment.id]);
       if (closed || !text || seen.has(id)) return;

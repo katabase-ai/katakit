@@ -13,8 +13,8 @@ completions; the standalone host selects `z-ai/glm-5.3`. Vite variables are visi
 browser: use them only locally. Public hosts should use a proxy with anonymous admission.
 Without both variables, capture and local transcription still work, and the page explains
 that notes need a model connection.
-On first capture, the recognizer downloads its model and requests microphone permission.
-The Vite transcription-assets plugin serves worker/WASM assets and local isolation headers.
+Opening the standalone demo prepares Moonshine Small Streaming; **Start** requests microphone permission.
+The transcription package provides the built worker, and Vite sets local isolation headers.
 Production must supply document COOP `same-origin`, document/worker COEP `require-corp`,
 and the assets. Audio stays on-device; finalized text goes to the configured model.
 
@@ -22,7 +22,10 @@ and the assets. Audio stays on-device; finalized text goes to the configured mod
 
 `createNotesDemo.ts` owns one visit's runtime. `NotesDemo.tsx` renders it. `useNotesConnection.ts`
 owns admission while the host is listening, retry, and visit cancellation.
-`App.tsx` owns standalone capture through `useMicrophoneTranscriber`; the gallery supplies shared input.
+`App.tsx` owns standalone capture through `useMicrophone()` and passes its stream and sample rate
+to `useTranscriber()`. Recognition listeners forward drafts and timed final segments into one
+notes visit. **Pause** releases capture and clears provisional text; **Start** reuses the loaded
+model and existing transcript. The gallery supplies its own shared input.
 `notesEvents.ts` defines finalized turns, accepted outlines, and clears. `notesPlugin.ts` derives
 the outline, processed-turn cursor, and Markdown from that log. `applyNotesResult.ts` validates a
 whole model result and copies the accepted outline without mutating recorded events. `notesModel.ts` owns the public
@@ -104,9 +107,9 @@ turns remaining after the recorded cursor. The history remains in memory for one
 Completed turns remain in the numbered transcript for the visit and are available to inference
 and replay. Requests include the outline, pending turns, and up to six preceding context turns.
 Oversized input pauses instead of dropping content. Unmount aborts admission and requests
-immediately; the input owner then drains capture before runtime close.
-Standalone unmount releases the recognizer; the gallery can retain its ready recognizer across
-routes. Pending microphone permission and late grants must be cancelled.
+immediately. Standalone unmount closes the notes visit and releases capture and recognition
+through their hooks. Pausing does not force the recognizer to finalize an unfinished phrase.
+The gallery owns its capture drain and can retain its ready recognizer across routes.
 
 The gallery adapter provides shared capture, host admission, errors, model controls, and usage
 meter via `renderModelControls`; it stays in `gallery/`. A public gallery without inference

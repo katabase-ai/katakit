@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { useObservableLatest } from '@katakit/react';
 import Markdown from 'react-markdown';
 import { TranscriptColumn } from './ui/TranscriptColumn';
 import { useNotesConnection } from './useNotesConnection';
@@ -21,14 +22,8 @@ export const NotesDemo = ({
   /** Embedded hosts can supply their own page header. */
   showIntroduction?: boolean;
 }) => {
-  const [state, setState] = useState(() => runtime.state$.get());
-  const { notes, markdown } = state;
+  const { notes, markdown } = useObservableLatest(runtime.state$);
   const { connecting, admissionError } = useNotesConnection({ runtime, connect, listening });
-
-  useEffect(() => {
-    const subscription = runtime.state$.subscribe(setState);
-    return () => subscription.unsubscribe();
-  }, [runtime]);
 
   // Retries already ran on their own; what is left is a failure the visitor can only wait out or
   // give another chance by listening again.

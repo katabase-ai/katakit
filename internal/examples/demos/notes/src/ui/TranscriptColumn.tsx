@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { useObservableLatest } from '@katakit/react';
-import type { TranscriptionSegment } from '@katakit/transcription';
+import {
+  useObservableLatest,
+  type CurrentTranscriptTurn,
+  type TranscriptTurn,
+} from '@katakit/react';
 import type { Observable } from 'rxjs';
 import { TranscriptColumn as TranscriptColumnFrame } from './TranscriptColumnFrame';
-
-type PendingTurn = Pick<TranscriptionSegment, 'text' | 'startMs'>;
 
 /**
  * A thin column of the conversation so far, in the Local transcription demo's numbered-turn form
@@ -16,8 +17,8 @@ export const TranscriptColumn = ({
 }: {
   /** The transcript ingestion plugin's observables. */
   transcript: {
-    conversationTurns$: Observable<TranscriptionSegment[]>;
-    currentTurn$: Observable<PendingTurn | undefined>;
+    conversationTurns$: Observable<TranscriptTurn[]>;
+    currentTurn$: Observable<CurrentTranscriptTurn | undefined>;
     provisional$: Observable<string | undefined>;
   };
   /** A short note about the transcript, shown beneath its turns. */
