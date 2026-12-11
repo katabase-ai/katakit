@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Add a plugin and an effect
 
 The [previous step](event-history.md) derived a list directly in `main.ts`. Move that calculation into a plugin so an application can look up the list and call `addMessage(text)` without handling event shapes itself.
@@ -48,7 +53,7 @@ The plugin has three parts:
 - **Methods** give callers an explicit action. `addMessage` records an event rather than editing the list.
 - **Effects** react automatically to values from a stream after the runtime starts. This effect prints a notification for each new message.
 
-`skipReplay()` keeps old messages from triggering the notification when the effect subscribes. It belongs on this effect's input, not on the projection: the list needs the complete history. `queue` handles every new event in order. See [makeEffect](../reference/core.md#makeeffect) for the other scheduling choices.
+`skipReplay()` keeps old messages from triggering the notification when the effect subscribes. It belongs on this effect's input, not on the projection: the list needs the complete history. `queue` handles every new event in order. See [makeEffect](../reference/core/effects.md) for the other scheduling choices.
 
 ## Register the message list
 

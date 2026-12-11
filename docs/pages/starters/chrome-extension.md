@@ -1,3 +1,8 @@
+---
+featureMaturity:
+  level: experimental
+---
+
 # Chrome extension application starter
 
 The [Chrome extension starter](https://github.com/katabase-ai/katakit/tree/main/examples/starters/chrome-extension) captures tab audio, optionally mixes in microphone audio, and recognizes speech locally with Moonshine Tiny. Katakit conversation turns appear in a Chrome side panel.

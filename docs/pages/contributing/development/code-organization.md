@@ -91,7 +91,7 @@ using dependencies already declared by a package.
    not publishable. Keep tests controlled and cover observable lifecycle/error behavior rather
    than duplicating implementation details.
 3. Add public API descriptions beside declarations and follow
-   [documentation package coverage](https://github.com/katabase-ai/katakit/blob/main/docs/EXPORT.md#package-coverage).
+   [documentation package coverage](https://github.com/katabase-ai/katakit/blob/main/docs/EXPORT.md#public-export-coverage).
    Run affected standalone copy checks against freshly packed libraries; inspect what the
    packages contain.
 
@@ -134,9 +134,8 @@ Vite consumers can select workspace source through `resolve.conditions` and, for
 packages. There is no root TypeScript config or workspace source-path alias; each project owns
 its configuration.
 
-Use the [React observable hooks](../../reference/react/README.md#observable-message-history)
-for runtime views when the installed `@katakit/react` version includes them;
-[React-RxJS](../../reference/react/README.md#react-rxjs-bindings) remains an alternative.
+Use the [React observable hooks](../../reference/react/README.md#react-integration-hooks)
+for runtime views.
 The optional microphone ownership hook is exported from
 `@katakit/transcription/react`; the observable timeline is available from `@katakit/react`.
 The [Transcript Turns widget](../../reference/react/transcript-turns.md) is a

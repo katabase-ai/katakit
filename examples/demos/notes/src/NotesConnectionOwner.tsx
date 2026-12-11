@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { delay } from 'es-toolkit';
 import type { createNotesDemo } from './createNotesDemo';
 import { NotesRequestError, type NotesConnection } from './notesModel';
@@ -11,19 +11,27 @@ type AdmissionState =
 const RETRY_LIMIT = 2;
 const RETRY_AFTER_MS = 300;
 
+export type NotesConnectionFeedback = {
+  connecting: boolean;
+  admissionError?: NotesRequestError;
+};
+
 /**
- * Remote work follows capture: notes connect while the host is listening, never before. Failures
- * are retried automatically a bounded number of times; starting to listen again retries once more.
+ * Own admission and cancellation for one visit, independently of the document view.
+ * Listening starts admission; stopping capture retains the connection for drained turns and
+ * pending requests. Children remain mounted before readiness and across pause/resume.
  */
-export const useNotesConnection = ({
+export const NotesConnectionOwner = ({
   runtime,
   connect,
   listening = false,
+  children,
 }: {
   runtime: ReturnType<typeof createNotesDemo>;
   connect?: (input: { signal: AbortSignal }) => Promise<NotesConnection>;
   /** Whether the host is capturing speech. */
   listening?: boolean;
+  children: (feedback: NotesConnectionFeedback) => ReactNode;
 }) => {
   const [admission, setAdmission] = useState<AdmissionState>({ type: 'idle' });
   const owner = useRef<{ lifetime: AbortController; admission: AdmissionState }>(undefined);
@@ -98,11 +106,11 @@ export const useNotesConnection = ({
 
   // A session the host asks to restart needs a new admission, not another request on the old one.
   useEffect(() => {
-    const subscription = runtime.state$.subscribe(({ notes }) => {
+    const subscription = runtime.request$.subscribe(request => {
       if (
-        notes.status === 'paused' &&
-        notes.failure?.policy.restart &&
-        !notes.failure.policy.terminal &&
+        request.status === 'paused' &&
+        request.failure?.policy.restart &&
+        !request.failure.policy.terminal &&
         owner.current?.admission.type === 'connected' &&
         restarts.current < RETRY_LIMIT
       ) {
@@ -113,8 +121,8 @@ export const useNotesConnection = ({
     return () => subscription.unsubscribe();
   }, [runtime, connectModel]);
 
-  return {
+  return children({
     connecting: admission.type === 'connecting',
     admissionError: admission.error,
-  };
+  });
 };

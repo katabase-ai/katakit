@@ -1,3 +1,8 @@
+---
+featureMaturity:
+  level: experimental
+---
+
 # @katakit/transcription
 
 Capture and recognition are separate. A browser microphone supplies mono `Float32Array` samples at its `AudioContext` sample rate. An application can also supply PCM from another source.
@@ -27,10 +32,15 @@ The architecture names select streaming models. Moonshine 0.1.6's English catalo
 
 Subscribe to `adapter.emitter` for `loading` (`loaded`, `total`), `provisionalSegment` (`text`), `segment` (`text`, `startMs`, `endMs`), and `error` (`error`). Final segment times are milliseconds.
 
-`await adapter.start()` starts the worker and requests model loading. It does not confirm that the model is ready. `addAudioChunk(samples, sampleRate)` submits PCM, and `await adapter.stop()` waits for the worker to finish its stop sequence. The root entry point exposes the shared adapter types without importing a provider or React.
+`await adapter.start()` starts the worker and requests model loading. It does not confirm that the model is ready. `addAudioChunk(samples, sampleRate)` submits PCM, and `adapter.stop()` asks the worker to stop. There is no acknowledgement that unfinished speech has been finalized. The root entry point exposes the shared adapter types without importing a provider or React.
 
 The browser must support microphone access and AudioWorklet for capture. Serve over HTTPS or localhost. Moonshine imports its WASM SDK from jsDelivr; model weights also download on first use. Its threaded runtime requires cross-origin isolation: configure `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` on the host. Content security policies must allow the inline worker, worklet, SDK, WASM execution, and model downloads.
 
 ## React ownership
 
-`useMicrophone()` owns capture from `enable()` until `disable()` or unmount. `useMicrophoneLevel(microphone)` polls the active microphone for display. Pass an available stream to `useTranscriber({ adapter, input, sampleRate })` to feed recognition. It returns `{ state, emitter }`. The hook releases its reader and stops recognition on end-of-stream, replacement, or unmount. The caller still owns the input source.
+`useMicrophone()` owns capture from `enable()` until `disable()` or unmount. `useMicrophoneLevel(microphone)` polls the active microphone for display. Pass an available stream to `useTranscriber({ adapter, input, sampleRate })` to feed recognition. It returns `{ state, emitter }`; `useTranscriberListeners()` subscribes to recognition events. Ending capture stops supplying PCM. The recognizer can stay loaded until replacement or unmount.
+
+This manages capture resources. Use [Katakit's observable hooks](react/README.md#react-integration-hooks) separately for subscriptions to runtime observables. The [React starter](../starters/react-web.md) shows a complete application.
+
+See the [package guide](https://github.com/katabase-ai/katakit/blob/main/pkgs/transcription/README.md)
+for the adapter API and browser hosting requirements.

@@ -1,40 +1,76 @@
+import type { KatakitEvent } from '@katakit/core';
+import type { TranscriptIngestionEvent } from '@katakit/transcript-ingestion';
 import * as v from 'valibot';
-import { NoteSchema } from './notesModel';
+import { NoteSchema, type Note } from './notesModel';
+
+/** One accepted decision records its outline and processing cursor atomically. */
+export type NotesDecision =
+  | { type: 'notesUpdated'; notes: Note[]; cursor: number }
+  | { type: 'notesCleared'; cursor: number };
+export type NotesEvent = KatakitEvent<NotesDecision>;
 
 const cursor = v.pipe(v.number(), v.integer(), v.minValue(0));
-
-/** Accepted outlines include their IDs and cursor, so replay needs neither a model nor new IDs. */
-export const NotesEventSchema = v.variant('type', [
+const text = { text: v.string() };
+const turn = { id: v.string(), ...text, startMs: v.number(), endMs: v.number() };
+// Validation belongs at the imported-history boundary, not in live projections.
+const HistoryPayload = v.variant('type', [
+  v.strictObject({ type: v.literal('notesUpdated'), notes: v.array(NoteSchema), cursor }),
+  v.strictObject({ type: v.literal('notesCleared'), cursor }),
+  v.strictObject({ type: v.literal('transcriptionSegmentAdded'), ...turn, speaker: v.string() }),
+  v.strictObject({ type: v.literal('utteranceAdded'), ...turn, speaker: v.string() }),
+  v.strictObject({ type: v.literal('conversationTurnAdded'), ...turn }),
+  v.strictObject({
+    type: v.literal('provisionalTranscriptionSegmentAdded'),
+    ...text,
+    speaker: v.string(),
+  }),
+  v.strictObject({ type: v.literal('provisionalUtteranceAdded'), ...text, speaker: v.string() }),
   v.strictObject({
     type: v.literal('transcriptTurn'),
     turn: v.object({
       id: v.string(),
       sourceId: v.string(),
-      text: v.string(),
+      ...text,
       speaker: v.optional(v.string()),
       startMs: v.optional(v.number()),
       endMs: v.optional(v.number()),
     }),
   }),
-  v.strictObject({ type: v.literal('notesUpdated'), notes: v.array(NoteSchema), cursor }),
-  v.strictObject({ type: v.literal('notesCleared'), cursor }),
 ]);
 
-export type NotesEvent = v.InferOutput<typeof NotesEventSchema>;
-export type NotesTurn = Extract<NotesEvent, { type: 'transcriptTurn' }>['turn'];
-
-export const readNotesEvent = (record: unknown, index: number) => {
-  // Payload-only histories predate core metadata. Preserve order; epoch denotes unknown time.
-  if (typeof record === 'object' && record !== null && !('meta' in record))
-    return { ...v.parse(NotesEventSchema, record), meta: { seq: index, timestamp: new Date(0) } };
+/** Read full visit histories, including the older completed-turn-only format. */
+export const readNotesEvent = (
+  record: unknown,
+  index: number
+): NotesEvent | TranscriptIngestionEvent => {
   const { meta, ...payload } = v.parse(
     v.looseObject({
-      meta: v.object({
-        seq: v.pipe(v.number(), v.integer(), v.minValue(0)),
-        timestamp: v.pipe(v.union([v.date(), v.pipe(v.string(), v.isoTimestamp())]), v.toDate()),
-      }),
+      meta: v.optional(
+        v.object({
+          seq: cursor,
+          timestamp: v.pipe(v.union([v.date(), v.pipe(v.string(), v.isoTimestamp())]), v.toDate()),
+        }),
+        { seq: index, timestamp: new Date(0) }
+      ),
     }),
     record
   );
-  return { ...v.parse(NotesEventSchema, payload), meta };
+  const event = v.parse(HistoryPayload, payload);
+  if (event.type === 'transcriptTurn') {
+    return {
+      type: 'conversationTurnAdded',
+      meta,
+      id: event.turn.id,
+      text: event.turn.text,
+      startMs: event.turn.startMs ?? -1,
+      endMs: event.turn.endMs ?? -1,
+    };
+  }
+  if (event.type === 'utteranceAdded') {
+    return { ...event, type: 'transcriptionSegmentAdded', meta };
+  }
+  if (event.type === 'provisionalUtteranceAdded') {
+    return { ...event, type: 'provisionalTranscriptionSegmentAdded', meta };
+  }
+  return { ...event, meta };
 };

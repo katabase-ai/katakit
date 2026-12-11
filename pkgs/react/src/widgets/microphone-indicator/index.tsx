@@ -1,13 +1,15 @@
-import { useCallback, useState, type CSSProperties } from 'react';
-import { createPortal } from 'react-dom';
+import type { CSSProperties } from 'react';
+import { ShadowRootHost } from '../../shadow-root-host';
 import { microphoneIndicatorStyles } from './styles';
+import stylesheet from 'virtual:katakit-stylesheet';
 
 /** Passive microphone display. The host supplies capture state and a normalized audio level. */
 export type MicrophoneIndicatorProps = {
   active: boolean;
   /** Audio level between 0 and 1. Out-of-range and non-finite values are clamped or ignored. */
   level?: number;
-  size?: 'default' | 'small';
+  /** Medium (44px) by default; `default` remains an alias for medium. */
+  size?: 'large' | 'medium' | 'small' | 'tiny' | 'default';
   /** Accessible name for the active state. */
   activeLabel?: string;
   /** Accessible name for the inactive state. */
@@ -22,10 +24,6 @@ export const MicrophoneIndicator = ({
   activeLabel = 'Microphone listening',
   inactiveLabel = 'Microphone off',
 }: MicrophoneIndicatorProps) => {
-  const [root, setRoot] = useState<ShadowRoot | null>(null);
-  const host = useCallback((node: HTMLSpanElement | null) => {
-    if (node) setRoot(node.shadowRoot ?? node.attachShadow({ mode: 'open' }));
-  }, []);
   const inputLevel = active && Number.isFinite(level) ? Math.max(0, Math.min(1, level)) : 0;
   const response = Math.sqrt(inputLevel);
   const mic = (
@@ -35,8 +33,8 @@ export const MicrophoneIndicator = ({
     </svg>
   );
   return (
-    <span
-      ref={host}
+    <ShadowRootHost
+      as="span"
       role="img"
       aria-label={active ? activeLabel : inactiveLabel}
       data-katakit-microphone-indicator=""
@@ -49,36 +47,35 @@ export const MicrophoneIndicator = ({
         } as CSSProperties
       }
     >
-      {root &&
-        createPortal(
-          <>
-            <style>{microphoneIndicatorStyles}</style>
-            <span
-              className="indicator"
-              data-recording={active}
-              data-size={size}
-              style={{ '--response': response } as CSSProperties}
-            >
-              {active ? (
-                <span className="glyph" aria-hidden="true">
-                  {mic}
-                  <span className="level">{mic}</span>
-                </span>
-              ) : (
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  aria-hidden="true"
-                >
-                  <path d="M9 9v2a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.93-.65M5 10a7 7 0 0 0 12 4.9M19 10a7 7 0 0 1-.62 2.9M12 17v5m-4 0h8M2 2l20 20" />
-                </svg>
-              )}
+      <>
+        <link rel="stylesheet" href={stylesheet} />
+        <style>{microphoneIndicatorStyles}</style>
+        <span
+          className="indicator grid size-[var(--katakit-microphone-size,44px)] place-items-center rounded-full bg-[var(--color-paper-3,#f3f4f6)] text-[var(--color-muted,#667085)] shadow-[0_0_0_1px_var(--color-rule,#d0d5dd)] transition-shadow duration-90 ease-out motion-reduce:transition-none"
+          data-recording={active}
+          data-size={size}
+          style={{ '--response': response } as CSSProperties}
+        >
+          {active ? (
+            <span className="glyph relative inline-flex" aria-hidden="true">
+              {mic}
+              <span className="level absolute inset-0 text-[var(--color-accent,#2563eb)] transition-[clip-path] duration-90 ease-out motion-reduce:transition-none">
+                {mic}
+              </span>
             </span>
-          </>,
-          root
-        )}
-    </span>
+          ) : (
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <path d="M9 9v2a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.93-.65M5 10a7 7 0 0 0 12 4.9M19 10a7 7 0 0 1-.62 2.9M12 17v5m-4 0h8M2 2l20 20" />
+            </svg>
+          )}
+        </span>
+      </>
+    </ShadowRootHost>
   );
 };

@@ -141,7 +141,10 @@ const View = ({
   </GallerySpeechProvider>
 );
 const turn = (runtime: ReturnType<typeof createNotesDemo>, text: string) => {
-  runtime.notes.recordTurn({ id: crypto.randomUUID(), sourceId: 'test', text });
+  vi.useFakeTimers();
+  runtime.ingestSegment({ id: crypto.randomUUID(), sourceId: 'test', text });
+  vi.advanceTimersByTime(1400);
+  vi.useRealTimers();
 };
 const hostConnection = (
   requestCompletion: NotesConnection['requestCompletion']
@@ -264,7 +267,7 @@ test('public preview aborts BYOK, ignores late results, preserves content/settin
   );
   expect(direct.mock.calls[0]![1]!.signal!.aborted).toBe(true);
   expect(screen.getByRole('button', { name: 'Settings' })).toBeDefined();
-  expect(runtime.state$.get().notes.turns).toHaveLength(1);
+  expect(runtime.pendingTurns$.get()).toHaveLength(1);
   await act(async () => {
     finish(Response.json(completion('Obsolete developer note')));
   });
@@ -276,7 +279,7 @@ test('public preview aborts BYOK, ignores late results, preserves content/settin
     false
   );
   expect(hostSignal.aborted).toBe(true);
-  expect(runtime.state$.get().notes.notes[0]?.text).toBe('Managed note');
+  expect(runtime.outline$.get()[0]?.text).toBe('Managed note');
   expect(screen.getByRole('button', { name: 'Settings' })).toBeDefined();
   expect(direct).toHaveBeenCalledOnce();
   expect(host).toHaveBeenCalledOnce();
@@ -301,7 +304,7 @@ test('a public preview without host inference never falls back to the saved deve
   expect(direct).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('switch', { name: 'Public preview' }));
   expect(screen.queryByText(unavailable)).toBeNull();
-  expect(runtime.state$.get().notes.turns).toHaveLength(1);
+  expect(runtime.pendingTurns$.get()).toHaveLength(1);
   view.unmount();
   runtime.close();
 });

@@ -4,7 +4,7 @@
 `useKatakit` or `useKatakitInit`, and inspect observable deliveries with `KatakitDevTools`.
 
 Render `<KatakitDevTools />` from `@katakit/react` alongside your app in development.
-See the [observable timeline guide](../../docs/pages/reference/react/README.md#observable-timeline)
+See the [KatakitDevTools reference](../../docs/pages/reference/react/katakit-dev-tools.md)
 and [Transcript turns widget](../../docs/pages/reference/react/transcript-turns.md).
 The passive [microphone indicator](../../docs/pages/reference/react/microphone-indicator.md)
 renders host-supplied capture state and audio levels without taking over capture.
@@ -15,9 +15,9 @@ When developing in the workspace, run `pnpm -F @katakit/react build` before
 starting a consumer. UnoCSS compiles utilities directly from JSX `className`
 attributes into the distributed bundle. Consumers need no styling plugin.
 
-Use [`useObservable(source$)`](../../docs/pages/reference/react/README.md#observable-message-history)
+Use [`useObservable(source$)`](../../docs/pages/reference/react/use-observable.md)
 to render an array of all values delivered to a component, or
-[`useObservableLatest(source$)`](../../docs/pages/reference/react/README.md#latest-observable-message)
+[`useObservableLatest(source$)`](../../docs/pages/reference/react/use-observable-latest.md)
 to render the latest value from a source that emits immediately on subscription.
 The optional microphone lifecycle hook is available from `@katakit/transcription/react`
 as `useMicrophoneTranscriber`.

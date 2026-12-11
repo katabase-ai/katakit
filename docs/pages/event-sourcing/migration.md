@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Migrate an existing application
 
 Use this walkthrough to migrate an application that currently keeps mutable state in React,
@@ -96,7 +101,7 @@ random initialization the same way. Bingo records the dealt squares, rather than
 the pack shuffle during reconstruction.
 
 Change UI reads to consume the projections and UI actions to call the methods. Use
-[React-RxJS bindings](../reference/react/README.md#react-rxjs-bindings) for React subscriptions.
+[Katakit's observable hooks](../reference/react/README.md#react-integration-hooks) for React subscriptions.
 You may retain a derived combined view for convenience; it must not become another writable
 authority. Once a feature is cut over, remove its old setters, content subjects, and writes
 from callbacks. Keep drafts and resource status with their named transient owners.

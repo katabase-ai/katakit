@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Connect an input and a view
 
 The [message-list plugin](plugins.md) exposes an action and a stream. A text form, a speech recognizer, or another input can call the action. A view subscribes to the stream. Neither needs to maintain a second copy of the message list.
@@ -35,7 +40,7 @@ function MessageList() {
 createRoot(document.getElementById('root')!).render(<MessageList />);
 ```
 
-Click **Add message** to append one item. Each emission already contains the full list, so [`useObservableLatest`](../reference/react/README.md#latest-observable-message) renders the current list and releases the view's subscription on unmount. Because `main.tsx` starts Katakit outside React, the application calls `running.stop()` when its session ends.
+Click **Add message** to append one item. Each emission already contains the full list, so [`useObservableLatest`](../reference/react/use-observable-latest.md) renders the current list and releases the view's subscription on unmount. Because `main.tsx` starts Katakit outside React, the application calls `running.stop()` when its session ends.
 
 ## Connect speech
 

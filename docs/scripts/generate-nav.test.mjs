@@ -29,6 +29,7 @@ test('navigation follows the section order and uses directory READMEs as landing
         { label: 'Migrate an existing application', slug: 'event-sourcing/migration' },
       ],
     },
+    { label: 'Developer widgets', slug: 'developer-widgets' },
     {
       label: 'Application starters',
       slug: 'starters',
@@ -54,11 +55,16 @@ test('navigation follows the section order and uses directory READMEs as landing
           slug: 'contributing/how-we-document-this-project',
         },
         {
+          label: 'How we track maturity levels',
+          slug: 'contributing/how-we-track-maturity-levels',
+        },
+        {
           label: 'Development',
           slug: 'contributing/development',
           children: [
             { label: 'Agent skills', slug: 'contributing/development/agent-skills' },
             { label: 'Code organization', slug: 'contributing/development/code-organization' },
+            { label: 'React package styling', slug: 'contributing/development/react-styling' },
             {
               label: 'Scripts and Commands',
               slug: 'contributing/development/scripts-and-commands',
@@ -74,15 +80,29 @@ test('navigation follows the section order and uses directory READMEs as landing
       label: 'Reference',
       slug: 'reference',
       children: [
-        { label: '@katakit/core', slug: 'reference/core' },
+        {
+          label: '@katakit/core',
+          slug: 'reference/core',
+          children: [
+            { label: 'makeKatakit', slug: 'reference/core/make-katakit' },
+            { label: 'makeKatakitPlugin', slug: 'reference/core/plugins' },
+            { label: 'makeEffect', slug: 'reference/core/effects' },
+            { label: 'Reactive helpers', slug: 'reference/core/reactive-helpers' },
+          ],
+        },
         { label: '@katakit/persistence', slug: 'reference/plugins/persistence' },
         {
           label: '@katakit/react',
           slug: 'reference/react',
           children: [
-            { label: 'Audio capture controls', slug: 'reference/react/audio-capture-controls' },
-            { label: 'Microphone indicator', slug: 'reference/react/microphone-indicator' },
-            { label: 'Transcript turns', slug: 'reference/react/transcript-turns' },
+            { label: 'useKatakit', slug: 'reference/react/use-katakit' },
+            { label: 'useKatakitInit', slug: 'reference/react/use-katakit-init' },
+            { label: 'useObservable', slug: 'reference/react/use-observable' },
+            { label: 'useObservableLatest', slug: 'reference/react/use-observable-latest' },
+            { label: 'KatakitDevTools', slug: 'reference/react/katakit-dev-tools' },
+            { label: 'AudioCaptureControls', slug: 'reference/react/audio-capture-controls' },
+            { label: 'MicrophoneIndicator', slug: 'reference/react/microphone-indicator' },
+            { label: 'TranscriptTurns', slug: 'reference/react/transcript-turns' },
           ],
         },
         { label: '@katakit/transcript-ingestion', slug: 'reference/plugins/transcript-ingestion' },

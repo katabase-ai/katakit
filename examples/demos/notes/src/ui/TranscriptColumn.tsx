@@ -1,10 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import type { TranscriptionSegment } from '@katakit/transcription';
-import { combineLatest, type Observable } from 'rxjs';
-import './transcript-column.css';
-import { TranscriptTurns } from './TranscriptTurns';
+import type { ReactNode } from 'react';
+import { useObservableLatest } from '@katakit/react';
+import type { ConversationTurn } from '@katakit/transcript-ingestion';
+import type { Observable } from 'rxjs';
+import { TranscriptColumn as TranscriptColumnFrame } from './TranscriptColumnFrame';
 
-type PendingTurn = Pick<TranscriptionSegment, 'text' | 'startMs'>;
+type PendingTurn = Pick<ConversationTurn, 'text'> & { startMs?: number };
 
 /**
  * A thin column of the conversation so far, in the Local transcription demo's numbered-turn form
@@ -16,34 +16,19 @@ export const TranscriptColumn = ({
 }: {
   /** The transcript ingestion plugin's observables. */
   transcript: {
-    conversationTurns$: Observable<TranscriptionSegment[]>;
+    conversationTurns$: Observable<(PendingTurn & { id: string })[]>;
     currentTurn$: Observable<PendingTurn | undefined>;
     provisional$: Observable<string | undefined>;
   };
   /** A short note about the transcript, shown beneath its turns. */
   children?: ReactNode;
 }) => {
-  const [state, setState] = useState<{
-    completed: TranscriptionSegment[];
-    current?: PendingTurn;
-    provisional?: string;
-  }>({ completed: [] });
-  useEffect(() => {
-    const subscription = combineLatest([
-      transcript.conversationTurns$,
-      transcript.currentTurn$,
-      transcript.provisional$,
-    ]).subscribe(([completed, current, provisional]) =>
-      setState({ completed, current, provisional })
-    );
-    return () => subscription.unsubscribe();
-  }, [transcript]);
-  const { completed, current, provisional } = state;
+  const completed = useObservableLatest(transcript.conversationTurns$);
+  const current = useObservableLatest(transcript.currentTurn$);
+  const provisional = useObservableLatest(transcript.provisional$);
   return (
-    <aside className="transcript-turns" aria-label="Transcript">
-      <h2>Transcript</h2>
-      <TranscriptTurns completed={completed} current={current} provisional={provisional} />
+    <TranscriptColumnFrame completed={completed} current={current} provisional={provisional}>
       {children}
-    </aside>
+    </TranscriptColumnFrame>
   );
 };

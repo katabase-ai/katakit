@@ -44,9 +44,9 @@ jobs:
       - name: Check documentation
         if: matrix.site == 'Docs'
         run: pnpm -F @katakit/docs check
-      # Registry pins can lag local versions, so dependency filters may omit these libraries.
-      - name: Build gallery libraries
-        if: matrix.site == 'Gallery'
+      # Docs imports the built React package; gallery registry pins can lag local versions,
+      # so dependency filters may omit libraries needed by the gallery build.
+      - name: Build viewer libraries
         run: pnpm build:pkgs
       - name: Require managed inference configuration
         if: matrix.site == 'Gallery' && github.event.pull_request.head.repo.full_name == github.repository

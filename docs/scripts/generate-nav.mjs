@@ -10,6 +10,7 @@ const sectionOrder = [
   'getting-started',
   'concepts',
   'event-sourcing',
+  'developer-widgets.md',
   'starters',
   'contributing',
   'reference',
@@ -27,6 +28,7 @@ const contributingOrder = [
   'how-we-design-features-and-changes.md',
   'how-we-review-prs.md',
   'how-we-document-this-project.md',
+  'how-we-track-maturity-levels.md',
   'development',
   'example-demos.md',
   'gallery.md',
@@ -109,11 +111,39 @@ export const buildNav = (directory = pages) => {
     ];
   }
 
-  // Package pages are peers in Reference; existing plugin URLs remain valid.
-  if (directory === join(pages, 'reference'))
+  // Put React integration and diagnostics first, then widgets by public name.
+  if (directory === join(pages, 'reference/react')) {
+    const first = [
+      'reference/react/use-katakit',
+      'reference/react/use-katakit-init',
+      'reference/react/use-observable',
+      'reference/react/use-observable-latest',
+      'reference/react/katakit-dev-tools',
+    ];
+    return items.toSorted((a, b) => {
+      const left = first.indexOf(a.slug);
+      const right = first.indexOf(b.slug);
+      if (left !== right) return (left < 0 ? Infinity : left) - (right < 0 ? Infinity : right);
+      return a.label.localeCompare(b.label, 'en');
+    });
+  }
+
+  // Keep the Core overview URL while nesting authored API pages below it.
+  if (directory === join(pages, 'reference')) {
+    const core = items.find(item => item.label === 'core' && !item.slug);
+    if (!core) throw new Error('Missing core reference topics');
     return items
+      .filter(item => item !== core)
       .flatMap(item => (item.slug === 'reference/plugins' ? item.children : [item]))
+      .map(item => (item.slug === 'reference/core' ? { ...item, children: core.children } : item))
       .toSorted((a, b) => a.label.localeCompare(b.label, 'en'));
+  }
+  if (directory === join(pages, 'reference/core')) {
+    const order = ['make-katakit', 'plugins', 'effects', 'reactive-helpers'];
+    return items.toSorted(
+      (a, b) => order.indexOf(a.slug.split('/').at(-1)) - order.indexOf(b.slug.split('/').at(-1))
+    );
+  }
   return items;
 };
 

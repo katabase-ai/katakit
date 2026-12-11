@@ -51,7 +51,7 @@ unrelated work.
   package exports, docs coverage, examples, and affected links together when APIs change.
 - For React views, `@katakit/react` provides `useObservableLatest`
   for a current value that emits synchronously on every subscription and `useObservable`
-  for deliveries since subscription. React-RxJS remains an alternative. Keep
+  for deliveries since subscription. Keep
   microphone ownership separate from view subscriptions.
 - Put plugin-owned setup in `methods[START]` and return its cleanup. The runtime owner
   drains host inputs and calls `running.stop()` once; do not require callers to shut down
@@ -60,6 +60,9 @@ unrelated work.
 - Run the focused behavior checks for changed code and the affected contributor checks.
   Verify copyability and published-package behavior outside the workspace where relevant.
   Report commands, outcomes, skipped checks, and limits of mocked or build-only evidence.
+- Attach screenshots made only for PR review to the PR description, not to the branch.
+  Version images only when the repository itself uses them (for example, in a README
+  or published guide). See [visual review evidence](docs/pages/contributing/how-we-review-prs.md#visual-review-evidence).
 - Fix substantive review findings before repeating the affected pattern. Defer cosmetic
   cleanup explicitly rather than folding speculative extractions into unrelated changes.
 

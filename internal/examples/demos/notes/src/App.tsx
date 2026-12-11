@@ -8,7 +8,7 @@ import {
   useTranscriber,
   useTranscriberListeners,
 } from '@katakit/transcription/react';
-import { createNotesDemo } from './createNotesDemo';
+import { createNotesCapture } from './createNotesCapture';
 import { NotesDemo } from './NotesDemo';
 import { AudioCaptureControls } from './ui/AudioCaptureControls';
 import { DemoPageWrapper } from './ui/DemoPageWrapper';
@@ -16,22 +16,24 @@ import './standalone.css';
 
 /** Standalone capture stays here; the gallery supplies its own shared input owner. */
 const App = ({ connect }: Pick<ComponentProps<typeof NotesDemo>, 'connect'>) => {
-  const [runtime, setRuntime] = useState<ReturnType<typeof createNotesDemo>>();
+  const [capture, setCapture] = useState<ReturnType<typeof createNotesCapture>>();
 
   useEffect(() => {
-    const demo = createNotesDemo();
-    setRuntime(demo);
+    const demo = createNotesCapture();
+    setCapture(demo);
     return demo.close;
   }, []);
 
-  if (!runtime) return <p role="status">Preparing demo…</p>;
-  return <StandaloneNotes runtime={runtime} connect={connect} />;
+  if (!capture) return <p role="status">Preparing demo…</p>;
+  return <StandaloneNotes capture={capture} connect={connect} />;
 };
 
 const StandaloneNotes = ({
-  runtime,
+  capture,
   connect,
-}: Pick<ComponentProps<typeof NotesDemo>, 'runtime' | 'connect'>) => {
+}: Pick<ComponentProps<typeof NotesDemo>, 'connect'> & {
+  capture: ReturnType<typeof createNotesCapture>;
+}) => {
   const microphone = useMicrophone();
   const level = useMicrophoneLevel(microphone);
   const transcriber = useTranscriber({
@@ -43,13 +45,11 @@ const StandaloneNotes = ({
   const [requesting, setRequesting] = useState(false);
   const listeners = useMemo(
     () => ({
-      provisionalSegment: ({ text }: MoonshineEvents['provisionalSegment']) =>
-        runtime.updateProvisional(text),
-      segment: (segment: MoonshineEvents['segment']) =>
-        runtime.ingestSegment({ ...segment, sourceId: 'microphone', id: crypto.randomUUID() }),
+      provisionalSegment: capture.provisionalSegment,
+      segment: capture.segment,
       error: ({ error }: MoonshineEvents['error']) => setError(error.message),
     }),
-    [runtime]
+    [capture]
   );
   useTranscriberListeners(transcriber, listeners);
 
@@ -58,6 +58,7 @@ const StandaloneNotes = ({
     setRequesting(true);
     try {
       await microphone.enable();
+      capture.start();
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not open the microphone.');
     } finally {
@@ -84,8 +85,8 @@ const StandaloneNotes = ({
             level={level}
             onEnable={enable}
             onDisable={() => {
+              capture.stop();
               microphone.disable();
-              runtime.flush();
             }}
           />
         )
@@ -93,7 +94,7 @@ const StandaloneNotes = ({
     >
       {error && <p role="alert">{error}</p>}
       <NotesDemo
-        runtime={runtime}
+        runtime={capture.runtime}
         connect={connect}
         listening={microphone.enabled}
         showIntroduction={false}
