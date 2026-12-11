@@ -105,8 +105,30 @@ test('navigation follows the section order and uses directory READMEs as landing
             { label: 'TranscriptTurns', slug: 'reference/react/transcript-turns' },
           ],
         },
-        { label: '@katakit/transcript-ingestion', slug: 'reference/plugins/transcript-ingestion' },
-        { label: '@katakit/transcription', slug: 'reference/transcription' },
+        {
+          label: '@katakit/transcript-ingestion',
+          slug: 'reference/plugins/transcript-ingestion',
+          children: [
+            {
+              label: 'Segments and event history',
+              slug: 'reference/plugins/transcript-ingestion/segments',
+            },
+            { label: 'Conversation turns', slug: 'reference/plugins/transcript-ingestion/turns' },
+            {
+              label: 'Words and transcript chunks',
+              slug: 'reference/plugins/transcript-ingestion/words-and-chunks',
+            },
+          ],
+        },
+        {
+          label: '@katakit/transcription',
+          slug: 'reference/transcription',
+          children: [
+            { label: 'Microphone input', slug: 'reference/transcription/microphone' },
+            { label: 'Transcribers and listeners', slug: 'reference/transcription/transcribers' },
+            { label: 'Moonshine adapter', slug: 'reference/transcription/moonshine' },
+          ],
+        },
       ],
     },
   ]);

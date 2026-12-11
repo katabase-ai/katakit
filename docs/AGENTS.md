@@ -39,7 +39,7 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   it in navigation. Preserve old overview fragments with empty `<a id="fragment"></a>`
   aliases beside the corresponding API links when moving a heading; the local viewer
   renders only that exact empty-anchor form. Link directly to API pages for their
-  contracts. `reference/transcription.md` remains a single-page reference.
+  contracts.
   API pages may have their own explicitly assigned feature rating, not an inherited Core rating.
 - Keep package README files focused on package setup and entry points; link to
   authored pages for extended explanations instead of maintaining duplicate prose.
@@ -48,6 +48,9 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   Markdown paths and heading anchors. Repository links to GitHub `main` are for
   browsing; when making a change, use the corresponding files in your checkout.
   Images belong in `public/`.
+- The transcription and transcript-ingestion reference overviews retain their
+  existing `.md` URLs. Same-named directories hold their child pages; navigation
+  groups those children beneath the overview without publishing a second landing page.
 - Application starter guides follow the [authoring skill and templates](../.agents/skills/application-starter/SKILL.md):
   opening summary, how it works, optional status/limitations, then
   Get started, Platform considerations, Make it yours, and Additional resources.
@@ -71,6 +74,8 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   the remaining components alphabetically by public name. Each hook has its own
   reference page; the React landing page explains how to choose hooks and who owns
   the runtime and view subscriptions. Detailed lifecycle behavior belongs on each hook's page.
+  Transcription and transcript ingestion order their child
+  pages by the reader's learning path rather than alphabetically.
   Keep API contracts in Reference; Tutorial teaches through the message-list example.
   Event Sourcing owns application design, implementation standards, and migration.
 

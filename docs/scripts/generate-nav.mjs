@@ -39,6 +39,12 @@ const clientStarters = [
   { label: 'Electron', slug: 'starters/electron' },
   { label: 'Obsidian', slug: 'starters/obsidian' },
 ];
+// These package overviews retain their existing .md URLs while their reference
+// details live in a same-named directory. Order the details by learning path.
+const referenceDetailsOrder = {
+  transcription: ['microphone.md', 'transcribers.md', 'moonshine.md'],
+  'transcript-ingestion': ['segments.md', 'turns.md', 'words-and-chunks.md'],
+};
 
 const titleOf = path => {
   const title = readFileSync(path, 'utf8').match(/^# (.+)$/m)?.[1];
@@ -51,7 +57,11 @@ export const buildNav = (directory = pages) => {
   const isRoot = directory === pages;
   const items = readdirSync(directory, { withFileTypes: true })
     .filter(entry => {
-      if (entry.isDirectory()) return true;
+      if (entry.isDirectory())
+        return !(
+          existsSync(join(directory, `${entry.name}.md`)) &&
+          !existsSync(join(directory, entry.name, 'README.md'))
+        );
       if (!entry.isFile() || !entry.name.endsWith('.md') || entry.name === 'README.md')
         return false;
       return true;
@@ -72,6 +82,12 @@ export const buildNav = (directory = pages) => {
         const right = contributingOrder.indexOf(b.name);
         if (left !== right) return (left < 0 ? Infinity : left) - (right < 0 ? Infinity : right);
       }
+      const detailOrder = referenceDetailsOrder[directory.split(sep).at(-1)];
+      if (detailOrder) {
+        const left = detailOrder.indexOf(a.name);
+        const right = detailOrder.indexOf(b.name);
+        if (left !== right) return (left < 0 ? Infinity : left) - (right < 0 ? Infinity : right);
+      }
       return (
         Number(a.isDirectory()) - Number(b.isDirectory()) || a.name.localeCompare(b.name, 'en')
       );
@@ -86,9 +102,15 @@ export const buildNav = (directory = pages) => {
           children: buildNav(path),
         };
       }
+      const childDirectory = join(directory, entry.name.replace(/\.md$/, ''));
+      const details =
+        existsSync(childDirectory) && !existsSync(join(childDirectory, 'README.md'))
+          ? buildNav(childDirectory)
+          : [];
       return {
         label: titleOf(path),
         slug: relative(pages, path).split(sep).join('/').replace(/\.md$/, ''),
+        ...(details.length ? { children: details } : {}),
       };
     })
     .filter(item => item.slug || item.children.length);
