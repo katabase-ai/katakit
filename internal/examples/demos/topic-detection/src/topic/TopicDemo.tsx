@@ -8,6 +8,7 @@ import { topicDescription, topicSubtitle } from './copy';
 
 type Props = Parameters<typeof useTopicConnection>[0] & {
   controls?: ReactNode;
+  provisionalSources?: readonly { id: string; label: string; text: string }[];
   showIntroduction?: boolean;
   connectionHelp?: ReactNode;
   renderModelControls?: (controls: ReactNode) => ReactNode;
@@ -21,6 +22,7 @@ export const TopicDemo = (props: Props) => {
 const TopicBody = ({
   runtime,
   controls,
+  provisionalSources,
   connect,
   listening,
   showIntroduction = true,
@@ -193,7 +195,12 @@ const TopicBody = ({
             </div>
           )}
         </div>
-        <TranscriptTurns completed={completed} current={current} provisional={provisional} />
+        <TranscriptTurns
+          completed={completed}
+          current={current}
+          provisional={provisional}
+          provisionalSources={provisionalSources}
+        />
       </div>
     </section>
   );

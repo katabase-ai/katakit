@@ -18,6 +18,34 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+test('interleaved independent source segments share one replayable conversation', () => {
+  const runtime = create();
+  runtime.ingestSegment({
+    sourceId: 'clip-one',
+    id: '1',
+    text: 'Plan a neighborhood festival.',
+    startMs: 0,
+    endMs: 1100,
+  });
+  runtime.ingestSegment({
+    sourceId: 'tab-two',
+    id: '1',
+    text: 'Invite the local musicians.',
+    startMs: 0,
+    endMs: 950,
+  });
+  runtime.flush();
+  const before = runtime.state$.get().completed;
+  expect(before.map(turn => turn.text)).toEqual([
+    'Plan a neighborhood festival.',
+    'Invite the local musicians.',
+  ]);
+  const history = runtime.events$.getAll();
+  const restored = create({ initialEvents: history });
+  expect(restored.state$.get().completed).toEqual(before);
+  expect(restored.events$.getAll()).toEqual(history);
+});
+
 test('unknown and unchanged assessments advance coverage without repeated inference', async () => {
   const runtime = create();
   const request = vi

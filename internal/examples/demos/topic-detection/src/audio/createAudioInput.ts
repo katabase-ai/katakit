@@ -56,6 +56,7 @@ export const createAudioInput = (
   let disposed = false;
   let running = false;
   let loading = false;
+  let ignored = false;
   let sourceId: string | undefined;
   const report = (input: TranscriptionState) => {
     if (disposed) return;
@@ -301,6 +302,7 @@ export const createAudioInput = (
               count = 0;
             await media.start((samples, rate) => {
               if (disposed || setup !== controller || controller.signal.aborted) return;
+              if (ignored) return; // Keep the tab grant while withholding new PCM from recognition.
               write(samples, rate);
               if (stopping) return;
               for (const sample of samples) energy += sample * sample;
@@ -334,6 +336,11 @@ export const createAudioInput = (
       return starting;
     },
     stop,
+    /** Ignore a shared tab without ending its grant; already submitted PCM can still finalize. */
+    setIgnored: (next: boolean) => {
+      ignored = next;
+      if (next) reportLevel(0);
+    },
     dispose: () => {
       if (disposal) return disposal;
       if (!running) cancelStart();

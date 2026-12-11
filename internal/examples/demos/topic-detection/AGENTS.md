@@ -32,11 +32,23 @@ Choose an audio source in the **Choose audio source** picker. By default the opt
   there is no channel/URL downloader. Cancellation keeps the conversation; sharing without
   audio gives retry guidance. Stop or the browser's stop-sharing action ends capture.
 
+The standalone page starts in **One source** mode. Switch to **Multiple sources** to add
+independent microphones, files, or shared browser tabs to one transcript and topic.
+Click an **Add audio source** option to add and start it; preview is passive.
+Turn off **Start on add** for idle tiles: a microphone awaits Start, a chosen clip
+awaits Play, and a tab reads **Not shared yet** until Start requests sharing.
+A cancelled file or auto-start tab chooser adds nothing; cancelling an idle tab's
+chooser leaves its tile for retry. Each tile controls only its own input. Ignore
+withholds new tab audio without ending the grant; already submitted audio can still
+finalize. Remove drains and releases only that input. Switching modes drains the
+outgoing inputs first; returning to Multiple sources retains idle file/microphone
+tiles, but previously shared tabs require a new grant.
+
 For hosts that pass `startOnSelect={false}`, selection waits for a separate Start click.
 Hover and keyboard preview do not start capture. File/tab cancellation keeps the old source.
 In the gallery an activation click accepts consent, even if the browser picker is cancelled.
-Changing sources stops and drains the previous one after a valid chooser result, while preserving the
-same transcript and topic. Only one source runs at a time. The speech model downloads on first
+Changing sources in One source stops and drains the previous one after a valid chooser result, while preserving the
+same transcript and topic. Only one source runs at a time in that mode. The speech model downloads on first
 use. Audio stays on-device; finalized text is sent to the configured model. Topic prompts
 consider all completed turns, asking for a description of at most seven words or an unknown
 result. Oversized requests pause instead of silently discarding earlier conversation.
@@ -47,24 +59,32 @@ page visit has its own history; reloading starts fresh. Nothing is saved across 
 
 ## Organization and ownership
 
-- `src/App.tsx` mounts the standalone page and owns its audio input and model transport.
+- `src/App.tsx` mounts the standalone page and owns its single and multiple audio inputs and model transport.
   Unmount pauses inference immediately, stops/drains recognition before disposal while final
   callbacks remain attached, then flushes and closes its runtime.
 - `src/audio/createAudioInput.ts` owns transient source selection, its recognizer,
   clip position, and cancellable setup. Sources use the same final-segment contract and
   fresh source IDs per capture. Switching drains and disposes the previous recognizer.
+- `src/audio/createMultipleAudioInput.ts` owns one input per tile, pending browser
+  grants, and independent drain/removal. Final segments from all tiles enter the
+  existing runtime with source-scoped IDs. Interim drafts stay transient and
+  separately labeled in the view; they do not create a second transcript history.
+  Mode switches and unmount drain inputs before closing the shared runtime. The
+  standalone multi-source view uses public `AudioCaptureControls`; the gallery
+  retains its single-input lease.
 - `src/audio/mediaCapture.ts` owns tab tracks or a local media element, object URL, AudioContext,
   audio nodes and worklet for one capture. Preparation runs in the user gesture (before model
   downloads). Late grants are released after cancellation. Stop pauses media, disconnects input,
   flushes the worklet's final buffer, releases tracks/nodes/URL/context, then recognition drains.
   Clip resume creates a fresh graph at the retained playback position. Video frames are unused.
-- `src/audio/AudioControls.tsx` provides the source picker and action. Gallery adapters retain
+- `src/audio/AudioControls.tsx` wires the public single-source widget in standalone mode
+  and retains the consent-aware local picker and action for the gallery. Gallery adapters retain
   the existing microphone-shaped level indicator for every source and host consent action.
   Clip/tab levels come from the captured PCM, using the microphone's RMS scale at roughly ten
   updates per second; pause/stop clears the level. Option activation requests browser
   pickers in the click gesture; the host commits only after a valid choice. Its observable tracks transient setup/playback
   state; replay never reopens a file or sharing dialog.
-- `src/ui/SelectField.tsx` opens a single-choice card with a description preview. Hover
+- `src/ui/SelectField.tsx` opens the gallery's single-choice card with a description preview. Hover
   and keyboard navigation change only the preview; activating an option delegates
   capture and the controlled selection to the host. Escape, moving focus outside, and outside clicks dismiss the card. The widget owns its
   temporary preview and positioning listeners.
@@ -154,6 +174,8 @@ They do not establish physical microphone behavior or model quality. Manually ch
   formats, and another file after completion. Test the bundled PCM worklet in a built copy too.
 - Browser tab sharing: cancel, missing audio, YouTube playback, switching to the shared tab,
   browser stop-sharing, switching sources, and navigation during picker/download/playback.
+- In standalone Multiple sources, add two clips and a tab; check independent Pause/Play,
+  Ignore/Resume, Remove, cancellation/retry, interim drafts, mode changes, and exit cleanup.
 - Consent notice remains underneath the single control row; preview does not accept it, activation does.
 - Topic evolution, confirm while updating, edit during a request, resume after more speech.
 - Stop delivering its last words, pause/resume, repeated visits, and navigation during admission.

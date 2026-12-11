@@ -18,11 +18,14 @@ export const TranscriptTurns = ({
   completed,
   current,
   provisional,
+  provisionalSources = [],
   children,
 }: {
   completed: Turn[];
   current?: PendingTurn;
   provisional?: string;
+  /** Separate, transient recognition drafts from simultaneously running inputs. */
+  provisionalSources?: readonly { id: string; label: string; text: string }[];
   /** A short note about the transcript, shown beneath its turns. */
   children?: ReactNode;
 }) => {
@@ -37,6 +40,14 @@ export const TranscriptTurns = ({
             <p>{provisional}</p>
           </article>
         )}
+        {provisionalSources.map(draft => (
+          <article className="transcript-turn" data-interim="true" key={draft.id}>
+            <span className="transcript-turn-index">··</span>
+            <p>
+              {draft.label}: {draft.text}
+            </p>
+          </article>
+        ))}
         {turns
           .map((turn, index) => ({ turn, number: index + 1 }))
           .toReversed()

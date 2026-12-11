@@ -1,6 +1,7 @@
 # Topic detection
 
-Speak, play an uploaded clip, or share a browser tab with spoken audio. Watch one short
+Speak, play an uploaded clip, or share a browser tab with spoken audio. In the
+standalone demo, switch to Multiple sources to run independent inputs together. Watch one short
 topic develop from the accumulated transcript, then confirm or edit the wording to keep
 it while transcription continues. Resume updates to reconsider the whole conversation.
 

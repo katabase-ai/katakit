@@ -54,6 +54,28 @@ test('microphone option starts capture by default; manual mode waits for Start',
   expect(auto.input.start).toHaveBeenCalledOnce();
 });
 
+test('standalone public single-source widget retains direct activation and manual Start', async () => {
+  const { input } = fixture();
+  const view = render(<AudioControls input={input} startOnSelect={false} publicWidget />);
+  const root = view.container.querySelector('[data-katakit-audio-capture-controls]')!.shadowRoot!;
+  const shadow = root.querySelector('[data-katakit-source-picker]')!.shadowRoot!;
+  const trigger = shadow.querySelector<HTMLButtonElement>('[role="combobox"]')!;
+  expect(root.querySelector<HTMLButtonElement>('.capture-action')?.disabled).toBe(true);
+  fireEvent.click(trigger);
+  const option = [...shadow.querySelectorAll<HTMLButtonElement>('[role="option"]')].find(
+    node => node.getAttribute('aria-label') === 'Microphone'
+  )!;
+  fireEvent.pointerEnter(option);
+  expect(input.select).not.toHaveBeenCalled();
+  expect(shadow.querySelector('.source-action')).toBeNull();
+  fireEvent.click(option);
+  await act(async () => {});
+  expect(input.select).toHaveBeenCalledOnce();
+  expect(input.start).not.toHaveBeenCalled();
+  fireEvent.click(root.querySelector('.capture-action')!);
+  await vi.waitFor(() => expect(input.start).toHaveBeenCalledOnce());
+});
+
 test('source cards explain permission, tab cancellation and local clip playback', () => {
   const { input } = fixture();
   render(<AudioControls input={input} />);

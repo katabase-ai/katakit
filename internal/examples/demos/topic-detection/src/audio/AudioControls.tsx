@@ -1,4 +1,5 @@
 import { useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { AudioCaptureControls } from '@katakit/react';
 import { MicrophoneIndicator } from '../ui/CaptureControls';
 import { SelectField } from '../ui/SelectField';
 import { type AudioInput, type AudioSource } from './createAudioInput';
@@ -25,6 +26,8 @@ type Props = {
   startOnSelect?: boolean;
   /** Gallery records consent when an option itself begins a new capture. */
   onStartSelection?: (label: string) => void;
+  /** Standalone host uses the public single-source widget; gallery retains its consent-aware view. */
+  publicWidget?: boolean;
 };
 
 const sources: readonly { value: AudioSource; label: string; description: string }[] = [
@@ -64,6 +67,7 @@ const Controls = ({
   renderControls,
   startOnSelect = true,
   onStartSelection,
+  publicWidget = false,
 }: Props) => {
   const state = useSyncExternalStore(
     listener => {
@@ -130,6 +134,50 @@ const Controls = ({
             {action.label}
           </button>
         ));
+  const changeSource = (source: AudioSource, { start: shouldStart }: { start: boolean }) => {
+    if (source === 'clip') {
+      fileStarts.current = shouldStart;
+      if (shouldStart) onStartSelection?.('Upload file');
+      fileInput.current?.click(); // The chooser must open in this option's click.
+      return;
+    }
+    if (shouldStart) onStartSelection?.(source === 'tab' ? 'Choose tab' : 'Start');
+    // Request the tab before awaiting the old source's stop/drain boundary.
+    let tab: ReturnType<AudioInput['requestTab']> | undefined;
+    try {
+      tab = source === 'tab' && shouldStart ? input.requestTab() : undefined;
+    } catch (error_) {
+      setActionError(error_ instanceof Error ? error_.message : String(error_));
+      return;
+    }
+    setSwitching(true);
+    void run(async () => {
+      let used = false;
+      try {
+        try {
+          await tab?.ready;
+        } catch (error_) {
+          if (
+            error_ instanceof DOMException &&
+            ['NotAllowedError', 'AbortError'].includes(error_.name)
+          )
+            return; // A cancelled chooser does not alter the old source.
+          throw error_;
+        }
+        await select(source);
+        tab?.use();
+        used = !!tab;
+        setSelected(source);
+        if (shouldStart) {
+          if (!tab) input.prepare();
+          await start();
+        }
+      } finally {
+        if (tab && !used) await tab.release();
+        setSwitching(false);
+      }
+    });
+  };
   const sourceControls = (
     <>
       <div
@@ -150,50 +198,7 @@ const Controls = ({
         value={selected}
         options={sources}
         startOnSelect={startOnSelect}
-        onChange={(source, { start: shouldStart }) => {
-          if (source === 'clip') {
-            fileStarts.current = shouldStart;
-            if (shouldStart) onStartSelection?.('Upload file');
-            fileInput.current?.click(); // The chooser must open in this option's click.
-            return;
-          }
-          if (shouldStart) onStartSelection?.(source === 'tab' ? 'Choose tab' : 'Start');
-          // Request the tab before awaiting the old source's stop/drain boundary.
-          let tab: ReturnType<AudioInput['requestTab']> | undefined;
-          try {
-            tab = source === 'tab' && shouldStart ? input.requestTab() : undefined;
-          } catch (error_) {
-            setActionError(error_ instanceof Error ? error_.message : String(error_));
-            return;
-          }
-          setSwitching(true);
-          void run(async () => {
-            let used = false;
-            try {
-              try {
-                await tab?.ready;
-              } catch (error_) {
-                if (
-                  error_ instanceof DOMException &&
-                  ['NotAllowedError', 'AbortError'].includes(error_.name)
-                )
-                  return; // A cancelled chooser does not alter the old source.
-                throw error_;
-              }
-              await select(source);
-              tab?.use();
-              used = !!tab;
-              setSelected(source);
-              if (shouldStart) {
-                if (!tab) input.prepare();
-                await start();
-              }
-            } finally {
-              if (tab && !used) await tab.release();
-              setSwitching(false);
-            }
-          });
-        }}
+        onChange={changeSource}
       />
     </>
   );
@@ -202,7 +207,23 @@ const Controls = ({
   }`;
   return (
     <div className={styles.controls}>
-      {renderControls ? (
+      {publicWidget ? (
+        <AudioCaptureControls
+          mode="single-source"
+          sources={sources}
+          sourceLabel="Choose audio source"
+          value={selected}
+          startOnSelect={startOnSelect}
+          onSourceChange={changeSource}
+          active={running}
+          level={state.level}
+          buttonText={action.label}
+          status={status}
+          onToggle={action.onClick}
+          disabled={action.disabled}
+          error={actionError || error || state.input.error?.message}
+        />
+      ) : renderControls ? (
         renderControls(sourceControls, button)
       ) : (
         <div className={styles.row}>
@@ -237,9 +258,11 @@ const Controls = ({
           }
         }}
       />
-      <p id={statusId} className={styles.status} role="status">
-        {status}
-      </p>
+      {!publicWidget && (
+        <p id={statusId} className={styles.status} role="status">
+          {status}
+        </p>
+      )}
       {state.source === 'clip' && state.filename && (
         <p className={styles.clipInfo}>
           {state.filename} · {time(state.position)}
@@ -247,7 +270,7 @@ const Controls = ({
           {state.finished ? ' · Complete' : ''}
         </p>
       )}
-      {(state.input.error || actionError || error) && (
+      {!publicWidget && (state.input.error || actionError || error) && (
         <p className={styles.error} role="alert">
           {actionError || error || state.input.error?.message}
         </p>
