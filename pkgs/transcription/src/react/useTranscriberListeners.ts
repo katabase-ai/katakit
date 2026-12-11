@@ -1,9 +1,9 @@
 import { Emitter } from 'mitt';
-import { TranscriptionEvents } from '../adapters/adapter';
+import { TranscriberEvents } from '../adapters/adapter';
 import { useEffect } from 'react';
 import { useGetter } from './utils/useGetter';
 
-export const useTranscriberListeners = <T extends TranscriptionEvents>(
+export const useTranscriberListeners = <T extends TranscriberEvents>(
   transcriber: { emitter: Emitter<T> },
   listeners: Partial<{ [K in keyof T]: (event: T[K]) => void }>
 ) => {

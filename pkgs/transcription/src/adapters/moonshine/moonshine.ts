@@ -1,5 +1,5 @@
 import mitt from 'mitt';
-import { TranscriptionAdapter } from '../adapter';
+import { TranscriberAdapter } from '../adapter';
 
 type InternalModelArch = 2 | 4 | 5;
 
@@ -54,7 +54,7 @@ export const moonshine = ({
   arch,
 }: {
   arch: MoonshineModelArch;
-}): TranscriptionAdapter<MoonshineEvents> => {
+}): TranscriberAdapter<MoonshineEvents> => {
   const modelArch = modelArchMap[arch];
 
   const emitter = mitt<MoonshineEvents>();

@@ -1,5 +1,5 @@
 import { Emitter } from 'mitt';
-import { TranscriptionAdapter, TranscriptionEvents } from '../adapters/adapter';
+import { TranscriberAdapter, TranscriberEvents } from '../adapters/adapter';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 export type TranscriberState =
@@ -12,12 +12,12 @@ export type TranscriberState =
       status: 'active';
     };
 
-export const useTranscriber = <T extends TranscriptionEvents>({
+export const useTranscriber = <T extends TranscriberEvents>({
   adapter,
   input,
   sampleRate,
 }: {
-  adapter: TranscriptionAdapter<T>;
+  adapter: TranscriberAdapter<T>;
   input?: ReadableStream;
   sampleRate?: number;
 }) => {
@@ -41,7 +41,7 @@ export const useTranscriber = <T extends TranscriptionEvents>({
 
   const startAdapter = async () => {
     console.log('Starting adapter');
-    (adapterMemo.emitter as Emitter<TranscriptionEvents>).on('loading', data => {
+    (adapterMemo.emitter as Emitter<TranscriberEvents>).on('loading', data => {
       const progress = data.loaded / data.total;
       // TODO: this isn't entirely correct, but it's hard to fix
       // without an RPC bus

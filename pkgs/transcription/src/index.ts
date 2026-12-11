@@ -1,5 +1,1 @@
-export type {
-  LoadingEventData,
-  TranscriptionAdapter,
-  TranscriptionEvents,
-} from './adapters/adapter';
+export type { LoadingEventData, TranscriberAdapter, TranscriberEvents } from './adapters/adapter';
