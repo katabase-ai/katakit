@@ -43,7 +43,7 @@ function SimulatedCapture() {
 
 ## Configuration
 
-The integration layer determines `buttonText`, `status`, and what `onToggle` does during
+The caller determines `buttonText`, `status`, and what `onToggle` does during
 downloading, permission requests, cancellation, and retries. Set `disabled` while
 an operation must not be repeated; it defaults to false. Pass an `error` string to
 show an error message, and clear it when the problem is resolved.
@@ -58,7 +58,7 @@ needs a fuller accessible name. The native button supports keyboard activation.
 When provided, `status` is announced politely and describes the button. `error` is announced as
 an alert when present.
 
-The controls bundle their styles in a shadow root. They inherit the integration layer's
+The controls bundle their styles in a shadow root. They inherit the surrounding application's
 `--color-muted`, `--color-accent`, `--color-accent-deep`, `--color-accent-ink`,
 `--color-error`, and `--radius-input` variables, with fallbacks. The nested
 [indicator](microphone-indicator.md#presentation-and-accessibility) also inherits

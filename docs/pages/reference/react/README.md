@@ -56,8 +56,8 @@ voice-to-visual applications. Supply your application's data and callbacks to us
 them alongside your own interface.
 
 - [`TranscriptTurns`](transcript-turns.md): show completed, current, and provisional conversation text; optionally connect it to transcript ingestion.
-- [`MicrophoneIndicator`](microphone-indicator.md): show capture state and audio level supplied by the integration layer.
-- [`AudioCaptureControls`](audio-capture-controls.md): add a button wired by the integration layer, status, and error display to the indicator.
+- [`MicrophoneIndicator`](microphone-indicator.md): show capture state and audio level supplied by the application.
+- [`AudioCaptureControls`](audio-capture-controls.md): add an application-wired button, status, and error display to the indicator.
 
 See [Developer widgets](../../developer-widgets.md) for their scope and architecture,
 and the individual references above for usage and configuration.

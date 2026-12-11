@@ -9,7 +9,7 @@ Link to its source directory. Keep the opening summary short.]
 
 [Caption explaining the screenshot. Identify an idle or fixture-driven state honestly.]
 
-[Explain input → Katakit → output, introducing integration-layer/process boundaries before relying
+[Explain input → Katakit → output, introducing platform, integration, and process boundaries before relying
 on them. Name the actual files that own input, runtime assembly, and presentation.]
 
 ### Status and limitations

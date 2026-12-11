@@ -14,8 +14,8 @@ Re-export the observable timeline from the package's `src/index.ts` barrel.
   without requiring a consumer Tailwind/UnoCSS setup. Verify production exclusion and
   CSS isolation in a consuming application before claiming either behavior.
 - For React DevTools and widgets, prefer the package's bundled UnoCSS utilities for
-  static layout and spacing. Keep integration-layer theme tokens, selector-dependent styling, and
+  static layout and spacing. Keep application theme tokens, selector-dependent styling, and
   data-driven values in CSS or properties as appropriate; do not turn runtime values
   into constructed utility class names. Preserve DevTools' own palette and the
-  public widgets' integration-layer theme behavior. See [React package styling](../../docs/pages/contributing/development/react-styling.md).
+  public widgets' inherited theme behavior. See [React package styling](../../docs/pages/contributing/development/react-styling.md).
 - Do not build a component registry or extensibility platform as an incidental cleanup.

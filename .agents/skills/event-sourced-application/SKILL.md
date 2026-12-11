@@ -75,7 +75,7 @@ starts from an application that was not event-sourced.
    not an accidental component-state shape. Transient resource state can remain mutable with
    an explicit owner.
 5. Check external callbacks and session transitions for writes to retired state or runtimes.
-   Define what the integration layer drains before `running.stop()`, what each plugin cleans up through
+   Define what the runtime owner drains before `running.stop()`, what each plugin cleans up through
    `[START]`, and how the session rejects late results.
 
 ## Verify and report

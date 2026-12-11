@@ -46,7 +46,7 @@ accessible names, which default to “Microphone listening” and “Microphone 
 It has no button or keyboard action; provide a separate control when the user
 needs to start or stop capture.
 
-The widget's shadow root isolates its styles. Its colors inherit the integration layer's
+The widget's shadow root isolates its styles. Its colors inherit the surrounding application's
 `--color-paper-3`, `--color-muted`, `--color-rule`, `--color-rule-2`, and
 `--color-accent` variables, with fallbacks. Set `--katakit-microphone-size` on
 an ancestor to override its default dimensions in a particular layout.

@@ -12,7 +12,7 @@ published bundle omits its CSS or the shadow root does not load it.
   React source. Keep them visible to the package build, including classes for
   known variants. Do not assemble a utility class from a runtime value.
 - **Colors and stateful rules:** DevTools owns its fixed dark palette. Public
-  widgets use color variables supplied by the integration layer with fallbacks; preserve those
+  widgets use inherited application color variables with fallbacks; preserve those
   variables rather than replacing them with a DevTools color. Selector-based
   rules such as a recording indicator or hover state can stay in a widget's
   scoped CSS. Not every CSS rule needs to become a utility.
@@ -21,13 +21,13 @@ published bundle omits its CSS or the shadow root does not load it.
   element properties. A class describes a known presentation; it should not
   encode a new value for each audio level or timeline delivery.
 
-For example, a public microphone view receives the integration layer's `active` state and
-normalized `level`. The integration layer may set `--color-muted`; the view should retain
+For example, a public microphone view receives its caller's `active` state and
+normalized `level`. The application may set `--color-muted`; the view should retain
 that token and derive its visual response from the level without constructing
 a new class at runtime. This illustrative snippet belongs **inside a widget's
 shadow root**, after its bundled stylesheet link:
 
-**Do** — keep layout classes literal, the integration layer's color variable available, and
+**Do** — keep layout classes literal, the inherited color variable available, and
 the measured response in a property:
 
 ```tsx
@@ -47,7 +47,7 @@ const ExampleIndicator = ({ level }: { level: number }) => {
 };
 ```
 
-**Don't** — construct a size utility from a sampled value and replace the integration layer's
+**Don't** — construct a size utility from a sampled value and replace the application's
 color with the DevTools palette:
 
 ```tsx
@@ -64,7 +64,7 @@ The example is a styling distinction, not a new public widget API. Existing
 DevTools timeline coordinates have a different owner: the viewport calculation
 supplies numeric SVG `x1`/`x2` and `transform` values, while literal classes
 style the line and labels. Do not turn those coordinates into generated classes
-or treat DevTools' fixed palette as an integration-layer theme contract.
+or treat DevTools' fixed palette as an application theme contract.
 
 ## Verify the shipped result
 
@@ -72,7 +72,7 @@ Build `@katakit/react` and check that the classes used by the change are in
 its embedded stylesheet and linked inside the affected shadow root. Run the
 focused component tests, then view the result at the relevant viewport and
 interaction states. For a styling-only refactor, compare matching before and
-after views; public widgets also need their supported integration-layer colors checked in
+after views; public widgets also need their supported application colors checked in
 light and dark themes. If claiming that a consuming application needs no
 UnoCSS setup or that DevTools stays out of production, verify those claims
 in a consuming application, not just a workspace build. Put review-only

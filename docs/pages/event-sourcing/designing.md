@@ -228,7 +228,7 @@ it would lose work if the discarded trigger were the only copy of an input.
 At session end, stop new input, drain accepted recognition results, then stop the running
 Katakit instance. A plugin returns its cleanup from `[START]`: ingestion finalizes pending
 text and cancels its timer; a plugin that owns a request can abort it and reject late
-results. The integration layer releases its own capture and view subscriptions. On session replacement,
+results. The application releases its own capture and view subscriptions. On session replacement,
 prevent callbacks from the old session from writing into the new one. See
 [ownership and shutdown](../reference/core.md#ownership-and-shutdown) for cleanup order.
 

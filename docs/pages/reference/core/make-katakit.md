@@ -7,7 +7,7 @@ featureMaturity:
 
 # makeKatakit
 
-`makeKatakit` connects configured plugins in one runtime. Each runtime has its own built-in [event log](../core.md#built-in-event-log); the integration layer owns external inputs and calls `running.stop()` when the session ends. See the [Core example](../core.md#example) for a runtime that records messages and derives a count.
+`makeKatakit` connects configured plugins in one runtime. Each runtime has its own built-in [event log](../core.md#built-in-event-log); the application owns external inputs and calls `running.stop()` when the session ends. See the [Core example](../core.md#example) for a runtime that records messages and derives a count.
 
 `makeKatakit({ plugins })` accepts **configured** plugins and returns `getObservables(plugin)` and `start()`. Observable collections are created on first lookup and cached within that runtime. Reading them does not construct methods or subscribe effects.
 
@@ -15,4 +15,4 @@ featureMaturity:
 
 Both lookup functions match by plugin `type`. Missing types throw on lookup; duplicate types throw on runtime construction. Core registers the event log automatically.
 
-For plugin-owned setup, cleanup order, and integration-layer responsibilities, see [ownership and shutdown](../core.md#ownership-and-shutdown).
+For plugin-owned setup, cleanup order, and application responsibilities, see [ownership and shutdown](../core.md#ownership-and-shutdown).

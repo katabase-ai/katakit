@@ -22,7 +22,7 @@ platform setup, copyability, and reader-facing packaging.
    or files. For an existing starter, inspect its code, README, guide, tests, and actual
    manifest rather than copying claims from another platform.
 2. Describe what the application is, its input, where Katakit runs, and its observable
-   result. Identify integration-layer/process boundaries, required services, permissions, downloads,
+   result. Identify platform, integration, and process boundaries, required services, permissions, downloads,
    credentials, and data retention. Distinguish implemented behavior from proposed work.
 3. Select the smallest real platform-input-to-Katakit interaction. Speech is appropriate
    for existing transcription starters, not a requirement for every future platform.
