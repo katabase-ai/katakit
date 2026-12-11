@@ -26,11 +26,11 @@ for other adapters.
 
 Once the input is available and the hook considers the adapter active, it
 reads that stream and passes chunks with `sampleRate` to the adapter. The hook
-owns this reader, not the source itself. On replacement or unmount it cancels
-the reader and calls the adapter's `stop()`. An adapter's `key` identifies the
-configuration for React replacement: changing it stops the old adapter and
-starts the new one. This version does not expose a pause/resume or shared
-model-cache lifecycle.
+owns this reader, not the source itself. Replacing or removing the input
+cancels the reader (which may also release a microphone source), but does not
+stop the adapter. Unmounting the hook or changing the adapter's `key` stops
+the old adapter; a new key starts the replacement. This version does not
+expose a pause/resume or shared model-cache lifecycle.
 
 ```tsx
 import { useMemo } from 'react';
