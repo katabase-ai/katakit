@@ -26,8 +26,8 @@ endpoint needs text `state`, named `noul` questions, and typed `answers`. Option
 credentials. Vite variables are visible in the browser: use them only locally. A public host
 supplies its own admitted/proxied connection and keeps provider credentials server-side.
 Production hosting must serve cross-origin isolation headers and the speech worker assets;
-the Vite plugin provides local dev/preview setup. First use downloads the speech model and
-requests microphone access. Audio stays on the device; finalized text goes to the judge.
+Vite sets the headers locally. Opening the standalone app prepares Moonshine Small Streaming;
+**Start round** requests microphone access. Audio stays on the device; finalized text goes to the judge.
 
 ## Organization and ownership
 
@@ -109,8 +109,10 @@ retry automatically (twice); failed judging otherwise waits for **Retry judging*
 allowance failures survive new rounds. A new round aborts old work and clears its removal history.
 
 The round starts only after microphone and judge setup succeed. Cancel setup must cancel both;
-the clock starts only with an accepted round. Stop/expiry ends capture, drains final recognition,
-and seals input with `flush`; pending judging can then finish. Unmount aborts requests, cancels
+the clock starts only with an accepted round. Stop/expiry ends capture and seals input.
+The standalone hooks do not flush the recognizer: only segments finalized before sealing are judged.
+A host that supports draining can deliver its remaining finals before `capture.stop()` resolves.
+Pending judging can then finish. Unmount aborts requests, cancels
 the clock, releases capture, and closes the runtime. A changed connection aborts active work
 without silently resuming an old round. Sealing a round's input is a game action;
 ending a Katakit instance uses the running instance's `stop()`.
