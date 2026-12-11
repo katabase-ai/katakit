@@ -2,11 +2,8 @@
 import { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
-import { TranscriptionError, type TranscriptionErrorCode } from '@katakit/transcription';
-import {
-  createMicrophoneTranscriber,
-  type MicrophoneOptions,
-} from '@katakit/transcription/browser';
+import type { TranscriptionError, TranscriptionErrorCode } from '@katakit/transcription';
+import { createGalleryCapture, type CaptureOptions } from './galleryCapture';
 import { createTranscriptionDemo } from '../../examples/demos/transcription/src/transcription/createTranscriptionDemo';
 import { GallerySpeechProvider, useGallerySpeech } from './GallerySpeechProvider';
 import { GalleryCaptureControls } from './GalleryCaptureControls';
@@ -16,9 +13,9 @@ import { Gallery } from './Gallery';
 import { transcriptionDemoDetails } from './galleryDemoDetails';
 import { GallerySpeechControls } from './GallerySpeechControls';
 
-vi.mock('@katakit/transcription/browser', async importOriginal => ({
-  ...(await importOriginal<typeof import('@katakit/transcription/browser')>()),
-  createMicrophoneTranscriber: vi.fn(),
+vi.mock('./galleryCapture', async importOriginal => ({
+  ...(await importOriginal<typeof import('./galleryCapture')>()),
+  createGalleryCapture: vi.fn(),
 }));
 
 afterEach(() => {
@@ -31,12 +28,12 @@ const fixture = ({ pending }: { pending?: 'loading' | 'starting' } = {}) => {
   let failure: TranscriptionError | undefined;
   let finishStart: (() => void) | undefined;
   const inputs: {
-    callbacks: MicrophoneOptions;
+    callbacks: CaptureOptions;
     sourceId?: string;
     start: ReturnType<typeof vi.fn>;
     dispose: ReturnType<typeof vi.fn>;
   }[] = [];
-  vi.mocked(createMicrophoneTranscriber).mockImplementation(callbacks => {
+  vi.mocked(createGalleryCapture).mockImplementation(callbacks => {
     let disposed = false;
     const input = {
       callbacks,
@@ -76,7 +73,7 @@ const fixture = ({ pending }: { pending?: 'loading' | 'starting' } = {}) => {
     inputs,
     finishStart: () => finishStart?.(),
     fail: (code?: TranscriptionErrorCode) => {
-      failure = code ? new TranscriptionError(code, 'Original failure') : undefined;
+      failure = code ? Object.assign(new Error('Original failure'), { code }) : undefined;
     },
   };
 };
@@ -86,7 +83,7 @@ const SpeechActions = () => {
   return (
     <>
       <button onClick={() => void session?.owner.load()}>Preload model</button>
-      <button onClick={() => void session?.owner.select('whisper-tiny')}>Change model</button>
+      <button onClick={() => void session?.owner.select('moonshine-tiny')}>Change model</button>
     </>
   );
 };

@@ -26,6 +26,11 @@ const packages = [
   'transcription',
   'react',
 ];
+// These public entries require compiled styles or a bundled worker at runtime.
+const compiledEntries = {
+  '@katakit/react': './src/index.ts',
+  '@katakit/transcription/adapters/moonshine': './src/adapters/moonshine/moonshine.ts',
+};
 const walk = (node, visit) => {
   visit(node);
   for (const child of node.children ?? []) walk(child, visit);
@@ -89,8 +94,8 @@ export const exportDocs = async ({ output }) => {
         nonCodeExports.push({ package: manifest.name, subpath, target: conditions });
         continue;
       }
-      // The React entry needs its JSX styles compiled before it can be consumed.
-      const source = conditions.source ?? (name === 'react' && subpath === '.' ? './src/index.ts' : undefined);
+      const entry = subpath === '.' ? manifest.name : `${manifest.name}/${subpath.slice(2)}`;
+      const source = conditions.source ?? compiledEntries[entry];
       if (!source) throw new Error(`${manifest.name} ${subpath} has no source export`);
       entryPoints.push(portable(join(packageRoot, source)));
       coverage.push({

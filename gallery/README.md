@@ -280,8 +280,13 @@ start capture/inference, retain inactive demos, or change individual games.
 
 ## Shared input and separate demo runtimes
 
-Mount `GallerySpeechProvider` once above the route outlet. It owns one `@katakit/transcription`
-microphone transcriber and the inference-settings provider. The same footer sits at the bottom
+Mount `GallerySpeechProvider` once above the route outlet. It owns capture, recognition,
+and the inference-settings provider. In the workspace dev server the adapters in
+`development/` connect editable demos to Moonshine streaming through `useMicrophone` and
+`useTranscriber`. Pause releases capture and clears the draft; the recognizer does not
+force unfinished speech to finalize. Production builds and `examples:copy gallery`
+pair the public demo snapshots with the gallery’s pinned transcription package.
+The same footer sits at the bottom
 of the shared sidebar in both modes, outside demo navigation, and becomes a measured bottom strip on phones.
 Both modes include a round Settings button. Public Settings (`/settings`) focuses on signup/account
 access, demo allowance, and privacy. Developer Settings opens Configure models; Configuration/Grid route

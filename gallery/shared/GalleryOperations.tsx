@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
-import { transcriptionModels, type TranscriptionModelId } from '@katakit/transcription/browser';
+import type { TranscriptionModelId } from '@katakit/transcription/browser';
+import { transcriptionModels } from './galleryCapture';
 import { useGallerySpeech } from './GallerySpeechProvider';
 import { useGalleryInference } from './GalleryInferenceProvider';
 import { useGalleryMode } from './GalleryModeProvider';

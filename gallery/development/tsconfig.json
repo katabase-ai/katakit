@@ -1,0 +1,12 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@katakit/transcription/react": ["../../pkgs/transcription/dist/react.d.ts"],
+      "@katakit/transcription/adapters/moonshine": [
+        "../../pkgs/transcription/dist/adapters/moonshine.d.ts"
+      ]
+    }
+  },
+  "include": ["*.tsx"]
+}

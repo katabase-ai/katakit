@@ -8,6 +8,6 @@ export default defineConfig({
   test: {
     name: 'gallery',
     environment: 'node',
-    include: ['shared/**/*.test.{ts,tsx}', 'src/**/*.test.{ts,tsx}'],
+    include: ['shared/**/*.test.{ts,tsx}', 'src/**/*.test.{ts,tsx}', 'development/**/*.test.tsx'],
   },
 });
