@@ -1,13 +1,12 @@
 import mitt from 'mitt';
 import { TranscriptionAdapter } from '../adapter';
 
-type InternalModelArch = 2 | 3 | 4 | 5;
+type InternalModelArch = 2 | 4 | 5;
 
-export type MoonshineModelArch = 'tiny' | 'base' | 'small' | 'medium';
+export type MoonshineModelArch = 'tiny' | 'small' | 'medium';
 
 const modelArchMap = {
   tiny: 2,
-  base: 3,
   small: 4,
   medium: 5,
 };

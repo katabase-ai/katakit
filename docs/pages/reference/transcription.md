@@ -20,8 +20,10 @@ Stopping closes the stream after any queued samples. Cancelling its reader also 
 ```ts
 import { moonshine } from '@katakit/transcription/adapters/moonshine';
 
-const adapter = moonshine(4); // Small Streaming
+const adapter = moonshine({ arch: 'small' });
 ```
+
+The architecture names select streaming models. Moonshine 0.1.6's English catalog provides `tiny`, `small`, and `medium`. The SDK defines Base Streaming (`base`), but its English catalog has no model for that architecture.
 
 Subscribe to `adapter.emitter` for `loading` (`loaded`, `total`), `provisionalSegment` (`text`), `segment` (`text`, `startMs`, `endMs`), and `error` (`error`). Final segment times are milliseconds.
 
