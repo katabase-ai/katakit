@@ -67,7 +67,19 @@ export const createMultipleAudioInput = (runtime: Runtime, createInput = createA
         },
         onStop: () => {
           clearDraft(id);
-          if (!disposed) runtime.flush();
+          // A different live input may still be building the pending turn.
+          // Ingestion's silence timer (or that input's own stop) will finish it.
+          if (
+            !disposed &&
+            ![...records.values()].some(
+              record =>
+                record.id !== id &&
+                ['starting', 'loading', 'running', 'stopping'].includes(
+                  record.input.state$.value.input.phase
+                )
+            )
+          )
+            runtime.flush();
           const record = records.get(id);
           if (record?.source === 'tab') {
             record.shared = false;

@@ -3,10 +3,10 @@ import type { MicrophoneOptions } from '@katakit/transcription/browser';
 import { createAudioInput } from '../src/audio/createAudioInput';
 import { createMultipleAudioInput } from '../src/audio/createMultipleAudioInput';
 import type { prepareMediaCapture } from '../src/audio/mediaCapture';
-import type { createTopicDemo } from '../src/topic/createTopicDemo';
+import { createTopicDemo } from '../src/topic/createTopicDemo';
 import { deferred } from './helpers';
 
-const fixture = () => {
+const fixture = (runtimeOverride?: ReturnType<typeof createTopicDemo>) => {
   const events: string[] = [];
   const ingestSegment = vi.fn();
   const flush = vi.fn();
@@ -65,7 +65,8 @@ const fixture = () => {
       stop: item.stop,
     };
   });
-  const runtime = { ingestSegment, flush } as unknown as ReturnType<typeof createTopicDemo>;
+  const runtime =
+    runtimeOverride ?? ({ ingestSegment, flush } as unknown as ReturnType<typeof createTopicDemo>);
   const owner = createMultipleAudioInput(runtime, (options, _, source) =>
     createAudioInput(options, { microphone: recognizer, browser: recognizer, capture }, source)
   );
@@ -115,6 +116,34 @@ test('two clips transcribe independently; removing one drains its tail before re
   );
   expect(f.owner.state$.value.listening).toBe(true);
   await f.owner.dispose();
+});
+
+test('removing an idle tile does not finish another running source’s pending turn', async () => {
+  const runtime = createTopicDemo();
+  const f = fixture(runtime);
+  try {
+    f.owner.addClip(new File(['a'], 'idle.wav'), false);
+    f.owner.addClip(new File(['b'], 'active.wav'), true);
+    await vi.waitFor(() => expect(f.owner.state$.value.listening).toBe(true));
+    runtime.ingestSegment({
+      sourceId: f.helpers[0]!.id!,
+      id: 'words',
+      text: 'Keep this turn pending.',
+      startMs: 0,
+      endMs: 100,
+    });
+    expect(runtime.state$.get().current?.text).toBe('Keep this turn pending.');
+    f.owner.remove(f.owner.state$.value.instances[0]!.id);
+    await vi.waitFor(() => expect(f.owner.state$.value.instances).toHaveLength(1));
+    expect(runtime.state$.get().current?.text).toBe('Keep this turn pending.');
+    expect(runtime.state$.get().completed).toHaveLength(0);
+    f.owner.stop(f.owner.state$.value.instances[0]!.id);
+    await vi.waitFor(() => expect(runtime.state$.get().completed).toHaveLength(1));
+    expect(runtime.state$.get().completed[0]?.text).toContain('Keep this turn pending.');
+  } finally {
+    await f.owner.dispose();
+    runtime.close();
+  }
 });
 
 test('cancelled auto-start tab picker adds nothing and leaves another source running', async () => {
