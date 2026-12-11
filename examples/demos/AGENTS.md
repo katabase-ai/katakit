@@ -30,9 +30,10 @@ Use the smallest arrangement that makes the demo's owners and boundaries clear.
 ## Code and styles
 
 - Use one `src/App.tsx` entry for standalone mounting and composition. Keep feature behavior, views, and
-  orchestration together in a domain folder when that improves discovery. Put host-neutral
-  visual widgets with application-level inputs (for example, buttons or a general transcript
-  column) in the demo's local `src/ui/`. Views coupled to feature types, rules, or results
+  orchestration together in a domain folder when that improves discovery. Put visual widgets
+  independent of integration-specific wiring in the demo's local `src/ui/`. Give
+  them application-level inputs (for example, buttons or a general transcript
+  column). Views coupled to feature types, rules, or results
   stay with the feature. A demo does not need `src/ui/` if it has no such widgets. Do not
   introduce a shared UI package or split a small example just to meet a file-count target.
 - Put behavior tests in `tests/` and cover meaningful boundaries, including resource cleanup
@@ -54,7 +55,7 @@ Use the smallest arrangement that makes the demo's owners and boundaries clear.
   Agents designing a new event-sourced demo or migrating one must use the
   [event-sourced application workflow](../../.agents/skills/event-sourced-application/SKILL.md).
 - Make the owner and lifetime of microphones, model instances, subscriptions, timers, and
-  runtimes explicit. Drain host inputs before stopping the runtime. Plugins return their
+  runtimes explicit. Drain external inputs before stopping the runtime. Plugins return their
   cleanup from `[START]`; views release their own subscriptions.
 - For event-sourced demos, test restoration from the complete recorded history, not only
   events selected for one projection. Compare content before starting live effects and
@@ -70,7 +71,7 @@ Use the smallest arrangement that makes the demo's owners and boundaries clear.
 - Gallery-specific adapters belong in the gallery and may import examples. Update its
   copy inputs and dependency manifest when adding sources. Keep the reverse dependency
   out of feature examples. The gallery has an explicit copy workflow for those inputs;
-  follow its narrower instructions. Hosts own admission, credentials, and service URLs.
+  follow its narrower instructions. Integration layers own admission, credentials, and service URLs.
 - Run focused tests and `pnpm check`. Verify an independently installed copy using
   `pnpm demos:copy-check <name>`; this installs without an existing `node_modules`, builds,
   checks types and tests, and smoke-checks served assets and headers. `pnpm check` does not

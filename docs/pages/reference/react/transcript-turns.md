@@ -8,7 +8,7 @@ featureMaturity:
 # TranscriptTurns
 
 `TranscriptTurns` from `@katakit/react` displays completed conversation turns,
-the current turn, and provisional recognition text from host-supplied data.
+the current turn, and provisional recognition text from data supplied by the integration layer.
 
 ![One completed turn, a current turn, and provisional text in the transcript panel.](/widgets/transcript-turns.png)
 
@@ -56,7 +56,7 @@ indices does not change the input order or how turns are numbered.
 Pass optional `participantName` values on completed and current turns, and
 `provisionalParticipantName` for draft text. Set `showParticipants` to display
 them in an aligned column; it defaults to false, and unknown names leave empty
-cells. Names come from the host, not the widget. The ingestion adapter cannot
+cells. Names come from the integration layer, not the widget. The ingestion adapter cannot
 infer completed-turn names because ingestion turns do not retain speakers.
 
 Set `maxRows` to a nonnegative integer to render at most that many of the newest
@@ -85,10 +85,10 @@ every row. Provisional text has no index or timing values.
 
 ## Presentation and accessibility
 
-The widget bundles its styles in a shadow root and follows the host's light or dark
+The widget bundles its styles in a shadow root and follows the integration layer's light or dark
 color scheme. It uses the inherited `--color-ink`, `--color-ink-2`, `--color-muted`,
 `--color-paper-2`, and `--color-rule` tokens when supplied, with built-in colors otherwise.
-The host supplies the surrounding layout and any visible heading. `label` sets the
+The integration layer supplies the surrounding layout and any visible heading. `label` sets the
 accessible name of the transcript region; its default is “Transcript”.
 
 Only newly appended completed turns are politely announced. Mounting an existing
@@ -96,7 +96,7 @@ transcript and revising draft text do not repeatedly announce it.
 
 ## Ownership and lifecycle
 
-The host supplies plain data and owns recognition, storage, and runtime lifetime.
+The integration layer supplies plain data and owns recognition, storage, and runtime lifetime.
 Mounting the widget requires no Katakit runtime, event log, or microphone.
 Unmounting releases the view without stopping application resources. See
 [Developer widgets](../../developer-widgets.md) for the shared ownership model.
@@ -112,7 +112,7 @@ import { TranscriptTurnsFromIngestion } from '@katakit/react/transcript-ingestio
 <TranscriptTurnsFromIngestion runtime={running} plugin={ingestion} />;
 ```
 
-`running` is the host's started Katakit instance, with `ingestion` configured as a
+`running` is the integration layer's started Katakit instance, with `ingestion` configured as a
 plugin. The adapter subscribes to the plugin's completed, pending, and provisional
 projections and renders the same widget. It releases its view subscriptions on unmount;
 it does not start or stop the runtime, capture audio, or own the microphone. For

@@ -1,4 +1,4 @@
-# Gallery host
+# Gallery integration layer
 
 `src/` is the local TanStack Start app; `shared/` contains portable gallery modules.
 Run commands from the Katakit root with `pnpm --filter @katakit/gallery`.
@@ -10,12 +10,12 @@ Run commands from the Katakit root with `pnpm --filter @katakit/gallery`.
 - Preserve standalone copies with `pnpm examples:copy gallery <destination>` and verify with
   `pnpm gallery:copy-check`. Copies carry demo sources and CSS as regular files.
 
-- Keep the host router registration and generated route tree inside this app. Consumers import
+- Keep the gallery router registration and generated route tree inside this directory. Consumers import
   shared modules directly, never `src/`. `#gallery-host-boundary`
 - Mount `GallerySpeechProvider` above the outlet. Each view acquires a deferred runtime lease;
-  release stops/drains the input before closing that runtime. Keep public host navigation client-side.
+  release stops/drains the input before closing that runtime. Keep public gallery navigation client-side.
   `#gallery-input-lifecycle`
-- `src/galleryEnvironment.ts` is the reference host’s build-only developer gate. Normal production
+- `src/galleryEnvironment.ts` is the local integration layer's build-only developer gate. Normal production
   builds are public; dev server or explicit `VITE_GALLERY_DEV_MODE=true` enables developer tooling.
   The hosted PR workflow sets that flag for gallery review builds only. `pnpm preview` serves the
   last built artifact; the header's Preview toggle switches its effective UI/connection policy.
@@ -23,7 +23,7 @@ Run commands from the Katakit root with `pnpm --filter @katakit/gallery`.
   build, retaining only its header switch as the way back. `#gallery-build-mode`
 - Generate `src/routeTree.gen.ts` with the Start router plugin; do not edit it by hand.
 - `localInferenceProxy.ts` runs only as local Vite dev/preview middleware. Keep credentials out
-  of browser modules, `VITE_` variables, generated assets, responses and diagnostics. The host's
+  of browser modules, `VITE_` variables, generated assets, responses and diagnostics. The gallery's
   `src/localInference.ts` discovers nonsecret metadata and connects only in developer mode on
   loopback. Public mode and public preview must not use this developer credential. Retain origin,
   loopback, request-size and cancellation checks; do not turn this into a deployed open proxy.

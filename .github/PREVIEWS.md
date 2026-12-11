@@ -15,7 +15,7 @@ content is reviewed in that website's own previews.
 Gallery PR builds explicitly set `VITE_GALLERY_DEV_MODE=true` so reviewers can inspect Operation
 Setup/Grid and developer-only BYOK. The header's **Preview** toggle switches to the public gallery
 experience while preserving a way back to developer tools. Public preview ignores saved developer
-keys and uses the deployed host's managed connection.
+keys and uses the deployed gallery integration layer's managed connection.
 Switching either direction pauses inference and requires an explicit restart. This build flag is
 scoped to the gallery PR build step; normal production builds remain public. The `pnpm preview`
 command only serves the last built artifact locally and does not choose its mode. See the gallery's
@@ -73,7 +73,7 @@ memory, matching the local server's isolation settings. Keep the generated
 
 ## Managed inference for every gallery PR preview
 
-The gallery host adapts ProtoZoa's existing anonymous demo service. CI supplies
+The gallery integration layer adapts ProtoZoa's existing anonymous demo service. CI supplies
 `VITE_GALLERY_DEMO_PROXY_URL` and the exact `VITE_GALLERY_PREVIEW_ORIGIN` only for same-repository
 gallery PR builds. Set this Katakit repository **Actions variable**:
 

@@ -91,11 +91,11 @@ const running = makeKatakit({ plugins: [LogMonitor.configure({})] }).start();
 running.stop();
 ```
 
-**Don't:** expose a `close`, `flush`, or `stop` method just so the host can tear down a plugin. For example, `running.getMethods(LogMonitor).close()` would make every host responsible for that timer. The runtime calls `[START]` and the function it returns; application code calls neither. A plugin that has nothing to clean up can omit the return, and a plugin with no lifecycle work can omit the hook.
+**Don't:** expose a `close`, `flush`, or `stop` method just so the runtime owner can tear down a plugin. For example, `running.getMethods(LogMonitor).close()` would make every runtime owner responsible for that timer. The runtime calls `[START]` and the function it returns; application code calls neither. A plugin that has nothing to clean up can omit the return, and a plugin with no lifecycle work can omit the hook.
 
 **Ordering:** if the supplied plugins are `[Persistence, Transcript]`, their hooks run in that order, after the built-in event log's hook. On `running.stop()`, Transcript finalizes its pending turn, Persistence queues the final write, then the log completes. Put dependencies before their consumers; register persistence first among the supplied plugins so it sees events recorded during cleanup. `stop()` is synchronous: it invokes cleanups in reverse order but does not wait for asynchronous writes. A second stop throws.
 
-The host owns resources it creates outside Katakit. For example, stopping a microphone recording drains recognition and can leave the runtime available for another recording. At the end of the session, drain the input before stopping Katakit so plugins can process the last words.
+The integration layer owns resources it creates outside Katakit. For example, stopping a microphone recording drains recognition and can leave the runtime available for another recording. At the end of the session, drain the input before stopping Katakit so plugins can process the last words.
 
 Unsubscribing a view releases that subscription. It does not release subscriptions made by `property`, `optionalProperty`, `eager`, or runtime effects. A long-lived application must explicitly bound the source streams and external work it owns.
 

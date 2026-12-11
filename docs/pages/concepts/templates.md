@@ -50,12 +50,12 @@ For conversation turns rather than individual recognition segments, adapt the re
 
 ## Choose a platform starter
 
-The [Starters catalog](../starters/README.md) provides the permissions, model assets, input wiring, and controls for each host. Copy a starter using its README, then find these connections before replacing its behavior:
+The [Starters catalog](../starters/README.md) provides the permissions, model assets, input wiring, and controls for each platform. Copy a starter using its README, then find these connections before replacing its behavior:
 
 1. Where a final recognized segment enters `ingestSegment`.
 2. Where a view subscribes to completed and provisional text.
 3. Where Stop drains recognition while the session stays open for more input.
-4. Where the host releases capture, workers, and view subscriptions and stops the running Katakit instance.
+4. Where the integration layer releases capture, workers, and view subscriptions and stops the running Katakit instance.
 
 Start with [React web](../starters/react-web.md), [Electron](../starters/electron.md), [Chrome extension](../starters/chrome-extension.md), or [Obsidian](../starters/obsidian.md). Each guide describes the platform checks. The [MCP App](../starters/mcp-app.md) is experimental.
 

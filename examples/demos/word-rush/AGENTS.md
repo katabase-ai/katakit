@@ -23,7 +23,7 @@ Both browser-accessible endpoints and models are required to start a round. The 
 needs chat completions, strict JSON-schema output, and `max_completion_tokens`; the decision
 endpoint needs text `state`, named `noul` questions, and typed `answers`. Optional
 `VITE_WORD_RUSH_CREDENTIAL` and `VITE_WORD_RUSH_DECISION_CREDENTIAL` set separate bearer
-credentials. Vite variables are visible in the browser: use them only locally. A public host
+credentials. Vite variables are visible in the browser: use them only locally. A public integration layer
 supplies its own admitted/proxied connection and keeps provider credentials server-side.
 Production hosting must serve cross-origin isolation headers and the speech worker assets;
 the Vite plugin provides local dev/preview setup. First use downloads the speech model and
@@ -31,7 +31,7 @@ requests microphone access. Audio stays on the device; finalized text goes to th
 
 ## Organization and ownership
 
-`src/App.tsx` mounts the standalone host, provides its transport, and owns capture and cleanup.
+`src/App.tsx` mounts the standalone integration layer, provides its transport, and owns capture and cleanup.
 `src/WordRushReadiness.tsx` owns cancellable microphone/judge admission and provides a readiness
 ticket. `src/WordRushDemo.tsx` uses that ticket to mount a keyed round, then composes capture
 draining and the view. The game lives in `src/word-rush/`:
@@ -57,7 +57,7 @@ the standalone page loads `src/standalone.css` for its global defaults.
 The standalone page header and passive microphone indicator are local presentation files;
 the round button is shown below the page description while its setup and timing remain
 owned by the game. Neither file connects to the gallery.
-Behavior tests live in `tests/`. Keep model transport/admission in the host and gallery-only
+Behavior tests live in `tests/`. Keep model transport/admission in the integration layer and gallery-only
 adapters in `gallery/`, never in the copied demo.
 
 Category and duration are visit-level draft settings, not events. Once both services are ready,
@@ -80,7 +80,7 @@ survive this boundary. Old runtime methods and late responses cannot write into 
 Readiness authorizes a new keyed mount, not continued microphone activity. That mount calls
 `session.begin()` once, including under React Strict Mode effect replay. Stopping capture does
 not unmount results or cancel pending judgments. The session retains the runtime until replacement
-or host-owned drain/close; view cleanup only releases subscriptions. Capture draining observes
+or integration-layer-owned drain/close; view cleanup only releases subscriptions. Capture draining observes
 the current phase and live changes, never replayed historical finishing phases.
 
 `makeWordRushRound(existingEvents)` reconstructs complete typed in-memory history before `start()`;
@@ -104,7 +104,7 @@ rule, examples, and original text. Probability `noul >= 0.5` qualifies an answer
 threshold is not calibrated against real recordings. The demo records both accepted and
 rejected judgments, but never raw provider responses. Removed labels stay excluded; accepted
 results advance the cursor only after validation. Empty extraction advances without a decision
-call. Requests run one at a time and retain pending speech. Only host-marked transient failures
+call. Requests run one at a time and retain pending speech. Only integration-marked transient failures
 retry automatically (twice); failed judging otherwise waits for **Retry judging**. Terminal
 allowance failures survive new rounds. A new round aborts old work and clears its removal history.
 
@@ -115,14 +115,14 @@ the clock, releases capture, and closes the runtime. A changed connection aborts
 without silently resuming an old round. Sealing a round's input is a game action;
 ending a Katakit instance uses the running instance's `stop()`.
 
-The gallery adapter leases the shared microphone, provides host inference and standard controls,
+The gallery adapter leases the shared microphone, provides integration-layer inference and standard controls,
 and keeps its catalogue/requirements in `gallery/`. To embed, create one `createWordRushSession()`
 per visit and pass `session`, `capture`, and `connect` to `WordRushDemo`. Capture supplies its
 current `state`, `start(signal)`, `stop()` (resolves after final speech drains), `isListening()`
 and optional `disabled`. Forward capture callbacks to the session's `ingestSegment`,
 `updateProvisional` and `flush`; after stop/drain, call `session.close()` once. The component
 cancels setup and disconnects requests on unmount, while the capture owner finishes draining.
-Hosts may customize `renderAction` and `renderConnection`; gallery consent and layout stay in
+Integrations may customize `renderAction` and `renderConnection`; gallery consent and layout stay in
 that adapter. `App.tsx` mounts the standalone page. The gallery URL is `/demos/word-rush`.
 
 ## Verification
@@ -132,7 +132,7 @@ Run `pnpm -F @katakit/demo-word-rush tsc`, `pnpm -F @katakit/demo-word-rush test
 `pnpm -F @katakit/gallery test:ci` and `pnpm gallery:copy-check`. Controlled tests cover
 deadlines, untimed play, duplicates, queueing, retries, evidence, Jev refusals, bounded
 batches, removals, cancellation, unmount, fresh per-round histories and final capture draining.
-The application/host rendering tests run in the gallery's existing DOM test environment;
+The app-and-integration rendering tests run in the gallery's existing DOM test environment;
 round/input/model tests are local and run in an independent copy. They do not prove
 recognition accuracy or model judgment quality.
 

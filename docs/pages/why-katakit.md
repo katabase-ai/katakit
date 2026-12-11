@@ -31,7 +31,7 @@ We're sharing an early collection of patterns and examples. The repository inclu
 [core runtime](reference/core.md), [plugins](reference/plugins/README.md) for event history,
 persistence, and transcript turns, and independent [transcription utilities](reference/transcription.md).
 Demos show local transcription, conversation bingo, and structured notes; notes generation
-uses a host-supplied model connection. [Copyable platform starters](starters/README.md) show
+uses a model connection supplied by the integration layer. [Copyable platform starters](starters/README.md) show
 smaller application integrations and record their current verification.
 
 Start with [Quickstart](getting-started/README.md) to build from a starter with your coding agent, or follow the [Tutorial](concepts/README.md) to learn the runtime step by step. Use [Reference](reference/README.md) to look up each building block.

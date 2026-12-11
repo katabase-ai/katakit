@@ -80,7 +80,7 @@ New subscribers receive recorded events before subsequent live events. Plugins c
 application state from this history; saving it across visits requires a storage connection.
 
 For live speech, connect `onFinal` and `onProvisional` to the ingestion methods. The
-host owns the recognizer and drains it before stopping Katakit. The [React web starter](https://katabase.com/docs/starters/react-web)
+integration layer owns the recognizer and drains it before stopping Katakit. The [React web starter](https://katabase.com/docs/starters/react-web)
 includes recognition, model assets, microphone controls, UI, and cleanup. The
 [conversation bingo demo](https://katabase.com/gallery/bingo) adds a custom plugin that turns recognized
 phrases into changes on a game board.

@@ -41,13 +41,13 @@ application starter, follow its own README; starters install and run from their 
 
 Keep your first pull request focused on one problem. These are good places to look:
 
-| You want to change…                   | Start here                                                                                                                                                                                                   |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A guide or explanation                | [`docs/pages/`](https://github.com/katabase-ai/katakit/tree/main/docs/pages) and the [docs editing instructions](https://github.com/katabase-ai/katakit/blob/main/docs/AGENTS.md)                            |
-| A demo or its UI                      | [`internal/examples/demos/`](https://github.com/katabase-ai/katakit/tree/main/internal/examples/demos) and that demo's README; promote reviewed changes to the public copy in `examples/demos/`              |
-| The gallery host or shared gallery UI | [`gallery/`](https://github.com/katabase-ai/katakit/tree/main/gallery) and its README                                                                                                                        |
-| An application starter                | [`examples/starters/`](https://github.com/katabase-ai/katakit/tree/main/examples/starters) and the [starter contributor guide](https://github.com/katabase-ai/katakit/blob/main/examples/starters/README.md) |
-| A reusable package or plugin          | [`pkgs/`](https://github.com/katabase-ai/katakit/tree/main/pkgs) and the [library contributor guidance](https://github.com/katabase-ai/katakit/blob/main/pkgs/AGENTS.md)                                     |
+| You want to change…                                | Start here                                                                                                                                                                                                   |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A guide or explanation                             | [`docs/pages/`](https://github.com/katabase-ai/katakit/tree/main/docs/pages) and the [docs editing instructions](https://github.com/katabase-ai/katakit/blob/main/docs/AGENTS.md)                            |
+| A demo or its UI                                   | [`internal/examples/demos/`](https://github.com/katabase-ai/katakit/tree/main/internal/examples/demos) and that demo's README; promote reviewed changes to the public copy in `examples/demos/`              |
+| The gallery integration layer or shared gallery UI | [`gallery/`](https://github.com/katabase-ai/katakit/tree/main/gallery) and its README                                                                                                                        |
+| An application starter                             | [`examples/starters/`](https://github.com/katabase-ai/katakit/tree/main/examples/starters) and the [starter contributor guide](https://github.com/katabase-ai/katakit/blob/main/examples/starters/README.md) |
+| A reusable package or plugin                       | [`pkgs/`](https://github.com/katabase-ai/katakit/tree/main/pkgs) and the [library contributor guidance](https://github.com/katabase-ai/katakit/blob/main/pkgs/AGENTS.md)                                     |
 
 These GitHub links open `main`. When working on another revision, use the corresponding
 files in your checkout. Read the `AGENTS.md` instructions in the area you change; they

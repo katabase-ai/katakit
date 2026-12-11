@@ -41,7 +41,7 @@ and each recording gets a distinct source ID.
 - `src/App.tsx` mounts React, loads the standalone styles, and renders the standalone
   transcription component. The app entry mounts the page on load.
 - `src/transcription/transcription.tsx` owns the standalone runtime, microphone,
-  model selection, and controls. Gallery hosts use the view and runtime modules directly.
+  model selection, and controls. The gallery integration layer uses the view and runtime modules directly.
 - `src/transcription/TranscriptView.tsx` subscribes to runtime state and owns the page framing.
   It passes plain props to the locally copied `src/ui/TranscriptTurns.tsx` renderer, whose
   canonical source and CSS live in `internal/examples/shared/`. Its full layout keeps time
@@ -72,10 +72,10 @@ speech separate from finalized input, preserve source/segment IDs, and drain fin
 recognition results on Stop. Changing models must not discard existing transcript turns.
 
 `src/transcription/transcription.tsx` owns the microphone/model switcher and transcript runtime.
-The gallery owns shared capture and a visit lease instead. These hosts stop and drain input,
+The gallery owns shared capture and a visit lease instead. Both integration layers stop and drain input,
 then close the session when the visit ends. `createTranscriptionDemo.close()` stops the
 runtime, finalizes any pending turn, completes the view, and ignores late input.
-Unmounting the view releases its UI subscription; the host owns microphone shutdown.
+Unmounting the view releases its UI subscription; the integration layer owns microphone shutdown.
 
 ## Event model and replay
 

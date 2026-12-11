@@ -8,4 +8,4 @@ Recognition, raw audio, permissions, model loading, and diarization adapters sta
 - Derive provisional, pending and completed views from core's built-in log. Replay must
   not start a silence timer or generate new turn IDs.
 - Turn grouping uses delivery-time silence, not speaker labels or audio gaps.
-  The host drains its audio sources; runtime stop cancels the timer and finalizes a pending turn.
+  The integration layer drains its audio sources; runtime stop cancels the timer and finalizes a pending turn.

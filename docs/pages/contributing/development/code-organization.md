@@ -2,17 +2,17 @@
 
 Choose placement by what the code ships and who owns its behavior:
 
-| Location                          | Role and publication intent                                                      | Dependency boundary                                                                                 |
-| --------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `pkgs/<name>/`                    | Libraries intended for publication as `@katakit/<name>`, even while unpublished. | Public libraries and registry dependencies at runtime; private build tools may be dev dependencies. |
-| `internal/pkgs/<name>/`           | Private workspace build tools with their own dependency manifests.               | May read repository source and docs; expose build commands rather than application APIs.            |
-| `internal/<purpose>/`             | Plain assets, with no workspace manifest. `internal/site-ui/` is CSS-only.       | Assets stay in their directory; consumers own markup and behavior.                                  |
-| `internal/examples/demos/<name>/` | Editable feature applications in the root workspace.                             | Local library links and local application files; no sibling or gallery imports.                     |
-| `internal/examples/shared/`       | Private workspace package owning the linked demo source files.                   | Declares only dependencies the editable demos also provide.                                         |
-| `examples/demos/<name>/`          | Private workspace packages holding independently copyable public snapshots.      | Ordinary library versions and local application files; no private workspace package dependencies.   |
-| `examples/starters/<name>/`       | Private, independently installed platform starters outside the root workspace.   | Registry dependencies and local application files; no outside files.                                |
-| `docs/`                           | Authored guides and a private workspace viewer.                                  | Public APIs and plain internal CSS; the exporter owns the portable bundle.                          |
-| `gallery/`                        | Private gallery host and portable gallery modules in the root workspace.         | Composes demo source and internal CSS; standalone copies materialize those inputs.                  |
+| Location                          | Role and publication intent                                                         | Dependency boundary                                                                                 |
+| --------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `pkgs/<name>/`                    | Libraries intended for publication as `@katakit/<name>`, even while unpublished.    | Public libraries and registry dependencies at runtime; private build tools may be dev dependencies. |
+| `internal/pkgs/<name>/`           | Private workspace build tools with their own dependency manifests.                  | May read repository source and docs; expose build commands rather than application APIs.            |
+| `internal/<purpose>/`             | Plain assets, with no workspace manifest. `internal/site-ui/` is CSS-only.          | Assets stay in their directory; consumers own markup and behavior.                                  |
+| `internal/examples/demos/<name>/` | Editable feature applications in the root workspace.                                | Local library links and local application files; no sibling or gallery imports.                     |
+| `internal/examples/shared/`       | Private workspace package owning the linked demo source files.                      | Declares only dependencies the editable demos also provide.                                         |
+| `examples/demos/<name>/`          | Private workspace packages holding independently copyable public snapshots.         | Ordinary library versions and local application files; no private workspace package dependencies.   |
+| `examples/starters/<name>/`       | Private, independently installed platform starters outside the root workspace.      | Registry dependencies and local application files; no outside files.                                |
+| `docs/`                           | Authored guides and a private workspace viewer.                                     | Public APIs and plain internal CSS; the exporter owns the portable bundle.                          |
+| `gallery/`                        | Local gallery integration layer and portable gallery modules in the root workspace. | Composes demo source and internal CSS; standalone copies materialize those inputs.                  |
 
 Root `scripts/` orchestrates repository checks and copying; use a private tool package when a
 build tool needs its own dependencies. Do not turn an asset directory into a package merely to
@@ -27,7 +27,7 @@ under `internal/examples/shared/`; promotion inlines those files into public sna
 Other symlinks remain prohibited. A feature demo or starter must not import sibling
 examples or files elsewhere in the repository.
 
-The root `gallery/` host is an explicit composition exception: its development server uses
+The root `gallery/` integration layer is an explicit composition exception: its development server uses
 editable demos, while normal builds use public copies. It imports public demo `src/`
 directories and plain internal CSS; development-only resolution redirects these imports to
 the internal demos. Its copy workflow carries public inputs as regular files and

@@ -7,9 +7,9 @@ Render `<KatakitDevTools />` from `@katakit/react` alongside your app in develop
 See the [KatakitDevTools reference](../../docs/pages/reference/react/katakit-dev-tools.md)
 and [Transcript turns widget](../../docs/pages/reference/react/transcript-turns.md).
 The passive [microphone indicator](../../docs/pages/reference/react/microphone-indicator.md)
-renders host-supplied capture state and audio levels without taking over capture.
+renders capture state and audio levels supplied by the integration layer without taking over capture.
 The [audio capture controls](../../docs/pages/reference/react/audio-capture-controls.md)
-compose that indicator with a host-wired button and status.
+compose that indicator with a button wired by the integration layer and a status.
 
 When developing in the workspace, run `pnpm -F @katakit/react build` before
 starting a consumer. UnoCSS compiles utilities directly from JSX `className`

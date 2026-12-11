@@ -82,13 +82,13 @@ Reading `messages$` reconstructs the list from the built-in log before effects s
 
 ## Calling a model from an effect
 
-A model request can follow the same separation: an effect reads new input, calls a host-supplied connection, validates the result, and records an event. An observable derives the displayed result from that event. Replay then restores the accepted result without calling the model again.
+A model request can follow the same separation: an effect reads new input, calls a connection supplied by the integration layer, validates the result, and records an event. An observable derives the displayed result from that event. Replay then restores the accepted result without calling the model again.
 
 Before adding the request, decide what result is accepted, which input it covers, and what
 happens if it completes after a clear or close. The
 [design guide](../event-sourcing/designing.md#own-live-work-and-shutdown) explains those choices,
 including when a complete accepted result is a useful event.
 
-The [structured notes demo](https://github.com/katabase-ai/katakit/tree/main/examples/demos/notes) aborts its active request from the cleanup returned by its `[START]` hook. Its host stops the runtime, without having to know which plugins have work in flight. See the [plugin setup and cleanup example](../reference/core.md#ownership-and-shutdown).
+The [structured notes demo](https://github.com/katabase-ai/katakit/tree/main/examples/demos/notes) aborts its active request from the cleanup returned by its `[START]` hook. Its runtime owner stops the runtime, without having to know which plugins have work in flight. See the [plugin setup and cleanup example](../reference/core.md#ownership-and-shutdown).
 
 Next: [restore and save the message history](persistence.md).

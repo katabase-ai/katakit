@@ -28,7 +28,7 @@ We write for people and for the agents helping them. Agents will likely do more 
 
 A navigation page helps a reader choose the next document. Give each destination a short description of **when to use it**, and link to the document that owns the details. Do not reproduce those details in the index.
 
-> **Change a demo:** Start with _Example demos_ for standalone copyability and shared files. For gallery-specific hosting, use _Gallery_.
+> **Change a demo:** Start with _Example demos_ for standalone copyability and shared files. For gallery integration, use _Gallery_.
 
 `docs/pages/contributing/README.md` is a navigation page. It should not become a second contributor guide.
 

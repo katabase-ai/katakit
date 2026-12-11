@@ -21,7 +21,7 @@ starts from an application that was not event-sourced.
    work. In an external app, follow its instructions and inspect installed package versions.
 3. Inspect the public APIs available in that version. Do not assume current repository examples
    work against an older published release. Keep application code on public package entry points.
-4. For a new platform starter, also use `application-starter` for packaging, host input wiring,
+4. For a new platform starter, also use `application-starter` for packaging, integration-layer input wiring,
    copyability, and platform verification. It does not replace this domain-design work.
 
 ## Design from behavior
@@ -75,7 +75,7 @@ starts from an application that was not event-sourced.
    not an accidental component-state shape. Transient resource state can remain mutable with
    an explicit owner.
 5. Check external callbacks and session transitions for writes to retired state or runtimes.
-   Define what the host drains before `running.stop()`, what each plugin cleans up through
+   Define what the integration layer drains before `running.stop()`, what each plugin cleans up through
    `[START]`, and how the session rejects late results.
 
 ## Verify and report

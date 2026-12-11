@@ -6,7 +6,7 @@
      contract in source JSDoc and caller-facing behavior here. Use only
      sections that help a caller; do not invent integrations or configuration. -->
 
-[In one or two sentences: what the widget renders, who should use it, and what the host owns. Link to the developer-widgets overview for the general distinction, rather than repeating it.]
+[In one or two sentences: what the widget renders, who should use it, and what the integration layer owns. Link to the developer-widgets overview for the general distinction, rather than repeating it.]
 
 ![Describe the visible widget state, not just its name.](/widgets/[component-name].png)
 
@@ -31,7 +31,7 @@ import { ComponentName } from '@katakit/react';
 <ComponentName />;
 ```
 
-[State where the displayed data comes from and what the host must do to make an interaction work. Define any variables used in the example; label a simulated callback honestly. If a separate public subpath is needed, show that exact import.]
+[State where the displayed data comes from and what the integration layer must do to make an interaction work. Define any variables used in the example; label a simulated callback honestly. If a separate public subpath is needed, show that exact import.]
 
 ## Configuration
 
@@ -39,7 +39,7 @@ import { ComponentName } from '@katakit/react';
 
 ## Presentation and accessibility
 
-[Describe style isolation and supported host styling, accessible names, keyboard interaction, and announcements. Distinguish what the component supplies from what the host must provide.]
+[Describe style isolation and supported integration-layer styling, accessible names, keyboard interaction, and announcements. Distinguish what the component supplies from what the integration layer must provide.]
 
 ## Ownership and lifecycle
 

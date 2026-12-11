@@ -22,7 +22,7 @@ platform setup, copyability, and reader-facing packaging.
    or files. For an existing starter, inspect its code, README, guide, tests, and actual
    manifest rather than copying claims from another platform.
 2. Describe what the application is, its input, where Katakit runs, and its observable
-   result. Identify host/process boundaries, required services, permissions, downloads,
+   result. Identify integration-layer/process boundaries, required services, permissions, downloads,
    credentials, and data retention. Distinguish implemented behavior from proposed work.
 3. Select the smallest real platform-input-to-Katakit interaction. Speech is appropriate
    for existing transcription starters, not a requirement for every future platform.
@@ -38,7 +38,7 @@ platform setup, copyability, and reader-facing packaging.
    not call services, restart capture, generate replacement IDs, or reacquire resources.
 3. Name the owners of subscriptions, capture, requests, sessions, cancellation, timers,
    and shutdown. For servers, document admission, credential injection, service boundaries,
-   and request/session lifetimes. Drain host inputs before `running.stop()`; put plugin-owned
+   and request/session lifetimes. Drain external inputs before `running.stop()`; put plugin-owned
    cleanup in the function returned from `[START]`.
 4. Add focused deterministic behavior checks for real risks: ordering, duplicate delivery,
    cleanup, permissions, errors, or replay. Keep live-platform checks separate. For docs-only

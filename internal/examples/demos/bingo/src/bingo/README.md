@@ -48,7 +48,7 @@ replaces Malabo for Equatorial Guinea. Jakarta remains Indonesia's capital
 [pending a transfer decree](https://inp.polri.go.id/artikel/jakarta-remains-national-capital-pending-presidential-decree-constitutional-court).
 
 The chosen English spellings are for card play; uncommon names and alternate
-transliterations may not be recognized by Moonshine. Hosts allow manual corrections.
+transliterations may not be recognized by Moonshine. Integration layers allow manual corrections.
 
 The microphone owner drains recognition. The React runtime hook stops Katakit on
 effect cleanup; Bingo does not call lifecycle methods on the transcript plugin.

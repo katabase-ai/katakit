@@ -182,7 +182,7 @@ copies in demos. If reuse would require a separate public-API change, flag that 
 than assuming the components are available. Distinguish proposed components from
 available ones.
 
-Follow scoped styling and host contracts. Gallery adapters own gallery-specific wiring;
+Follow scoped styling and integration-layer contracts. Gallery adapters own gallery-specific wiring;
 the copied demo remains understandable and usable on its own.
 
 ### Optional prompts
@@ -253,7 +253,7 @@ Explore these only when they help resolve the event model:
    local UI, assets, real license, and run instructions. Follow the copyable-demo contract.
 5. Add gallery integration when in scope, following its authoring guide: catalogue metadata,
    requirements, lazy adapter, dependencies, copy inputs, and structural allowances. A
-   consuming host adopts a pinned revision and explicitly selects entries for publication.
+   consuming website's integration layer adopts a pinned revision and explicitly selects entries for publication.
 6. For an existing demo, compare its current interaction and copy with the brief. Make the
    smallest changes that close the demonstrated gaps. Do not expand a purpose/copy revision
    into an unrelated architecture migration or a repository-wide demo redesign.

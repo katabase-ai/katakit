@@ -40,7 +40,7 @@ finishes the turn. Change models between recordings without resetting the transc
 - `src/App.tsx` mounts React, loads the standalone styles, and renders the standalone
   transcription component. The app entry mounts the page on load.
 - `src/transcription/transcription.tsx` owns the standalone runtime, microphone,
-  model selection, and controls. Gallery hosts use the view and runtime modules directly.
+  model selection, and controls. The gallery integration layer uses the view and runtime modules directly.
 - `src/transcription/TranscriptView.tsx` subscribes to runtime state and owns the page framing.
   It passes plain props to the `@katakit/react` Transcript Turns widget. The public
   standalone copy keeps its earlier renderer until its pinned npm version includes the widget.
@@ -66,14 +66,14 @@ through public package entry points. Keep controls local so a copied application
 change its appearance without adopting a shared UI package.
 
 Transcript content derives from transcript ingestion's logged events. Keep provisional
-speech separate from finalized input. The standalone host assigns a source ID per
+speech separate from finalized input. The standalone integration layer assigns a source ID per
 recording and a segment ID per final delivery. Changing models must not discard existing turns.
 
 `src/transcription/transcription.tsx` passes the stream and sample rate from `useMicrophone()`
 to `useTranscriber()` and connects `useTranscriberListeners()` to the transcript runtime.
 The gallery owns shared capture and a visit lease instead. `createTranscriptionDemo.close()` stops the
 runtime, finalizes any pending turn, completes the view, and ignores late input.
-Unmounting the view releases its UI subscription; the host owns microphone shutdown.
+Unmounting the view releases its UI subscription; the integration layer owns microphone shutdown.
 
 ## Event model and replay
 

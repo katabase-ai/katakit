@@ -1,9 +1,9 @@
 # Demo gallery
 
-`gallery/` is the repository's gallery host, separate from the feature demos under
+`gallery/` is the repository's local gallery integration layer, separate from the feature demos under
 `examples/demos/`. The local development server serves editable demos from
 `internal/examples/demos/`; normal builds and gallery copies compose public demo
-source. It supplies shared host behavior.
+source. It supplies shared navigation, input, and service connections.
 
 For why the gallery composes standalone demos, see [Gallery](../docs/pages/contributing/gallery.md).
 For adding or updating demos, follow the [shared gallery contributor guidance](shared/AGENTS.md)
@@ -27,7 +27,7 @@ Run `pnpm gallery:copy-check` from the repository root to verify an independentl
 installed gallery copy against locally packed libraries; this does not test live
 microphone or model behavior.
 
-This is the local TanStack Start host for the React demo gallery. It runs without the private
+This is the local TanStack Start integration layer for the React demo gallery. It runs without the private
 website, account credentials, or a model-provider key. Install dependencies from the Katakit root:
 
 ```sh
@@ -41,7 +41,7 @@ Open <http://127.0.0.1:4347>. Welcome is `/`; React demos are at `/demos/transcr
 `/demos/word-rush`. Color Clash uses local transcription
 and its Play button starts capture and a timed round; it needs no inference connection. Notes
 transcription runs locally; generating notes requires
-a host-supplied model connection. Developer mode can instead use your own OpenRouter key. Extension setup pages are outside this catalogue. Direct links and unknown-demo
+a model connection supplied by the integration layer. Developer mode can instead use your own OpenRouter key. Extension setup pages are outside this catalogue. Direct links and unknown-demo
 responses are handled by Start. Browser-only demo modules mount after hydration, not during SSR.
 
 Open **Katakit devtools** in the lower-right corner of any demo to inspect its
@@ -51,7 +51,7 @@ in production and stays active when switching between Developer mode and Public 
 `shared/ColorClashGalleryDemo.tsx` adapts the existing game to the shared speech owner and runtime
 lease. The game directory is unchanged. Navigation stops/drains capture and releases the game,
 while the loaded speech model remains ready for the next demo. Named `colorClashGalleryDemo`
-is available from `shared/galleryDemos.tsx`; embedding hosts with an explicit selection must add
+is available from `shared/galleryDemos.tsx`; embedding websites with an explicit selection must add
 that entry when adopting this source revision. This does not remove the website's homepage embed.
 
 `listExtractionGalleryDemo` adds dictation-only selective extraction. Configure one or more
@@ -61,7 +61,7 @@ quote mode, item corrections/removal/undo, Markdown copying, and a labeled offli
 Capture and setup changes never start model work. Its numbered Transcript column matches the
 other speech demos, and **Use my own dictation** exits the sample without starting capture.
 The header's **Get the code** panel copies its standalone example from public `main`. See [the copyable example](../examples/demos/list-extraction/README.md).
-Its sources are included in the gallery copy workflow. Hosts that select demos explicitly
+Its sources are included in the gallery copy workflow. Integration layers that select demos explicitly
 can include List Extraction in their selection.
 
 The [Word rush game](../examples/demos/word-rush/README.md) uses the shared microphone with a sticky
@@ -71,19 +71,19 @@ microphone and judge. **Cancel setup** cancels preparation; **End round** stops 
 This single action uses the standard gallery header slot, and the header/data-handling badge
 come from gallery metadata. Rounds require microphone input and an inference connection.
 Developer builds use Configure models
-for inference settings; managed hosts use the existing `connectModel` contract. The text model
+for inference settings; managed integrations use the existing `connectModel` contract. The text model
 extracts answer candidates; Jev judges each candidate with a yes/no probability (initial cutoff
 0.5). Word rush requires the connection's optional `decisions` transport alongside chat.
-The reference preview host discovers that capability from the deployed proxy's config and uses
+The reference preview integration layer discovers that capability from the deployed proxy's config and uses
 `/api/alpha/decisions` with the same verified session, allowance, and cancellation as chat.
 OpenRouter BYOK supplies pinned `typesafe/jev-1.13`; custom chat endpoints do not implicitly
-enable decisions or send their keys to OpenRouter. Chat-only hosts continue supporting other
+enable decisions or send their keys to OpenRouter. Chat-only integrations continue supporting other
 text-generation demos; Word rush reports the missing Jev connection before revealing a challenge.
 Changing the
 inference source or preview mode aborts judging and ends the current round while retaining its
 board. The next explicit Start prepares the new connection. **Get the code** offers a copy from public `main`
 of the standalone example. The named
-`wordRushGalleryDemo` export is available to embedding hosts; standalone gallery copies carry
+`wordRushGalleryDemo` export is available to embedding websites; standalone gallery copies carry
 the game's source and challenge library.
 
 ## Local inference from an environment variable
@@ -99,7 +99,7 @@ OPENROUTER_ENDPOINT=https://openrouter.ai/api/v1/chat/completions
 ```
 
 Use Developer mode and restart the local server after setting the key. Configure models shows
-**Server environment** as the host connection. It is selected by default; if a browser key was
+**Server environment** as the integration layer's connection. It is selected by default; if a browser key was
 previously selected, choose Server environment and Save. No provider request runs until a demo's
 explicit model action: **Extract lists** for list extraction, or **Start listening** for live notes.
 
@@ -145,13 +145,13 @@ first document, including the directory. The transcription package supplies runt
 `dist/client/transcription-assets/`; workers and model files must remain accessible with the
 expected content types. Models download on Download model or an explicit microphone action; microphone audio stays local.
 
-## Reuse from another host
+## Reuse in another integration layer
 
 `shared/galleryDemoDetails.ts` is the eligible React catalogue, including stable IDs, names,
 descriptions, source paths, `requiredCapabilities`, descriptive tags, and lazy loaders.
 `shared/galleryDemos.tsx` derives lazy components generically from those entries.
-Named exports remain available for hosts that select individual demos; the aggregate list
-follows catalogue order. Hosts adopting this source revision use `requiredCapabilities`
+Named exports remain available for integrations that select individual demos; the aggregate list
+follows catalogue order. Integrations adopting this source revision use `requiredCapabilities`
 instead of reading `capabilities` or `dataHandling` from entries. Use
 `requiresGalleryCapability` for requirement checks and `galleryDataHandling` for derived
 privacy presentation. `tags` describe demos and do not control inference or publication.
@@ -162,12 +162,12 @@ connection readiness or current network activity. No source scanning or runtime 
 
 The popover uses Lucide shields and opens on hover, keyboard focus, or a tap. Escape or an
 outside interaction dismisses it; keyboard users can reach the privacy link without closing
-the panel. Its right-aligned policy link uses the host's `privacyUrl` and opens separately.
-Hosts may supply `cloudPrivacyDescription` for a verified managed-service promise, for example
+the panel. Its right-aligned policy link uses the integration layer's `privacyUrl` and opens separately.
+Integrations may supply `cloudPrivacyDescription` for a verified managed-service promise, for example
 “Transcribed text is processed on secure servers.” The default only describes cloud processing;
-the reference host describes its managed proxy only on CI preview deployments. Local server-env
+the gallery's preview integration layer describes its managed proxy only on CI preview deployments. Local server-env
 connections use the neutral default description. Developer key connections
-always use neutral configured-service wording, ignoring any host promise. The gallery does not
+always use neutral configured-service wording, ignoring any integration-layer promise. The gallery does not
 verify endpoint security, retention, or model-provider policies.
 
 Entries with their own example directory also declare `copyDirectory`. `Gallery` gives those demos
@@ -175,61 +175,62 @@ a **Get the code** control beside the data-handling badge: a **View the source c
 command that copies the example directory and starts it, and a prompt that asks a coding agent to do the same. For demos with the
 `remoteModel` capability its panel says the copy needs your own model API key. The source link,
 copy command, and agent prompt point to public `main`, which may be newer than the demo running
-on a host pinned to a Katakit commit. The panel supplies the source link. Copying reports
+on a website pinned to a Katakit commit. The panel supplies the source link. Copying reports
 `runLocallyCopied` with which text was copied.
 
-A host can select metadata and render `shared/Gallery.tsx` without importing recognizers or this
-app's bootstrap. Import `shared/gallery.css` for the scoped presentation. It owns the gallery’s
-inner type scale, spacing, control styles, and demo layout resets while using the host’s font and
+A consuming integration layer can select metadata and render `shared/Gallery.tsx` without
+importing recognizers or the local gallery's bootstrap. Import `shared/gallery.css` for
+the scoped presentation. It owns the gallery’s
+inner type scale, spacing, control styles, and demo layout resets while using the integration layer's font and
 palette tokens. It does not import a global reset.
 
 `Gallery` keeps its demo sidebar open at every viewport width and ignores any previously saved
-top-level collapse state. Basics/Games/Meetings disclosures remain independent; a website host's
+top-level collapse state. Basics/Games/Meetings disclosures remain independent; a website's
 mobile **Choose a demo** control is separate.
 
-The shell uses the host's available width, with a navigation rail, a full-height
+The shell uses the containing layout's available width, with a navigation rail, a full-height
 sidebar divider, and a footer divider across the gallery's width. Welcome alone centers its
 header and body in a bounded column; demo content keeps the remaining width. To make the footer
-span the _window_, an embedding host must also remove its own outer gallery container width cap.
+span the _window_, an embedding website must also remove its own outer gallery container width cap.
 The website consumes pinned shared source: adopt this revision there and verify its responsive
-navigation and published policy destinations separately; changing the local host does not update it.
+navigation and published policy destinations separately; changing the local gallery does not update it.
 
 The default local gallery uses the Katabase website’s adapted **Cobalt** theme in both light and
 dark modes. `shared/theme.css` provides that application-level skin: cool paper surfaces, Inter
 body type, Plus Jakarta Sans display type, JetBrains Mono code, and raised 44px controls. The local header’s theme switch saves a preference in this browser; otherwise it uses the OS
-color preference. Hosts can set `data-theme="light"` or `data-theme="dark"` on the root.
+color preference. Integrations can set `data-theme="light"` or `data-theme="dark"` on the root.
 The gallery itself uses body type for its headings, matching the website’s gallery adaptation.
 Theme tokens come from the website’s `tokens.css` and `styles.css` at revision
 `869ac4dff3382b8b35cd9b67affd043c5c07f294`; no private website modules are imported.
 
-A host that wants those defaults can also import `shared/theme.css` and serve the supplied
+A consuming integration layer that wants those defaults can also import `shared/theme.css` and serve the supplied
 `public/fonts/` assets at `/fonts/`. The font files retain their SIL Open Font Licenses beside them.
-A host with its own theme imports only `shared/gallery.css` and supplies the existing `--color-*`,
+An integration layer with its own theme imports only `shared/gallery.css` and supplies the existing `--color-*`,
 `--font-*`, and optional `--shadow-key*` tokens. Keep palette/branding changes in those tokens;
 keep gallery layout rules in the shared stylesheet so local and embedded views stay consistent.
 The standalone gallery copy includes the skin, fonts, licenses, and all imported CSS.
 
-Pass the chosen entries, active entry, a host link renderer, and active content to `Gallery`.
+Pass the chosen entries, active entry, an integration-layer link renderer, and active content to `Gallery`.
 Pass `GallerySpeechControls` through its `input` slot for shared microphone, account, and usage controls in both modes. Public visitors cannot select a provider, enter a key, or override a model. Launch
 defaults use the delivered recognizer without an upfront model picker. Welcome and
 the demo views render `GalleryCaptureControls` beside their content. Pass an absolute `privacyUrl`
-to link to the host’s policy in a separate tab (`noopener noreferrer`); independent hosts may omit
-it or supply their own. The local reference host passes `https://katabase.com/privacy`; Katabase’s
-website host should pass the same URL after checking that its policy routes are published.
-Hosts supply `termsUrl` to show Terms of Service beside Privacy Policy on Welcome and public
+to link to the integration layer's policy in a separate tab (`noopener noreferrer`); independent integrations may omit
+it or supply their own. The local gallery passes `https://katabase.com/privacy`; Katabase’s
+website integration layer should pass the same URL after checking that its policy routes are published.
+Integration layers supply `termsUrl` to show Terms of Service beside Privacy Policy on Welcome and public
 Settings, and “By continuing, you agree to our Terms of Service.” below each primary capture
 button. The link opens separately with `noopener noreferrer`. Secondary Pause, Stop, and Cancel
 actions do not show the notice. Embeds outside `Gallery`, such as a homepage game, can wrap their
 content in `GalleryTermsContext` with their own Terms URL; `Gallery` inherits that URL when its
-prop is omitted. No policy link is invented for hosts without a URL. The reference host supplies
-`https://katabase.com/Terms`. Both policy URLs belong to the host.
+prop is omitted. No policy link is invented without a URL. The local gallery supplies
+`https://katabase.com/Terms`. Both policy URLs belong to the integration layer.
 Mount `GalleryConsentProvider` once above the route outlet and any standalone embeds. The first
 primary click hides the notice across those views, even if microphone setup fails. Acceptance
 is stored in `sessionStorage` for this tab's visit and survives navigation and reloads. If storage
 is blocked, the mounted provider remembers it until the page reloads. Opening the Terms link,
-secondary actions, and disabled buttons do not accept the notice. Hosts without this provider
+secondary actions, and disabled buttons do not accept the notice. Integrations without this provider
 continue to show the notice on every primary action.
-Each host owns its URLs, title metadata, not-found/loading/error handling, and router registration.
+Each integration layer owns its URLs, title metadata, not-found/loading/error handling, and router registration.
 Adding an entry here makes it eligible; each consuming website still chooses what to include.
 Examples continue to own their code and never import private website components.
 
@@ -249,18 +250,18 @@ permission prompts, and speech-model downloads keep their own feedback inside th
 `Gallery` keeps one `shared/GalleryDemoFrame.tsx` mounted across Welcome and demo navigation.
 It owns the lazy-component Suspense boundary and one loading treatment for code loading and
 runtime attachment. A frame used outside Gallery supplies the real header itself. The local
-Start host supplies only the active component to Gallery:
+Start integration layer supplies only the active component to Gallery:
 
 ```tsx
-<Gallery activeDemo={demo} /* ...host links and settings */>
+<Gallery activeDemo={demo} /* ...integration links and settings */>
   <ClientOnly fallback={null}>
     <Component />
   </ClientOnly>
 </Gallery>
 ```
 
-`ClientOnly` is this host's hydration guard; browser-only hosts can render the component directly.
-Avoid another loading heading or Suspense fallback inside Gallery. Keep host error boundaries
+`ClientOnly` is the local gallery's hydration guard; browser-only integrations can render the component directly.
+Avoid another loading heading or Suspense fallback inside Gallery. Keep integration-layer error boundaries
 outside it. Standard demo entries use `GalleryDemo`, which reports readiness after its runtime
 lease settles; custom adapters using a different lease must call `useGalleryDemoReady(settled)`.
 Runtime initialization failures become visible errors rather than permanent loading states.
@@ -298,7 +299,7 @@ Download model leaves the microphone off, including without a demo attachment. W
 microphone downloads the speech model if needed, then requests microphone permission.
 Its button label and feedback text show where setup stands; there is no separate readiness icon.
 The passive microphone glyph reflects capture and live audio levels; the adjacent button owns setup,
-cancellation, testing, and stopping. Stopping capture retains readiness for this host session.
+cancellation, testing, and stopping. Stopping capture retains readiness for this gallery session.
 Setup progress and recovery guidance appear beside the action button. A download confirmation
 remains visible after loading, including during permission setup and after stopping; selecting a
 different model resets that confirmation. The transcript field stays visible throughout setup.
@@ -324,29 +325,29 @@ microphone. Failed downloads remain visible and retryable.
 
 The runtime owner calls `running.stop()` once. Katakit runs plugin cleanups in reverse
 registration order; gallery adapters do not call teardown methods on individual plugins.
-The gallery host owns the microphone and its subscriptions. Standalone demos use the
+The gallery integration layer owns the microphone and its subscriptions. Standalone demos use the
 same views with their own capture and do not import the gallery.
 
-A host that measures usage passes `onEvent` to `GallerySpeechProvider`; see
+An integration layer that measures usage passes `onEvent` to `GallerySpeechProvider`; see
 `shared/galleryEvents.ts` for the events. The speech owner reports model changes, model-download
 outcomes, microphone requests and answers, and each recording's duration and finalized segment
 count. Gallery adapters report the demo actions they own, and the demo frame reports which kind
 of control was clicked inside a demo. Each event carries the active demo's ID; a recording keeps
 the demo it started in. Events hold keys, error codes, counts, and durations only. They never
 hold audio, transcript text, prompts, model output, or control labels. A handler that throws does
-not affect capture. The local host passes no handler.
+not affect capture. The local gallery passes no handler.
 
-A host passes one `connectModel` to `Gallery` for its model admission/transport; see
+An integration layer passes one `connectModel` to `Gallery` for its model admission/transport; see
 `shared/galleryModel.tsx` for the contract. Every entry with the `remoteModel` capability uses it,
-so a new such demo needs no host code. Without a connection, the footer's Settings button opens a
+so a new such demo needs no integration-specific code. Without a connection, the footer's Settings button opens a
 notice that inference is unavailable; pressing it opens Settings. Each demo determines which
-on-device features remain usable without inference. Public mode never falls back to a saved developer key. Every demo link stays clickable. Hosts throw `GalleryModelError` for failures they
+on-device features remain usable without inference. Public mode never falls back to a saved developer key. Every demo link stays clickable. Integrations throw `GalleryModelError` for failures they
 want shown or retried. Connection controls, browser verification, and errors render
-inside the active demo. Host `onAllowance` reports drive the shared footer’s “Usage” bar: the percentage
+inside the active demo. Integration-layer `onAllowance` reports drive the shared footer’s “Usage” bar: the percentage
 of allowed model calls used, yellow at 80% and red at 100%. On-device transcription does not consume
 model calls. The reported value survives demo navigation under `GallerySpeechProvider`, but source/configuration
 and mode changes clear it. Without valid data the footer shows no usage row, and Settings shows “Usage unavailable” with an explanation;
-there is no sample or predicted usage. Without CI preview deployment configuration, the reference host has no managed allowance service, and
+there is no sample or predicted usage. Without CI preview deployment configuration, the local gallery has no managed allowance service, and
 developer-key providers do not report a demo allowance. No usage request is made on page load.
 
 With a personal key selected, “Usage” shows the session’s input and output token total instead of a
@@ -357,27 +358,27 @@ reported here. The count survives demo navigation and key/model/source changes i
 hidden in public preview, and resets on page reload. It is kept in memory, never local storage.
 Neither mode estimates usage or makes a usage request on page load.
 
-The optional `Gallery account` prop supplies a host-owned `waitlistUrl`, or signed-in identity
+The optional `Gallery account` prop supplies an integration-owned `waitlistUrl`, or signed-in identity
 `user: { name, avatarUrl? }` and a real `onOpenAccount` callback. Guests get a direct **Join the
-waitlist** link in the footer and Public Settings when the host supplies a destination. There is
+waitlist** link in the footer and Public Settings when the integration layer supplies a destination. There is
 no guest signup or sign-in menu, and missing destinations do not create placeholder actions.
 Signed-in users see their image or initials and their real account action. Public Settings shows
-their account summary and **Manage account**. The reference host links to
-`https://katabase.com/waitlist`; embedding hosts own their destination. Pass `settingsPage` to render this shared page, and
-`onOpenSettings` for mode-appropriate host navigation; developer operation recovery keeps its
+their account summary and **Manage account**. The local gallery links to
+`https://katabase.com/waitlist`; embedding websites own their destination. Pass `settingsPage` to render this shared page, and
+`onOpenSettings` for mode-appropriate integration navigation; developer operation recovery keeps its
 separate `onConfigureOperation` callback. Neither the public page nor its navigation enables BYOK.
 
-When the current host reports a valid allowance with zero remaining, the shared footer shows a
+When the integration layer reports a valid allowance with zero remaining, the shared footer shows a
 right-aligned exhaustion icon that opens an interactive popover on click. It links to the
-host-owned waitlist destination when supplied, without inventing one otherwise; guests retain
+integration-owned waitlist destination when supplied, without inventing one otherwise; guests retain
 the existing waitlist icon without an additional invitation. Only demos
 declaring `remoteModel` receive sidebar markers; their links remain usable and on-device demos
 remain unmarked. Unknown or invalid allowance, partial usage, and personal-key token counts do
 not imply exhaustion. Word rush retains its existing inline allowance and judging errors; removing
-the inline exhausted-allowance error (U12) is deferred. Embedding hosts must adopt this gallery
+the inline exhausted-allowance error (U12) is deferred. Embedding websites must adopt this gallery
 source revision, continue forwarding authoritative `onAllowance` reports, and supply their own
 waitlist destination. A fresh page without a report remains unknown; this change does not request
-or infer an allowance on load or change the host's budget policy.
+or infer an allowance on load or change the integration layer's budget policy.
 
 Plain hover text uses `GalleryTooltip` for custom triggers (including the header switch), or
 `GalleryTooltipButton` for buttons. Both share hover, focus, tap, Escape, and outside-pointer
@@ -412,16 +413,16 @@ gallery experience; `pnpm preview` serves an existing build locally; a hosted PR
 build for review. Neither local serving nor the deployment URL itself selects the gallery mode.
 
 The shared gallery defaults to public mode. BYOK, Configure models/Grid, and developer recovery
-controls exist only inside a host’s explicit `GalleryModeProvider developerMode={true}` opt-in.
-Mount that provider inside `GallerySpeechProvider`, above the header and route outlet. Hosts own
+controls exist only inside an integration layer's explicit `GalleryModeProvider developerMode={true}` opt-in.
+Mount that provider inside `GallerySpeechProvider`, above the header and route outlet. Integrations own
 their developer links/routes and pass `developerPage`, `renderDeveloperLink`, and
-`onConfigureOperation` to Gallery. `GalleryPreviewToggle` belongs beside the host’s theme switch.
+`onConfigureOperation` to Gallery. `GalleryPreviewToggle` belongs beside the integration layer's theme switch.
 Public website builds should omit the developer opt-in; URL and local-storage flags cannot enable it.
 The provider owns `isPublicPreview` and derives `isDeveloperView = developerMode && !isPublicPreview`.
-UI controls and connection selection use that same effective policy; host route guards additionally
+UI controls and connection selection use that same effective policy; integration-layer route guards additionally
 check whether the build supports developer tools.
 
-The reference host's `src/galleryEnvironment.ts` enables developer mode on the Vite dev server or
+The local gallery's `src/galleryEnvironment.ts` enables developer mode on the Vite dev server or
 when `VITE_GALLERY_DEV_MODE=true` is set at build time. Normal builds are public. `pnpm preview`
 serves the mode compiled into the last build; setting the flag only when serving cannot change it.
 To review an optimized developer build locally:
@@ -440,15 +441,15 @@ that tools page. From a demo, the same local content remains; inference stops in
 and a listening demo reconnects through the new mode's connection. Saved developer settings survive. Unsaved form edits are
 ordinary page-local drafts.
 
-Preview uses the current host’s real managed inference contract. It does not create a proxy,
-account, or free allowance: a local host without that service shows the public missing-service
+Preview uses the current integration layer's real managed inference contract. It does not create a proxy,
+account, or free allowance: a local gallery without that service shows the public missing-service
 state rather than quietly using a developer key. Navigation into Configure models is ordinary route
 navigation, so it stops/drains the outgoing demo. The loaded speech model and saved settings remain.
 
 ## Developer operation setup
 
 Configure models groups supported work under Audio and Language. Transcription uses the delivered
-local model catalogue with a download-only action. Inference offers the host’s Free demo or a personal
+local model catalogue with a download-only action. Inference offers the integration layer's Free demo or a personal
 OpenRouter key. The API key and model ID are visible together; only the full endpoint override is
 under collapsed Advanced. Defaults are `z-ai/glm-5.3` and
 `https://openrouter.ai/api/v1/chat/completions`. The key authorizes an account; the model ID chooses
@@ -459,13 +460,13 @@ Operation Grid derives requirements from the same selected demo catalogue. It di
 and configured, required but missing a connection, and not used. Configured means a selection exists;
 downloads, microphone permission, provider credentials, and availability are checked on use. All
 current demo links remain clickable. Additional operations pictured in earlier mockups are future
-integrations, not placeholder controls in these pages. Account actions are a separate host integration
+integrations, not placeholder controls in these pages. Account actions are a separate integration-layer concern
 through the shared footer, not inference configuration.
 
 Developer-key endpoints must support chat completions with JSON schema output and browser CORS.
 HTTPS is required except for loopback HTTP endpoints; URL credentials, queries, and fragments are
 rejected. Requests send the key and transcript directly to the chosen endpoint, omit cookies/referrers,
-and reject redirects. They never call host admission or consume its allowance. Failures pause notes;
+and reject redirects. They never call the integration layer's admission service or consume its allowance. Failures pause notes;
 there is no automatic fallback. Raw provider/fetch errors never reach diagnostics.
 
 As agreed, developer key/source/model/endpoint settings persist in **localStorage** under
@@ -476,11 +477,11 @@ reports an error instead of claiming success.
 
 Run `pnpm --filter @katakit/gallery test:ci`. Controlled tests cover public-mode key isolation,
 preview cancellation/late results, explicit restarts, retained content/settings, grid requirements,
-source changes, persistence/removal, missing-host/exhaustion, and request/response handling. They do
-not establish live microphone behavior, provider quality, or the private host’s verification/allowance.
-Website integration and real-host acceptance remain in Protozoa #2265.
+source changes, persistence/removal, missing-service/exhaustion, and request/response handling. They do
+not establish live microphone behavior, provider quality, or the private website's verification/allowance.
+Website integration and acceptance in a real website remain in Protozoa #2265.
 
-The local host resolves workspace source for development. A consuming website must record its
+The local gallery resolves workspace source for development. A consuming website must record its
 source SHA and actual built library dependencies, test released versions when selected, and use
 one React runtime. Gallery-only source updates do not require a library release.
 
@@ -498,7 +499,7 @@ Normal production builds remain public. See the repository's
 ### Managed inference in CI deployments
 
 Same-repository gallery PR builds receive `VITE_GALLERY_DEMO_PROXY_URL` and an exact
-`VITE_GALLERY_PREVIEW_ORIGIN`. The host offers the managed connection only on that deployed origin,
+`VITE_GALLERY_PREVIEW_ORIGIN`. The gallery integration layer offers the managed connection only on that deployed origin,
 in both developer and public views. Neither the header toggle nor visitor storage enables it.
 Ordinary local and production builds omit this configuration. Sessions, verification, cancellation,
 server-reported allowance and errors follow the website's anonymous demo flow; the existing proxy

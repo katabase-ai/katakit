@@ -25,7 +25,7 @@ Production hosting needs HTTPS and COOP/COEP response headers for Moonshine's sh
 
 ### Data and input lifetime
 
-Recognition runs on the device. The first model download contacts its provider, but the starter does not send audio or transcripts to an application server. Stopping capture can leave final words visible as a pending turn until the silence timer fires. On unmount the host disposes the microphone and stops the running Katakit instance.
+Recognition runs on the device. The first model download contacts its provider, but the starter does not send audio or transcripts to an application server. Stopping capture can leave final words visible as a pending turn until the silence timer fires. On unmount the starter's integration layer disposes the microphone and stops the running Katakit instance.
 
 ## Make it yours
 

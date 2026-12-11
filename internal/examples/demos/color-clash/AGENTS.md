@@ -40,7 +40,7 @@ preparation to leave the setup screen without requesting a microphone.
   and sample rate to `useTranscriber()`. Play waits for the hook's `active` state
   before requesting capture. Retry a denied permission without reloading the model.
   Each successful Play mounts a fresh round; the transcriber stays mounted between rounds.
-- `src/color-clash/ColorClash.tsx` receives the host's transcriber as a prop.
+- `src/color-clash/ColorClash.tsx` receives the integration layer's transcriber as a prop.
   `useTranscriberListeners()` delivers provisional text and final timed segments
   into the current round's ingestion plugin. Assign an ID when accepting a final
   segment. Read the transcript and score from projections; stop accepting deliveries
@@ -57,7 +57,7 @@ preparation to leave the setup screen without requesting a microphone.
 ## Modification rules
 
 Keep application code, styles, and assets inside this directory and import Katakit
-through public package entry points. Host-specific microphone and action controls
+through public package entry points. Integration-specific microphone and action controls
 belong in the standalone app or the gallery adapter, not in a shared package.
 The game log belongs to one round. The standalone microphone hook owns capture,
 while the view owns and clears its display clock. Neither is

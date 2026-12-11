@@ -6,7 +6,7 @@ and recognized text stay on your device.
 
 This example demonstrates local microphone capture, provisional and final speech
 handling, and replayable targets, answers, and score recorded with core's
-`EventLogPlugin`. The host owns the microphone; the instruction screen and live
+`EventLogPlugin`. The integration layer owns the microphone; the instruction screen and live
 transcript are transient, and replay does not restart capture or the round clock.
 
 See [AGENTS.md](AGENTS.md) for independent setup, code organization, hosting, and

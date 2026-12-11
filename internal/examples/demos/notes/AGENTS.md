@@ -9,8 +9,8 @@ and `pnpm-workspace.yaml` permits the `esbuild` install script.
 
 Configure `VITE_NOTES_ENDPOINT` and `VITE_NOTES_CREDENTIAL` in an ignored `.env.local` for
 standalone inference. The endpoint must support browser CORS and OpenAI-compatible chat
-completions; the standalone host selects `z-ai/glm-5.3`. Vite variables are visible in the
-browser: use them only locally. Public hosts should use a proxy with anonymous admission.
+completions; the standalone integration layer selects `z-ai/glm-5.3`. Vite variables are visible in the
+browser: use them only locally. Public integrations should use a proxy with anonymous admission.
 Without both variables, capture and local transcription still work, and the page explains
 that notes need a model connection.
 Opening the standalone demo prepares Moonshine Small Streaming; **Start** requests microphone permission.
@@ -21,7 +21,7 @@ and the assets. Audio stays on-device; finalized text goes to the configured mod
 ## Organization and ownership
 
 In this demo, a **visit** is one mounted Notes runtime: its transcript and outline persist
-through capture stops and restarts, and end when the host navigates away or unmounts it.
+through capture stops and restarts, and end when the integration layer navigates away or unmounts it.
 Clear starts a new outline within that visit; it does not create another runtime.
 
 `createNotesDemo.ts` owns one visit's runtime. `NotesDemo.tsx` composes `NotesConnectionOwner.tsx`
@@ -47,7 +47,7 @@ owning the single-flight controller. Cancellation is checked again before each c
 request cannot release a replacement request's controller.
 `applyNotesResult.ts` validates a
 whole model result and copies the accepted outline without mutating recorded events. `notesModel.ts` owns the public
-host contract, prompt, schema, and wire sizing.
+integration contract, prompt, schema, and wire sizing.
 `src/ui/TranscriptColumn.tsx` subscribes to transcript streams and passes the values to
 the shared `TranscriptColumnFrame.tsx` sidebar symlink.
 It supplies plain props to the `@katakit/react` Transcript Turns widget. The public
@@ -60,14 +60,14 @@ surrounding notes/transcript layout.
 and capture feedback above the feature view. These UI files are copied with this example
 and never import the gallery.
 
-Keep model transport and admission in the host. The host returns the chat-completions response
-body; `notesModel.ts` reads and validates it so every host reports the same failures.
+Keep model transport and admission in the integration layer. It returns the chat-completions response
+body; `notesModel.ts` reads and validates it so every integration reports the same failures.
 The example stays independently copyable with
 its own manifest and no sibling demo or private website imports. Gallery adapters live in the gallery.
 
 Record IDs and cursors with accepted outlines. Replay restores content without generating IDs or
 calling a model. Keep connection, retry, and cancellation state outside the log. The numbered
-transcript shows completed turns for the visit; inference retains all finalized turns. Hosts place
+transcript shows completed turns for the visit; inference retains all finalized turns. Integrations place
 model controls and errors through `renderModelControls`; the Markdown output contains only notes.
 
 Retain all pending finalized turns across single-flight requests. Advance the cursor only after
@@ -103,18 +103,18 @@ to move from mutable state to this pattern.
 
 ## Embedding and model admission
 
-Use `src/App.tsx` as the standalone entry. To embed notes in another host, render `NotesDemo`
-with the host's runtime, listening state, and a stable `connect` callback returning
+Use `src/App.tsx` as the standalone entry. To embed notes with another integration layer, render `NotesDemo`
+with that layer's runtime, listening state, and a stable `connect` callback returning
 `{ model, maxBodyBytes, maxOutputTokens, requestCompletion({ body, signal }) }`.
 Respect the visit signal from `connect({ signal })` and the request's signal; return the parsed
-chat-completions response. The application parses and validates that response. `connect` runs
+chat-completions response. The demo parses and validates that response. `connect` runs
 when listening begins, not during page load or microphone permission. A changed callback aborts
 admission and inference without clearing content, then reconnects if still listening.
 
 A failed admission or request retries twice on its own. Pausing and resuming listening gives an
 exhausted transient failure another attempt; a terminal allowance failure must not be retried
 or cleared. `NotesRequestError` policies can set retry limit and delay, restart admission, or
-mark failures terminal. Only context-limit failures are clearable. Hosts may receive
+mark failures terminal. Only context-limit failures are clearable. Integration layers may receive
 `reportFailure` for transport/validation diagnostics; never log transcript or generated text.
 The example reports malformed, truncated, unfinished, non-JSON, invalid-schema, and invalid
 target results with policy codes. Unknown rewords are dropped, misplaced details join siblings,
@@ -134,16 +134,16 @@ Completed turns remain in the numbered transcript for the visit and are availabl
 and replay. Requests include the outline, pending turns, and up to six preceding context turns.
 Oversized input pauses instead of dropping content. Replacing a connection invalidates its request
 immediately; recovery does not wait for an aborted transport to settle. Unmount aborts admission and requests
-immediately. The standalone host closes the visit without waiting for unfinished speech. Runtime shutdown aborts
+immediately. The standalone integration layer closes the visit without waiting for unfinished speech. Runtime shutdown aborts
 Notes work before ingestion records its final pending turn. That final turn remains available for
 export and later resumption, even when shutdown precedes the silence boundary. `flush()` clears
 provisional text; it does not force a turn boundary or ask the recognizer for a final phrase.
 Standalone unmount releases the recognizer; the gallery can retain its ready recognizer across
 routes. Pending microphone permission and late grants must be cancelled.
 
-The gallery adapter provides shared capture, host admission, errors, model controls, and usage
+The gallery adapter provides shared capture, integration-layer admission, errors, model controls, and usage
 meter via `renderModelControls`; it stays in `gallery/`. A public gallery without inference
-still demonstrates transcription. Keep host credentials and provider transport out of the
+still demonstrates transcription. Keep integration-layer credentials and provider transport out of the
 copyable feature and out of the Markdown output.
 
 ## Verification

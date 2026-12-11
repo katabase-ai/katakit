@@ -1,7 +1,7 @@
 # Word rush
 
 Speak answers to a timed challenge and collect qualifying answers on a sticky-note board. The
-browser transcribes speech locally; a host-supplied model extracts candidates and judges them.
+browser transcribes speech locally; a model supplied by the integration layer extracts candidates and judges them.
 You can remove mistaken answers, retry judging, and start another round. The board and transcript
 are held in memory for the current round, including its final judging results.
 

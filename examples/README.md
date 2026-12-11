@@ -4,7 +4,7 @@
 [`internal/examples/demos/`](../internal/examples/demos/). [Starters](starters/README.md)
 provide a small application for a particular platform. Each example owns its setup instructions.
 Demos participate in the root workspace; starters are independent pnpm projects.
-The [gallery](../gallery/README.md) is a separate host that composes the demos.
+The [gallery](../gallery/README.md) has a separate integration layer that composes the demos.
 All feature demos follow the [copyable example standards](demos/AGENTS.md);
 each demo's own guide covers its setup and manual checks.
 For the rationale behind independent demos, gallery composition, versioned releases,

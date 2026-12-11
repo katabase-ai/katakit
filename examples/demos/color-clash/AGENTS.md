@@ -40,7 +40,7 @@ and dispose of the standalone microphone owner.
   the microphone owner stays outside that game. Its page header is a local copy of
   the standalone presentation; no gallery capture provider is imported.
 - `src/color-clash/ColorClash.tsx` shows setup and permission recovery from the
-  host-owned microphone state. It mounts the game runtime only while capture is
+  integration-layer-owned microphone state. It mounts the game runtime only while capture is
   running, reads game and transcript observables, and renders Play Again after expiry.
   `src/color-clash/style.css` styles only the game, so the gallery can embed it
   without importing a standalone reset.
@@ -53,14 +53,14 @@ and dispose of the standalone microphone owner.
 - `src/color-clash/useColorClashKatakit.ts` creates one runtime for the mounted
   game, connects microphone callbacks to transcript ingestion, and computes the
   remaining time for display on a separate interval. Unmount releases that interval
-  and stops the runtime through `useKatakitInit`; the host still owns capture.
+  and stops the runtime through `useKatakitInit`; the integration layer still owns capture.
 - `tests/` covers speech ingestion, history restoration, expiry and cleanup,
   capture-state changes, and permission recovery. Keep tests on behavior, not file placement.
 
 ## Modification rules
 
 Keep application code, styles, and assets inside this directory and import Katakit
-through public package entry points. Host-specific microphone and action controls
+through public package entry points. Integration-specific microphone and action controls
 belong in the standalone app or the gallery adapter, not in a shared package.
 The gallery adapts its microphone lease to `MicrophoneTranscriberContext` and supplies
 its own consent-bearing Play control; the copied demo does not import gallery code.
@@ -78,7 +78,7 @@ Microphone setup precedes the game: once capture is running and the runtime star
 recognized color records `targetMatched` (including the next chosen target) or
 `targetMissed`; `gameEnded` records deadline expiry or an explicit capture-stop
 reason. Expiry ends the game but does not itself stop microphone capture; the
-host releases capture when its page or gallery lease ends. `game$` projects
+integration layer releases capture when its page or gallery lease ends. `game$` projects
 those facts, not a second writable board. Transcript
 ingestion also records accepted final and provisional utterances; the current
 provisional text and the countdown display are transient views. Reconstruct game

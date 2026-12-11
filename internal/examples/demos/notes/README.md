@@ -5,7 +5,7 @@ model requests when a connection is configured; later speech can correct an exis
 the original transcript remains intact. The example shows how to record accepted outlines and
 restore them from events without calling the model again.
 
-The standalone host owns microphone capture and local model transport. The gallery supplies
+The standalone integration layer owns microphone capture and local model transport. The gallery supplies
 its own shared input and admitted connection. Audio stays on-device; finalized text is sent to
 the configured model when listening.
 

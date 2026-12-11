@@ -23,13 +23,13 @@ inside a gallery that presents it alongside other demos:
   explains how to copy and check a demo; each demo's README covers its setup.
 
 - **In the gallery.** The [Gallery](gallery.md) imports demo source and supplies
-  shared hosting and gallery-specific connections. Demos never import gallery or
-  website code, so the same application can run alone or in a shared host without
-  taking that host along in a standalone copy. The Gallery page explains how the
-  host composes, publishes, and switches between demos.
+  shared input and gallery-specific connections. Demos never import gallery or
+  website code, so the same application can run alone or with the gallery's
+  integration layer without taking that layer along in a standalone copy. The Gallery page explains how the
+  gallery composes, publishes, and switches between demos.
 
-These are hosting choices, not separate implementations of the feature. Which
-version of a demo each host uses is a separate question.
+These are ways to run a demo, not separate implementations of the feature. Which
+version of a demo each website uses is a separate question.
 
 ## Development and published versions
 
@@ -57,7 +57,7 @@ internal/
 examples/
   demos/<name>/            reviewed, independently copyable public snapshot
   starters/                unchanged; no second starter tree
-gallery/                   one host, selecting development or public demos
+gallery/                   integration layer selecting development or public demos
 ```
 
 - **Development:** Maintainers edit internal demos against local packages without
