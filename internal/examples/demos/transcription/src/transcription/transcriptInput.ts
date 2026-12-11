@@ -3,8 +3,15 @@ import {
   makeTranscriptIngestionPlugin,
   type TranscriptIngestionEvent,
 } from '@katakit/transcript-ingestion';
-import type { TranscriptionSegment } from '@katakit/transcription';
 import type { Observable } from 'rxjs';
+
+type SourceSegment = {
+  sourceId: string;
+  id: string;
+  text: string;
+  startMs?: number;
+  endMs?: number;
+};
 
 /** Own one visit's ingestion log and live timer, independently of capture and model selection. */
 export const createTranscriptInput = (initialEvents: readonly TranscriptIngestionEvent[] = []) => {
@@ -35,7 +42,7 @@ export const createTranscriptInput = (initialEvents: readonly TranscriptIngestio
   return {
     views,
     events$,
-    ingestSegment: (segment: TranscriptionSegment) => {
+    ingestSegment: (segment: SourceSegment) => {
       if (closed) return;
       if (!segment.sourceId || !segment.id)
         throw new Error('Transcript input requires source and segment IDs.');

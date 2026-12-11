@@ -25,16 +25,15 @@ it again; dependencies and runtime asset setup are declared locally.
 
 ## Use the demo
 
-Choose Moonshine Tiny, Small (the default), or Medium Streaming, or Whisper Tiny
-English. Grant microphone access and speak; finalized segments are grouped into
-conversation turns. Moonshine provides provisional text. Whisper processes roughly
-ten-second audio chunks, so text appears later and has no live preview.
+The page prepares Moonshine Small Streaming by default. Choose **Start** and
+grant microphone access. Live drafts appear as you speak; finalized segments
+are grouped into conversation turns. Tiny and Medium Streaming are also available.
 
 The first use of each model downloads assets from its provider. Audio stays in the
-browser. Transcripts are held in memory and cleared on reload. Stop drains pending
-recognition. Final words remain visible while the silence timer finishes the turn. Change models between recordings: the old
-model is disposed before its replacement is created, existing turns remain visible,
-and each recording gets a distinct source ID.
+browser. Transcripts are held in memory and cleared on reload. **Pause** releases
+the microphone and clears the draft; it does not force the recognizer to finalize
+unfinished speech. Already-finalized words remain visible while the silence timer
+finishes the turn. Change models between recordings without resetting the transcript.
 
 ## Code organization
 
@@ -49,8 +48,8 @@ and each recording gets a distinct source ID.
   including source IDs, duplicate filtering, and turn boundaries.
 - `src/transcription/createTranscriptionDemo.ts` combines ingestion projections into read-only
   `state$` and exposes typed history. The view reads `state$` with `useObservableLatest`.
-- `src/transcription/models.ts` describes model choices; `src/transcription/createModelSwitcher.ts` serializes
-  model disposal and replacement.
+- `src/transcription/models.ts` labels the streaming architectures accepted by `moonshine()`.
+  Changing the model remounts the recording component, while the visit keeps the same runtime.
 - `src/ui/` contains local controls, the standalone page header and passive microphone
   display. The latter two are complete local copies shared with other demos; they do not
   own capture or depend on the gallery. Keep domain components outside this directory.
@@ -67,12 +66,12 @@ through public package entry points. Keep controls local so a copied application
 change its appearance without adopting a shared UI package.
 
 Transcript content derives from transcript ingestion's logged events. Keep provisional
-speech separate from finalized input, preserve source/segment IDs, and drain final
-recognition results on Stop. Changing models must not discard existing transcript turns.
+speech separate from finalized input. The standalone host assigns a source ID per
+recording and a segment ID per final delivery. Changing models must not discard existing turns.
 
-`src/transcription/transcription.tsx` owns the microphone/model switcher and transcript runtime.
-The gallery owns shared capture and a visit lease instead. These hosts stop and drain input,
-then close the session when the visit ends. `createTranscriptionDemo.close()` stops the
+`src/transcription/transcription.tsx` passes the stream and sample rate from `useMicrophone()`
+to `useTranscriber()` and connects `useTranscriberListeners()` to the transcript runtime.
+The gallery owns shared capture and a visit lease instead. `createTranscriptionDemo.close()` stops the
 runtime, finalizes any pending turn, completes the view, and ignores late input.
 Unmounting the view releases its UI subscription; the host owns microphone shutdown.
 
@@ -134,16 +133,16 @@ for the shared design method and a walkthrough starting from mutable state.
 Microphone access needs a secure, cross-origin-isolated context. Vite supplies the
 headers on localhost. Static hosting must serve `Cross-Origin-Opener-Policy: same-origin`
 on the document and `Cross-Origin-Embedder-Policy: require-corp` on the document and
-runtime assets. The Vite `transcriptionAssetsPlugin` copies installed speech runtime
-files into `dist/transcription-assets/`; deploy those assets with the page.
+runtime assets. Vite bundles the transcription package's built Moonshine worker.
+The worker loads the SDK from jsDelivr and downloads the selected model on first use.
 
 After changes, run `pnpm tsc`, `pnpm test:ci`, and `pnpm build`. Test deliberately at
 behavior boundaries rather than mirroring implementation details. For UI or capture
 changes, also check in a browser:
 
 - Start/stop capture, model loading, and denied microphone permission.
-- Speak with Moonshine and verify provisional text, completed turns, and final text on Stop.
-- Switch to Whisper between recordings; verify delayed results and retained earlier turns.
+- Speak with Moonshine and verify provisional text, completed turns, and retained final text on Pause.
+- Switch to another streaming model between recordings and verify earlier turns remain visible.
 - Check that model switching is disabled while recording or busy, and that microphone
   capture ends when leaving the page.
 - Check narrow layouts and keyboard access.
