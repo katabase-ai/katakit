@@ -79,6 +79,14 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   Keep API contracts in Reference; Tutorial teaches through the message-list example.
   Event Sourcing owns application design, implementation standards, and migration.
 
+### Reference page titles
+
+For nested authored pages under `pages/reference/`, usually title the page with
+the exported method, hook, type, or object it primarily documents. Keep package
+overviews titled for their packages. Related APIs may share a page when splitting
+them would make lookup harder; use the primary API name for that page. This does
+not require a separate page for every export.
+
 ## Verification
 
 Run commands from the repository root after installing workspace dependencies.
