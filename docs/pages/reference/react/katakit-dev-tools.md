@@ -1,3 +1,10 @@
+---
+documentationMaturity:
+  level: reviewed
+featureMaturity:
+  level: experimental
+---
+
 # KatakitDevTools
 
 `KatakitDevTools` from `@katakit/react` displays a browser timeline of observable

@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Gallery
 
 We use the gallery to present independently runnable [example demos](example-demos.md)

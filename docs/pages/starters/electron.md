@@ -1,3 +1,8 @@
+---
+featureMaturity:
+  level: experimental
+---
+
 # Electron application starter
 
 The [Electron starter](https://github.com/katabase-ai/katakit/tree/main/examples/starters/electron) is a desktop application that recognizes microphone speech locally with Moonshine Tiny. Its window displays provisional speech and completed Katakit conversation turns.

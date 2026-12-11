@@ -1,3 +1,10 @@
+---
+documentationMaturity:
+  level: reviewed
+featureMaturity:
+  level: beta
+---
+
 # @katakit/react
 
 `@katakit/react` has three responsibilities:

@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Start a runtime
 
 A runtime connects configured plugins and provides an event log. Describe a message with a TypeScript type.
@@ -38,4 +43,4 @@ You can read observables before starting the runtime. `start()` calls plugin sta
 
 The event exists only in this runtime's memory. Restart the application without supplying history and the log starts empty.
 
-Next: [derive a message list from these events](event-history.md). See [Core](../reference/core.md#makekatakit) for runtime lookup and lifecycle rules.
+Next: [derive a message list from these events](event-history.md). See [`makeKatakit`](../reference/core/make-katakit.md) for runtime lookup and [Core ownership](../reference/core.md#ownership-and-shutdown) for lifecycle rules.

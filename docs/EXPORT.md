@@ -77,6 +77,9 @@ The portable output has `manifest.json` format version 1 and a `content/` tree o
 documentation assets. All manifest paths are relative to the bundle directory. Pages contain
 `slug`, `kind: "guide"`, `title`, `file`, heading IDs, and an authored `sourcePath`.
 They include all authored pages, including handwritten Reference pages.
+Optional `documentationMaturity` and `featureMaturity` front matter stays in the exported Markdown;
+the local viewer displays both ratings where present, while website consumers must
+integrate their own badge rendering. The manifest does not maintain a separate feature inventory.
 `navigation` contains authored pages, with Event Sourcing after Tutorial,
 Developer widgets immediately before Application starters, and Contributing
 between Application starters and the package-named Reference section. Only authored

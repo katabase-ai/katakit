@@ -1,3 +1,10 @@
+---
+documentationMaturity:
+  level: reviewed
+featureMaturity:
+  level: experimental
+---
+
 # AudioCaptureControls
 
 `AudioCaptureControls` from `@katakit/react` combines an audio-level indicator,

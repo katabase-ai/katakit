@@ -1,3 +1,10 @@
+---
+documentationMaturity:
+  level: reviewed
+featureMaturity:
+  level: experimental
+---
+
 # TranscriptTurns
 
 `TranscriptTurns` from `@katakit/react` displays completed conversation turns,

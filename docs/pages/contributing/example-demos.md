@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Example demos
 
 Example demos are complete applications that show Katakit features in use. This

@@ -1,3 +1,10 @@
+---
+documentationMaturity:
+  level: reviewed
+featureMaturity:
+  level: beta
+---
+
 # useObservable
 
 `useObservable(source$)` returns all values delivered by an observable since the

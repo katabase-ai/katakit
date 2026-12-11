@@ -115,6 +115,10 @@
             "slug": "contributing/development/code-organization"
           },
           {
+            "label": "React package styling",
+            "slug": "contributing/development/react-styling"
+          },
+          {
             "label": "Scripts and Commands",
             "slug": "contributing/development/scripts-and-commands"
           },
@@ -140,7 +144,25 @@
     "children": [
       {
         "label": "@katakit/core",
-        "slug": "reference/core"
+        "slug": "reference/core",
+        "children": [
+          {
+            "label": "makeKatakit",
+            "slug": "reference/core/make-katakit"
+          },
+          {
+            "label": "makeKatakitPlugin",
+            "slug": "reference/core/plugins"
+          },
+          {
+            "label": "makeEffect",
+            "slug": "reference/core/effects"
+          },
+          {
+            "label": "Reactive helpers",
+            "slug": "reference/core/reactive-helpers"
+          }
+        ]
       },
       {
         "label": "@katakit/persistence",

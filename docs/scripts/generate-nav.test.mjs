@@ -64,6 +64,7 @@ test('navigation follows the section order and uses directory READMEs as landing
           children: [
             { label: 'Agent skills', slug: 'contributing/development/agent-skills' },
             { label: 'Code organization', slug: 'contributing/development/code-organization' },
+            { label: 'React package styling', slug: 'contributing/development/react-styling' },
             {
               label: 'Scripts and Commands',
               slug: 'contributing/development/scripts-and-commands',
@@ -79,7 +80,16 @@ test('navigation follows the section order and uses directory READMEs as landing
       label: 'Reference',
       slug: 'reference',
       children: [
-        { label: '@katakit/core', slug: 'reference/core' },
+        {
+          label: '@katakit/core',
+          slug: 'reference/core',
+          children: [
+            { label: 'makeKatakit', slug: 'reference/core/make-katakit' },
+            { label: 'makeKatakitPlugin', slug: 'reference/core/plugins' },
+            { label: 'makeEffect', slug: 'reference/core/effects' },
+            { label: 'Reactive helpers', slug: 'reference/core/reactive-helpers' },
+          ],
+        },
         { label: '@katakit/persistence', slug: 'reference/plugins/persistence' },
         {
           label: '@katakit/react',

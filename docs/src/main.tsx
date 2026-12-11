@@ -388,6 +388,105 @@ const Page = () => {
   const { _splat: slug = '' } = pageRoute.useParams();
   const source = pages[slug];
   const sourcePath = landingPages.has(slug) ? `${slug}/README.md` : `${slug}.md`;
+  useEffect(() => {
+    let frame = 0;
+    let hideTimer = 0;
+    let pinnedCard: HTMLElement | null = null;
+    const cardFor = (trigger: HTMLElement) =>
+      document.getElementById(trigger.getAttribute('popovertarget') ?? '');
+    const triggerFor = (card: HTMLElement) =>
+      card.previousElementSibling?.querySelector<HTMLElement>('.docs-maturity-trigger');
+    const cancelHide = () => {
+      window.clearTimeout(hideTimer);
+      hideTimer = 0;
+    };
+    const hoveredPart = (target: EventTarget | null) => {
+      if (!(target instanceof Element)) return null;
+      const trigger = target.closest<HTMLElement>('.docs-maturity-trigger');
+      const card = trigger
+        ? cardFor(trigger)
+        : target.closest<HTMLElement>('.docs-maturity-popover');
+      return card ? { card, trigger: trigger ?? triggerFor(card) } : null;
+    };
+    const onPointerOver = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+      const part = hoveredPart(event.target);
+      if (!part) return;
+      cancelHide();
+      if (part.trigger?.contains(event.target as Node) && !part.card.matches(':popover-open'))
+        part.card.showPopover();
+    };
+    const onPointerOut = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+      const part = hoveredPart(event.target);
+      if (!part || !part.card.matches(':popover-open')) return;
+      if (
+        event.relatedTarget instanceof Node &&
+        (part.card.contains(event.relatedTarget) || part.trigger?.contains(event.relatedTarget))
+      )
+        return;
+      cancelHide();
+      // The caret sits in a small gap between the pill and card; allow crossing it.
+      hideTimer = window.setTimeout(() => {
+        if (part.card.isConnected && part.card !== pinnedCard) part.card.hidePopover();
+      }, 180);
+    };
+    const onClick = (event: MouseEvent) => {
+      if (!(event.target instanceof Element)) return;
+      const trigger = event.target.closest<HTMLElement>('.docs-maturity-trigger');
+      const card = trigger && cardFor(trigger);
+      if (!card) return;
+      cancelHide();
+      if (card.matches(':popover-open') && pinnedCard !== card) {
+        // Clicking a hover-open card pins it instead of toggling it shut.
+        event.preventDefault();
+        pinnedCard = card;
+      } else {
+        pinnedCard = pinnedCard === card ? null : card;
+      }
+    };
+    const onToggle = (event: Event) => {
+      if (event.target === pinnedCard && (event as ToggleEvent).newState === 'closed')
+        pinnedCard = null;
+      positionCarets();
+    };
+    const positionCarets = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        for (const card of document.querySelectorAll<HTMLElement>(
+          '.docs-maturity-popover:popover-open'
+        )) {
+          const trigger =
+            card.previousElementSibling?.querySelector<HTMLElement>('.docs-maturity-trigger');
+          if (!trigger) continue;
+          const popoverBounds = card.getBoundingClientRect();
+          const triggerBounds = trigger.getBoundingClientRect();
+          card.dataset.side = popoverBounds.bottom <= triggerBounds.top ? 'top' : 'bottom';
+          const caretX = triggerBounds.left + triggerBounds.width / 2 - popoverBounds.left;
+          card.style.setProperty(
+            '--maturity-caret-x',
+            `${Math.max(12, Math.min(popoverBounds.width - 12, caretX))}px`
+          );
+        }
+      });
+    };
+    document.addEventListener('pointerover', onPointerOver);
+    document.addEventListener('pointerout', onPointerOut);
+    document.addEventListener('click', onClick);
+    document.addEventListener('toggle', onToggle, true);
+    window.addEventListener('resize', positionCarets);
+    window.addEventListener('scroll', positionCarets, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      cancelHide();
+      document.removeEventListener('pointerover', onPointerOver);
+      document.removeEventListener('pointerout', onPointerOut);
+      document.removeEventListener('click', onClick);
+      document.removeEventListener('toggle', onToggle, true);
+      window.removeEventListener('resize', positionCarets);
+      window.removeEventListener('scroll', positionCarets, true);
+    };
+  }, [slug]);
   if (!source)
     return (
       <article className="prose">
@@ -406,7 +505,8 @@ const Page = () => {
             {
               sourceHref: `https://github.com/katabase-ai/katakit/blob/main/docs/pages/${sourcePath}`,
               markdownHref: markdownUrls[`../pages/${sourcePath}`],
-              maturity: source.maturity,
+              documentationMaturity: source.documentationMaturity,
+              featureMaturity: source.featureMaturity,
             },
           ],
         ]}
