@@ -1,10 +1,12 @@
 # Reference
 
-Use Reference to configure a building block, look up its methods and observables, or check who owns its resources. For a walkthrough that combines these pieces, follow the [Tutorial](../concepts/README.md).
+Use Reference to configure a building block, look up its methods and observables,
+or check who owns its resources. For a walkthrough that combines these pieces,
+follow the [Tutorial](../concepts/README.md). For guidance on designing events,
+projections, session boundaries, and replay-safe live work, see
+[Event Sourcing](../event-sourcing/README.md).
 
-- [Event Sourcing](../event-sourcing/README.md): design events, projections, session boundaries, and replay-safe live work.
-- [@katakit/core](core.md): framework-independent runtime, plugin composition, and built-in event history.
-- [Built-in event log](core.md#built-in-event-log): replayable in-memory history.
+- [@katakit/core](core.md): framework-independent runtime, plugin composition, and [built-in event history](core.md#built-in-event-log).
 - [@katakit/persistence](plugins/persistence.md): append new events to application-owned storage.
 - [@katakit/react](react/README.md): reusable React widgets, runtime hooks, and the development-only observable timeline. Start with [Developer widgets](../developer-widgets.md) for the widget concept.
 - [@katakit/transcript-ingestion](plugins/transcript-ingestion.md): build live conversations from supplied text.
