@@ -110,13 +110,24 @@ test('navigation follows the section order and uses directory READMEs as landing
           slug: 'reference/plugins/transcript-ingestion',
           children: [
             {
-              label: 'Segments and event history',
-              slug: 'reference/plugins/transcript-ingestion/segments',
+              label: 'makeTranscriptIngestionPlugin',
+              slug: 'reference/plugins/transcript-ingestion/make-transcript-ingestion-plugin',
             },
-            { label: 'Conversation turns', slug: 'reference/plugins/transcript-ingestion/turns' },
             {
-              label: 'Words and transcript chunks',
-              slug: 'reference/plugins/transcript-ingestion/words-and-chunks',
+              label: 'TranscriptionSegment',
+              slug: 'reference/plugins/transcript-ingestion/transcription-segment',
+            },
+            {
+              label: 'ConversationTurn',
+              slug: 'reference/plugins/transcript-ingestion/conversation-turn',
+            },
+            {
+              label: 'extractWordsFromSegment',
+              slug: 'reference/plugins/transcript-ingestion/extract-words-from-segment',
+            },
+            {
+              label: 'chunkifyTranscript',
+              slug: 'reference/plugins/transcript-ingestion/chunkify-transcript',
             },
           ],
         },
@@ -124,9 +135,18 @@ test('navigation follows the section order and uses directory READMEs as landing
           label: '@katakit/transcription',
           slug: 'reference/transcription',
           children: [
-            { label: 'Microphone input', slug: 'reference/transcription/microphone' },
-            { label: 'Transcribers and listeners', slug: 'reference/transcription/transcribers' },
-            { label: 'Moonshine adapter', slug: 'reference/transcription/moonshine' },
+            {
+              label: 'createMicrophoneStream',
+              slug: 'reference/transcription/create-microphone-stream',
+            },
+            { label: 'useMicrophone', slug: 'reference/transcription/use-microphone' },
+            { label: 'TranscriberAdapter', slug: 'reference/transcription/transcriber-adapter' },
+            { label: 'useTranscriber', slug: 'reference/transcription/use-transcriber' },
+            {
+              label: 'useTranscriberListeners',
+              slug: 'reference/transcription/use-transcriber-listeners',
+            },
+            { label: 'moonshine', slug: 'reference/transcription/moonshine' },
           ],
         },
       ],

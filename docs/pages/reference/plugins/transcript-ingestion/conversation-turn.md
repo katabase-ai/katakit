@@ -1,4 +1,4 @@
-# Conversation turns
+# ConversationTurn
 
 Finalized segments accumulate into a `pendingConversationTurn$` with combined
 text and the start/end audio times. A turn completes after a pause in
@@ -6,7 +6,7 @@ text and the start/end audio times. A turn completes after a pause in
 turns are recorded as `conversationTurnAdded` events and appear on
 `conversationTurns$` and `collectedConversationTurns$`.
 
-Set the silence interval when making the plugin:
+Set the silence interval when creating the plugin:
 
 ```ts
 import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
@@ -35,5 +35,7 @@ before closing the receiving runtime. The current Moonshine adapter does not
 acknowledge that all results have been delivered when `stop()` returns; do not
 rely on that call alone as a drain guarantee. On replay, projections reconstruct
 the pending or completed state from recorded events without creating a new
-timer or a replacement turn ID. See [segments and event history](segments.md)
-for the accepted events and their projections.
+timer or a replacement turn ID. See [`TranscriptionSegment`](transcription-segment.md)
+for accepted text and
+[`makeTranscriptIngestionPlugin`](make-transcript-ingestion-plugin.md#replay-and-storage)
+for the replay and storage contract.

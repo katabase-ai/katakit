@@ -22,8 +22,8 @@ and audio timestamps for each accepted final segment, and decides what to do
 with provisional text. Recognizer notifications are transient pub/sub
 messages; `transcriptionSegmentAdded`, `provisionalTranscriptionSegmentAdded`,
 and `conversationTurnAdded` are **recorded Katakit events**. See
-[segments and event history](transcript-ingestion/segments.md) for the methods,
-projections, and replay contract.
+[`makeTranscriptIngestionPlugin`](transcript-ingestion/make-transcript-ingestion-plugin.md)
+for setup, observables, and replay.
 
 ## Connect recognized text
 
@@ -68,15 +68,18 @@ once when each result is accepted; if a producer can resend a final result,
 deduplicate it before this call instead of generating a new ID for the resend.
 Unmount the listener before stopping or replacing its runtime. Do not assume
 that the current Moonshine adapter's `stop()` has acknowledged a complete
-drain; see [transcriber lifecycle](../transcription/transcribers.md#direct-adapter-use-and-limits).
+drain; see [adapter lifecycle](../transcription/transcriber-adapter.md#direct-adapter-use-and-limits).
 
 ## Choose the next page
 
 - <a id="configuration"></a><a id="methods"></a>
-  <a id="events-and-observables"></a>[Segments and event history](transcript-ingestion/segments.md)
-  covers input methods, event types, projections, and replay.
-- [Conversation turns](transcript-ingestion/turns.md) covers silence-based
-  grouping, shutdown, and pending turns.
+  <a id="events-and-observables"></a>[`makeTranscriptIngestionPlugin`](transcript-ingestion/make-transcript-ingestion-plugin.md)
+  covers setup, methods, observables, and replay.
+- [`TranscriptionSegment`](transcript-ingestion/transcription-segment.md) covers
+  finalized input, IDs, and provisional events.
+- [`ConversationTurn`](transcript-ingestion/conversation-turn.md) covers
+  silence-based grouping, shutdown, and pending turns.
 - <a id="word-timestamps-and-transcript-chunks"></a>
-  [Words and transcript chunks](transcript-ingestion/words-and-chunks.md) covers
-  estimated word times and streaming chunks for downstream consumers.
+  [`extractWordsFromSegment`](transcript-ingestion/extract-words-from-segment.md)
+  estimates word timestamps; [`chunkifyTranscript`](transcript-ingestion/chunkify-transcript.md)
+  emits non-overlapping chunks for downstream consumers.

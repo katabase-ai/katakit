@@ -15,12 +15,14 @@ microphone or another source                    Moonshine today                 
 ```
 
 An **input source** supplies mono `Float32Array` samples and their sample rate.
-The browser [microphone helper and React hook](transcription/microphone.md)
-provide one such source; an application may supply its own PCM stream. A
-**transcriber adapter** accepts audio chunks for one model and publishes loading,
-recognition, and error notifications. The [transcriber guide](transcription/transcribers.md)
-explains the adapter contract and React ownership; [Moonshine](transcription/moonshine.md)
-is the currently provided adapter.
+The browser [`createMicrophoneStream`](transcription/create-microphone-stream.md)
+and React [`useMicrophone`](transcription/use-microphone.md) provide one such
+source; an application may supply its own PCM stream. A
+[`TranscriberAdapter`](transcription/transcriber-adapter.md) accepts audio chunks
+for one model and publishes transient notifications. In React,
+[`useTranscriber`](transcription/use-transcriber.md) manages its lifetime and
+[`useTranscriberListeners`](transcription/use-transcriber-listeners.md) connects
+consumers. [`moonshine`](transcription/moonshine.md) is the currently provided adapter.
 
 Use `@katakit/transcription/browser` for microphone capture,
 `@katakit/transcription/adapters/moonshine` to select a recognizer, and
@@ -37,9 +39,13 @@ conversation turns, it connects the results to
 owns that connection and the Katakit runtime receiving results; neither the
 recognizer nor the plugin implicitly owns the other.
 
-Start with <a id="browser-capture"></a>[microphone input](transcription/microphone.md),
-then <a id="react-ownership"></a>[transcribers and listeners](transcription/transcribers.md),
-and finally the <a id="moonshine"></a>[Moonshine-specific setup](transcription/moonshine.md).
+Start with <a id="browser-capture"></a>[`createMicrophoneStream`](transcription/create-microphone-stream.md)
+or [`useMicrophone`](transcription/use-microphone.md), then
+<a id="react-ownership"></a>[`useTranscriber`](transcription/use-transcriber.md)
+and [`useTranscriberListeners`](transcription/use-transcriber-listeners.md).
+See [`TranscriberAdapter`](transcription/transcriber-adapter.md) for direct
+integration and <a id="moonshine"></a>[`moonshine`](transcription/moonshine.md)
+for the provided model.
 The package
 [README](https://github.com/katabase-ai/katakit/blob/main/pkgs/transcription/README.md)
 lists its public entry points.

@@ -1,4 +1,4 @@
-# Segments and event history
+# TranscriptionSegment
 
 The plugin accepts source-neutral text. A finalized `TranscriptionSegment`
 contains `{ id, text, speaker, startMs, endMs }`; `startMs` and `endMs` are
@@ -8,11 +8,10 @@ emits text and times but no application ID or speaker. Adapt these values at
 the [application connection](../transcript-ingestion.md#connect-recognized-text),
 not inside the ingestion plugin.
 
-## Methods and recorded events
+## Accept finalized and provisional text
 
-Create the plugin with `makeTranscriptIngestionPlugin({ turnSilenceMs? })`,
-register `Transcript.configure({})`, and retrieve its methods from the running
-runtime:
+Create a plugin with [`makeTranscriptIngestionPlugin`](make-transcript-ingestion-plugin.md),
+register `Transcript.configure({})`, and retrieve its methods from the running runtime:
 
 ```ts
 import { makeKatakit } from '@katakit/core';
@@ -40,30 +39,23 @@ should decide deliberately which provisional revisions to admit.
 
 `ingestTranscriptionSegment(segment)` records a
 `transcriptionSegmentAdded` event with the supplied fields and restarts the
-[turn-silence timer](turns.md). It does not deduplicate repeated finals. The
+[turn-silence timer](conversation-turn.md). It does not deduplicate repeated finals. The
 producer must recognize retransmissions before calling it, or both copies
 become application facts. The plugin records completed turns as
 `conversationTurnAdded` events. These three types form
 `TranscriptIngestionEvent`; each recorded event receives core's `meta.seq`
 and `meta.timestamp`.
 
-## Read the transcript
+## Read segments
 
-`running.getObservables(Transcript)` provides:
+`running.getObservables(Transcript)` provides `transcriptionSegments$` and
+`provisionalTranscriptionSegments$` for individual payload deliveries,
+including replayed ones. `collectedTranscriptionSegments$` holds the finalized
+segments as an array; use `.get()` to read its current snapshot.
+`provisionalTranscriptionSegment$` holds the current draft, initially `null`.
+The draft becomes `null` when a final segment or completed turn arrives.
 
-- `transcriptionSegments$`, `provisionalTranscriptionSegments$`, and
-  `conversationTurns$`: individual payload deliveries, including replayed ones.
-- `collectedTranscriptionSegments$` and `collectedConversationTurns$`: arrays
-  of finalized segments and completed turns, respectively. Use `.get()` to
-  read the current snapshot.
-- `provisionalTranscriptionSegment$` and `pendingConversationTurn$`: the
-  current draft and in-progress turn, initially `null`.
-
-Use core's `skipReplay()` for effects that should run only on newly accepted
-events. The event log is the authority for transcript content; views read
-these projections rather than maintaining a second writable transcript.
-Pass complete recorded history as `existingEvents` to `makeKatakit` to
-reconstruct them. Replay preserves recorded turn IDs and does not start the
-turn-silence timer or call a recognizer. [Persistence](../persistence.md)
-covers application-owned storage, while [conversation turns](turns.md)
-explains completion at shutdown.
+The event log is the authority for transcript content. See
+[`makeTranscriptIngestionPlugin`](make-transcript-ingestion-plugin.md#replay-and-storage)
+for replay and storage, and [`ConversationTurn`](conversation-turn.md) for
+the pending and completed turn projections.

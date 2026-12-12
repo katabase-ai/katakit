@@ -1,4 +1,4 @@
-# Moonshine adapter
+# moonshine
 
 `moonshine({ arch })` from `@katakit/transcription/adapters/moonshine`
 configures one English streaming recognizer. The available architecture names
@@ -45,7 +45,8 @@ missing permission, unsupported environment, blocked resource, or model
 failure needs an application-level error path; the present React state does
 not provide a full error contract.
 
-See [microphone input](microphone.md) for permission and source lifetime, and
-[transcribers](transcribers.md) for listener and worker ownership. An
+See [`createMicrophoneStream`](create-microphone-stream.md) or
+[`useMicrophone`](use-microphone.md) for capture and permission, and
+[`TranscriberAdapter`](transcriber-adapter.md) for listener and worker ownership. An
 application with its own PCM source can use the same adapter without a
 microphone.

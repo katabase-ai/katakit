@@ -42,8 +42,21 @@ const clientStarters = [
 // These package overviews retain their existing .md URLs while their reference
 // details live in a same-named directory. Order the details by learning path.
 const referenceDetailsOrder = {
-  transcription: ['microphone.md', 'transcribers.md', 'moonshine.md'],
-  'transcript-ingestion': ['segments.md', 'turns.md', 'words-and-chunks.md'],
+  transcription: [
+    'create-microphone-stream.md',
+    'use-microphone.md',
+    'transcriber-adapter.md',
+    'use-transcriber.md',
+    'use-transcriber-listeners.md',
+    'moonshine.md',
+  ],
+  'transcript-ingestion': [
+    'make-transcript-ingestion-plugin.md',
+    'transcription-segment.md',
+    'conversation-turn.md',
+    'extract-words-from-segment.md',
+    'chunkify-transcript.md',
+  ],
 };
 const hasReferenceDetails = (directory, name) =>
   (directory === join(pages, 'reference') && name === 'transcription') ||
