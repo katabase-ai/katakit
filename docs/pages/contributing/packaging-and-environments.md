@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Packaging and environments
 
 Katakit demos should be easy to run on your own and easy to try in the gallery.
