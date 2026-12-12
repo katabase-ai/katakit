@@ -1,6 +1,7 @@
 import { Emitter } from 'mitt';
 import { TranscriberAdapter, TranscriberEvents } from '../adapters/adapter';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { captureTraceEnabled, traceCapture } from '../captureTrace';
 
 export type TranscriberState =
   | { status: 'idle' }
@@ -27,20 +28,30 @@ export const useTranscriber = <T extends TranscriberEvents>({
 
   const attachStream = async (reader: ReadableStreamDefaultReader<any>) => {
     if (sampleRate === undefined) {
+      traceCapture('transcriber.stream.missing-sample-rate');
       throw new Error('sampleRate is required');
     }
 
+    traceCapture('transcriber.stream.attached', { sampleRate });
+    const traceAudio = captureTraceEnabled();
+    let chunks = 0;
     while (true) {
       const { done, value } = await reader.read();
-      if (done) break;
+      if (done) {
+        traceCapture('transcriber.stream.ended', { chunks });
+        break;
+      }
       if (value) {
+        chunks++;
+        if (traceAudio && (chunks === 1 || chunks % 200 === 0))
+          traceCapture('transcriber.stream.chunk', { chunks, samples: value.length });
         adapterMemo.addAudioChunk(value, sampleRate);
       }
     }
   };
 
   const startAdapter = async () => {
-    console.log('Starting adapter');
+    traceCapture('transcriber.adapter.start');
     (adapterMemo.emitter as Emitter<TranscriberEvents>).on('loading', data => {
       const progress = data.loaded / data.total;
       // TODO: this isn't entirely correct, but it's hard to fix
@@ -53,6 +64,7 @@ export const useTranscriber = <T extends TranscriberEvents>({
     });
 
     await adapterMemo.start();
+    traceCapture('transcriber.adapter.started');
   };
 
   // prevent react strict mode
@@ -60,12 +72,16 @@ export const useTranscriber = <T extends TranscriberEvents>({
   const adapterStarted = useRef(false);
 
   useEffect(() => {
-    if (adapterStarted.current) return;
+    if (adapterStarted.current) {
+      traceCapture('transcriber.adapter.start.skipped');
+      return;
+    }
     adapterStarted.current = true;
 
     startAdapter();
 
     return () => {
+      traceCapture('transcriber.adapter.cleanup');
       adapterMemo.stop();
       // reset this for the case of changing the adapter
       adapterStarted.current = false;
@@ -79,12 +95,14 @@ export const useTranscriber = <T extends TranscriberEvents>({
   // there's probably a cleaner way
   useEffect(() => {
     if (!input || state.status !== 'active' || streamAttached.current) return;
+    traceCapture('transcriber.stream.effect', { status: state.status, hasInput: !!input });
     streamAttached.current = true;
 
     const reader = input.getReader();
     attachStream(reader);
 
     return () => {
+      traceCapture('transcriber.stream.cleanup');
       reader.cancel();
       streamAttached.current = false;
     };
