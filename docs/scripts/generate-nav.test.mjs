@@ -105,8 +105,50 @@ test('navigation follows the section order and uses directory READMEs as landing
             { label: 'TranscriptTurns', slug: 'reference/react/transcript-turns' },
           ],
         },
-        { label: '@katakit/transcript-ingestion', slug: 'reference/plugins/transcript-ingestion' },
-        { label: '@katakit/transcription', slug: 'reference/transcription' },
+        {
+          label: '@katakit/transcript-ingestion',
+          slug: 'reference/plugins/transcript-ingestion',
+          children: [
+            {
+              label: 'makeTranscriptIngestionPlugin',
+              slug: 'reference/plugins/transcript-ingestion/make-transcript-ingestion-plugin',
+            },
+            {
+              label: 'TranscriptionSegment',
+              slug: 'reference/plugins/transcript-ingestion/transcription-segment',
+            },
+            {
+              label: 'ConversationTurn',
+              slug: 'reference/plugins/transcript-ingestion/conversation-turn',
+            },
+            {
+              label: 'extractWordsFromSegment',
+              slug: 'reference/plugins/transcript-ingestion/extract-words-from-segment',
+            },
+            {
+              label: 'chunkifyTranscript',
+              slug: 'reference/plugins/transcript-ingestion/chunkify-transcript',
+            },
+          ],
+        },
+        {
+          label: '@katakit/transcription',
+          slug: 'reference/transcription',
+          children: [
+            {
+              label: 'createMicrophoneStream',
+              slug: 'reference/transcription/create-microphone-stream',
+            },
+            { label: 'useMicrophone', slug: 'reference/transcription/use-microphone' },
+            { label: 'TranscriberAdapter', slug: 'reference/transcription/transcriber-adapter' },
+            { label: 'useTranscriber', slug: 'reference/transcription/use-transcriber' },
+            {
+              label: 'useTranscriberListeners',
+              slug: 'reference/transcription/use-transcriber-listeners',
+            },
+            { label: 'moonshine', slug: 'reference/transcription/moonshine' },
+          ],
+        },
       ],
     },
   ]);
