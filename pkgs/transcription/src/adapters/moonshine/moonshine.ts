@@ -59,10 +59,14 @@ export const moonshine = ({
 
   const emitter = mitt<MoonshineEvents>();
 
-  let worker: Worker;
+  let worker: Worker | undefined;
+  let generation = 0;
 
   const start = async () => {
+    // A stop during the async import must not create a worker after cleanup.
+    const currentGeneration = ++generation;
     const { default: MoonshineWorker } = await import('./moonshine.worker?worker&inline');
+    if (currentGeneration !== generation) return;
 
     worker = new MoonshineWorker();
 
@@ -74,11 +78,13 @@ export const moonshine = ({
   };
 
   const addAudioChunk = (chunk: Float32Array, sampleRate: number) => {
-    worker.postMessage({ type: 'addAudioChunk', chunk, sampleRate } satisfies ReqMessage);
+    worker?.postMessage({ type: 'addAudioChunk', chunk, sampleRate } satisfies ReqMessage);
   };
 
   const stop = () => {
-    worker.postMessage({ type: 'stop' } satisfies ReqMessage);
+    generation++;
+    worker?.postMessage({ type: 'stop' } satisfies ReqMessage);
+    worker = undefined;
   };
 
   const key = JSON.stringify({ arch });
