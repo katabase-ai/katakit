@@ -58,8 +58,11 @@ export const moonshine = ({
   };
 
   const stop = async () => {
-    await remote.stop();
-    worker.terminate();
+    try {
+      await remote.stop();
+    } finally {
+      worker.terminate();
+    }
   };
 
   const key = JSON.stringify({ arch });

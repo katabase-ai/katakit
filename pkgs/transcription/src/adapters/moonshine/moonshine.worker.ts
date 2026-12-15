@@ -34,6 +34,7 @@ const loadTranscriber = async (arch: ModelArch) => {
   });
 
   const awaitedTranscriber = await transcriber;
+  transcriber = awaitedTranscriber;
 
   awaitedTranscriber.addListener({
     onLineStarted: ({ line }) =>
