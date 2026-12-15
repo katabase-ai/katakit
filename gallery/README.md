@@ -1,7 +1,7 @@
 # Demo gallery
 
 `gallery/` is the repository's gallery host, separate from the feature demos under
-`examples/demos/`. The local development server serves editable demos from
+`examples/demos/`. The local development server and hosted PR previews use editable demos from
 `internal/examples/demos/`; normal builds and gallery copies compose public demo
 source. It supplies shared host behavior.
 
@@ -281,10 +281,10 @@ start capture/inference, retain inactive demos, or change individual games.
 ## Shared input and separate demo runtimes
 
 Mount `GallerySpeechProvider` once above the route outlet. It owns capture, recognition,
-and the inference-settings provider. In the workspace dev server the adapters in
+and the inference-settings provider. In the workspace dev server and PR previews the adapters in
 `development/` connect editable demos to Moonshine streaming through `useMicrophone` and
 `useTranscriber`. Pause releases capture and clears the draft; the recognizer does not
-force unfinished speech to finalize. Production builds and `examples:copy gallery`
+force unfinished speech to finalize. Ordinary builds and `examples:copy gallery`
 pair the public demo snapshots with the gallery’s pinned transcription package.
 The same footer sits at the bottom
 of the shared sidebar in both modes, outside demo navigation, and becomes a measured bottom strip on phones.
@@ -485,6 +485,19 @@ source SHA and actual built library dependencies, test released versions when se
 one React runtime. Gallery-only source updates do not require a library release.
 
 ## Hosted PR previews
+
+The workflow builds with `--mode pr-preview` to review the branch's editable demos,
+capture adapters, and workspace packages together. Reproduce that build from a Katakit checkout:
+
+```sh
+pnpm build:pkgs
+VITE_GALLERY_DEV_MODE=true pnpm -F @katakit/gallery build --mode pr-preview
+pnpm -F @katakit/gallery preview
+```
+
+The mode selects the source at build time. The developer flag and the header's Preview
+toggle control the interface and connection policy independently. **Get the code** still
+points to the public snapshot on `main`.
 
 GitHub Actions builds this same Start app and deploys its generated Worker configuration at
 `dist/server/wrangler.json`, including `dist/client/` and `transcription-assets/`. Direct demo

@@ -27,10 +27,10 @@ under `internal/examples/shared/`; promotion inlines those files into public sna
 Other symlinks remain prohibited. A feature demo or starter must not import sibling
 examples or files elsewhere in the repository.
 
-The root `gallery/` host is an explicit composition exception: its development server uses
-editable demos, while normal builds use public copies. It imports public demo `src/`
-directories and plain internal CSS; development-only resolution redirects these imports to
-the internal demos. Its copy workflow carries public inputs as regular files and
+The root `gallery/` host is an explicit composition exception. It imports public demo `src/`
+directories and plain internal CSS. The development server and PR preview builds redirect
+demo imports to editable demos and resolve Katakit packages from the workspace. Normal
+builds use public snapshots. The copy workflow carries public inputs as regular files and
 rewrites the copied imports. When adding another gallery source input, update the gallery's
 own dependencies, the copy inputs in `scripts/copy-example.mjs`, and the corresponding narrow
 allowance in `scripts/check-structure.mjs`, then verify a standalone gallery copy.
