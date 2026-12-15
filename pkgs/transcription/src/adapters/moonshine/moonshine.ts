@@ -1,5 +1,13 @@
 import mitt from 'mitt';
-import { TranscriberAdapter } from '../adapter';
+import {
+  GenericErrorEvent,
+  LoadingEvent,
+  ProvisionalSegmentEvent,
+  SegmentEvent,
+  TranscriberAdapter,
+} from '../adapter';
+import { wrap, Remote } from 'comlink';
+import { type MoonshineWorkerApi } from './moonshine.worker';
 
 type InternalModelArch = 2 | 4 | 5;
 
@@ -9,46 +17,16 @@ const modelArchMap = {
   tiny: 2,
   small: 4,
   medium: 5,
-};
+} satisfies Record<MoonshineModelArch, InternalModelArch>;
 
-export type ReqMessage =
-  | {
-      type: 'load';
-      arch: InternalModelArch;
-    }
-  | {
-      type: 'addAudioChunk';
-      chunk: Float32Array;
-      sampleRate: number;
-    }
-  | {
-      type: 'stop';
-    };
+export type MoonshineEvents = LoadingEvent &
+  ProvisionalSegmentEvent &
+  SegmentEvent &
+  GenericErrorEvent;
 
-export type ResMessage =
-  | {
-      type: 'loading';
-      loaded: number;
-      total: number;
-    }
-  | {
-      type: 'provisionalSegment';
-      text: string;
-    }
-  | {
-      type: 'segment';
-      text: string;
-      startMs: number;
-      endMs: number;
-    }
-  | {
-      type: 'error';
-      error: Error;
-    };
-
-export type MoonshineEvents = {
-  [M in ResMessage as M['type']]: Omit<M, 'type'>;
-};
+export type MoonshineWorkerMessage = {
+  [K in keyof MoonshineEvents]: { type: K } & MoonshineEvents[K];
+}[keyof MoonshineEvents];
 
 export const moonshine = ({
   arch,
@@ -60,25 +38,28 @@ export const moonshine = ({
   const emitter = mitt<MoonshineEvents>();
 
   let worker: Worker;
+  let remote: Remote<MoonshineWorkerApi>;
 
   const start = async () => {
     const { default: MoonshineWorker } = await import('./moonshine.worker?worker&inline');
 
     worker = new MoonshineWorker();
-
-    worker.onmessage = ({ data }: MessageEvent<ResMessage>) => {
+    worker.onmessage = ({ data }: MessageEvent<MoonshineWorkerMessage>) => {
       const { type: _type, ...payload } = data;
       emitter.emit(data.type, payload);
     };
-    worker.postMessage({ type: 'load', arch: modelArch as any } satisfies ReqMessage);
+
+    remote = wrap<MoonshineWorkerApi>(worker);
+    await remote.loadTranscriber(modelArch as any);
   };
 
   const addAudioChunk = (chunk: Float32Array, sampleRate: number) => {
-    worker.postMessage({ type: 'addAudioChunk', chunk, sampleRate } satisfies ReqMessage);
+    remote.addAudioChunk(chunk, sampleRate);
   };
 
-  const stop = () => {
-    worker.postMessage({ type: 'stop' } satisfies ReqMessage);
+  const stop = async () => {
+    await remote.stop();
+    worker.terminate();
   };
 
   const key = JSON.stringify({ arch });
