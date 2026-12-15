@@ -43,6 +43,14 @@ export const moonshine = ({
   const start = async () => {
     const { default: MoonshineWorker } = await import('./moonshine.worker?worker&inline');
 
+    // TEST-ONLY: widen the pre-worker cleanup window on the temporary preview branch.
+    if (
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).has('startRaceDelay')
+    ) {
+      await new Promise<void>(resolve => window.setTimeout(resolve, 3_000));
+    }
+
     worker = new MoonshineWorker();
     worker.onmessage = ({ data }: MessageEvent<MoonshineWorkerMessage>) => {
       const { type: _type, workerMessage, ...payload } = data;
