@@ -28,7 +28,12 @@ const loadTranscriber = async (arch: ModelArch) => {
     modelArch: arch,
     onProgress: (loaded, total) => {
       if (total) {
-        self.postMessage({ type: 'loading', loaded, total } satisfies MoonshineWorkerMessage);
+        self.postMessage({
+          workerMessage: true,
+          type: 'loading',
+          loaded,
+          total,
+        } satisfies MoonshineWorkerMessage);
       }
     },
   });
@@ -39,23 +44,30 @@ const loadTranscriber = async (arch: ModelArch) => {
   awaitedTranscriber.addListener({
     onLineStarted: ({ line }) =>
       self.postMessage({
+        workerMessage: true,
         type: 'provisionalSegment',
         text: line.text,
       } satisfies MoonshineWorkerMessage),
     onLineTextChanged: ({ line }) =>
       self.postMessage({
+        workerMessage: true,
         type: 'provisionalSegment',
         text: line.text,
       } satisfies MoonshineWorkerMessage),
     onLineCompleted: ({ line }) =>
       self.postMessage({
+        workerMessage: true,
         type: 'segment',
         text: line.text,
         startMs: line.startTime * 1000,
         endMs: (line.startTime + line.duration) * 1000,
       } satisfies MoonshineWorkerMessage),
     onError: ({ error }) =>
-      self.postMessage({ type: 'error', error } satisfies MoonshineWorkerMessage),
+      self.postMessage({
+        workerMessage: true,
+        type: 'error',
+        error,
+      } satisfies MoonshineWorkerMessage),
   });
 
   awaitedTranscriber.start();

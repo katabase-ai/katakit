@@ -25,7 +25,7 @@ export type MoonshineEvents = LoadingEvent &
   GenericErrorEvent;
 
 export type MoonshineWorkerMessage = {
-  [K in keyof MoonshineEvents]: { type: K } & MoonshineEvents[K];
+  [K in keyof MoonshineEvents]: { type: K; workerMessage: true } & MoonshineEvents[K];
 }[keyof MoonshineEvents];
 
 export const moonshine = ({
@@ -45,7 +45,9 @@ export const moonshine = ({
 
     worker = new MoonshineWorker();
     worker.onmessage = ({ data }: MessageEvent<MoonshineWorkerMessage>) => {
-      const { type: _type, ...payload } = data;
+      const { type: _type, workerMessage, ...payload } = data;
+      // workerMessage is false for messages sent by Comlink
+      if (!workerMessage) return;
       emitter.emit(data.type, payload);
     };
 
@@ -53,10 +55,15 @@ export const moonshine = ({
     await remote.loadTranscriber(modelArch as any);
   };
 
-  const addAudioChunk = (chunk: Float32Array, sampleRate: number) => {
-    remote.addAudioChunk(chunk, sampleRate);
+  const addAudioChunk = async (chunk: Float32Array, sampleRate: number) => {
+    await remote.addAudioChunk(chunk, sampleRate);
   };
 
+  /**
+   * TODO: Make stop safe during startup and on repeated calls. If the worker
+   * import is still pending, cancel startup so it cannot leave a worker running.
+   * If the model is loading, allow shutdown without waiting for the download.
+   */
   const stop = async () => {
     try {
       await remote.stop();

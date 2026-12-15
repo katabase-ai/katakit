@@ -32,7 +32,7 @@ The architecture names select streaming models. Moonshine 0.1.6's English catalo
 
 Subscribe to `adapter.emitter` for `loading` (`loaded`, `total`), `provisionalSegment` (`text`), `segment` (`text`, `startMs`, `endMs`), and `error` (`error`). Final segment times are milliseconds.
 
-`await adapter.start()` starts the worker and requests model loading. It does not confirm that the model is ready. `addAudioChunk(samples, sampleRate)` submits PCM, and `adapter.stop()` asks the worker to stop. There is no acknowledgement that unfinished speech has been finalized. The root entry point exposes the shared adapter types without importing a provider or React.
+`await adapter.start()` waits for the worker to load and start the recognizer. A `loading` event at 100% reports download progress, not readiness. Once startup completes, submit PCM with `adapter.addAudioChunk(samples, sampleRate)`. Keep listeners attached through `await adapter.stop()` to receive any final segments emitted during shutdown. The root entry point exposes the shared adapter types without importing a provider or React.
 
 The browser must support microphone access and AudioWorklet for capture. Serve over HTTPS or localhost. Moonshine imports its WASM SDK from jsDelivr; model weights also download on first use. Its threaded runtime requires cross-origin isolation: configure `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` on the host. Content security policies must allow the inline worker, worklet, SDK, WASM execution, and model downloads.
 

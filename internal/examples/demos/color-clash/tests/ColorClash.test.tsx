@@ -19,7 +19,8 @@ afterEach(() => {
 
 const setup = () => {
   const adapter = moonshine({ arch: 'small' });
-  adapter.start = vi.fn();
+  const startup = Promise.withResolvers<void>();
+  adapter.start = vi.fn(() => startup.promise);
   adapter.stop = vi.fn();
   vi.mocked(moonshine).mockReturnValue(adapter);
   const microphone: ReturnType<typeof useMicrophone> = {
@@ -46,18 +47,21 @@ const setup = () => {
     });
   const progress = (loaded: number) =>
     act(() => adapter.emitter.emit('loading', { loaded, total: 100 }));
-  return { view, adapter, microphone, click, progress };
+  const finishStartup = () => act(async () => startup.resolve());
+  return { view, adapter, microphone, click, progress, finishStartup };
 };
 
 test('permission and loading do not spend round time; speech scores once and expiry releases capture', async () => {
   vi.useFakeTimers();
-  const { view, adapter, microphone, click, progress } = setup();
+  const { view, adapter, microphone, click, progress, finishStartup } = setup();
   progress(42);
   expect(screen.getByRole('status').textContent).toContain('42%');
   act(() => vi.advanceTimersByTime(30000));
   expect(microphone.enable).not.toHaveBeenCalled();
   expect(screen.queryByLabelText(/written in/)).toBeNull();
   progress(100);
+  expect(screen.queryByRole('button', { name: 'Play' })).toBeNull();
+  await finishStartup();
   const permission = Promise.withResolvers<void>();
   vi.mocked(microphone.enable).mockImplementationOnce(async () => {
     await permission.promise;
@@ -91,8 +95,8 @@ test('permission and loading do not spend round time; speech scores once and exp
 });
 
 test('permission denial can be retried without reloading the model', async () => {
-  const { adapter, microphone, click, progress } = setup();
-  progress(100);
+  const { adapter, microphone, click, finishStartup } = setup();
+  await finishStartup();
   vi.mocked(microphone.enable).mockRejectedValueOnce(new DOMException('Denied', 'NotAllowedError'));
   await click('Play');
   expect(screen.getByRole('alert').textContent).toContain('site settings');
@@ -110,8 +114,8 @@ test('cancelling model setup never opens the microphone', async () => {
 });
 
 test('reported recognition errors close the session and retain the provider message', async () => {
-  const { adapter, click, progress } = setup();
-  progress(100);
+  const { adapter, click, finishStartup } = setup();
+  await finishStartup();
   await click('Play');
   act(() => adapter.emitter.emit('error', { error: new Error('Recognition failed') }));
   expect(screen.getByRole('alert').textContent).toBe('Recognition failed');

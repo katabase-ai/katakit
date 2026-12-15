@@ -24,6 +24,8 @@ export const useTranscriber = <T extends TranscriberEvents>({
 
   const [state, setState] = useState<TranscriberState>({ status: 'idle' });
 
+  // TODO: Handle and report failures from start, audio submission, and stop.
+  // Moonshine can reject addAudioChunk even though TranscriberAdapter types it as void.
   const attachStream = async (reader: ReadableStreamDefaultReader<any>) => {
     if (sampleRate === undefined) {
       throw new Error('sampleRate is required');
@@ -38,6 +40,8 @@ export const useTranscriber = <T extends TranscriberEvents>({
     }
   };
 
+  // TODO: Unsubscribe from loading on cleanup and ignore late startup completions
+  // so a previous adapter cannot mark its replacement active.
   const startAdapter = async () => {
     adapterMemo.emitter.on('loading', data => {
       const progress = data.loaded / data.total;
