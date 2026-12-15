@@ -19,5 +19,6 @@ Use [`useObservable(source$)`](../../docs/pages/reference/react/use-observable.m
 to render an array of all values delivered to a component, or
 [`useObservableLatest(source$)`](../../docs/pages/reference/react/use-observable-latest.md)
 to render the latest value from a source that emits immediately on subscription.
-The optional microphone lifecycle hook is available from `@katakit/transcription/react`
-as `useMicrophoneTranscriber`.
+For speech input, use [`useMicrophone` and `useTranscriber`](../../docs/pages/reference/transcription.md#react-ownership)
+from `@katakit/transcription/react`. The microphone owns capture; the transcriber reports
+when the recognizer is ready to accept audio.

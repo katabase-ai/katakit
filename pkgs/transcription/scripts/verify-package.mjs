@@ -30,9 +30,9 @@ try {
   ]);
   for (const entry of Object.values(packed.exports)) assert.ok(!('source' in entry));
 
-  // Model a TypeScript consumer with the runtime dependency, React peer, and React types.
+  // Model a TypeScript consumer with the runtime dependencies, React peer, and React types.
   await mkdir(join(modules, '@types'));
-  for (const name of ['mitt', 'react', '@types/react']) {
+  for (const name of [...Object.keys(packed.dependencies), 'react', '@types/react']) {
     await symlink(
       await realpath(join(root, 'node_modules', name)),
       join(modules, name),

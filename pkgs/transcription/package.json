@@ -62,6 +62,7 @@
     "test:package": "node scripts/verify-package.mjs"
   },
   "dependencies": {
+    "comlink": "^4.4.2",
     "mitt": "^3.0.1"
   },
   "devDependencies": {

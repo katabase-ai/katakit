@@ -281,11 +281,15 @@ start capture/inference, retain inactive demos, or change individual games.
 ## Shared input and separate demo runtimes
 
 Mount `GallerySpeechProvider` once above the route outlet. It owns capture, recognition,
-and the inference-settings provider. In the workspace dev server and PR previews the adapters in
+and the inference-settings provider. On the workspace dev server and in PR previews, the adapters in
 `development/` connect editable demos to Moonshine streaming through `useMicrophone` and
-`useTranscriber`. Pause releases capture and clears the draft; the recognizer does not
-force unfinished speech to finalize. Ordinary builds and `examples:copy gallery`
-pair the public demo snapshots with the gallery’s pinned transcription package.
+`useTranscriber`. The hook's `loading` progress measures the download. Its `active`
+state means Moonshine has started, even if the microphone is off. Pause releases
+capture and clears the draft without calling the Moonshine adapter's `stop()`.
+Changing models or tearing down the host unmounts the hook and requests worker shutdown.
+Ordinary builds and `examples:copy gallery` pair the public demo snapshots with
+the gallery’s pinned transcription package.
+
 The same footer sits at the bottom
 of the shared sidebar in both modes, outside demo navigation, and becomes a measured bottom strip on phones.
 Both modes include a round Settings button. Public Settings (`/settings`) focuses on signup/account
@@ -316,8 +320,10 @@ A demo's own controls stay inside the demo. Get the code and the
 data-handling badge sit at the header's top right, level with the top of the title.
 Models load only after a visitor action. Standalone controls
 remain independent. Navigation retains the loaded model but stops capture.
-Each view acquires a runtime lease. Release keeps the outgoing sink attached until recognition
-has drained, closes the demo session, then permits the next factory to run. The next demo starts idle with no
+Each view acquires a runtime lease. Release keeps the outgoing sink attached until the capture
+adapter finishes stopping, closes the demo session, then permits the next factory to run.
+In workspace development and PR previews, this pauses input without forcing a final segment.
+The next demo starts idle with no
 previous transcript. Hiding the tab stops capture; root teardown disposes the helper. A pending
 start is cancelled through utility disposal so navigation during loading cannot later prompt for a
 microphone. Failed downloads remain visible and retryable.
