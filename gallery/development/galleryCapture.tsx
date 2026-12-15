@@ -45,6 +45,7 @@ export const createGalleryCapture = (
     render(null);
     return error;
   };
+  // Keep the recognizer load on demand so local and PR previews exercise the same Start path.
   const load = () => {
     if (!ready) {
       ready = Promise.withResolvers<void>();
