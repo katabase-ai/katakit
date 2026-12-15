@@ -1,20 +1,27 @@
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { moonshine } from './moonshine';
 import type { ReqMessage, ResMessage } from './moonshine';
 
-const { worker } = vi.hoisted(() => ({
+const { worker, createWorker } = vi.hoisted(() => ({
   worker: {
     onmessage: null as null | ((event: MessageEvent<ResMessage>) => void),
     postMessage: vi.fn<(message: ReqMessage) => void>(),
   },
+  createWorker: vi.fn(),
 }));
 vi.mock('./moonshine.worker?worker&inline', () => ({
   default: class {
     constructor() {
+      createWorker();
       return worker;
     }
   },
 }));
+
+beforeEach(() => {
+  worker.postMessage.mockClear();
+  createWorker.mockClear();
+});
 
 it('sends ordered commands with the original sample rates and routes worker events by type', async () => {
   const transcriber = moonshine({ arch: 'small' });
@@ -49,4 +56,22 @@ it('sends ordered commands with the original sample rates and routes worker even
   expect(provisional).toHaveBeenCalledWith({ text: 'Hi' });
   expect(segment).toHaveBeenCalledWith({ text: 'Hi.', startMs: 500, endMs: 1250 });
   expect(onError).toHaveBeenCalledWith({ error });
+});
+
+it('cancels startup before the worker import completes and allows a later start', async () => {
+  const transcriber = moonshine({ arch: 'small' });
+  const firstStart = transcriber.start();
+  transcriber.stop();
+  await firstStart;
+  expect(createWorker).not.toHaveBeenCalled();
+  expect(worker.postMessage).not.toHaveBeenCalled();
+
+  await transcriber.start();
+  expect(createWorker).toHaveBeenCalledTimes(1);
+  transcriber.stop();
+  transcriber.stop();
+  expect(worker.postMessage.mock.calls.map(([message]) => message)).toEqual([
+    { type: 'load', arch: 4 },
+    { type: 'stop' },
+  ]);
 });
