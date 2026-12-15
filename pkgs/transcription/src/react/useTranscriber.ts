@@ -1,4 +1,3 @@
-import { Emitter } from 'mitt';
 import { TranscriberAdapter, TranscriberEvents } from '../adapters/adapter';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -25,6 +24,8 @@ export const useTranscriber = <T extends TranscriberEvents>({
 
   const [state, setState] = useState<TranscriberState>({ status: 'idle' });
 
+  // TODO: Handle and report failures from start, audio submission, and stop.
+  // Moonshine can reject addAudioChunk even though TranscriberAdapter types it as void.
   const attachStream = async (reader: ReadableStreamDefaultReader<any>) => {
     if (sampleRate === undefined) {
       throw new Error('sampleRate is required');
@@ -39,20 +40,17 @@ export const useTranscriber = <T extends TranscriberEvents>({
     }
   };
 
+  // TODO: Unsubscribe from loading on cleanup and ignore late startup completions
+  // so a previous adapter cannot mark its replacement active.
   const startAdapter = async () => {
-    console.log('Starting adapter');
-    (adapterMemo.emitter as Emitter<TranscriberEvents>).on('loading', data => {
+    adapterMemo.emitter.on('loading', data => {
       const progress = data.loaded / data.total;
-      // TODO: this isn't entirely correct, but it's hard to fix
-      // without an RPC bus
-      if (progress === 1) {
-        setState({ status: 'active' });
-      } else {
-        setState({ status: 'loading', progress });
-      }
+      setState({ status: 'loading', progress });
     });
 
     await adapterMemo.start();
+
+    setState({ status: 'active' });
   };
 
   // prevent react strict mode
@@ -66,7 +64,9 @@ export const useTranscriber = <T extends TranscriberEvents>({
     startAdapter();
 
     return () => {
-      adapterMemo.stop();
+      (async () => {
+        await adapterMemo.stop();
+      })();
       // reset this for the case of changing the adapter
       adapterStarted.current = false;
     };

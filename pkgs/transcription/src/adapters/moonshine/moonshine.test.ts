@@ -1,23 +1,41 @@
+import { expose } from 'comlink';
 import { expect, it, vi } from 'vitest';
-import { moonshine } from './moonshine';
-import type { ReqMessage, ResMessage } from './moonshine';
+import { moonshine, type MoonshineWorkerMessage } from './moonshine';
+import type { MoonshineWorkerApi } from './moonshine.worker';
 
-const { worker } = vi.hoisted(() => ({
-  worker: {
-    onmessage: null as null | ((event: MessageEvent<ResMessage>) => void),
-    postMessage: vi.fn<(message: ReqMessage) => void>(),
-  },
-}));
-vi.mock('./moonshine.worker?worker&inline', () => ({
-  default: class {
-    constructor() {
-      return worker;
-    }
-  },
-}));
+it('sends ordered commands with the original sample rates and routes worker events by type', async ({
+  onTestFinished,
+}) => {
+  const { port1, port2 } = new MessageChannel();
+  const terminate = vi.fn(() => port1.close());
+  vi.doMock('./moonshine.worker?worker&inline', () => ({
+    default: class {
+      constructor() {
+        return Object.assign(port1, { terminate });
+      }
+    },
+  }));
+  onTestFinished(() => {
+    vi.doUnmock('./moonshine.worker?worker&inline');
+    port1.close();
+    port2.close();
+  });
 
-it('sends ordered commands with the original sample rates and routes worker events by type', async () => {
+  const send = (message: MoonshineWorkerMessage) => port2.postMessage(message);
+  const api = {
+    loadTranscriber: vi.fn(async () => {
+      send({ workerMessage: true, type: 'loading', loaded: 1, total: 2 });
+    }),
+    addAudioChunk: vi.fn<MoonshineWorkerApi['addAudioChunk']>(),
+    stop: vi.fn(async () => {
+      send({ workerMessage: true, type: 'segment', text: 'Hi.', startMs: 500, endMs: 1250 });
+    }),
+  } satisfies MoonshineWorkerApi;
+  expose(api, port2);
+
   const transcriber = moonshine({ arch: 'small' });
+  const events: string[] = [];
+  transcriber.emitter.on('*', type => events.push(type));
   const loading = vi.fn();
   const provisional = vi.fn();
   const segment = vi.fn();
@@ -29,24 +47,22 @@ it('sends ordered commands with the original sample rates and routes worker even
   const first = new Float32Array([0.25]);
   const second = new Float32Array([-0.5]);
   await transcriber.start();
+  expect(api.loadTranscriber).toHaveBeenCalledWith(4);
+  expect(loading).toHaveBeenCalledWith({ loaded: 1, total: 2 });
   transcriber.addAudioChunk(first, 48_000);
   transcriber.addAudioChunk(second, 16_000);
-  transcriber.stop();
-  expect(worker.postMessage.mock.calls.map(([message]) => message)).toEqual([
-    { type: 'load', arch: 4 },
-    { type: 'addAudioChunk', chunk: first, sampleRate: 48_000 },
-    { type: 'addAudioChunk', chunk: second, sampleRate: 16_000 },
-    { type: 'stop' },
+  send({ workerMessage: true, type: 'provisionalSegment', text: 'Hi' });
+  send({ workerMessage: true, type: 'error', error: new Error('Recognition failed') });
+  await transcriber.stop();
+  expect(events).toEqual(['loading', 'provisionalSegment', 'error', 'segment']);
+  expect(api.addAudioChunk.mock.calls).toEqual([
+    [first, 48_000],
+    [second, 16_000],
   ]);
-
-  const receive = (data: ResMessage) => worker.onmessage!(new MessageEvent('message', { data }));
-  receive({ type: 'loading', loaded: 1, total: 2 });
-  receive({ type: 'provisionalSegment', text: 'Hi' });
-  receive({ type: 'segment', text: 'Hi.', startMs: 500, endMs: 1250 });
-  const error = new Error('Recognition failed');
-  receive({ type: 'error', error });
-  expect(loading).toHaveBeenCalledWith({ loaded: 1, total: 2 });
+  expect(api.stop).toHaveBeenCalledOnce();
   expect(provisional).toHaveBeenCalledWith({ text: 'Hi' });
+  expect(onError).toHaveBeenCalledWith({ error: new Error('Recognition failed') });
   expect(segment).toHaveBeenCalledWith({ text: 'Hi.', startMs: 500, endMs: 1250 });
-  expect(onError).toHaveBeenCalledWith({ error });
+  expect(terminate).toHaveBeenCalledOnce();
+  expect(terminate).toHaveBeenCalledAfter(segment);
 });

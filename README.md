@@ -79,8 +79,9 @@ The subscription logs `Let’s map the next steps.`; the recorded message includ
 New subscribers receive recorded events before subsequent live events. Plugins can derive
 application state from this history; saving it across visits requires a storage connection.
 
-For live speech, connect `onFinal` and `onProvisional` to the ingestion methods. The
-host owns the recognizer and drains it before stopping Katakit. The [React web starter](https://katabase.com/docs/starters/react-web)
+For live speech, connect the [Moonshine adapter's](https://katabase.com/docs/reference/transcription#moonshine)
+`segment` and `provisionalSegment` events to the ingestion methods. Keep those listeners
+attached through `await adapter.stop()` before stopping Katakit. The [React web starter](https://katabase.com/docs/starters/react-web)
 includes recognition, model assets, microphone controls, UI, and cleanup. The
 [conversation bingo demo](https://katabase.com/gallery/bingo) adds a custom plugin that turns recognized
 phrases into changes on a game board.

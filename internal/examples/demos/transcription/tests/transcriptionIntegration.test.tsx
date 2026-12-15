@@ -24,10 +24,12 @@ test('permission retry, pause and switching models preserve the transcript and d
   vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: vi.fn() } });
   const small = moonshine({ arch: 'small' });
   const tiny = moonshine({ arch: 'tiny' });
-  for (const adapter of [small, tiny]) {
-    adapter.start = vi.fn();
-    adapter.stop = vi.fn();
-  }
+  const smallStartup = Promise.withResolvers<void>();
+  const tinyStartup = Promise.withResolvers<void>();
+  small.start = vi.fn(() => smallStartup.promise);
+  tiny.start = vi.fn(() => tinyStartup.promise);
+  small.stop = vi.fn();
+  tiny.stop = vi.fn();
   vi.mocked(moonshine).mockImplementation(({ arch }) => (arch === 'tiny' ? tiny : small));
   const microphone = {
     enabled: false,
@@ -59,6 +61,8 @@ test('permission retry, pause and switching models preserve the transcript and d
   expect(screen.getByText(/50%/)).toBeTruthy();
   expect(picker().disabled).toBe(true);
   act(() => small.emitter.emit('loading', { loaded: 4, total: 4 }));
+  expect(picker().disabled).toBe(true);
+  await act(async () => smallStartup.resolve());
   microphone.enable.mockRejectedValueOnce(new Error('Permission denied'));
   await click();
   expect(screen.getByRole('alert').textContent).toContain('Permission denied');
@@ -76,7 +80,7 @@ test('permission retry, pause and switching models preserve the transcript and d
   fireEvent.change(picker(), { target: { value: 'tiny' } });
   expect(small.stop).toHaveBeenCalledOnce();
   expect(tiny.start).toHaveBeenCalledOnce();
-  act(() => tiny.emitter.emit('loading', { loaded: 1, total: 1 }));
+  await act(async () => tinyStartup.resolve());
   await click();
   act(() => {
     small.emitter.emit('segment', { text: 'Old worker.', startMs: 0, endMs: 50 });

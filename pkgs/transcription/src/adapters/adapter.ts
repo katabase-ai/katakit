@@ -6,8 +6,38 @@ export type LoadingEventData = {
   total: number;
 };
 
+export type LoadingEvent = {
+  loading: LoadingEventData;
+};
+
+export type ProvisionalSegmentEventData = {
+  text: string;
+};
+
+export type ProvisionalSegmentEvent = {
+  provisionalSegment: ProvisionalSegmentEventData;
+};
+
+export type SegmentEventData = {
+  text: string;
+  startMs: number;
+  endMs: number;
+};
+
+export type SegmentEvent = {
+  segment: SegmentEventData;
+};
+
+export type GenericErrorEventData = {
+  error: Error;
+};
+
+export type GenericErrorEvent = {
+  error: GenericErrorEventData;
+};
+
 /** Shared loading event, extensible with provider-specific transcript events. */
-export type TranscriberEvents = { loading: LoadingEventData } & Record<EventType, unknown>;
+export type TranscriberEvents = LoadingEvent & Record<EventType, unknown>;
 
 /** Recognizer that consumes mono PCM frames at the supplied sample rate. */
 export type TranscriberAdapter<T extends TranscriberEvents> = {
