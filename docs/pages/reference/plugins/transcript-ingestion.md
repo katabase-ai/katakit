@@ -12,15 +12,11 @@ recognizer. The application can supply text from
 [@katakit/transcription](../transcription.md), another recognition service,
 or another text source that can supply the required timestamps.
 
-```text
-audio source → recognizer → application connection → ingestion methods
-                                                  → event log → transcript views
-```
-
-The application owns the connection: it supplies a unique ID, speaker label,
-and audio timestamps for each accepted final segment, and decides what to do
-with provisional text. Recognizer notifications are transient pub/sub
-messages; `transcriptionSegmentAdded`, `provisionalTranscriptionSegmentAdded`,
+The application connects its text source to the plugin through ingestion
+methods. It supplies a unique ID, speaker label, and audio timestamps for
+each accepted final segment, and decides what to do with provisional text.
+Recognizer notifications are transient pub/sub messages;
+`transcriptionSegmentAdded`, `provisionalTranscriptionSegmentAdded`,
 and `conversationTurnAdded` are **recorded Katakit events**. See
 [`makeTranscriptIngestionPlugin`](transcript-ingestion/make-transcript-ingestion-plugin.md)
 for setup, observables, and replay.
