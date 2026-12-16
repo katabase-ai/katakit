@@ -3,14 +3,15 @@ export const isAbortError = (error: unknown) => {
 };
 
 export const getAbortSignalPromise = (abortSignal: AbortSignal) => {
-  return new Promise<never>((_resolve, reject) => {
-    if (abortSignal.aborted) {
-      reject(new DOMException('Aborted', 'AbortError'));
-    }
-    const onAbort = () => {
-      reject(new DOMException('Aborted', 'AbortError'));
-      abortSignal.removeEventListener('abort', onAbort);
-    };
-    abortSignal.addEventListener('abort', onAbort);
+  const promise = new Promise<never>((_resolve, reject) => {
+    if (abortSignal.aborted) return reject(abortSignal.reason);
+
+    abortSignal.addEventListener('abort', () => reject(abortSignal.reason), {
+      once: true,
+    });
   });
+
+  // oxlint-disable-next-line promise/prefer-await-to-then
+  promise.catch(() => {});
+  return promise;
 };
