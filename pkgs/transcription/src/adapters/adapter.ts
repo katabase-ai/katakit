@@ -41,7 +41,6 @@ export type TranscriberEvents = LoadingEvent & Record<EventType, unknown>;
 
 export type StartedTranscriberAdapter = {
   addAudioChunk: (chunk: Float32Array, sampleRate: number) => void;
-  stop: () => void;
 };
 
 /** Recognizer that consumes mono PCM frames at the supplied sample rate. */

@@ -66,13 +66,13 @@ export const moonshine = ({
       abortSignal?.addEventListener('abort', stop);
 
       const remote = wrap<MoonshineWorkerApi>(worker);
+
       const { addAudioChunk } = await remote.load(modelArch as any);
 
       abortSignal?.throwIfAborted();
 
       return {
         addAudioChunk,
-        stop,
       };
     };
 

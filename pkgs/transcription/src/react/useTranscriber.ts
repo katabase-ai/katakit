@@ -5,6 +5,7 @@ import {
   TranscriberEvents,
 } from '../adapters/adapter';
 import { useEffect, useRef, useState } from 'react';
+import { isAbortError } from '../adapters/AbortSignal';
 
 export type TranscriberState =
   | { status: 'idle' }
@@ -65,9 +66,16 @@ export const useTranscriber = <T extends TranscriberEvents>({
       createdAdapter.emitter.off('loading', onLoading);
     });
 
-    startedAdapter.current = await createdAdapter.start(abortSignal);
+    try {
+      startedAdapter.current = await createdAdapter.start(abortSignal);
 
-    setState({ status: 'active' });
+      setState({ status: 'active' });
+    } catch (error) {
+      if (isAbortError(error)) {
+        return;
+      }
+      throw error;
+    }
   };
 
   useEffect(() => {
