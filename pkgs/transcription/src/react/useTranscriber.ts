@@ -77,7 +77,6 @@ export const useTranscriber = <T extends TranscriberEvents>({
       startedAdapter.current = started;
       setState({ status: 'active' });
     } catch (error) {
-      setEmitter(null);
       createdAdapter.emitter.off('loading', onLoading);
 
       if (isAbortError(error)) {
@@ -90,10 +89,13 @@ export const useTranscriber = <T extends TranscriberEvents>({
   useEffect(() => {
     const abortController = new AbortController();
 
+    setState({ status: 'idle' });
     startAdapter(abortController.signal);
 
     return () => {
       abortController.abort();
+      setEmitter(null);
+      startedAdapter.current = null;
     };
   }, [adapter.key]);
 
