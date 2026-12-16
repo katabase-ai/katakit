@@ -4,6 +4,7 @@ import mitt from 'mitt';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { StartedTranscriberAdapter, TranscriberAdapter } from '../adapters/adapter';
 import type { MoonshineEvents } from '../adapters/moonshine/moonshine';
+import { multicast } from '../misc/multicast';
 import { useTranscriber } from './useTranscriber';
 import { useTranscriberListeners } from './useTranscriberListeners';
 
@@ -61,11 +62,17 @@ it('detaches obsolete progress and aborts each session on replacement or unmount
   expect(next.start.mock.calls[0]![0].aborted).toBe(true);
 });
 
+const liveInput = () => {
+  let source!: ReadableStreamDefaultController<Float32Array>;
+  const stream = new ReadableStream<Float32Array>({ start: controller => (source = controller) });
+  const { subscribe: getStream } = multicast(stream);
+  return { source, input: { getStream } };
+};
+
 const streaming = () => {
   const first = session();
   const next = session();
-  let source!: ReadableStreamDefaultController<Float32Array>;
-  const input = new ReadableStream<Float32Array>({ start: controller => (source = controller) });
+  const { source, input } = liveInput();
   const { result, rerender, unmount } = renderHook(
     (adapter: TranscriberAdapter<MoonshineEvents>) =>
       useTranscriber({ adapter, input, sampleRate: 48_000 }),
@@ -77,13 +84,36 @@ const streaming = () => {
   return { first, next, result, replace, send, chunk, unmount };
 };
 
+it('shares one live input between hooks and keeps the remaining hook listening', async () => {
+  const { source, input } = liveInput();
+  const listen = (key: string) => {
+    const model = session();
+    const adapter = { key, create: () => model };
+    const { unmount } = renderHook(() => useTranscriber({ adapter, input, sampleRate: 48_000 }));
+    return { ...model, unmount };
+  };
+  const small = listen('small');
+  const tiny = listen('tiny');
+  await small.ready();
+  await tiny.ready();
+  const first = new Float32Array([0.25]);
+  const second = new Float32Array([-0.5]);
+  await act(async () => source.enqueue(first));
+  expect(small.addAudioChunk).toHaveBeenCalledExactlyOnceWith(first, 48_000);
+  expect(tiny.addAudioChunk).toHaveBeenCalledExactlyOnceWith(first, 48_000);
+  small.unmount();
+  await act(async () => source.enqueue(second));
+  expect(small.addAudioChunk).toHaveBeenCalledOnce();
+  expect(tiny.addAudioChunk).toHaveBeenNthCalledWith(2, second, 48_000);
+  source.close();
+});
+
 it('keeps routing PCM to the current session when an obsolete start resolves late', async () => {
   const { first, next, replace, send, chunk } = streaming();
   replace();
   await next.ready();
   await first.ready();
-  send();
-  await Promise.resolve();
+  await act(async () => send());
   expect(first.addAudioChunk).not.toHaveBeenCalled();
   expect(next.addAudioChunk).toHaveBeenCalledExactlyOnceWith(chunk, 48_000);
 });
@@ -93,8 +123,7 @@ it('stops advertising readiness and feeding the old adapter on a key change', as
   await first.ready();
   replace();
   expect.soft(result.current.state.status).not.toBe('active');
-  send();
-  await Promise.resolve();
+  await act(async () => send());
   expect(first.addAudioChunk).not.toHaveBeenCalled();
 });
 
@@ -103,17 +132,17 @@ it('can read the same input after a model change', async () => {
   await first.ready();
   replace();
   await next.ready();
-  send();
-  await Promise.resolve();
+  await act(async () => send());
   expect(next.addAudioChunk).toHaveBeenCalledExactlyOnceWith(chunk, 48_000);
 });
 
 it('does not send an already-read chunk to a terminated worker after unmount', async () => {
   const { first, send, unmount } = streaming();
   await first.ready();
-  send();
-  unmount();
-  await Promise.resolve();
+  await act(async () => {
+    send();
+    unmount();
+  });
   expect(first.addAudioChunk).not.toHaveBeenCalled();
 });
 

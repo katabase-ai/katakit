@@ -14,7 +14,7 @@ it('releases a microphone granted after the owner has unmounted', async () => {
   unmount();
   const stop = vi.fn(async () => {});
   permission.resolve({
-    stream: new ReadableStream<Float32Array>(),
+    getStream: () => new ReadableStream<Float32Array>(),
     getLevel: () => 0,
     sampleRate: 48_000,
     stop,

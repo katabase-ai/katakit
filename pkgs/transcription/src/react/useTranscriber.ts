@@ -26,7 +26,7 @@ export const useTranscriber = <T extends TranscriberEvents>({
   sampleRate,
 }: {
   adapter: TranscriberAdapter<T>;
-  input?: ReadableStream;
+  input?: { getStream: () => ReadableStream<any> };
   sampleRate?: number;
 }) => {
   const [emitter, setEmitter] = useState<Emitter<T> | null>(null);
@@ -48,7 +48,7 @@ export const useTranscriber = <T extends TranscriberEvents>({
       const { done, value } = await reader.read();
       if (done) break;
       if (value) {
-        startedAdapter.current.addAudioChunk(value, sampleRate);
+        await startedAdapter.current.addAudioChunk(value, sampleRate);
       }
     }
   };
@@ -100,9 +100,9 @@ export const useTranscriber = <T extends TranscriberEvents>({
   }, [adapter.key]);
 
   useEffect(() => {
-    if (!input || state.status !== 'active') return;
+    if (!input || state.status !== 'active' || !startedAdapter.current) return;
 
-    const reader = input.getReader();
+    const reader = input.getStream().getReader();
     attachStream(reader);
 
     return () => {
