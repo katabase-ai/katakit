@@ -73,6 +73,9 @@ export const useTranscriber = <T extends TranscriberEvents>({
 
       setState({ status: 'active' });
     } catch (error) {
+      setEmitter(null);
+      createdAdapter.emitter.off('loading', onLoading);
+
       if (isAbortError(error)) {
         return;
       }
