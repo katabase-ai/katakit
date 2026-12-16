@@ -48,6 +48,6 @@ export type TranscriberAdapter<T extends TranscriberEvents> = {
   key: string;
   create: () => {
     emitter: Emitter<T>;
-    start: (abortSignal?: AbortSignal) => Promise<StartedTranscriberAdapter>;
+    start: (abortSignal: AbortSignal) => Promise<StartedTranscriberAdapter>;
   };
 };

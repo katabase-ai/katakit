@@ -40,12 +40,12 @@ export const moonshine = ({
   const create = () => {
     const emitter = mitt<MoonshineEvents>();
 
-    const start = async (abortSignal?: AbortSignal) => {
-      abortSignal?.throwIfAborted();
+    const start = async (abortSignal: AbortSignal) => {
+      abortSignal.throwIfAborted();
 
       const { default: MoonshineWorker } = await import('./moonshine.worker?worker&inline');
 
-      abortSignal?.throwIfAborted();
+      abortSignal.throwIfAborted();
 
       const worker = new MoonshineWorker();
 
@@ -63,13 +63,13 @@ export const moonshine = ({
         worker.terminate();
       };
 
-      abortSignal?.addEventListener('abort', stop);
+      abortSignal.addEventListener('abort', stop);
 
       const remote = wrap<MoonshineWorkerApi>(worker);
 
       const { addAudioChunk } = await remote.load(modelArch as any);
 
-      abortSignal?.throwIfAborted();
+      abortSignal.throwIfAborted();
 
       return {
         addAudioChunk,
