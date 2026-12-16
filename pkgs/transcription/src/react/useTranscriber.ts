@@ -69,6 +69,8 @@ export const useTranscriber = <T extends TranscriberEvents>({
     try {
       startedAdapter.current = await createdAdapter.start(abortSignal);
 
+      abortSignal.throwIfAborted();
+
       setState({ status: 'active' });
     } catch (error) {
       if (isAbortError(error)) {
