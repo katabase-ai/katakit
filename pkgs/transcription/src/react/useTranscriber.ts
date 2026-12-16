@@ -67,10 +67,11 @@ export const useTranscriber = <T extends TranscriberEvents>({
     });
 
     try {
-      startedAdapter.current = await createdAdapter.start(abortSignal);
+      const started = await createdAdapter.start(abortSignal);
 
       abortSignal.throwIfAborted();
 
+      startedAdapter.current = started;
       setState({ status: 'active' });
     } catch (error) {
       setEmitter(null);
@@ -102,7 +103,7 @@ export const useTranscriber = <T extends TranscriberEvents>({
     return () => {
       reader.cancel();
     };
-  }, [input, state]);
+  }, [input, state, adapter.key]);
 
   return {
     emitter,

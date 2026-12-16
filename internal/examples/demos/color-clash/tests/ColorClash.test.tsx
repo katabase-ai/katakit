@@ -18,11 +18,18 @@ afterEach(() => {
 });
 
 const setup = () => {
-  const adapter = moonshine({ arch: 'small' });
+  const factory = moonshine({ arch: 'small' });
   const startup = Promise.withResolvers<void>();
-  adapter.start = vi.fn(() => startup.promise);
-  adapter.stop = vi.fn();
-  vi.mocked(moonshine).mockReturnValue(adapter);
+  const adapter = {
+    emitter: factory.create().emitter,
+    start: vi.fn(async (signal: AbortSignal) => {
+      await startup.promise;
+      signal.throwIfAborted();
+      return { addAudioChunk: vi.fn() };
+    }),
+  };
+  factory.create = () => adapter;
+  vi.mocked(moonshine).mockReturnValue(factory);
   const microphone: ReturnType<typeof useMicrophone> = {
     enabled: false,
     stream: undefined,
@@ -109,7 +116,7 @@ test('cancelling model setup never opens the microphone', async () => {
   const { adapter, microphone, click } = setup();
   await click('Cancel');
   expect(microphone.enable).not.toHaveBeenCalled();
-  expect(adapter.stop).toHaveBeenCalledOnce();
+  expect(adapter.start.mock.calls[0]![0].aborted).toBe(true);
   expect(screen.getByRole('button', { name: 'Prepare speech' })).toBeTruthy();
 });
 
@@ -119,5 +126,5 @@ test('reported recognition errors close the session and retain the provider mess
   await click('Play');
   act(() => adapter.emitter.emit('error', { error: new Error('Recognition failed') }));
   expect(screen.getByRole('alert').textContent).toBe('Recognition failed');
-  expect(adapter.stop).toHaveBeenCalledOnce();
+  expect(adapter.start.mock.calls[0]![0].aborted).toBe(true);
 });

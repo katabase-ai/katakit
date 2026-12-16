@@ -17,8 +17,12 @@ test('cancelling standalone microphone permission leaves the timer untouched and
 }) => {
   const adapter = moonshine({ arch: 'small' });
   const startup = Promise.withResolvers<void>();
-  adapter.start = vi.fn(() => startup.promise);
-  adapter.stop = vi.fn();
+  const session = adapter.create();
+  session.start = async () => {
+    await startup.promise;
+    return { addAudioChunk: vi.fn() };
+  };
+  adapter.create = () => session;
   vi.mocked(moonshine).mockReturnValue(adapter);
   const permission = Promise.withResolvers<void>();
   const disable = vi.fn();
@@ -66,7 +70,7 @@ test('cancelling standalone microphone permission leaves the timer untouched and
   await act(async () => permission.resolve());
   expect(disable).toHaveBeenCalledOnce();
   expect(screen.getByRole('timer').textContent).toBe('1:00');
-  act(() => adapter.emitter.emit('segment', { text: 'seal', startMs: 0, endMs: 350 }));
+  act(() => session.emitter.emit('segment', { text: 'seal', startMs: 0, endMs: 350 }));
   fireEvent.click(start());
   await screen.findByRole('button', { name: 'End round' });
   expect(screen.queryByRole('button', { name: 'Remove Seal' })).toBeNull();

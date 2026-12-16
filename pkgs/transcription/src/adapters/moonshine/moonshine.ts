@@ -52,29 +52,37 @@ export const moonshine = ({
 
       const worker = new MoonshineWorker();
 
-      const onMessage = ({ data }: MessageEvent<MoonshineWorkerMessage>) => {
-        const { type: _type, workerMessage, ...payload } = data;
-        // workerMessage is false for messages sent by Comlink
-        if (!workerMessage) return;
-        emitter.emit(data.type, payload);
-      };
-      worker.addEventListener('message', onMessage);
+      try {
+        const onMessage = ({ data }: MessageEvent<MoonshineWorkerMessage>) => {
+          const { type: _type, workerMessage, ...payload } = data;
+          // workerMessage is false for messages sent by Comlink
+          if (!workerMessage) return;
+          emitter.emit(data.type, payload);
+        };
+        worker.addEventListener('message', onMessage);
 
-      abortSignal.addEventListener('abort', () => {
-        // maybe this isn't needed if we call .terminate() anyway
-        worker.removeEventListener('message', onMessage);
+        abortSignal.addEventListener('abort', () => {
+          // maybe this isn't needed if we call .terminate() anyway
+          worker.removeEventListener('message', onMessage);
+          worker.terminate();
+        });
+
+        const remote = wrap<MoonshineWorkerApi>(worker);
+
+        const { addAudioChunk } = await Promise.race([
+          remote.load(modelArch as any),
+          abortedPromise,
+        ]);
+
+        abortSignal.throwIfAborted();
+
+        return {
+          addAudioChunk,
+        };
+      } catch (error) {
         worker.terminate();
-      });
-
-      const remote = wrap<MoonshineWorkerApi>(worker);
-
-      const { addAudioChunk } = await Promise.race([remote.load(modelArch as any), abortedPromise]);
-
-      abortSignal.throwIfAborted();
-
-      return {
-        addAudioChunk,
-      };
+        throw error;
+      }
     };
 
     return {
