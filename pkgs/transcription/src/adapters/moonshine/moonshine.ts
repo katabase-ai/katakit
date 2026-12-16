@@ -6,7 +6,7 @@ import {
   SegmentEvent,
   TranscriberAdapter,
 } from '../adapter';
-import { wrap, Remote } from 'comlink';
+import { wrap } from 'comlink';
 import { type MoonshineWorkerApi } from './moonshine.worker';
 
 type InternalModelArch = 2 | 4 | 5;
@@ -33,52 +33,57 @@ export const moonshine = ({
 }: {
   arch: MoonshineModelArch;
 }): TranscriberAdapter<MoonshineEvents> => {
+  const key = JSON.stringify({ arch });
+
   const modelArch = modelArchMap[arch];
 
-  const emitter = mitt<MoonshineEvents>();
+  const create = () => {
+    const emitter = mitt<MoonshineEvents>();
 
-  let worker: Worker;
-  let remote: Remote<MoonshineWorkerApi>;
+    const start = async (abortSignal?: AbortSignal) => {
+      abortSignal?.throwIfAborted();
 
-  const start = async () => {
-    const { default: MoonshineWorker } = await import('./moonshine.worker?worker&inline');
+      const { default: MoonshineWorker } = await import('./moonshine.worker?worker&inline');
 
-    worker = new MoonshineWorker();
-    worker.onmessage = ({ data }: MessageEvent<MoonshineWorkerMessage>) => {
-      const { type: _type, workerMessage, ...payload } = data;
-      // workerMessage is false for messages sent by Comlink
-      if (!workerMessage) return;
-      emitter.emit(data.type, payload);
+      abortSignal?.throwIfAborted();
+
+      const worker = new MoonshineWorker();
+
+      const onMessage = ({ data }: MessageEvent<MoonshineWorkerMessage>) => {
+        const { type: _type, workerMessage, ...payload } = data;
+        // workerMessage is false for messages sent by Comlink
+        if (!workerMessage) return;
+        emitter.emit(data.type, payload);
+      };
+      worker.addEventListener('message', onMessage);
+
+      const stop = () => {
+        // maybe this isn't needed if we call .terminate() anyway
+        worker.removeEventListener('message', onMessage);
+        worker.terminate();
+      };
+
+      abortSignal?.addEventListener('abort', stop);
+
+      const remote = wrap<MoonshineWorkerApi>(worker);
+      const { addAudioChunk } = await remote.load(modelArch as any);
+
+      abortSignal?.throwIfAborted();
+
+      return {
+        addAudioChunk,
+        stop,
+      };
     };
 
-    remote = wrap<MoonshineWorkerApi>(worker);
-    await remote.loadTranscriber(modelArch as any);
+    return {
+      emitter,
+      start,
+    };
   };
-
-  const addAudioChunk = async (chunk: Float32Array, sampleRate: number) => {
-    await remote.addAudioChunk(chunk, sampleRate);
-  };
-
-  /**
-   * TODO: Make stop safe during startup and on repeated calls. If the worker
-   * import is still pending, cancel startup so it cannot leave a worker running.
-   * If the model is loading, allow shutdown without waiting for the download.
-   */
-  const stop = async () => {
-    try {
-      await remote.stop();
-    } finally {
-      worker.terminate();
-    }
-  };
-
-  const key = JSON.stringify({ arch });
 
   return {
     key,
-    start,
-    addAudioChunk,
-    stop,
-    emitter,
+    create,
   };
 };

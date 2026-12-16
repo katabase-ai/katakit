@@ -30,7 +30,7 @@ it('loads the selected model, forwards PCM, and emits the final timed segment on
     close: vi.fn(),
   };
   load.mockResolvedValue(model);
-  await api.loadTranscriber(5);
+  await api.load(5);
   expect(load).toHaveBeenCalledWith(expect.objectContaining({ language: 'en', modelArch: 5 }));
   expect(model.start).toHaveBeenCalledOnce();
   load.mock.calls[0]![0].onProgress(3, 10);

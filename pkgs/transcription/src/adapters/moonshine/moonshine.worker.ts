@@ -1,5 +1,5 @@
 import type { ModelArch, Transcriber } from '@moonshine-ai/moonshine-wasm';
-import { expose } from 'comlink';
+import { expose, proxy } from 'comlink';
 import { type MoonshineWorkerMessage } from './moonshine';
 
 type Moonshine = typeof import('@moonshine-ai/moonshine-wasm');
@@ -16,7 +16,7 @@ let sdk = import(sdkUrl) as Promise<Moonshine>;
 
 let transcriber: Transcriber | Promise<Transcriber> | undefined;
 
-const loadTranscriber = async (arch: ModelArch) => {
+const load = async (arch: ModelArch) => {
   const { Transcriber } = await sdk;
 
   if (transcriber) {
@@ -71,32 +71,22 @@ const loadTranscriber = async (arch: ModelArch) => {
   });
 
   awaitedTranscriber.start();
-};
 
-const addAudioChunk = (chunk: Float32Array, sampleRate: number) => {
-  if (!transcriber || transcriber instanceof Promise) {
-    throw new Error('Transcriber not loaded');
-  }
+  const addAudioChunk = (chunk: Float32Array, sampleRate: number) => {
+    if (!transcriber || transcriber instanceof Promise) {
+      throw new Error('Transcriber not loaded');
+    }
 
-  transcriber.addAudio(chunk, sampleRate);
-};
+    transcriber.addAudio(chunk, sampleRate);
+  };
 
-const stop = async () => {
-  const awaitedTranscriber = await transcriber;
-  if (!awaitedTranscriber) {
-    throw new Error('Transcriber not loaded');
-  }
-  try {
-    awaitedTranscriber.stop();
-  } finally {
-    awaitedTranscriber.close();
-  }
+  return proxy({
+    addAudioChunk,
+  });
 };
 
 const api = {
-  loadTranscriber,
-  addAudioChunk,
-  stop,
+  load,
 };
 export type MoonshineWorkerApi = typeof api;
 

@@ -23,7 +23,7 @@ it('sends ordered commands with the original sample rates and routes worker even
 
   const send = (message: MoonshineWorkerMessage) => port2.postMessage(message);
   const api = {
-    loadTranscriber: vi.fn(async () => {
+    load: vi.fn(async () => {
       send({ workerMessage: true, type: 'loading', loaded: 1, total: 2 });
     }),
     addAudioChunk: vi.fn<MoonshineWorkerApi['addAudioChunk']>(),

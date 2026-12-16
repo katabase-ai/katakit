@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useGetter } from './utils/useGetter';
 
 export const useTranscriberListeners = <T extends TranscriberEvents>(
-  transcriber: { emitter: Emitter<T> },
+  transcriber: { emitter: Emitter<T> | null },
   listeners: Partial<{ [K in keyof T]: (event: T[K]) => void }>
 ) => {
   const getListeners = useGetter(listeners);
@@ -12,6 +12,8 @@ export const useTranscriberListeners = <T extends TranscriberEvents>(
   const emitter = transcriber.emitter;
 
   useEffect(() => {
+    if (!emitter) return;
+
     for (const key of Object.keys(listeners) as (keyof T)[]) {
       const listener = getListeners()[key];
       if (listener) {
