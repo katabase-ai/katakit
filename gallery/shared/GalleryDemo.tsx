@@ -1,16 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import type { GalleryInputSink, GalleryInputFactory } from './createGallerySpeech';
+import type { GalleryInputSink } from './createGallerySpeech';
 import { useGallerySpeech } from './GallerySpeechProvider';
 import { useGalleryDemoReady } from './GalleryDemoFrame';
 
 /** React unmount releases a lease; the owner keeps its sink alive until stop/drain completes. */
 export const GalleryDemo = <T extends GalleryInputSink>({
   create,
-  createInput,
   render,
 }: {
   create: () => T;
-  createInput?: GalleryInputFactory<T>;
   render: (runtime: T) => ReactNode;
 }) => {
   const session = useGallerySpeech();
@@ -18,29 +16,24 @@ export const GalleryDemo = <T extends GalleryInputSink>({
   const [result, setResult] = useState<{
     owner: typeof owner;
     create: () => T;
-    createInput: typeof createInput;
     runtime: T | undefined;
   }>();
-  const settled =
-    !!result &&
-    result.owner === owner &&
-    result.create === create &&
-    result.createInput === createInput;
+  const settled = !!result && result.owner === owner && result.create === create;
   const runtime = settled ? result.runtime : undefined;
   const inFrame = useGalleryDemoReady(settled);
   useEffect(() => {
     if (!owner) return;
     let mounted = true;
-    const attachment = owner.attach(create, createInput);
+    const attachment = owner.attach(create);
     void (async () => {
       const current = await attachment.ready;
-      if (mounted) setResult({ owner, create, createInput, runtime: current });
+      if (mounted) setResult({ owner, create, runtime: current });
     })();
     return () => {
       mounted = false;
       void attachment.release();
     };
-  }, [owner, create, createInput]);
+  }, [owner, create]);
   if (!runtime) {
     if (settled)
       return (

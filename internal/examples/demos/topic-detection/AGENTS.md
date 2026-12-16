@@ -4,15 +4,11 @@ The [README](README.md) introduces the demo. Use Node.js 24+ and pnpm 11.9.0.
 
 ## Setup
 
-```sh
-npx degit katabase-ai/katakit/examples/demos/topic-detection topic-detection
-cd topic-detection
-pnpm install
-pnpm dev
-```
-
-Within Katakit, run `pnpm build:pkgs`, then `pnpm -F @katakit/demo-topic-detection dev`.
-Run `pnpm build`, `pnpm tsc`, and `pnpm test:ci` from a standalone copy.
+Topic Detection is currently an editable demo, not a public snapshot. In a Katakit checkout,
+run `pnpm build:pkgs`, then `pnpm -F @katakit/demo-topic-detection dev`.
+To test an independent copy against freshly packed local packages, run
+`pnpm demos:copy-check topic-detection`. After the required packages are published, promote
+and verify a public snapshot before offering a `degit` copy.
 
 For local standalone inference, configure `VITE_TOPIC_ENDPOINT` and
 `VITE_TOPIC_CREDENTIAL` in an ignored `.env.local`. The endpoint must accept browser CORS
@@ -46,7 +42,7 @@ tiles, but previously shared tabs require a new grant.
 
 For hosts that pass `startOnSelect={false}`, selection waits for a separate Start click.
 Hover and keyboard preview do not start capture. File/tab cancellation keeps the old source.
-In the gallery an activation click accepts consent, even if the browser picker is cancelled.
+Future gallery hosts must handle consent on activation, even if the browser picker is cancelled.
 Changing sources in One source stops and drains the previous one after a valid chooser result, while preserving the
 same transcript and topic. Only one source runs at a time in that mode. The speech model downloads on first
 use. Audio stays on-device; finalized text is sent to the configured model. Topic prompts
@@ -70,21 +66,21 @@ page visit has its own history; reloading starts fresh. Nothing is saved across 
   existing runtime with source-scoped IDs. Interim drafts stay transient and
   separately labeled in the view; they do not create a second transcript history.
   Mode switches and unmount drain inputs before closing the shared runtime. The
-  standalone multi-source view uses public `AudioCaptureControls`; the gallery
-  retains its single-input lease.
+  standalone multi-source view uses public `AudioCaptureControls`. Gallery integration
+  is deferred and should use a single-input lease when added.
 - `src/audio/mediaCapture.ts` owns tab tracks or a local media element, object URL, AudioContext,
   audio nodes and worklet for one capture. Preparation runs in the user gesture (before model
   downloads). Late grants are released after cancellation. Stop pauses media, disconnects input,
   flushes the worklet's final buffer, releases tracks/nodes/URL/context, then recognition drains.
   Clip resume creates a fresh graph at the retained playback position. Video frames are unused.
-- `src/audio/AudioControls.tsx` wires the public single-source widget in standalone mode
-  and retains the consent-aware local picker and action for the gallery. Gallery adapters retain
-  the existing microphone-shaped level indicator for every source and host consent action.
+- `src/audio/AudioControls.tsx` wires the public single-source widget in standalone mode.
+  Its local picker and action can be used by a future consent-aware gallery adapter.
+  The microphone-shaped level indicator works for every source.
   Clip/tab levels come from the captured PCM, using the microphone's RMS scale at roughly ten
   updates per second; pause/stop clears the level. Option activation requests browser
   pickers in the click gesture; the host commits only after a valid choice. Its observable tracks transient setup/playback
   state; replay never reopens a file or sharing dialog.
-- `src/ui/SelectField.tsx` opens the gallery's single-choice card with a description preview. Hover
+- `src/ui/SelectField.tsx` opens a single-choice card with a description preview. Hover
   and keyboard navigation change only the preview; activating an option delegates
   capture and the controlled selection to the host. Escape, moving focus outside, and outside clicks dismiss the card. The widget owns its
   temporary preview and positioning listeners.
@@ -110,15 +106,11 @@ page visit has its own history; reloading starts fresh. Nothing is saved across 
   The standalone page/control/theme files are real local copies, synchronized by Katakit's
   contributor tooling. No demo file imports sibling examples or the gallery.
 
-The gallery adapter registers its selectable input factory with the gallery speech lease.
-The lease drains and disposes this visit's audio owner before closing its runtime or creating
-the next. Ordinary microphone-only gallery demos retain their shared model; this custom input
-is released on exit. Microphone and clip capture pause when the demo becomes hidden; tab capture
-continues so the visitor can switch to the playing tab.
-Route exit and root teardown always
-release all inputs. Host credentials, service URLs, admission,
-and allowance always remain host-owned. Core provides no universal runtime disposal API;
-ingestion's internal eager projections remain reachable while the runtime itself is retained.
+Gallery integration is deferred until a public snapshot can be verified against its
+published dependencies. A future gallery adapter should own the input lease and host
+credentials, service URLs, admission, and allowance. Core provides no universal runtime
+disposal API; ingestion's internal eager projections remain reachable while the runtime
+itself is retained.
 
 ## Events and replay
 
@@ -161,9 +153,9 @@ Vite's transcription-assets
 plugin serves the worker/WASM files and local isolation headers. Deploy `dist/transcription-assets`
 and serve document COOP `same-origin`, plus document/worker COEP `require-corp` in production.
 
-Run focused tests/types/build, `pnpm check`, `pnpm demos:copy-check topic-detection`, and
-`pnpm gallery:copy-check` from Katakit when changing gallery consumption. The gallery manifest
-already includes this demo's runtime dependencies; align it if adding another dependency.
+Run focused tests/types/build, `pnpm check`, and `pnpm demos:copy-check topic-detection`
+from Katakit. When gallery consumption is added, run `pnpm gallery:copy-check` and
+align the gallery manifest with the demo's runtime dependencies.
 
 Tests use controlled speech/model responses for replay, unknown results, catch-up, stale
 responses, edit/confirm/resume, input deduplication, context limits, admission, and cancellation.
@@ -176,7 +168,6 @@ They do not establish physical microphone behavior or model quality. Manually ch
   browser stop-sharing, switching sources, and navigation during picker/download/playback.
 - In standalone Multiple sources, add two clips and a tab; check independent Pause/Play,
   Ignore/Resume, Remove, cancellation/retry, interim drafts, mode changes, and exit cleanup.
-- Consent notice remains underneath the single control row; preview does not accept it, activation does.
 - Topic evolution, confirm while updating, edit during a request, resume after more speech.
 - Stop delivering its last words, pause/resume, repeated visits, and navigation during admission.
 - Model errors, retry, exhausted allowance, and desktop/mobile keyboard interactions.

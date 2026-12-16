@@ -196,7 +196,7 @@ export const checkStructure = (root = repository) => {
           kind === 'gallery' &&
           path === join(root, 'gallery') &&
           manifest.name === '@katakit/gallery' &&
-          (['bingo', 'transcription', 'notes', 'topic-detection', 'list-extraction', 'word-rush', 'color-clash'].some(
+          (['bingo', 'transcription', 'notes', 'list-extraction', 'word-rush', 'color-clash'].some(
             name =>
               ['examples/demos', 'internal/examples/demos'].some(directory =>
                 inside(join(root, directory, name, 'src'), target)
