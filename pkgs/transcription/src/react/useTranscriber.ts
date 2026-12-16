@@ -15,6 +15,9 @@ export type TranscriberState =
     }
   | {
       status: 'active';
+    }
+  | {
+      status: 'error';
     };
 
 export const useTranscriber = <T extends TranscriberEvents>({
@@ -80,7 +83,7 @@ export const useTranscriber = <T extends TranscriberEvents>({
       if (isAbortError(error)) {
         return;
       }
-      throw error;
+      setState({ status: 'error' });
     }
   };
 

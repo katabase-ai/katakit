@@ -61,12 +61,6 @@ export const moonshine = ({
         };
         worker.addEventListener('message', onMessage);
 
-        abortSignal.addEventListener('abort', () => {
-          // maybe this isn't needed if we call .terminate() anyway
-          worker.removeEventListener('message', onMessage);
-          worker.terminate();
-        });
-
         const remote = wrap<MoonshineWorkerApi>(worker);
 
         const { addAudioChunk } = await Promise.race([
@@ -75,6 +69,10 @@ export const moonshine = ({
         ]);
 
         abortSignal.throwIfAborted();
+
+        abortSignal.addEventListener('abort', () => {
+          worker.terminate();
+        });
 
         return {
           addAudioChunk,
