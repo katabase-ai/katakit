@@ -1,59 +1,41 @@
 import type { ReactNode } from 'react';
 import { AudioCaptureControls as CaptureWidget } from '@katakit/react';
-import type { TranscriptionState } from '@katakit/transcription';
 
 export { MicrophoneIndicator } from '@katakit/react';
 
 /** Presentation only: the standalone host remains responsible for capture and cleanup. */
 export const AudioCaptureControls = ({
-  input,
-  active,
+  state,
   level,
-  busy,
-  onToggle,
-  startLabel = 'Start',
-  stopLabel = 'Pause',
   children,
+  onEnable,
+  onDisable,
 }: {
-  input: TranscriptionState;
+  state: 'inactive' | 'loading' | 'active';
   active: boolean;
   level?: number;
-  busy?: boolean;
-  onToggle: () => void;
-  startLabel?: string;
-  stopLabel?: string;
   children?: ReactNode;
+  onEnable: () => void;
+  onDisable: () => void;
 }) => {
-  const settingUp = input.phase === 'loading' || input.phase === 'starting';
-  const status =
-    input.phase === 'loading'
-      ? `Downloading speech model…${input.progress === undefined ? '' : ` ${Math.round(input.progress * 100)}%`}`
-      : input.phase === 'starting'
-        ? 'Allow microphone access in your browser.'
-        : active
-          ? 'Listening locally'
-          : 'Microphone off';
+  const buttonText = {
+    inactive: 'Start',
+    loading: 'Preparing…',
+    active: 'Pause',
+  }[state];
   return (
     <>
       <CaptureWidget
-        active={active}
+        active={state === 'active'}
         level={level}
-        disabled={busy}
-        onToggle={onToggle}
-        status={status}
-        buttonText={
-          active ? stopLabel : settingUp ? 'Preparing…' : input.error ? 'Try again' : startLabel
-        }
-        buttonLabel={
-          active
-            ? 'Pause listening'
-            : settingUp
-              ? undefined
-              : startLabel === 'Start'
-                ? 'Start listening'
-                : startLabel
-        }
-        error={input.error?.message}
+        onToggle={() => {
+          if (state === 'inactive') {
+            onEnable();
+          } else {
+            onDisable();
+          }
+        }}
+        buttonText={buttonText}
       />
       {children}
     </>

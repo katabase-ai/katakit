@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import type { MicrophoneOptions } from '@katakit/transcription/browser';
+import type { MicrophoneOptions } from '../src/audio/transcriber';
 import { createAudioInput } from '../src/audio/createAudioInput';
 import { createMultipleAudioInput } from '../src/audio/createMultipleAudioInput';
 import type { prepareMediaCapture } from '../src/audio/mediaCapture';

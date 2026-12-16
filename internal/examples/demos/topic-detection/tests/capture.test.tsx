@@ -1,14 +1,14 @@
 // @vitest-environment happy-dom
 import { act, fireEvent, screen } from '@testing-library/react';
 import type { Root } from 'react-dom/client';
-import type { createMicrophoneTranscriber } from '@katakit/transcription/browser';
+import type { createMicrophoneTranscriber } from '../src/audio/transcriber';
 import { expect, test, vi } from 'vitest';
 import { deferred } from './helpers';
 import { createTopicDemo } from '../src/topic/createTopicDemo';
 
 const capture = vi.hoisted(() => ({ create: vi.fn(), roots: [] as Root[] }));
-vi.mock('@katakit/transcription/browser', async importOriginal => ({
-  ...(await importOriginal<typeof import('@katakit/transcription/browser')>()),
+vi.mock('../src/audio/transcriber', async importOriginal => ({
+  ...(await importOriginal<typeof import('../src/audio/transcriber')>()),
   createMicrophoneTranscriber: capture.create,
 }));
 vi.mock('react-dom/client', async importOriginal => {

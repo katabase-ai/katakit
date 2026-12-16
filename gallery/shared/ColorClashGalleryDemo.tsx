@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ColorClash } from '../../examples/demos/color-clash/src/color-clash/ColorClash';
+import { GalleryColorRound } from './GalleryColorRound';
 import {
   createGalleryMicrophoneInput,
   GalleryMicrophoneProvider,
@@ -31,7 +31,7 @@ export const ColorClashGalleryDemo = () => {
         create={createGalleryMicrophoneInput}
         render={({ emitter }) => (
           <GalleryMicrophoneProvider emitter={emitter}>
-            <ColorClash
+            <GalleryColorRound
               key={round}
               onPlayAgain={() => setRound(value => value + 1)}
               renderAction={action => (

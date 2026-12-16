@@ -9,12 +9,13 @@ import {
   switchMap,
   takeUntil,
 } from 'rxjs';
-import { createTranscriptInput, type SourceSegment } from './transcriptInput';
+import { createTranscriptInput } from './transcriptInput';
 import * as v from 'valibot';
 import {
   ExtractionEventSchema,
   makeExtractionPlugin,
   readExtractionEvent,
+  type TranscriptTurn,
 } from './extractionPlugin';
 import {
   createExtractionRequest,
@@ -89,7 +90,7 @@ export const createListExtractionDemo = ({
   return {
     state$,
     events$: kit.getObservables(EventLogPlugin).events$,
-    ingestSegment: (segment: SourceSegment) => {
+    ingestSegment: (segment: TranscriptTurn) => {
       if (closed) return;
       if (active && segment.text.trim()) cancel();
       inputs.value.ingestSegment(segment);

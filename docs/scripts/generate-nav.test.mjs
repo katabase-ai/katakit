@@ -74,6 +74,10 @@ test('navigation follows the section order and uses directory READMEs as landing
         },
         { label: 'Example demos', slug: 'contributing/example-demos' },
         { label: 'Gallery', slug: 'contributing/gallery' },
+        {
+          label: 'Packaging and environments',
+          slug: 'contributing/packaging-and-environments',
+        },
       ],
     },
     {

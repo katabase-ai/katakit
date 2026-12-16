@@ -1,5 +1,5 @@
 import { useId, type CSSProperties, type ReactNode } from 'react';
-import type { TranscriptionState } from '@katakit/transcription';
+import type { TranscriptionState } from '../audio/transcriber';
 
 export const MicrophoneIndicator = ({ active, level = 0 }: { active: boolean; level?: number }) => {
   const response = Math.sqrt(

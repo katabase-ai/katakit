@@ -1,0 +1,1 @@
+export { createMicrophoneStream } from './microphone';

@@ -1,0 +1,49 @@
+import { Emitter, EventType } from 'mitt';
+
+/** Bytes loaded and expected for a provider-reported download. */
+export type LoadingEventData = {
+  loaded: number;
+  total: number;
+};
+
+export type LoadingEvent = {
+  loading: LoadingEventData;
+};
+
+export type ProvisionalSegmentEventData = {
+  text: string;
+};
+
+export type ProvisionalSegmentEvent = {
+  provisionalSegment: ProvisionalSegmentEventData;
+};
+
+export type SegmentEventData = {
+  text: string;
+  startMs: number;
+  endMs: number;
+};
+
+export type SegmentEvent = {
+  segment: SegmentEventData;
+};
+
+export type GenericErrorEventData = {
+  error: Error;
+};
+
+export type GenericErrorEvent = {
+  error: GenericErrorEventData;
+};
+
+/** Shared loading event, extensible with provider-specific transcript events. */
+export type TranscriberEvents = LoadingEvent & Record<EventType, unknown>;
+
+/** Recognizer that consumes mono PCM frames at the supplied sample rate. */
+export type TranscriberAdapter<T extends TranscriberEvents> = {
+  key: string;
+  start: () => void | Promise<void>;
+  addAudioChunk: (chunk: Float32Array, sampleRate: number) => void;
+  stop: () => void | Promise<void>;
+  emitter: Emitter<T>;
+};

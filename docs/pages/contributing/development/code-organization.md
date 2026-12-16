@@ -27,10 +27,10 @@ under `internal/examples/shared/`; promotion inlines those files into public sna
 Other symlinks remain prohibited. A feature demo or starter must not import sibling
 examples or files elsewhere in the repository.
 
-The root `gallery/` host is an explicit composition exception: its development server uses
-editable demos, while normal builds use public copies. It imports public demo `src/`
-directories and plain internal CSS; development-only resolution redirects these imports to
-the internal demos. Its copy workflow carries public inputs as regular files and
+The root `gallery/` host is an explicit composition exception. It imports public demo `src/`
+directories and plain internal CSS. The development server and PR preview builds redirect
+demo imports to editable demos and resolve Katakit packages from the workspace. Normal
+builds use public snapshots. The copy workflow carries public inputs as regular files and
 rewrites the copied imports. When adding another gallery source input, update the gallery's
 own dependencies, the copy inputs in `scripts/copy-example.mjs`, and the corresponding narrow
 allowance in `scripts/check-structure.mjs`, then verify a standalone gallery copy.
@@ -134,10 +134,15 @@ Vite consumers can select workspace source through `resolve.conditions` and, for
 packages. There is no root TypeScript config or workspace source-path alias; each project owns
 its configuration.
 
+`@katakit/transcription/adapters/moonshine` uses the built entry even in the workspace
+because it includes an inline worker. After editing the adapter or worker, run
+`pnpm -F @katakit/transcription build` before testing a consumer. The adapter handles
+worker communication; applications subscribe to [recognition events](../../reference/transcription.md#events-and-failures).
+
 Use the [React observable hooks](../../reference/react/README.md#react-integration-hooks)
 for runtime views.
-The optional microphone ownership hook is exported from
-`@katakit/transcription/react`; the observable timeline is available from `@katakit/react`.
+For speech input, `@katakit/transcription/react` provides `useMicrophone` for capture
+and `useTranscriber` for recognition. The observable timeline is available from `@katakit/react`.
 The [Transcript Turns widget](../../reference/react/transcript-turns.md) is a
 Katakit-styled, shadow-root-isolated view of caller-owned plain data; demo components
 own their page layout, input sources, and runtime lifecycle instead of duplicating

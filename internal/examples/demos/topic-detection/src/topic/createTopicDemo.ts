@@ -1,6 +1,6 @@
 import { EventLogPlugin, makeKatakit, property, type WithEager } from '@katakit/core';
 import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
-import type { TranscriptionSegment } from '@katakit/transcription';
+import type { TranscriptionSegment } from '../audio/transcriber';
 import { combineLatest, map, shareReplay, Subject, takeUntil, type Observable } from 'rxjs';
 import { makeTopicPlugin } from './plugin';
 import type { TopicDemoEvent } from './events';

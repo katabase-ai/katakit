@@ -1,292 +1,170 @@
-import { use, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useObservableLatest } from '@katakit/react';
+import type { MoonshineEvents } from '@katakit/transcription/adapters/moonshine';
+import { useTranscriberListeners, type useTranscriber } from '@katakit/transcription/react';
 import { useColorClashKatakit } from './useColorClashKatakit';
+import type { GameContent } from './plugin';
 import './style.css';
-import { useObservable, useObservableLatest } from '@katakit/react';
-import { MicrophoneTranscriberContext } from '@katakit/transcription/react';
 
-/** The host owns microphone/model setup; this view starts its clock only once capture is running. */
-export const ColorClash = ({
-  renderAction,
-  onPlayAgain,
-}: {
-  renderAction?: (action: {
-    label: string;
-    disabled?: boolean;
-    secondary?: boolean;
-    onClick: () => void;
-  }) => ReactNode;
+type RoundProps = {
+  transcriber: Pick<ReturnType<typeof useTranscriber<MoonshineEvents>>, 'emitter'>;
+  onFinish?: () => void;
   onPlayAgain: () => void;
-}) => {
-  const microphone = use(MicrophoneTranscriberContext);
-  if (!microphone) throw new Error('MicrophoneTranscriberContext not found');
-
-  const play = async () => {
-    try {
-      await microphone.toggle();
-    } catch {}
-  };
-
-  const actionButton =
-    renderAction ??
-    ((action: { label: string; disabled?: boolean; onClick: () => void }) => (
-      <button
-        type="button"
-        className="color-clash-play"
-        disabled={action.disabled}
-        onClick={action.onClick}
-      >
-        {action.label}
-      </button>
-    ));
-
-  return (
-    <section className="color-clash" aria-label="Color clash game">
-      {microphone.state.phase === 'running' ? (
-        <AliveGame actionButton={actionButton} play={onPlayAgain} />
-      ) : (
-        <Menu actionButton={actionButton} play={play} />
-      )}
-    </section>
-  );
+  renderAction?: (action: { label: string; onClick: () => void }) => ReactNode;
 };
 
-const Menu = ({
-  actionButton,
-  play,
-}: {
-  actionButton: (action: {
-    label: string;
-    disabled?: boolean;
-    secondary?: boolean;
-    onClick: () => void;
-  }) => ReactNode;
-  play: () => Promise<void>;
-}) => {
-  return (
-    <div className="color-clash-stage">
-      <div className="color-clash-message">
-        <h3>Color clash</h3>
-        <p>
-          Say the <strong>ink color</strong>, not the word. You have 20 seconds.
-        </p>
-        <MicMenu buttonLabel="Play" play={play} actionButton={actionButton} />
-      </div>
-    </div>
-  );
+/** Mount after capture is available: starting the runtime starts its twenty-second deadline. */
+export const ColorClash = (props: RoundProps) => {
+  const runtime = useColorClashKatakit();
+  return runtime && <Round {...props} runtime={runtime} />;
 };
 
-const MicMenu = ({
-  buttonLabel,
-  play,
-  actionButton,
-}: {
-  buttonLabel: string;
-  play: () => void;
-  actionButton: (props: {
-    label: string;
-    secondary?: boolean;
-    disabled?: boolean;
-    onClick: () => void;
-  }) => ReactNode;
+const Round = ({
+  runtime,
+  transcriber,
+  onFinish,
+  onPlayAgain,
+  renderAction,
+}: RoundProps & {
+  runtime: NonNullable<ReturnType<typeof useColorClashKatakit>>;
 }) => {
-  const microphone = use(MicrophoneTranscriberContext);
-  if (!microphone) throw new Error('MicrophoneTranscriberContext not found');
-
-  const preparing = microphone.state.phase === 'loading' || microphone.state.phase === 'starting';
-
-  const permissionDenied = microphone.state.error?.code === 'microphone-permission-denied';
-
-  return (
-    <>
-      {preparing ? (
-        <>
-          <p role="status">
-            {microphone.state.phase === 'loading'
-              ? `Loading speech model${microphone.state.progress === undefined ? '…' : ` · ${Math.round(microphone.state.progress * 100)}%`}`
-              : 'Allow microphone access to play…'}
-          </p>
-        </>
-      ) : (
-        <>
-          {permissionDenied ? (
-            <div className="color-clash-permission" role="alert">
-              <strong>Microphone access needed</strong>
-              <p>Color clash listens for the colors you say. Allow microphone access to play.</p>
-              <p>If your browser has blocked this site, allow Microphone in site settings first.</p>
-            </div>
-          ) : microphone.state.error?.message ? (
-            <p className="color-clash-error" role="alert">
-              {microphone.state.error?.message}
-            </p>
-          ) : undefined}
-          {actionButton({
-            label: permissionDenied
-              ? 'Try microphone again'
-              : microphone.state.error?.message
-                ? 'Try again'
-                : buttonLabel,
-            onClick: () => void play(),
-          })}
-          {permissionDenied && (
-            <details className="color-clash-permission-help">
-              <summary>How to enable it</summary>
-              <ol>
-                <li>Open this site's permissions beside your browser's address bar.</li>
-                <li>Set Microphone to Allow, or reset the blocked permission.</li>
-                <li>Return here and choose Try microphone again.</li>
-              </ol>
-              <p>
-                Still blocked? Check that your computer's privacy settings allow your browser to use
-                the microphone.
-              </p>
-            </details>
-          )}
-        </>
-      )}
-    </>
+  const { game$, ingestion, transcript } = runtime;
+  const game = useObservableLatest(game$);
+  const listeners = useMemo(
+    () => ({
+      segment: (segment: MoonshineEvents['segment']) => {
+        if (game$.get()?.phase === 'playing') {
+          ingestion.ingestTranscriptionSegment({
+            ...segment,
+            id: crypto.randomUUID(),
+            speaker: 'microphone',
+          });
+        }
+      },
+      provisionalSegment: ({ text }: MoonshineEvents['provisionalSegment']) => {
+        if (game$.get()?.phase === 'playing') {
+          ingestion.updateProvisionalTranscriptionSegment({ text, speaker: 'microphone' });
+        }
+      },
+    }),
+    [game$, ingestion]
   );
-};
+  useTranscriberListeners(transcriber, listeners);
 
-const AliveGame = ({
-  play,
-  actionButton,
-}: {
-  play: () => void;
-  actionButton: (props: { label: string; secondary?: boolean; onClick: () => void }) => ReactNode;
-}) => {
-  const colorClashKatakit = useColorClashKatakit();
+  useEffect(() => {
+    if (game?.phase === 'finished') onFinish?.();
+  }, [game?.phase, onFinish]);
 
-  if (!colorClashKatakit) return null;
-
-  return (
-    <InitedGame colorClashKatakit={colorClashKatakit} play={play} actionButton={actionButton} />
-  );
-};
-
-const InitedGame = ({
-  colorClashKatakit,
-  play,
-  actionButton,
-}: {
-  colorClashKatakit: NonNullable<ReturnType<typeof useColorClashKatakit>>;
-  play: () => void;
-  actionButton: (props: { label: string; secondary?: boolean; onClick: () => void }) => ReactNode;
-}) => {
-  const game = useObservableLatest(colorClashKatakit.game$);
+  const segments = useObservableLatest(transcript.collectedTranscriptionSegments$);
+  const provisional = useObservableLatest(transcript.provisionalTranscriptionSegment$);
   if (!game) return null;
-
   return (
     <>
-      <Header colorClashKatakit={colorClashKatakit} />
+      <Header score={game.score} deadline={game.phase === 'playing' ? game.deadline : undefined} />
       <div className="color-clash-stage">
         {game.phase === 'playing' ? (
-          <>
-            <span className="color-clash-prompt">Say the ink color</span>
-            {game.previousTarget && (
-              <div
-                key={`pop-${game.previousTarget.sequence}`}
-                className="color-clash-position"
-                style={{ left: `${game.previousTarget.left}%`, top: `${game.previousTarget.top}%` }}
-                aria-hidden="true"
-              >
-                <span className="color-clash-pop" data-ink={game.previousTarget.ink}>
-                  +1
-                </span>
-              </div>
-            )}
-            <div
-              key={game.target.sequence}
-              className="color-clash-position"
-              style={{ left: `${game.target.left}%`, top: `${game.target.top}%` }}
-            >
-              <div
-                key={game.currentWordMistakeCount}
-                className={
-                  game.currentWordMistakeCount
-                    ? 'color-clash-target color-clash-mistake'
-                    : 'color-clash-target'
-                }
-                data-ink={game.target.ink}
-                aria-label={`${game.target.word}, written in ${game.target.ink}`}
-              >
-                {game.target.word}
-              </div>
-            </div>
-          </>
+          <TargetView game={game} />
         ) : (
           <div className="color-clash-message">
             <h3>Time’s up</h3>
-            <MicMenu buttonLabel="Play Again" play={play} actionButton={actionButton} />
+            {renderAction ? (
+              renderAction({ label: 'Play Again', onClick: onPlayAgain })
+            ) : (
+              <button type="button" className="color-clash-play" onClick={onPlayAgain}>
+                Play Again
+              </button>
+            )}
           </div>
         )}
       </div>
-      <Transcript colorClashKatakit={colorClashKatakit} />
+      <Transcript
+        text={segments.map(segment => segment.text).join(' ')}
+        provisional={provisional?.text}
+      />
     </>
   );
 };
 
-const Header = ({
-  colorClashKatakit,
-}: {
-  colorClashKatakit: NonNullable<ReturnType<typeof useColorClashKatakit>>;
-}) => {
-  const game = useObservableLatest(colorClashKatakit.game$);
+const TargetView = ({ game }: { game: Extract<GameContent, { phase: 'playing' }> }) => {
+  return (
+    <>
+      <span className="color-clash-prompt">Say the ink color</span>
+      {game.previousTarget && (
+        <div
+          key={`pop-${game.previousTarget.sequence}`}
+          className="color-clash-position"
+          style={{ left: `${game.previousTarget.left}%`, top: `${game.previousTarget.top}%` }}
+          aria-hidden="true"
+        >
+          <span className="color-clash-pop" data-ink={game.previousTarget.ink}>
+            +1
+          </span>
+        </div>
+      )}
+      <div
+        key={game.target.sequence}
+        className="color-clash-position"
+        style={{ left: `${game.target.left}%`, top: `${game.target.top}%` }}
+      >
+        <div
+          key={game.currentWordMistakeCount}
+          className={
+            game.currentWordMistakeCount
+              ? 'color-clash-target color-clash-mistake'
+              : 'color-clash-target'
+          }
+          data-ink={game.target.ink}
+          aria-label={`${game.target.word}, written in ${game.target.ink}`}
+        >
+          {game.target.word}
+        </div>
+      </div>
+    </>
+  );
+};
 
-  if (!game) return null;
-
+const Header = ({ score, deadline }: { score: number; deadline?: number }) => {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (deadline === undefined) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 100);
+    return () => window.clearInterval(timer);
+  }, [deadline]);
+  const remaining = deadline === undefined ? 0 : Math.max(0, deadline - now);
   return (
     <>
       <header className="color-clash-hud">
         <div>
           <span>Time</span>
-          <strong>{Math.ceil(colorClashKatakit.remainingTime! / 1000)}s</strong>
+          <strong>{Math.ceil(remaining / 1000)}s</strong>
         </div>
         <div className="color-clash-score">
           <span>Score</span>
-          <strong aria-live="polite">{game.score}</strong>
+          <strong aria-live="polite">{score}</strong>
         </div>
       </header>
       <div className="color-clash-clock" aria-hidden="true">
-        <div style={{ width: `${colorClashKatakit.remainingTime! / 200}%` }} />
+        <div style={{ width: `${remaining / 200}%` }} />
       </div>
     </>
   );
 };
 
-const Transcript = ({
-  colorClashKatakit,
-}: {
-  colorClashKatakit: NonNullable<ReturnType<typeof useColorClashKatakit>>;
-}) => {
-  const transcriptRef = useRef<HTMLDivElement>(null);
-
-  const segments = useObservable(colorClashKatakit.transcriptionSegments$);
-  const provisionalTranscriptionSegment = useObservableLatest(
-    colorClashKatakit.provisionalTranscriptionSegment$
-  );
-
-  const transcript = segments.map(u => u.text).join(' ');
-
+const Transcript = ({ text, provisional }: { text: string; provisional?: string }) => {
+  const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (transcriptRef.current) transcriptRef.current.scrollLeft = transcriptRef.current.scrollWidth;
-  }, [transcript]);
-
+    if (ref.current) ref.current.scrollLeft = ref.current.scrollWidth;
+  }, [text, provisional]);
   return (
     <div
-      ref={transcriptRef}
+      ref={ref}
       className="color-clash-transcript"
       role="log"
       aria-label="Live transcript"
       aria-live="off"
     >
-      {transcript ? (
-        <>
-          <span>{transcript} </span>
-          {provisionalTranscriptionSegment && (
-            <span className="color-clash-provisional">{provisionalTranscriptionSegment.text}</span>
-          )}
-        </>
-      ) : undefined}
+      {text && <span>{text} </span>}
+      {provisional && <span className="color-clash-provisional">{provisional}</span>}
     </div>
   );
 };

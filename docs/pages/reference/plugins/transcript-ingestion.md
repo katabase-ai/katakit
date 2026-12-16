@@ -38,7 +38,9 @@ A `speaker` label describes a segment. Changing the label does not split the tur
 - `updateProvisionalTranscriptionSegment({ text, speaker })` records a draft. The current provisional becomes `null` on either a finalized segment or a completed turn.
 - `ingestTranscriptionSegment({ id, text, speaker, startMs, endMs })` records the input as supplied. If a source delivers a final twice, the producer must deduplicate it to avoid recording both.
 
-Stopping capture drains the recognizer but leaves the runtime live: final words can still be pending until the silence timer expires. When ending the visit, drain the input source and call `kit.stop()`. This cancels the timer and records any pending turn once, including a turn restored from history.
+Pausing the microphone stops new audio. It does not force the recognizer to finalize a draft. The plugin can still have a pending turn until its silence timer expires.
+
+When ending the visit, finish forwarding queued audio and keep the plugin connected while the recognizer stops. For [Moonshine](../transcription.md#moonshine), await `adapter.stop()` so any final `segment` events reach `ingestTranscriptionSegment`. Then call `kit.stop()` to cancel the timer and record any pending turn once, including a turn restored from history.
 
 ## Events and observables
 

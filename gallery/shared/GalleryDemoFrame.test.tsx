@@ -2,16 +2,16 @@
 import { lazy, StrictMode, type ComponentType } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
-import { createMicrophoneTranscriber } from '@katakit/transcription/browser';
+import { createGalleryCapture } from './galleryCapture';
 import { GalleryDemo } from './GalleryDemo';
 import { GalleryDemoFrame, useGalleryDemoReady } from './GalleryDemoFrame';
 import { GallerySpeechProvider, useGallerySpeech } from './GallerySpeechProvider';
 import { Gallery } from './Gallery';
 import { galleryDemos } from './galleryDemos';
 
-vi.mock('@katakit/transcription/browser', async importOriginal => ({
-  ...(await importOriginal<typeof import('@katakit/transcription/browser')>()),
-  createMicrophoneTranscriber: vi.fn(),
+vi.mock('./galleryCapture', async importOriginal => ({
+  ...(await importOriginal<typeof import('./galleryCapture')>()),
+  createGalleryCapture: vi.fn(),
 }));
 
 afterEach(() => {
@@ -51,7 +51,7 @@ const fixture = () => {
   );
   const events: string[] = [];
   const drain = deferred<void>();
-  vi.mocked(createMicrophoneTranscriber).mockImplementation(callbacks => ({
+  vi.mocked(createGalleryCapture).mockImplementation(callbacks => ({
     load: async () => callbacks.onState?.({ phase: 'ready' }),
     start: async () => callbacks.onState?.({ phase: 'running' }),
     stop: async () => {
@@ -111,7 +111,7 @@ test('keeps one correctly titled loading frame and the outgoing height through c
   const view = render(f.content('first', 'First demo', f.A));
   await screen.findByRole('heading', { name: 'First demo' });
   await vi.waitFor(() => expect(f.frame().getAttribute('data-loading')).toBe('false'));
-  expect(createMicrophoneTranscriber).not.toHaveBeenCalled();
+  expect(createGalleryCapture).not.toHaveBeenCalled();
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Capture' })));
   view.rerender(f.content('second', 'Second demo', LazyB));
   expect(screen.queryByRole('status')).toBeNull();

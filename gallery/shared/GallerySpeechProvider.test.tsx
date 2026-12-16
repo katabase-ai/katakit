@@ -11,7 +11,7 @@ afterEach(cleanup);
 const ModelProbe = () => {
   const session = useGallerySpeech();
   return (
-    <button onClick={() => void session?.owner.select('whisper-tiny')}>
+    <button onClick={() => void session?.owner.select('moonshine-tiny')}>
       {session?.snapshot.model}
     </button>
   );
@@ -54,10 +54,10 @@ test('Strict Mode and repeated navigation release every created demo while keepi
   await act(async () => {
     await Promise.resolve();
   });
-  expect(screen.getByRole('button', { name: 'whisper-tiny' })).toBeDefined();
+  expect(screen.getByRole('button', { name: 'moonshine-tiny' })).toBeDefined();
   view.rerender(content('second'));
   await screen.findByText('Demo ready');
-  expect(screen.getByRole('button', { name: 'whisper-tiny' })).toBeDefined();
+  expect(screen.getByRole('button', { name: 'moonshine-tiny' })).toBeDefined();
   view.unmount();
   await vi.waitFor(() => {
     for (const runtime of created) expect(runtime.close).toHaveBeenCalledOnce();

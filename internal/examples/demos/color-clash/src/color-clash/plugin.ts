@@ -1,6 +1,6 @@
 import { EventLogPlugin, makeEffect, makeKatakitPlugin, property, START } from '@katakit/core';
 import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
-import { filter, merge, scan, startWith } from 'rxjs';
+import { filter, map, merge, scan, startWith } from 'rxjs';
 import {
   colorClashColors,
   type Color,
@@ -134,22 +134,31 @@ export const ColorClashPlugin = makeKatakitPlugin({
       },
     };
   },
-  effects: ({ getObservables, observables, methods, options }) => [
-    makeEffect({
-      on: merge(
-        getObservables(options.TranscriptIngestionPlugin).transcriptionSegments$,
-        getObservables(options.TranscriptIngestionPlugin).provisionalTranscriptionSegments$
-      ),
-      handler: segment => {
-        if (observables.game$.get()?.phase !== 'playing') return;
-
-        const words = segment.text.toLowerCase().match(/[a-z]+/g) ?? [];
-        for (const word of words) {
-          if (!colorClashColors.includes(word as any)) continue;
-          methods.acceptAnswer(word as Color);
-        }
-      },
-      backpressure: 'latest',
-    }),
-  ],
+  effects: ({ getObservables, observables, methods, options }) => {
+    const speech = getObservables(options.TranscriptIngestionPlugin);
+    // A provisional line may grow or be revised several times before its final delivery.
+    const answersInLine = new Set<string>();
+    return [
+      makeEffect({
+        on: merge(
+          speech.transcriptionSegments$.pipe(map(({ text }) => ({ text, final: true }))),
+          speech.provisionalTranscriptionSegments$.pipe(map(({ text }) => ({ text, final: false })))
+        ),
+        handler: ({ text, final }) => {
+          if (observables.game$.get()?.phase !== 'playing') return;
+          const words = text.toLowerCase().match(/[a-z]+/g) ?? [];
+          for (const [position, word] of words.entries()) {
+            const color = colorClashColors.find(color => color === word);
+            const answer = `${position}:${word}`;
+            if (color && !answersInLine.has(answer)) {
+              answersInLine.add(answer);
+              methods.acceptAnswer(color);
+            }
+          }
+          if (final) answersInLine.clear();
+        },
+        backpressure: 'latest',
+      }),
+    ];
+  },
 });

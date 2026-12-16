@@ -2,13 +2,8 @@ import {
   createBrowserTranscriber,
   createMicrophoneTranscriber,
   type MicrophoneOptions,
-  type MicrophoneTranscriber,
-} from '@katakit/transcription/browser';
-import {
-  TranscriptionError,
-  type Transcriber,
   type TranscriptionState,
-} from '@katakit/transcription';
+} from './transcriber';
 import { BehaviorSubject } from 'rxjs';
 import { abortable, observe, prepareMediaCapture, type MediaCapture } from './mediaCapture';
 
@@ -42,7 +37,7 @@ export const createAudioInput = (
     finished: false,
   });
   const update = (patch: Partial<Snapshot>) => state$.next({ ...state$.value, ...patch });
-  type Recognizer = MicrophoneTranscriber & Partial<Pick<Transcriber, 'write'>>;
+  type Recognizer = ReturnType<typeof createBrowserTranscriber>;
   let recognizer: Recognizer | undefined;
   let modelLoaded = false;
   let file: File | undefined;
@@ -69,13 +64,7 @@ export const createAudioInput = (
   };
   const failure = (error: unknown) => {
     if (disposed) return;
-    const cause =
-      error instanceof TranscriptionError
-        ? error
-        : new TranscriptionError(
-            'recognition-failed',
-            error instanceof Error ? error.message : String(error)
-          );
+    const cause = error instanceof Error ? error : new Error(String(error));
     report({ phase: 'error', error: cause });
   };
   const getRecognizer = (): Recognizer => {

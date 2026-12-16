@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore, type ComponentProps } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { TranscriptionState } from '@katakit/transcription';
+import type { TranscriptionState } from './audio/transcriber';
 import { createTopicDemo } from './topic/createTopicDemo';
 import { TopicDemo } from './topic/TopicDemo';
 import { TopicRequestError } from './topic/model';

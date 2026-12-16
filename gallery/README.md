@@ -1,7 +1,7 @@
 # Demo gallery
 
 `gallery/` is the repository's gallery host, separate from the feature demos under
-`examples/demos/`. The local development server serves editable demos from
+`examples/demos/`. The local development server and hosted PR previews use editable demos from
 `internal/examples/demos/`; normal builds and gallery copies compose public demo
 source. It supplies shared host behavior.
 
@@ -280,8 +280,17 @@ start capture/inference, retain inactive demos, or change individual games.
 
 ## Shared input and separate demo runtimes
 
-Mount `GallerySpeechProvider` once above the route outlet. It owns one `@katakit/transcription`
-microphone transcriber and the inference-settings provider. The same footer sits at the bottom
+Mount `GallerySpeechProvider` once above the route outlet. It owns capture, recognition,
+and the inference-settings provider. On the workspace dev server and in PR previews, the adapters in
+`development/` connect editable demos to Moonshine streaming through `useMicrophone` and
+`useTranscriber`. The hook's `loading` progress measures the download. Its `active`
+state means Moonshine has started, even if the microphone is off. Pause releases
+capture and clears the draft without calling the Moonshine adapter's `stop()`.
+Changing models or tearing down the host unmounts the hook and requests worker shutdown.
+Ordinary builds and `examples:copy gallery` pair the public demo snapshots with
+the gallery’s pinned transcription package.
+
+The same footer sits at the bottom
 of the shared sidebar in both modes, outside demo navigation, and becomes a measured bottom strip on phones.
 Both modes include a round Settings button. Public Settings (`/settings`) focuses on signup/account
 access, demo allowance, and privacy. Developer Settings opens Configure models; Configuration/Grid route
@@ -311,8 +320,10 @@ A demo's own controls stay inside the demo. Get the code and the
 data-handling badge sit at the header's top right, level with the top of the title.
 Models load only after a visitor action. Standalone controls
 remain independent. Navigation retains the loaded model but stops capture.
-Each view acquires a runtime lease. Release keeps the outgoing sink attached until recognition
-has drained, closes the demo session, then permits the next factory to run. The next demo starts idle with no
+Each view acquires a runtime lease. Release keeps the outgoing sink attached until the capture
+adapter finishes stopping, closes the demo session, then permits the next factory to run.
+In workspace development and PR previews, this pauses input without forcing a final segment.
+The next demo starts idle with no
 previous transcript. Hiding the tab stops capture; root teardown disposes the helper. A pending
 start is cancelled through utility disposal so navigation during loading cannot later prompt for a
 microphone. Failed downloads remain visible and retryable.
@@ -480,6 +491,19 @@ source SHA and actual built library dependencies, test released versions when se
 one React runtime. Gallery-only source updates do not require a library release.
 
 ## Hosted PR previews
+
+The workflow builds with `--mode pr-preview` to review the branch's editable demos,
+capture adapters, and workspace packages together. Reproduce that build from a Katakit checkout:
+
+```sh
+pnpm build:pkgs
+VITE_GALLERY_DEV_MODE=true pnpm -F @katakit/gallery build --mode pr-preview
+pnpm -F @katakit/gallery preview
+```
+
+The mode selects the source at build time. The developer flag and the header's Preview
+toggle control the interface and connection policy independently. **Get the code** still
+points to the public snapshot on `main`.
 
 GitHub Actions builds this same Start app and deploys its generated Worker configuration at
 `dist/server/wrangler.json`, including `dist/client/` and `transcription-assets/`. Direct demo

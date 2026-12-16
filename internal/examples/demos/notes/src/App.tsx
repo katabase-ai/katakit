@@ -1,7 +1,13 @@
 import { createRoot } from 'react-dom/client';
 import { NotesRequestError } from './notesModel';
-import { useEffect, useState, type ComponentProps } from 'react';
-import type { TranscriptionState } from '@katakit/transcription';
+import { useEffect, useMemo, useState, type ComponentProps } from 'react';
+import { moonshine, type MoonshineEvents } from '@katakit/transcription/adapters/moonshine';
+import {
+  useMicrophone,
+  useMicrophoneLevel,
+  useTranscriber,
+  useTranscriberListeners,
+} from '@katakit/transcription/react';
 import { createNotesCapture } from './createNotesCapture';
 import { NotesDemo } from './NotesDemo';
 import { AudioCaptureControls } from './ui/AudioCaptureControls';
@@ -11,54 +17,86 @@ import './standalone.css';
 /** Standalone capture stays here; the gallery supplies its own shared input owner. */
 const App = ({ connect }: Pick<ComponentProps<typeof NotesDemo>, 'connect'>) => {
   const [capture, setCapture] = useState<ReturnType<typeof createNotesCapture>>();
-  const [input, setInput] = useState<TranscriptionState>({ phase: 'idle' });
-  const [level, setLevel] = useState(0);
 
   useEffect(() => {
-    let mounted = true;
-    const owner = createNotesCapture({
-      onState: next => {
-        if (mounted) setInput(next);
-      },
-      onLevel: next => {
-        if (mounted) setLevel(next);
-      },
-    });
-    setInput({ phase: 'idle' });
-    setLevel(0);
-    setCapture(owner);
-    return () => {
-      mounted = false;
-      void (async () => {
-        try {
-          await owner.close();
-        } catch (error) {
-          reportError(error);
-        }
-      })();
-    };
+    const demo = createNotesCapture();
+    setCapture(demo);
+    return demo.close;
   }, []);
 
   if (!capture) return <p role="status">Preparing demo…</p>;
-  const listening = input.phase === 'running';
+  return <StandaloneNotes capture={capture} connect={connect} />;
+};
+
+const StandaloneNotes = ({
+  capture,
+  connect,
+}: Pick<ComponentProps<typeof NotesDemo>, 'connect'> & {
+  capture: ReturnType<typeof createNotesCapture>;
+}) => {
+  const microphone = useMicrophone();
+  const level = useMicrophoneLevel(microphone);
+  const transcriber = useTranscriber({
+    adapter: moonshine({ arch: 'small' }),
+    input: microphone.stream,
+    sampleRate: microphone.sampleRate,
+  });
+  const [error, setError] = useState('');
+  const [requesting, setRequesting] = useState(false);
+  const listeners = useMemo(
+    () => ({
+      provisionalSegment: capture.provisionalSegment,
+      segment: capture.segment,
+      error: ({ error }: MoonshineEvents['error']) => setError(error.message),
+    }),
+    [capture]
+  );
+  useTranscriberListeners(transcriber, listeners);
+
+  const enable = async () => {
+    setError('');
+    setRequesting(true);
+    try {
+      await microphone.enable();
+      capture.start();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not open the microphone.');
+    } finally {
+      setRequesting(false);
+    }
+  };
   return (
     <DemoPageWrapper
       title="Structured notes"
       description="Talk through a plan. Notes take shape as you finish each thought."
       controls={
-        <AudioCaptureControls
-          input={input}
-          active={listening}
-          level={level}
-          busy={['loading', 'starting', 'stopping'].includes(input.phase)}
-          onToggle={() => void capture.toggle()}
-        />
+        transcriber.state.status !== 'active' ? (
+          <span role="status">
+            {transcriber.state.status === 'loading'
+              ? `Loading speech model · ${Math.round(transcriber.state.progress * 100)}%`
+              : 'Preparing speech recognition…'}
+          </span>
+        ) : requesting ? (
+          <span role="status">Allow microphone access to start listening.</span>
+        ) : (
+          <AudioCaptureControls
+            state={microphone.enabled ? 'active' : 'inactive'}
+            active={microphone.enabled}
+            level={level}
+            onEnable={enable}
+            onDisable={() => {
+              capture.stop();
+              microphone.disable();
+            }}
+          />
+        )
       }
     >
+      {error && <p role="alert">{error}</p>}
       <NotesDemo
         runtime={capture.runtime}
         connect={connect}
-        listening={listening}
+        listening={microphone.enabled}
         showIntroduction={false}
       />
     </DemoPageWrapper>

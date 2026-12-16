@@ -1,5 +1,4 @@
 import { property } from '@katakit/core';
-import type { MicrophoneOptions } from '@katakit/transcription/browser';
 import { BehaviorSubject, type Subscription } from 'rxjs';
 import type { WordRushConnection, WordRushRequestError } from '../wordRushModel';
 import { createWordRushRound, type WordRushRound } from './round';
@@ -75,7 +74,13 @@ export const createWordRushSession = () => {
       service.next({ connected: false });
     },
     // Browser/gallery adaptation stays outside input and application plugins.
-    ingestSegment: (segment =>
+    ingestSegment: (segment: {
+      sourceId: string;
+      id: string;
+      text: string;
+      startMs?: number;
+      endMs?: number;
+    }) =>
       round.value?.ingestTranscriptionSegment({
         id: `${segment.sourceId}:${segment.id}`,
         text: segment.text,
@@ -83,7 +88,7 @@ export const createWordRushSession = () => {
         // Ingestion requires numbers; -1 denotes unavailable audio timing.
         startMs: segment.startMs ?? -1,
         endMs: segment.endMs ?? -1,
-      })) satisfies MicrophoneOptions['onFinal'],
+      }),
     updateProvisional: (text: string) =>
       round.value?.game.updateProvisional({ text, speaker: 'microphone' }),
     flush: () => round.value?.game.sealInput(),

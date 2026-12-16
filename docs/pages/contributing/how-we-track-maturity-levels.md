@@ -15,6 +15,8 @@ The local documentation viewer shows a documentation rating on every page. It sh
 - **Reviewed:** The page was written by AI and reviewed by a human.
 - **Carefully edited:** The page was carefully reviewed and edited for clarity, accuracy, and completeness.
 
+For agents, a page already marked **Carefully edited** requires explicit approval to edit that page, even when a task calls for updating related documentation. Ask before changing its content or maturity label; otherwise, propose the needed edit without modifying the page. This protects the work represented by the rating without blocking updates once the page's owner approves them.
+
 To label an authored page, place a `documentationMaturity` object at the start of its Markdown file, before the level-one heading:
 
 ```yaml

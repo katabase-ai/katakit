@@ -4,12 +4,10 @@ import { SelectField } from '../ui/controls';
 import { useBingoKatakit } from './useBingoKatakit';
 import { TranscriptColumn } from '../ui/TranscriptColumn';
 import './style.css';
-import {
-  MicrophoneTranscriberContext,
-  useMicrophoneTranscriberCallbacks,
-} from '@katakit/transcription/react';
+import { useTranscriberListeners } from '@katakit/transcription/react';
 import { BingoPlugin } from './plugin';
 import { BingoWordListId, wordLists, drawBingoWordList } from './wordLists';
+import { TranscriberContext } from './TranscriberContext';
 
 export const Bingo = ({
   controls,
@@ -20,7 +18,7 @@ export const Bingo = ({
   /** Embedded hosts can supply their own page header. */
   showIntroduction?: boolean;
   /** The input owner can stop and drain capture before dealing the next card. */
-  onWordListChange?: () => Promise<void>;
+  onWordListChange?: () => void;
 }) => {
   const [wordList, setWordList] = useState<{ id: BingoWordListId; squares: string[] }>({
     id: wordLists[0].id,
@@ -140,14 +138,10 @@ const BingoBody = ({
   const current = useObservableLatest(transcript.pendingConversationTurn$);
   const provisional = useObservableLatest(transcript.provisionalTranscriptionSegment$);
 
-  const microphone = use(MicrophoneTranscriberContext);
-  if (!microphone) {
-    throw new Error('MicrophoneTranscriberContext is not available');
-  }
-
-  useMicrophoneTranscriberCallbacks(microphone, {
-    onTranscriptionSegment: bingoKatakit.ingestTranscriptionSegment,
-    onProvisionalTranscriptionSegment: bingoKatakit.updateProvisionalTranscriptionSegment,
+  const transcriber = use(TranscriberContext);
+  useTranscriberListeners(transcriber, {
+    segment: bingoKatakit.ingestTranscriptionSegment,
+    provisionalSegment: bingoKatakit.updateProvisionalTranscriptionSegment,
   });
 
   if (!squares || !marked) return null;

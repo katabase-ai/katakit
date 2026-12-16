@@ -11,10 +11,11 @@ For standalone inference, put `VITE_EXTRACTION_ENDPOINT` and `VITE_EXTRACTION_CR
 an ignored `.env.local`. The endpoint needs browser CORS, chat completions, and JSON-schema
 output. The default model is `z-ai/glm-5.3`. Vite variables are browser-visible; only use
 personal credentials with the local host. Public hosts supply `connect` for admission and
-transport. Without inference, local dictation and **Try sample** still work. The Vite plugin
-installs transcription assets and COOP/COEP headers for dev/preview. Production needs HTTPS,
-document COOP `same-origin`, document/worker COEP `require-corp`, and deployed
-`transcription-assets/`. English speech models download on first use.
+transport. Without inference, local dictation and **Try sample** still work. **Prepare dictation**
+loads Moonshine Small Streaming; **Start** requests microphone access. Trying the sample requires
+neither. Vite bundles the transcription package's worker and sets local isolation headers.
+Serve the built app over HTTPS with document COOP `same-origin` and document/worker COEP
+`require-corp`. The worker loads the SDK from jsDelivr and downloads the English model on first use.
 
 ## Code organization and feature behavior
 
@@ -46,7 +47,9 @@ contiguous exact transcript excerpts. Rules, accepted IDs, evidence, edits, and 
 belong in the log; requests, cancellation, form disclosure, selection, and clipboard state do not.
 
 Keep terminal allowance failures through clear and sample operations. Source changes and unmount
-abort model work immediately; the input owner drains capture before runtime close. Late results
+abort model work immediately. The standalone host passes `useMicrophone()`'s stream and sample
+rate to `useTranscriber()`; its listeners forward drafts and timed final segments. **Pause**
+releases capture and clears the draft without forcing unfinished speech to finalize. Late model results
 must be discarded, including from a host that ignores AbortSignal. Do not add upload controls to
 the dictation-only version. The built-in sample is a labeled fixture, never a fallback for real
 model processing or a replacement for existing user speech.
@@ -63,7 +66,7 @@ The host's `connect({ signal })` supplies model, `maxBodyBytes`, `maxOutputToken
 sourced output fails atomically without replacing accepted items. Inference begins only on
 **Extract lists**; it never silently retries or resumes. The host owns authorization, credentials,
 and provider errors. Terminal allowance failures survive clear and sample operations.
-Capture drains before closing the runtime; source changes and unmount abort requests and reject
+Source changes and unmount abort requests and reject
 late responses even if transport ignores the abort signal. The gallery owns shared capture,
 verification, and the privacy badge through its adapter, not this copy.
 

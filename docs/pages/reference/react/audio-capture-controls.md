@@ -7,8 +7,9 @@ featureMaturity:
 
 # AudioCaptureControls
 
-`AudioCaptureControls` from `@katakit/react` combines an audio-level indicator,
-a capture action, status, and optional error. Use its microphone mode for a direct
+`AudioCaptureControls` from `@katakit/react` combines a
+[microphone indicator](microphone-indicator.md), a capture action, optional status,
+and optional error. Use its microphone mode for a direct
 Start action, single-source mode to choose one input (including microphone), or
 multiple-sources mode to present independently controlled inputs. The application
 supplies the state and owns every input.
@@ -182,7 +183,7 @@ The direct `level` or an instance's `level` defaults to zero and follows the
 
 In Microphone and One source, `buttonLabel` defaults to the visible `buttonText`; override it when the action
 needs a fuller accessible name. The native button supports keyboard activation.
-`status` is announced politely and describes the button. `error` is announced as
+When provided, `status` is announced politely and describes the button. `error` is announced as
 an alert when present.
 
 In source modes, `sourceLabel` names the combobox. Arrow keys, Home/End, and
@@ -209,6 +210,6 @@ The component does not acquire audio or manage resources in any mode. The
 application owns capture, permission and consent decisions, asynchronous source
 handoffs, failures, and cleanup. Unmounting removes the view; the capture owner
 must stop and dispose its inputs. Multiple-source hosts must be capable of
-running each displayed input independently; the Topic Detection demo remains
-single-source and does not implement this mode's capture owner.
+running each displayed input independently; the editable Topic Detection demo
+implements this mode with a separate input owner for each source.
 See [Developer widgets](../../developer-widgets.md) for the shared ownership model.

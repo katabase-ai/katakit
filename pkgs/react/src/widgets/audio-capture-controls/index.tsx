@@ -25,7 +25,10 @@ type DirectCaptureProps = {
   /** Accessible button name; defaults to the visible text. */
   buttonLabel?: string;
   /** Description announced when focus reaches the button and as a status update. */
-  status: string;
+  status?: string;
+  /** Optional error reported by the host, announced as an alert. */
+  error?: string;
+  disabled?: boolean;
   onToggle: () => void;
 };
 
@@ -144,17 +147,19 @@ export const AudioCaptureControls = <Value extends string>(
               disabled={disabled || (props.mode === 'single-source' && props.value === null)}
               onClick={props.onToggle}
               aria-label={props.buttonLabel}
-              aria-describedby={statusId}
+              aria-describedby={props.status ? statusId : undefined}
             >
               {props.buttonText}
             </button>
-            <span
-              id={statusId}
-              className="text-[0.8125rem] text-[var(--color-muted,#667085)]"
-              role="status"
-            >
-              {props.status}
-            </span>
+            {props.status && (
+              <span
+                id={statusId}
+                className="text-[0.8125rem] text-[var(--color-muted,#667085)]"
+                role="status"
+              >
+                {props.status}
+              </span>
+            )}
           </div>
         )}
         {error && (

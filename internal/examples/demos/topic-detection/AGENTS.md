@@ -61,6 +61,11 @@ page visit has its own history; reloading starts fresh. Nothing is saved across 
 - `src/audio/createAudioInput.ts` owns transient source selection, its recognizer,
   clip position, and cancellable setup. Sources use the same final-segment contract and
   fresh source IDs per capture. Switching drains and disposes the previous recognizer.
+- `src/audio/transcriber.ts` adapts the public Moonshine PCM recognizer and browser
+  microphone stream to this demo's callbacks. Each recording has its own worker;
+  stop releases capture, drains submitted PCM and final callbacks, then closes the
+  session. Cancelling setup never waits for a browser permission dialog; a late
+  microphone grant is released.
 - `src/audio/createMultipleAudioInput.ts` owns one input per tile, pending browser
   grants, and independent drain/removal. Final segments from all tiles enter the
   existing runtime with source-scoped IDs. Interim drafts stay transient and
@@ -149,9 +154,10 @@ Capture requires a secure, cross-origin-isolated page. Tab audio sharing depends
 support and an audio-enabled grant. Clip formats depend on the browser's media decoders;
 unsupported/corrupt files report a playback error. Long transcripts can reach the topic request
 budget and pause inference; this demo does not silently summarize or truncate them.
-Vite's transcription-assets
-plugin serves the worker/WASM files and local isolation headers. Deploy `dist/transcription-assets`
-and serve document COOP `same-origin`, plus document/worker COEP `require-corp` in production.
+Vite bundles the Moonshine worker and serves local isolation headers. The worker
+loads the Moonshine SDK from jsDelivr and downloads its model on first use; the
+host must allow those requests. Serve document COOP `same-origin` and document
+and worker COEP `require-corp` in production.
 
 Run focused tests/types/build, `pnpm check`, and `pnpm demos:copy-check topic-detection`
 from Katakit. When gallery consumption is added, run `pnpm gallery:copy-check` and

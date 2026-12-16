@@ -12,7 +12,11 @@ pages only. Neither preview checks out ProtoZoa, exports the documentation
 bundle, or builds the consuming website. The website's rendering of Katakit
 content is reviewed in that website's own previews.
 
-Gallery PR builds explicitly set `VITE_GALLERY_DEV_MODE=true` so reviewers can inspect Operation
+Gallery PR builds use `--mode pr-preview` to bundle the checkout's editable demos,
+gallery capture adapters, and workspace Katakit packages. Ordinary builds use the public
+demo snapshots and pinned npm packages. See [local reproduction](../gallery/README.md#hosted-pr-previews).
+
+Gallery PR builds also set `VITE_GALLERY_DEV_MODE=true` so reviewers can inspect Operation
 Setup/Grid and developer-only BYOK. The header's **Preview** toggle switches to the public gallery
 experience while preserving a way back to developer tools. Public preview ignores saved developer
 keys and uses the deployed host's managed connection.

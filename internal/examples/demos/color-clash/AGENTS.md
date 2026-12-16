@@ -25,39 +25,32 @@ it again; dependencies and speech assets are declared locally.
 
 ## Use the demo
 
-Choose **Play** and grant microphone access. The first play downloads an English
-speech model. Say the ink color of the displayed word, not the written word. The
+The page prepares the English Moonshine Small Streaming model before opening the
+microphone. Choose **Play** and grant microphone access. Say the ink color of the displayed word, not the written word. The
 20-second round scores matching answers; **Play again** starts a fresh round.
-Microphone audio and recognized text stay on your device. Cancel setup or leave
-the page to stop and dispose of the standalone microphone owner.
+Microphone audio and recognized text stay on your device. The round deadline
+stops capture; the score stays visible until **Play Again**. Cancel during model
+preparation to leave the setup screen without requesting a microphone.
 
 ## Code organization
 
 - `src/App.tsx` mounts React and imports `src/standalone.css`, which contains standalone
   theme defaults and global resets. Do not import it from gallery-owned code.
-- `src/color-clash/ColorClashApp.tsx` owns the standalone microphone hook and its
-  callbacks. Cancellation remounts a keyed session: the hook stops and disposes
-  the previous transcriber asynchronously after pending results drain.
-  Its page header is a local copy of the standalone presentation; Play remains
-  in the game and no gallery capture provider is imported.
-- `src/color-clash/ColorClash.tsx` renders the game from its runtime and host-owned
-  input state. Its timer is cleared on phase change or unmount; it asks its host to
-  stop capture when the round finishes.
+- `src/color-clash/ColorClashApp.tsx` owns `useMicrophone()` and passes its stream
+  and sample rate to `useTranscriber()`. Play waits for the hook's `active` state
+  before requesting capture. Retry a denied permission without reloading the model.
+  Each successful Play mounts a fresh round; the transcriber stays mounted between rounds.
+- `src/color-clash/ColorClash.tsx` receives the host's transcriber as a prop.
+  `useTranscriberListeners()` delivers provisional text and final timed segments
+  into the current round's ingestion plugin. Assign an ID when accepting a final
+  segment. Read the transcript and score from projections; stop accepting deliveries
+  after expiry. Only the countdown display needs a repeating timer.
 - `src/color-clash/events.ts` defines typed `KatakitEvent` domain facts. The local
   `plugin.ts` projects the board, score, mistake and phase from the event log and
-  admits game commands. `createColorClash.ts` owns a transient live-capture phase
-  (including instructions and cancellation), recognition positions, transcript
-  display, and the read-only view snapshot. That phase tracks capture eligibility,
-  not a second writable game board; the view can show replayed game content without
-  owning a live round.
-  `events$.getAll()` returns the accepted typed history (including metadata);
-  supply it as `initialEvents` for in-memory replay. No serialized history is
-  accepted by this demo. Replay does not draw targets, start capture, or arm a
-  clock. The visit's `close()` releases game subscriptions and stops Katakit; it does not
-  dispose capture. The standalone hook owns capture disposal on unmount; gallery
-  lease release stops and drains capture before closing the runtime. The view
-  unsubscribes from the runtime on unmount. `src/color-clash/style.css` styles only
-  the game, so the gallery can embed it without importing a standalone reset.
+  admits game commands. `useColorClashKatakit.ts` binds one runtime to one round
+  through `useKatakitInit()`. Its plugin owns the deadline. The live speech effect
+  counts the same color at the same word position once across revisions and the final
+  delivery; the next line can contain the same answer again.
 - `tests/` covers timing, provisional/final speech, retries, cancellation, and
   the capture-stop boundary. Keep tests on behavior, not file placement.
 
@@ -66,35 +59,36 @@ the page to stop and dispose of the standalone microphone owner.
 Keep application code, styles, and assets inside this directory and import Katakit
 through public package entry points. Host-specific microphone and action controls
 belong in the standalone app or the gallery adapter, not in a shared package.
-The game log belongs to one runtime visit. The standalone microphone hook and gallery
-lease own capture, while the view owns and clears its 50ms display clock. Neither is
+The game log belongs to one round. The standalone microphone hook owns capture,
+while the view owns and clears its display clock. Neither is
 recreated by a replayed event; no persistent storage is chosen by this example.
 
 ## Event model
 
-The 1.6-second instruction screen is transient setup. Only after it completes with
-live capture does `roundStarted` record the first chosen target and a 20-second
-deadline. Leaving during instructions creates no round history. Each accepted
+The instruction screen is transient setup. After Play acquires capture,
+`gameStarted` records the first chosen target and a 20-second deadline.
+Leaving during setup creates no round history. Each accepted
 color records `targetMatched` (including the next chosen target) or `targetMissed`;
-`roundEnded` records expiry or interrupted capture. `game$` is a projection of
-those facts, not a second writable board. Provisional revisions, the final text
-shown in the live transcript, word-position deduplication, and clock ticks are
-transient. A new Play after a finished round resets the board through another
-`roundStarted`, without inventing events while replaying earlier rounds.
+`gameEnded` records the end of the round. `game$` projects these facts.
+Transcript ingestion owns provisional and final recognition events; the live
+word-position deduplication and display clock do not run during replay.
 
 ## Hosting and verification
 
 Microphone access needs a secure, cross-origin-isolated context. Vite supplies the
 headers on localhost. Static hosting must serve `Cross-Origin-Opener-Policy: same-origin`
 and `Cross-Origin-Embedder-Policy: require-corp` on the document and runtime assets.
-The Vite `transcriptionAssetsPlugin` copies the worklet, workers, and WASM files to
-`dist/transcription-assets/`; deploy those assets with the page.
+The transcription package builds the inline worker. Its SDK loads from jsDelivr;
+the model weights download from Moonshine. No static `transcription-assets/`
+directory is produced. In a workspace checkout, build `@katakit/transcription`
+and `@katakit/react` before running the demo.
 
 After changes, run `pnpm tsc`, `pnpm test:ci`, and `pnpm build`. For changes to UI,
 speech, or capture, also check in a supported browser:
 
 - Grant microphone access, speak an ink color, and verify the score increments;
-  saying the written word does not score.
+  saying the written word does not score. Check that the first provisional line
+  appears before a final segment has arrived.
 - Let the 20-second clock expire and confirm capture stops. Replay should start a
   clean round, without stopping the newly acquired microphone.
 - Cancel during model download and recover from denied microphone permission.

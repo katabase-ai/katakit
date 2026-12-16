@@ -17,7 +17,8 @@ import { demoSnapshotFiles } from './promote-demos.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const args = process.argv.slice(2);
 const selected = args.find(arg => arg !== '--registry');
-const registry = args.includes('--registry');
+// The gallery copy contains public snapshots and their matching published host.
+const registry = args.includes('--registry') || selected === 'gallery';
 const editable = !registry && selected !== 'gallery';
 if (args.some(arg => arg.startsWith('--') && arg !== '--registry'))
   throw new Error('Usage: pnpm demos:copy-check [name] [--registry]');
@@ -28,11 +29,12 @@ const names = selected
     })
       .filter(entry => entry.isDirectory())
       .map(entry => entry.name);
-const checkServer = async (cwd, gallery) => {
+const checkServer = async (cwd, gallery, worker) => {
   const server = spawn(
     process.execPath,
     [
       `${cwd}/node_modules/vite/bin/vite.js`,
+      ...(worker ? ['preview'] : []),
       '--host',
       '127.0.0.1',
       '--port',
@@ -60,9 +62,14 @@ const checkServer = async (cwd, gallery) => {
       response.headers.get('cross-origin-embedder-policy') !== 'require-corp'
     )
       throw new Error('Missing isolation headers');
-    const asset = await fetch('http://127.0.0.1:14347/transcription-assets/microphone-worklet.js');
-    if (!asset.ok || !(await asset.text()).includes('AudioWorkletProcessor'))
-      throw new Error('Invalid worklet response');
+    const assetPath = worker ? `/assets/${worker}` : '/transcription-assets/microphone-worklet.js';
+    const asset = await fetch(new URL(assetPath, response.url));
+    if (
+      !asset.ok ||
+      !asset.headers.get('content-type')?.includes('javascript') ||
+      !(await asset.text()).includes(worker ? 'addAudioChunk' : 'AudioWorkletProcessor')
+    )
+      throw new Error(`Invalid speech asset: ${asset.url}`);
     if (gallery) {
       // SSR can render the demo title even when the browser cannot load the app.
       const html = await response.text();
@@ -91,7 +98,7 @@ const checkServer = async (cwd, gallery) => {
       }
     }
     console.log(
-      `HTTP smoke passed: ${cwd}, document, COOP/COEP, worklet${gallery ? ', client entry, fonts/licenses' : ''}`
+      `HTTP smoke passed: ${cwd}, document, COOP/COEP, ${worker ?? 'worklet'}${gallery ? ', client entry, fonts/licenses' : ''}`
     );
   } finally {
     if (server.exitCode === null) {
@@ -127,17 +134,22 @@ await withExamplePackages(
         const manifest = JSON.parse(readFileSync(join(target, 'package.json'), 'utf8'));
         if (manifest.scripts.tsc) run(target, ['tsc']);
         run(target, manifest.scripts['test:ci'] ? ['test:ci'] : ['test']);
-        const assets = join(
-          target,
-          'dist',
-          ...(name === 'gallery' ? ['client'] : []),
-          'transcription-assets'
-        );
-        if (!existsSync(join(assets, 'microphone-worklet.js')))
-          throw new Error(`Missing microphone worklet in ${assets}`);
-        if (!readdirSync(assets, { recursive: true }).some(path => path.endsWith('.wasm')))
-          throw new Error(`Missing WASM in ${assets}`);
-        if (manifest.scripts.dev) await checkServer(target, name === 'gallery');
+        let worker;
+        if (editable) {
+          worker = readdirSync(join(target, 'dist/assets')).find(file =>
+            /^moonshine\.worker-.*\.js$/.test(file)
+          );
+          if (!worker) throw new Error('Missing bundled Moonshine worker');
+        } else {
+          const assets = join(
+            target, 'dist', ...(name === 'gallery' ? ['client'] : []), 'transcription-assets'
+          );
+          if (!existsSync(join(assets, 'microphone-worklet.js')))
+            throw new Error(`Missing microphone worklet in ${assets}`);
+          if (!readdirSync(assets, { recursive: true }).some(path => path.endsWith('.wasm')))
+            throw new Error(`Missing WASM in ${assets}`);
+        }
+        if (manifest.scripts.dev) await checkServer(target, name === 'gallery', worker);
         console.log(`Standalone ${name}: install, build, types, tests, and runtime assets passed.`);
       } finally {
         rmSync(temporary, { recursive: true, force: true });

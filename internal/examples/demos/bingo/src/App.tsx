@@ -1,44 +1,55 @@
 import { createRoot } from 'react-dom/client';
 import './standalone.css';
 import { KatakitDevTools } from '@katakit/react';
-import {
-  MicrophoneTranscriberContext,
-  useMicrophoneLevel,
-  useMicrophoneTranscriber,
-} from '@katakit/transcription/react';
+import { useMicrophone, useMicrophoneLevel, useTranscriber } from '@katakit/transcription/react';
 import { AudioCaptureControls } from './ui/AudioCaptureControls';
 import { DemoPageWrapper } from './ui/DemoPageWrapper';
 import { Bingo as BingoView } from './bingo/bingo';
+import { moonshine } from '@katakit/transcription/adapters/moonshine';
+import { TranscriberContext } from './bingo/TranscriberContext';
 
 /** The copied example owns its input and runtime without importing any gallery code. */
 const BrowserBingoDemo = () => {
-  const microphone = useMicrophoneTranscriber();
+  const microphone = useMicrophone();
 
   const microphoneLevel = useMicrophoneLevel(microphone);
 
+  const transcriber = useTranscriber({
+    adapter: moonshine({ arch: 'small' }),
+    input: microphone.stream,
+    sampleRate: microphone.sampleRate,
+  });
+
+  const state =
+    !microphone.enabled || transcriber.state.status === 'idle'
+      ? 'inactive'
+      : transcriber.state.status === 'loading'
+        ? 'loading'
+        : 'active';
+
   return (
-    <MicrophoneTranscriberContext value={microphone}>
+    <TranscriberContext value={transcriber}>
       <DemoPageWrapper
         title="Bingo"
         description="Say it in the conversation. See it on the card. Five in a row wins!"
         controls={
           <AudioCaptureControls
-            input={microphone.state}
-            active={microphone.listening}
+            state={state}
+            active={microphone.enabled || transcriber.state.status === 'active'}
             level={microphoneLevel}
-            busy={microphone.busy}
-            onToggle={() => void microphone.toggle()}
+            onEnable={() => microphone.enable()}
+            onDisable={() => microphone.disable()}
           />
         }
       >
         <BingoView
           showIntroduction={false}
-          onWordListChange={async () => {
-            if (microphone.listening) await microphone.toggle();
+          onWordListChange={() => {
+            microphone.disable();
           }}
         />
       </DemoPageWrapper>
-    </MicrophoneTranscriberContext>
+    </TranscriberContext>
   );
 };
 

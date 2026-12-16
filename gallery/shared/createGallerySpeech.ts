@@ -1,9 +1,7 @@
-import {
-  createMicrophoneTranscriber,
-  defaultTranscriptionModel,
-  type MicrophoneOptions,
-  type MicrophoneTranscriber,
-  type TranscriptionModelId,
+import type {
+  MicrophoneOptions,
+  MicrophoneTranscriber,
+  TranscriptionModelId,
 } from '@katakit/transcription/browser';
 import type { TranscriptionState } from '@katakit/transcription';
 import type { GalleryEvent } from './galleryEvents';
@@ -37,18 +35,18 @@ type Snapshot = {
  * until the outgoing transcriber has drained and its sink has closed. Construction is inert.
  */
 export const createGallerySpeech = ({
-  createTranscriber = createMicrophoneTranscriber,
+  createTranscriber,
   onEvent,
   getDemoId,
 }: {
-  createTranscriber?: typeof createMicrophoneTranscriber;
+  createTranscriber: (options: MicrophoneOptions) => MicrophoneTranscriber;
   /** Reports model load, microphone, and recording outcomes; never recognized text. */
   onEvent?: (event: GalleryEvent) => void;
   /** The demo a recording belongs to, read when it starts so a later navigation cannot relabel it. */
   getDemoId?: () => string | undefined;
-} = {}) => {
+}) => {
   let snapshot: Snapshot = {
-    model: defaultTranscriptionModel,
+    model: 'moonshine-small',
     input: { phase: 'idle' },
     level: 0,
     transitioning: false,
