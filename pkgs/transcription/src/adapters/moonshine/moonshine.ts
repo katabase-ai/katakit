@@ -8,6 +8,7 @@ import {
 } from '../adapter';
 import { wrap } from 'comlink';
 import { type MoonshineWorkerApi } from './moonshine.worker';
+import { getAbortSignalPromise } from '../AbortSignal';
 
 type InternalModelArch = 2 | 4 | 5;
 
@@ -41,6 +42,8 @@ export const moonshine = ({
     const emitter = mitt<MoonshineEvents>();
 
     const start = async (abortSignal: AbortSignal) => {
+      const abortedPromise = getAbortSignalPromise(abortSignal);
+
       abortSignal.throwIfAborted();
 
       const { default: MoonshineWorker } = await import('./moonshine.worker?worker&inline');
@@ -57,17 +60,15 @@ export const moonshine = ({
       };
       worker.addEventListener('message', onMessage);
 
-      const stop = () => {
+      abortSignal.addEventListener('abort', () => {
         // maybe this isn't needed if we call .terminate() anyway
         worker.removeEventListener('message', onMessage);
         worker.terminate();
-      };
-
-      abortSignal.addEventListener('abort', stop);
+      });
 
       const remote = wrap<MoonshineWorkerApi>(worker);
 
-      const { addAudioChunk } = await remote.load(modelArch as any);
+      const { addAudioChunk } = await Promise.race([remote.load(modelArch as any), abortedPromise]);
 
       abortSignal.throwIfAborted();
 
