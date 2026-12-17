@@ -14,19 +14,24 @@ export const useTranscriberListeners = <T extends TranscriberEvents>(
   useEffect(() => {
     if (!emitter) return;
 
-    for (const key of Object.keys(listeners) as (keyof T)[]) {
-      const listener = getListeners()[key];
-      if (listener) {
-        emitter.on(key, listener);
-      }
+    const stableListeners = Object.fromEntries(
+      Object.entries(listeners).flatMap(([key, listener]) => {
+        const stableListener = listener
+          ? (event: T[keyof T]) => {
+              getListeners()[key as keyof T]?.(event);
+            }
+          : null;
+        return stableListener ? [[key, stableListener] as const] : [];
+      })
+    );
+
+    for (const [key, stableListener] of Object.entries(stableListeners)) {
+      emitter.on(key as any, stableListener);
     }
 
     return () => {
-      for (const key of Object.keys(listeners) as (keyof T)[]) {
-        const listener = getListeners()[key];
-        if (listener) {
-          emitter.off(key, listener);
-        }
+      for (const [key, stableListener] of Object.entries(stableListeners)) {
+        emitter.off(key as any, stableListener);
       }
     };
   }, [emitter]);
