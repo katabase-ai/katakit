@@ -1,5 +1,11 @@
-import { TranscriberAdapter, TranscriberEvents } from '../adapters/adapter';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Emitter } from 'mitt';
+import {
+  StartedTranscriberAdapter,
+  TranscriberAdapter,
+  TranscriberEvents,
+} from '../adapters/adapter';
+import { useEffect, useRef, useState } from 'react';
+import { isAbortError } from '../adapters/AbortSignal';
 
 export type TranscriberState =
   | { status: 'idle' }
@@ -9,6 +15,9 @@ export type TranscriberState =
     }
   | {
       status: 'active';
+    }
+  | {
+      status: 'error';
     };
 
 export const useTranscriber = <T extends TranscriberEvents>({
@@ -17,81 +26,93 @@ export const useTranscriber = <T extends TranscriberEvents>({
   sampleRate,
 }: {
   adapter: TranscriberAdapter<T>;
-  input?: ReadableStream;
+  input?: { getStream: (() => ReadableStream<Float32Array>) | undefined };
   sampleRate?: number;
 }) => {
-  const adapterMemo = useMemo(() => adapter, [adapter.key]);
+  const [emitter, setEmitter] = useState<Emitter<T> | null>(null);
+  const startedAdapter = useRef<StartedTranscriberAdapter | null>(null);
 
   const [state, setState] = useState<TranscriberState>({ status: 'idle' });
 
   // TODO: Handle and report failures from start, audio submission, and stop.
   // Moonshine can reject addAudioChunk even though TranscriberAdapter types it as void.
-  const attachStream = async (reader: ReadableStreamDefaultReader<any>) => {
+  const attachStream = async (reader: ReadableStreamDefaultReader<Float32Array>) => {
+    if (!startedAdapter.current) {
+      throw new Error('adapter has not been started');
+    }
     if (sampleRate === undefined) {
       throw new Error('sampleRate is required');
     }
 
     while (true) {
       const { done, value } = await reader.read();
-      if (done) break;
+      if (done || !startedAdapter.current) break;
       if (value) {
-        adapterMemo.addAudioChunk(value, sampleRate);
+        await startedAdapter.current.addAudioChunk(value, sampleRate);
       }
     }
   };
 
-  // TODO: Unsubscribe from loading on cleanup and ignore late startup completions
-  // so a previous adapter cannot mark its replacement active.
-  const startAdapter = async () => {
-    adapterMemo.emitter.on('loading', data => {
+  const startAdapter = async (abortSignal: AbortSignal) => {
+    const createdAdapter = adapter.create();
+
+    setEmitter(createdAdapter.emitter);
+
+    const onLoading = (data: T['loading']) => {
       const progress = data.loaded / data.total;
       setState({ status: 'loading', progress });
+    };
+
+    createdAdapter.emitter.on('loading', onLoading);
+
+    abortSignal.addEventListener('abort', () => {
+      createdAdapter.emitter.off('loading', onLoading);
     });
 
-    await adapterMemo.start();
+    try {
+      const started = await createdAdapter.start(abortSignal);
 
-    setState({ status: 'active' });
+      abortSignal.throwIfAborted();
+
+      startedAdapter.current = started;
+      setState({ status: 'active' });
+    } catch (error) {
+      createdAdapter.emitter.off('loading', onLoading);
+
+      if (isAbortError(error)) {
+        return;
+      }
+      setState({ status: 'error' });
+    }
   };
 
-  // prevent react strict mode
-  // TODO: cleaner way to handle strict mode
-  const adapterStarted = useRef(false);
-
   useEffect(() => {
-    if (adapterStarted.current) return;
-    adapterStarted.current = true;
+    const abortController = new AbortController();
 
-    startAdapter();
+    setState({ status: 'idle' });
+    startAdapter(abortController.signal);
 
     return () => {
-      (async () => {
-        await adapterMemo.stop();
-      })();
-      // reset this for the case of changing the adapter
-      adapterStarted.current = false;
+      abortController.abort();
+      setEmitter(null);
+      startedAdapter.current = null;
     };
   }, [adapter.key]);
 
-  // prevent react strict mode
-  // TODO: cleaner way to handle strict mode
-  const streamAttached = useRef(false);
-
-  // there's probably a cleaner way
+  const getStream = input?.getStream;
   useEffect(() => {
-    if (!input || state.status !== 'active' || streamAttached.current) return;
-    streamAttached.current = true;
+    if (!getStream || state.status !== 'active' || !startedAdapter.current) return;
 
-    const reader = input.getReader();
+    const reader = getStream().getReader();
     attachStream(reader);
 
     return () => {
       reader.cancel();
-      streamAttached.current = false;
     };
-  }, [input, state]);
+  }, [getStream, sampleRate, state, adapter.key]);
 
   return {
-    emitter: adapterMemo.emitter,
+    emitter,
     state,
   };
 };

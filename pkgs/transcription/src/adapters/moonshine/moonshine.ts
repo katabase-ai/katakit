@@ -6,8 +6,9 @@ import {
   SegmentEvent,
   TranscriberAdapter,
 } from '../adapter';
-import { wrap, Remote } from 'comlink';
+import { wrap } from 'comlink';
 import { type MoonshineWorkerApi } from './moonshine.worker';
+import { getAbortSignalPromise } from '../AbortSignal';
 
 type InternalModelArch = 2 | 4 | 5;
 
@@ -33,91 +34,63 @@ export const moonshine = ({
 }: {
   arch: MoonshineModelArch;
 }): TranscriberAdapter<MoonshineEvents> => {
+  const key = JSON.stringify({ arch });
+
   const modelArch = modelArchMap[arch];
 
-  const emitter = mitt<MoonshineEvents>();
+  const create = () => {
+    const emitter = mitt<MoonshineEvents>();
 
-  let worker: Worker | undefined;
-  let remote: Remote<MoonshineWorkerApi> | undefined;
-  let ready = false;
-  let closed = false;
-  let closing: Promise<void> | undefined;
-  let cancelStartup: (() => void) | undefined;
-  let pendingAudio = Promise.resolve();
+    const start = async (abortSignal: AbortSignal) => {
+      const abortedPromise = getAbortSignalPromise(abortSignal);
 
-  const start = async () => {
-    if (closed) throw new DOMException('Transcriber stopped', 'AbortError');
-    const { default: MoonshineWorker } = await import('./moonshine.worker?worker&inline');
-    if (closed) throw new DOMException('Transcriber stopped', 'AbortError');
+      abortSignal.throwIfAborted();
 
-    worker = new MoonshineWorker();
-    worker.onmessage = ({ data }: MessageEvent<MoonshineWorkerMessage>) => {
-      const { type: _type, workerMessage, ...payload } = data;
-      // workerMessage is false for messages sent by Comlink
-      if (!workerMessage) return;
-      emitter.emit(data.type, payload);
+      const { default: MoonshineWorker } = await import('./moonshine.worker?worker&inline');
+
+      abortSignal.throwIfAborted();
+
+      const worker = new MoonshineWorker();
+
+      try {
+        const onMessage = ({ data }: MessageEvent<MoonshineWorkerMessage>) => {
+          const { type: _type, workerMessage, ...payload } = data;
+          // workerMessage is false for messages sent by Comlink
+          if (!workerMessage) return;
+          emitter.emit(data.type, payload);
+        };
+        worker.addEventListener('message', onMessage);
+
+        const remote = wrap<MoonshineWorkerApi>(worker);
+
+        const { addAudioChunk } = await Promise.race([
+          remote.load(modelArch as any),
+          abortedPromise,
+        ]);
+
+        abortSignal.throwIfAborted();
+
+        abortSignal.addEventListener('abort', () => {
+          worker.terminate();
+        });
+
+        return {
+          addAudioChunk,
+        };
+      } catch (error) {
+        worker.terminate();
+        throw error;
+      }
     };
 
-    remote = wrap<MoonshineWorkerApi>(worker);
-    const cancelled = new Promise<never>((_resolve, reject) => {
-      cancelStartup = () => reject(new DOMException('Transcriber stopped', 'AbortError'));
-    });
-    try {
-      await Promise.race([remote.loadTranscriber(modelArch as any), cancelled]);
-      if (closed) throw new DOMException('Transcriber stopped', 'AbortError');
-      ready = true;
-    } catch (error) {
-      worker?.terminate();
-      worker = undefined;
-      throw error;
-    } finally {
-      cancelStartup = undefined;
-    }
+    return {
+      emitter,
+      start,
+    };
   };
-
-  const addAudioChunk = (chunk: Float32Array, sampleRate: number) => {
-    if (closed || !ready || !remote) return;
-    const previous = pendingAudio;
-    const current = (async () => {
-      await previous;
-      await remote!.addAudioChunk(chunk, sampleRate);
-    })();
-    pendingAudio = current;
-    void (async () => {
-      try {
-        await current;
-      } catch (error) {
-        emitter.emit('error', { error: error instanceof Error ? error : new Error(String(error)) });
-      }
-    })();
-  };
-
-  /** Cancel startup without waiting for a download; drain submitted PCM before shutdown. */
-  const stop = () => {
-    if (closing) return closing;
-    closed = true;
-    cancelStartup?.();
-    closing = (async () => {
-      try {
-        if (ready && remote) {
-          await pendingAudio;
-          await remote.stop();
-        }
-      } finally {
-        worker?.terminate();
-        worker = undefined;
-      }
-    })();
-    return closing;
-  };
-
-  const key = JSON.stringify({ arch });
 
   return {
     key,
-    start,
-    addAudioChunk,
-    stop,
-    emitter,
+    create,
   };
 };

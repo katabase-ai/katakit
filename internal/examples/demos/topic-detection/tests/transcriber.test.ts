@@ -5,8 +5,8 @@ import { deferred } from './helpers';
 const mocks = vi.hoisted(() => ({
   adapters: [] as {
     start: ReturnType<typeof vi.fn>;
-    stop: ReturnType<typeof vi.fn>;
     addAudioChunk: ReturnType<typeof vi.fn>;
+    signal?: AbortSignal;
     handlers: Map<string, (value: any) => void>;
   }[],
   microphone: vi.fn(),
@@ -16,19 +16,26 @@ vi.mock('@katakit/transcription/browser', () => ({
 }));
 vi.mock('@katakit/transcription/adapters/moonshine', () => ({
   moonshine: () => {
-    const handlers = new Map<string, (value: any) => void>();
-    const adapter = {
-      start: vi.fn(async () => {}),
-      stop: vi.fn(async () => {}),
-      addAudioChunk: vi.fn(),
-      handlers,
-      emitter: {
-        on: (name: string, handler: (value: any) => void) => handlers.set(name, handler),
-        off: (name: string) => handlers.delete(name),
+    return {
+      create: () => {
+        const handlers = new Map<string, (value: any) => void>();
+        const adapter = {
+          start: vi.fn(async (signal: AbortSignal) => {
+            adapter.signal = signal;
+            return { addAudioChunk: adapter.addAudioChunk };
+          }),
+          addAudioChunk: vi.fn(async () => {}),
+          signal: undefined as AbortSignal | undefined,
+          handlers,
+          emitter: {
+            on: (name: string, handler: (value: any) => void) => handlers.set(name, handler),
+            off: (name: string) => handlers.delete(name),
+          },
+        };
+        mocks.adapters.push(adapter);
+        return adapter;
       },
     };
-    mocks.adapters.push(adapter);
-    return adapter;
   },
 }));
 
@@ -44,25 +51,57 @@ test('stop keeps final callbacks attached until the recognizer drains and create
   await input.start({ sourceId: 'clip-1' });
   const first = mocks.adapters[0]!;
   const drain = deferred<void>();
-  first.stop.mockImplementation(() => drain.promise);
+  first.addAudioChunk.mockImplementation(async () => {
+    await drain.promise;
+    first.handlers.get('segment')?.({ text: 'tail', startMs: 1, endMs: 3 });
+  });
   input.write(new Float32Array([0.1]), 16_000);
   const stopping = input.stop();
-  first.handlers.get('segment')?.({ text: 'tail', startMs: 1, endMs: 3 });
+  expect(onStop).not.toHaveBeenCalled();
+  expect(first.signal?.aborted).toBe(false);
+  drain.resolve();
+  await stopping;
   expect(onFinal).toHaveBeenCalledWith(
     expect.objectContaining({ sourceId: 'clip-1', text: 'tail', startMs: 1, endMs: 3 })
   );
-  expect(onStop).not.toHaveBeenCalled();
-  drain.resolve();
-  await stopping;
+  expect(first.signal?.aborted).toBe(true);
   expect(onStop).toHaveBeenCalledOnce();
   await input.start({ sourceId: 'clip-2' });
   expect(mocks.adapters[1]!.start).toHaveBeenCalledOnce();
   await input.dispose();
 });
 
+test('stop cancels a pending model load without waiting for its download', async () => {
+  const onStop = vi.fn();
+  const input = createBrowserTranscriber({ onFinal: vi.fn(), onStop });
+  const adapter = mocks.adapters[0]!;
+  adapter.start.mockImplementation(
+    (signal: AbortSignal) =>
+      new Promise((_resolve, reject) => {
+        adapter.signal = signal;
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+      })
+  );
+  const starting = input.start();
+  // Observe the rejection immediately; assert it after stop completes.
+  const outcome = (async () => {
+    try {
+      await starting;
+    } catch (error) {
+      return error;
+    }
+  })();
+  await vi.waitFor(() => expect(adapter.start).toHaveBeenCalledOnce());
+  await input.stop();
+  await expect(outcome).resolves.toMatchObject({ name: 'AbortError' });
+  expect(adapter.signal?.aborted).toBe(true);
+  expect(onStop).toHaveBeenCalledOnce();
+  await input.dispose();
+});
+
 test('stop does not wait for an uncancellable microphone permission dialog; a late grant is released', async () => {
   const permission = deferred<{
-    stream: ReadableStream<Float32Array>;
+    getStream: () => ReadableStream<Float32Array>;
     sampleRate: number;
     getLevel: () => number;
     stop: () => Promise<void>;
@@ -75,7 +114,7 @@ test('stop does not wait for an uncancellable microphone permission dialog; a la
   await starting;
   const stop = vi.fn(async () => {});
   permission.resolve({
-    stream: new ReadableStream<Float32Array>(),
+    getStream: () => new ReadableStream<Float32Array>(),
     sampleRate: 16_000,
     getLevel: () => 0,
     stop,
@@ -87,7 +126,7 @@ test('stop does not wait for an uncancellable microphone permission dialog; a la
 test('recognizer still closes if stopping the microphone stream fails', async () => {
   let controller!: ReadableStreamDefaultController<Float32Array>;
   mocks.microphone.mockResolvedValue({
-    stream: new ReadableStream<Float32Array>({ start: next => (controller = next) }),
+    getStream: () => new ReadableStream<Float32Array>({ start: next => (controller = next) }),
     sampleRate: 16_000,
     getLevel: () => 0,
     stop: vi.fn(async () => {
@@ -99,6 +138,6 @@ test('recognizer still closes if stopping the microphone stream fails', async ()
   await input.start();
   const adapter = mocks.adapters[0]!;
   await expect(input.stop()).rejects.toThrow('Stream failed to close');
-  expect(adapter.stop).toHaveBeenCalledOnce();
+  expect(adapter.signal?.aborted).toBe(true);
   await input.dispose();
 });

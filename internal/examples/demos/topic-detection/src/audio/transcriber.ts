@@ -1,6 +1,6 @@
 import { moonshine } from '@katakit/transcription/adapters/moonshine';
 import { createMicrophoneStream } from '@katakit/transcription/browser';
-import { abortable } from './mediaCapture';
+import { abortable, observe } from './mediaCapture';
 
 export type TranscriptionState = {
   phase: 'idle' | 'loading' | 'ready' | 'starting' | 'running' | 'stopping' | 'error';
@@ -35,7 +35,10 @@ const createTranscriber = (options: MicrophoneOptions, microphone: boolean) => {
   let waitController: AbortController | undefined;
   let reading: Promise<void> | undefined;
   let sourceId = '';
-  let adapter = moonshine({ arch: 'small' });
+  let adapter = moonshine({ arch: 'small' }).create();
+  let controller = new AbortController();
+  let started: Awaited<ReturnType<typeof adapter.start>> | undefined;
+  let pendingAudio = Promise.resolve();
   const onSegment = ({
     text,
     startMs,
@@ -65,7 +68,7 @@ const createTranscriber = (options: MicrophoneOptions, microphone: boolean) => {
     if (loading) return loading;
     options.onState?.({ phase: 'loading' });
     loading = (async () => {
-      await adapter.start();
+      started = await adapter.start(controller.signal);
       if (!stopped) {
         loaded = true;
         options.onState?.({ phase: 'ready' });
@@ -74,7 +77,20 @@ const createTranscriber = (options: MicrophoneOptions, microphone: boolean) => {
     return loading;
   };
   const write = (samples: Float32Array, rate: number) => {
-    if (!stopped && loaded) adapter.addAudioChunk(samples, rate);
+    if (stopped || !started) return;
+    const previous = pendingAudio;
+    const current = (async () => {
+      await previous;
+      await started!.addAudioChunk(samples, rate);
+    })();
+    pendingAudio = current;
+    void observe(current, error => {
+      if (!stopped)
+        options.onState?.({
+          phase: 'error',
+          error: error instanceof Error ? error : new Error(String(error)),
+        });
+    });
   };
   const stopCapture = async () => {
     const current = capture;
@@ -118,7 +134,7 @@ const createTranscriber = (options: MicrophoneOptions, microphone: boolean) => {
           await current.stop();
           return;
         }
-        const reader = current.stream.getReader();
+        const reader = current.getStream().getReader();
         reading = (async () => {
           try {
             while (true) {
@@ -151,17 +167,25 @@ const createTranscriber = (options: MicrophoneOptions, microphone: boolean) => {
       options.onState?.({ phase: 'stopping' });
       stopped = true;
       waitController?.abort();
+      if (!loaded) controller.abort();
       stopping = (async () => {
         try {
           try {
             await stopCapture();
           } finally {
-            await adapter.stop();
+            try {
+              await pendingAudio;
+            } finally {
+              controller.abort();
+            }
           }
         } finally {
           accepting = false;
           if (!disposed) {
-            adapter = moonshine({ arch: 'small' });
+            adapter = moonshine({ arch: 'small' }).create();
+            controller = new AbortController();
+            started = undefined;
+            pendingAudio = Promise.resolve();
             loaded = false;
             loading = undefined;
             listen();
@@ -182,8 +206,9 @@ const createTranscriber = (options: MicrophoneOptions, microphone: boolean) => {
         await stopCapture();
       } finally {
         try {
-          await adapter.stop();
+          await pendingAudio;
         } finally {
+          controller.abort();
           accepting = false;
         }
       }
