@@ -41,7 +41,7 @@ test('permission retry, pause and switching models preserve the transcript and d
   );
   const microphone = {
     enabled: false,
-    stream: undefined,
+    getStream: undefined,
     sampleRate: undefined,
     getLevel: undefined,
     enable: vi.fn(async () => {

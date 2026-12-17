@@ -137,7 +137,7 @@ const StreamingEngine = ({
   const level = useMicrophoneLevel(microphone);
   const transcriber = useTranscriber({
     adapter: moonshine({ arch }),
-    input: microphone.stream,
+    input: microphone,
     sampleRate: microphone.sampleRate,
   });
   useEffect(() => bind(microphone), [bind, microphone]);

@@ -48,7 +48,7 @@ try {
     import { createMicrophoneStream } from '@katakit/transcription/browser';
     import { moonshine } from '@katakit/transcription/adapters/moonshine';
     import { useMicrophone, useMicrophoneLevel, useTranscriber } from '@katakit/transcription/react';
-    assert.equal(typeof moonshine({ arch: 'small' }).start, 'function');
+    assert.equal(typeof moonshine({ arch: 'small' }).create().start, 'function');
     for (const fn of [createMicrophoneStream, useMicrophone, useMicrophoneLevel, useTranscriber])
       assert.equal(typeof fn, 'function');
   `
@@ -67,9 +67,9 @@ try {
     import { createMicrophoneStream } from '@katakit/transcription/browser';
     import { moonshine } from '@katakit/transcription/adapters/moonshine';
     import { useTranscriber } from '@katakit/transcription/react';
-    const { stream, sampleRate } = await createMicrophoneStream();
-    const { emitter } = useTranscriber({ adapter: moonshine({ arch: 'small' }), input: stream, sampleRate });
-    emitter.on('segment', ({ text }) => text.toUpperCase());
+    const input = await createMicrophoneStream();
+    const { emitter } = useTranscriber({ adapter: moonshine({ arch: 'small' }), input, sampleRate: input.sampleRate });
+    emitter?.on('segment', ({ text }) => text.toUpperCase());
   `
   );
   const require = createRequire(import.meta.url);

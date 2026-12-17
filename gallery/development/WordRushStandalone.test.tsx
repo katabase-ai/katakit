@@ -30,7 +30,7 @@ test('cancelling standalone microphone permission leaves the timer untouched and
     const [enabled, setEnabled] = useState(false);
     return {
       enabled,
-      stream: undefined,
+      getStream: undefined,
       sampleRate: undefined,
       getLevel: undefined,
       enable: async () => {

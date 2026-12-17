@@ -56,7 +56,7 @@ const SpeechSession = ({
   const microphone = useMicrophone();
   const transcriber = useTranscriber({
     adapter: moonshine({ arch: 'small' }),
-    input: microphone.stream,
+    input: microphone,
     sampleRate: microphone.sampleRate,
   });
   useTranscriberListeners(transcriber, { error: onError });

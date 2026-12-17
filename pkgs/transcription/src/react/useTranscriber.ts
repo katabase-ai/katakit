@@ -26,7 +26,7 @@ export const useTranscriber = <T extends TranscriberEvents>({
   sampleRate,
 }: {
   adapter: TranscriberAdapter<T>;
-  input?: { getStream: () => ReadableStream<any> };
+  input?: { getStream: (() => ReadableStream<any>) | undefined };
   sampleRate?: number;
 }) => {
   const [emitter, setEmitter] = useState<Emitter<T> | null>(null);
@@ -99,16 +99,17 @@ export const useTranscriber = <T extends TranscriberEvents>({
     };
   }, [adapter.key]);
 
+  const getStream = input?.getStream;
   useEffect(() => {
-    if (!input || state.status !== 'active' || !startedAdapter.current) return;
+    if (!getStream || state.status !== 'active' || !startedAdapter.current) return;
 
-    const reader = input.getStream().getReader();
+    const reader = getStream().getReader();
     attachStream(reader);
 
     return () => {
       reader.cancel();
     };
-  }, [input, state, adapter.key]);
+  }, [getStream, sampleRate, state, adapter.key]);
 
   return {
     emitter,

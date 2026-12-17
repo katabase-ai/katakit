@@ -20,33 +20,34 @@ afterEach(() => {
 const setup = () => {
   const factory = moonshine({ arch: 'small' });
   const startup = Promise.withResolvers<void>();
+  const addAudioChunk = vi.fn();
   const adapter = {
     emitter: factory.create().emitter,
     start: vi.fn(async (signal: AbortSignal) => {
       await startup.promise;
       signal.throwIfAborted();
-      return { addAudioChunk: vi.fn() };
+      return { addAudioChunk };
     }),
   };
   factory.create = () => adapter;
   vi.mocked(moonshine).mockReturnValue(factory);
   const microphone: ReturnType<typeof useMicrophone> = {
     enabled: false,
-    stream: undefined,
+    getStream: undefined,
     sampleRate: undefined,
     getLevel: undefined,
     enable: vi.fn(async () => {
       microphone.enabled = true;
-      microphone.stream = new ReadableStream();
+      microphone.getStream = () => new ReadableStream();
       microphone.sampleRate = 48000;
     }),
     disable: vi.fn(() => {
       microphone.enabled = false;
-      microphone.stream = undefined;
+      microphone.getStream = undefined;
       microphone.sampleRate = undefined;
     }),
   };
-  vi.mocked(useMicrophone).mockReturnValue(microphone);
+  vi.mocked(useMicrophone).mockImplementation(() => ({ ...microphone }));
   const view = render(<App />);
   const click = (name: string) =>
     act(async () => {
@@ -55,12 +56,12 @@ const setup = () => {
   const progress = (loaded: number) =>
     act(() => adapter.emitter.emit('loading', { loaded, total: 100 }));
   const finishStartup = () => act(async () => startup.resolve());
-  return { view, adapter, microphone, click, progress, finishStartup };
+  return { view, adapter, microphone, click, progress, finishStartup, addAudioChunk };
 };
 
 test('permission and loading do not spend round time; speech scores once and expiry releases capture', async () => {
   vi.useFakeTimers();
-  const { view, adapter, microphone, click, progress, finishStartup } = setup();
+  const { view, adapter, microphone, click, progress, finishStartup, addAudioChunk } = setup();
   progress(42);
   expect(screen.getByRole('status').textContent).toContain('42%');
   act(() => vi.advanceTimersByTime(30000));
@@ -70,10 +71,17 @@ test('permission and loading do not spend round time; speech scores once and exp
   expect(screen.queryByRole('button', { name: 'Play' })).toBeNull();
   await finishStartup();
   const permission = Promise.withResolvers<void>();
+  const chunk = new Float32Array([0.25]);
+  const getStream = vi.fn(
+    () =>
+      new ReadableStream<Float32Array>({
+        start: controller => controller.enqueue(chunk),
+      })
+  );
   vi.mocked(microphone.enable).mockImplementationOnce(async () => {
     await permission.promise;
     microphone.enabled = true;
-    microphone.stream = new ReadableStream();
+    microphone.getStream = getStream;
     microphone.sampleRate = 48000;
   });
   await click('Play');
@@ -81,6 +89,9 @@ test('permission and loading do not spend round time; speech scores once and exp
   act(() => vi.advanceTimersByTime(30000));
   expect(screen.queryByLabelText(/written in/)).toBeNull();
   await act(async () => permission.resolve());
+  view.rerender(<App />);
+  expect(getStream).toHaveBeenCalledOnce();
+  expect(addAudioChunk).toHaveBeenCalledExactlyOnceWith(chunk, 48000);
   const text = screen.getByLabelText(/written in/).getAttribute('data-ink')!;
   await act(async () => adapter.emitter.emit('provisionalSegment', { text }));
   expect(screen.getByRole('log').textContent).toContain(text);

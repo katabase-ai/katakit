@@ -48,7 +48,7 @@ const Recording = ({
   const level = useMicrophoneLevel(microphone);
   const transcriber = useTranscriber({
     adapter: moonshine({ arch: model }),
-    input: microphone.stream,
+    input: microphone,
     sampleRate: microphone.sampleRate,
   });
   const sourceId = useRef<string>(undefined);

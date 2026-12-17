@@ -13,12 +13,13 @@ Capture and recognition are separate. A browser microphone supplies mono `Float3
 import { createMicrophoneStream } from '@katakit/transcription/browser';
 
 const microphone = await createMicrophoneStream(); // Call from a user action.
-const { stream, sampleRate } = microphone;
+const stream = microphone.getStream();
+const { sampleRate } = microphone;
 // Hand stream and sampleRate to a consumer. To end capture:
 await microphone.stop();
 ```
 
-`microphone.stop()` releases the microphone and closes the stream. Its reader can still consume queued samples. Cancelling the reader also releases the microphone. `getLevel()` samples the current RMS level independently of the PCM reader. Stopping capture does not stop the recognizer.
+Call `microphone.getStream()` once per consumer. Cancelling one reader leaves the others listening. `microphone.stop()` releases the microphone and closes all streams. Readers can still consume queued samples. `getLevel()` samples the current RMS level independently of the PCM readers. Stopping capture does not stop the recognizer.
 
 ## Moonshine
 
@@ -86,7 +87,7 @@ function useSpeech() {
   const microphone = useMicrophone();
   const transcriber = useTranscriber({
     adapter: moonshine({ arch: 'small' }),
-    input: microphone.stream,
+    input: microphone,
     sampleRate: microphone.sampleRate,
   });
   useTranscriberListeners(transcriber, {
@@ -98,7 +99,7 @@ function useSpeech() {
 
 `TranscriberState` starts at `idle`. During `loading`, `state.progress` is the download fraction. The hook switches to `active` when `adapter.start()` completes. **`active` means the recognizer is ready; `microphone.enabled` tells you whether capture is on.** The hook reads the stream only when active.
 
-Call `microphone.enable()` from a user action and handle permission failures. `useMicrophoneLevel(microphone)` samples the active microphone for display. `microphone.disable()` pauses input without asking the recognizer to finalize unfinished speech. The same recognizer can serve the next recording.
+Call `microphone.enable()` from a user action and handle permission failures. `getStream` is undefined while capture is off. `useTranscriber` tracks `input.getStream` directly, so you can pass the microphone without memoizing it. Multiple transcribers can share one microphone; each gets its own stream. `useMicrophoneLevel(microphone)` samples the active microphone for display. `microphone.disable()` pauses input without asking the recognizer to finalize unfinished speech. The same recognizer can serve the next recording.
 
 The hook requests shutdown when `adapter.key` changes or the component unmounts. React cleanup does not wait for shutdown, and the hook does not catch rejected worker calls. If you need to wait for shutdown or handle command failures, use the [Moonshine adapter](#moonshine) directly.
 

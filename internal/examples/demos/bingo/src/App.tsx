@@ -16,7 +16,7 @@ const BrowserBingoDemo = () => {
 
   const transcriber = useTranscriber({
     adapter: moonshine({ arch: 'small' }),
-    input: microphone.stream,
+    input: microphone,
     sampleRate: microphone.sampleRate,
   });
 

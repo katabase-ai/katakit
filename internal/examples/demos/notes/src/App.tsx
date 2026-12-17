@@ -38,7 +38,7 @@ const StandaloneNotes = ({
   const level = useMicrophoneLevel(microphone);
   const transcriber = useTranscriber({
     adapter: moonshine({ arch: 'small' }),
-    input: microphone.stream,
+    input: microphone,
     sampleRate: microphone.sampleRate,
   });
   const [error, setError] = useState('');

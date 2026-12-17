@@ -18,7 +18,7 @@ afterEach(() => vi.resetAllMocks());
 const setup = () => {
   const microphone = {
     enabled: false,
-    stream: undefined,
+    getStream: undefined,
     sampleRate: undefined,
     getLevel: undefined,
     enable: vi.fn(async () => {}),
