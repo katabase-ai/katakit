@@ -25,6 +25,7 @@ try {
   assert.deepEqual(Object.keys(packed.exports).toSorted(), [
     '.',
     './adapters/moonshine',
+    './adapters/vosk',
     './browser',
     './react',
   ]);
@@ -53,8 +54,10 @@ try {
     import '@katakit/transcription';
     import { createMicrophoneStream } from '@katakit/transcription/browser';
     import { moonshine } from '@katakit/transcription/adapters/moonshine';
+    import { vosk } from '@katakit/transcription/adapters/vosk';
     import { useMicrophone, useMicrophoneLevel, useTranscriber } from '@katakit/transcription/react';
     assert.equal(typeof moonshine({ arch: 'small' }).create().start, 'function');
+    assert.equal(typeof vosk().create().start, 'function');
     for (const fn of [createMicrophoneStream, useMicrophone, useMicrophoneLevel, useTranscriber])
       assert.equal(typeof fn, 'function');
   `
@@ -73,10 +76,15 @@ try {
     `
     import { createMicrophoneStream } from '@katakit/transcription/browser';
     import { moonshine } from '@katakit/transcription/adapters/moonshine';
+    import { vosk, type VoskWord } from '@katakit/transcription/adapters/vosk';
     import { useTranscriber } from '@katakit/transcription/react';
     const input = await createMicrophoneStream();
     const { emitter } = useTranscriber({ adapter: moonshine({ arch: 'small' }), input, sampleRate: input.sampleRate });
     emitter?.on('segment', ({ text }) => text.toUpperCase());
+    const speech = useTranscriber({ adapter: vosk({ grammar: ['blue', 'green'] }), input, sampleRate: input.sampleRate });
+    speech.emitter?.on('segment', ({ words }) => words.map((word: VoskWord) => word.confidence));
+    // @ts-expect-error The model is fixed.
+    vosk({ modelUrl: 'other.tar.gz' });
   `
   );
   const tsc = join(dirname(require.resolve('typescript/package.json')), 'bin/tsc');
@@ -111,7 +119,7 @@ try {
       );
     }
   }
-  console.log('Verified all four packed entry points and their consumer types.');
+  console.log('Verified packed entry points and their consumer types.');
 } finally {
   await rm(fixture, { recursive: true, force: true });
 }
