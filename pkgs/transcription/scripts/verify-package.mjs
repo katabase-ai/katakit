@@ -30,8 +30,14 @@ try {
   ]);
   for (const entry of Object.values(packed.exports)) assert.ok(!('source' in entry));
 
-  // Model a TypeScript consumer with the runtime dependencies, React peer, and React types.
+  // Node supplies AbortSignal for the base consumer without enabling the DOM library.
+  const require = createRequire(import.meta.url);
   await mkdir(join(modules, '@types'));
+  await symlink(
+    dirname(require.resolve('@types/node/package.json')),
+    join(modules, '@types/node'),
+    'junction'
+  );
   for (const name of [...Object.keys(packed.dependencies), 'react', '@types/react']) {
     await symlink(
       await realpath(join(root, 'node_modules', name)),
@@ -58,7 +64,8 @@ try {
     join(fixture, 'base.ts'),
     `
     import type { TranscriberAdapter, TranscriberEvents } from '@katakit/transcription';
-    export type Adapter = TranscriberAdapter<TranscriberEvents>;
+    declare const adapter: TranscriberAdapter<TranscriberEvents>;
+    await adapter.create().start(new AbortController().signal);
   `
   );
   await writeFile(
@@ -72,11 +79,10 @@ try {
     emitter?.on('segment', ({ text }) => text.toUpperCase());
   `
   );
-  const require = createRequire(import.meta.url);
   const tsc = join(dirname(require.resolve('typescript/package.json')), 'bin/tsc');
-  for (const [file, libs] of [
-    ['base.ts', 'es2022'],
-    ['browser.ts', 'es2022,dom'],
+  for (const [file, libs, types] of [
+    ['base.ts', 'es2022', 'node'],
+    ['browser.ts', 'es2022,dom', 'react'],
   ]) {
     for (const [resolution, module] of [
       ['bundler', 'esnext'],
@@ -93,6 +99,8 @@ try {
           'es2022',
           '--lib',
           libs,
+          '--types',
+          types,
           '--moduleResolution',
           resolution,
           '--module',

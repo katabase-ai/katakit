@@ -40,7 +40,7 @@ const setup = () => {
   return { view, owner, sink, microphone };
 };
 
-test('navigating away while Start is pending aborts recognition before opening the microphone', async () => {
+const pendingStart = async () => {
   const adapter = moonshine({ arch: 'small' });
   const { emitter } = adapter.create();
   const startup = Promise.withResolvers<void>();
@@ -60,6 +60,11 @@ test('navigating away while Start is pending aborts recognition before opening t
     starting = owner.start();
   });
   expect(start).toHaveBeenCalledOnce();
+  return { view, owner, microphone, first, lease, start, starting, startup, emitter };
+};
+
+test('navigating away while Start is pending aborts recognition before opening the microphone', async () => {
+  const { view, owner, microphone, first, lease, start, starting, startup } = await pendingStart();
   await act(() => lease.release());
   expect(start.mock.calls[0]![0].aborted).toBe(true);
   await act(async () => {
@@ -68,6 +73,49 @@ test('navigating away while Start is pending aborts recognition before opening t
   });
   expect(microphone.enable).not.toHaveBeenCalled();
   expect(first.close).toHaveBeenCalledOnce();
+  await act(() => owner.dispose());
+  view.unmount();
+});
+
+test('100% download progress does not open the microphone until recognition is active', async () => {
+  const { view, owner, microphone, starting, startup, emitter } = await pendingStart();
+  await act(async () => emitter.emit('loading', { loaded: 4, total: 4 }));
+  expect(owner.getSnapshot()).toMatchObject({
+    input: { phase: 'loading', progress: 1 },
+    starting: true,
+    modelDownloaded: false,
+  });
+  expect(microphone.enable).not.toHaveBeenCalled();
+
+  await act(async () => startup.resolve());
+  await starting;
+  expect(microphone.enable).toHaveBeenCalledOnce();
+  expect(owner.getSnapshot().input.phase).toBe('running');
+  await act(() => owner.dispose());
+  view.unmount();
+});
+
+test('a failed model start settles the gallery command and allows a retry', async () => {
+  const { view, owner, microphone, starting, startup, start } = await pendingStart();
+  await act(async () => startup.reject(new Error('Model unavailable')));
+  expect(owner.getSnapshot()).toMatchObject({
+    input: { phase: 'error', error: { code: 'model-load-failed' } },
+    starting: false,
+    transitioning: false,
+  });
+  await starting;
+  expect(microphone.enable).not.toHaveBeenCalled();
+  expect(start.mock.calls[0]![0].aborted).toBe(true);
+
+  start.mockResolvedValueOnce({ addAudioChunk: vi.fn() });
+  let retry!: ReturnType<typeof owner.start>;
+  await act(async () => {
+    retry = owner.start();
+  });
+  await retry;
+  expect(start).toHaveBeenCalledTimes(2);
+  expect(microphone.enable).toHaveBeenCalledOnce();
+  expect(owner.getSnapshot().input.phase).toBe('running');
   await act(() => owner.dispose());
   view.unmount();
 });

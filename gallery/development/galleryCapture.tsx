@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { moonshine, type MoonshineModelArch } from '@katakit/transcription/adapters/moonshine';
 import {
+  type TranscriberState,
   useMicrophone,
   useMicrophoneLevel,
   useTranscriber,
@@ -56,12 +57,17 @@ export const createGalleryCapture = (
             microphone = current;
           }}
           onLevel={options.onLevel}
-          onProgress={progress => {
+          onState={state => {
             if (disposed) return;
-            if (progress === 1) {
+            if (state.status === 'loading') {
+              // Download completion can precede recognizer initialization.
+              phase?.({ phase: 'loading', progress: state.progress });
+            } else if (state.status === 'active') {
               phase?.({ phase: 'ready' });
               ready?.resolve();
-            } else phase?.({ phase: 'loading', progress });
+            } else if (state.status === 'error') {
+              fail('model-load-failed', new Error('The speech model could not load. Try again.'));
+            }
           }}
           onError={error => {
             if (!disposed) fail(sourceId ? 'recognition-failed' : 'model-load-failed', error);
@@ -119,7 +125,7 @@ export const createGalleryCapture = (
 const StreamingEngine = ({
   arch,
   bind,
-  onProgress,
+  onState,
   onError,
   onLevel,
   onFinal,
@@ -127,7 +133,7 @@ const StreamingEngine = ({
 }: {
   arch: MoonshineModelArch;
   bind: (microphone: Microphone) => void;
-  onProgress: (progress: number) => void;
+  onState: (state: TranscriberState) => void;
   onError: (reason: Error) => void;
   onLevel?: (level: number) => void;
   onFinal: (segment: { text: string; startMs: number; endMs: number }) => void;
@@ -142,10 +148,7 @@ const StreamingEngine = ({
   });
   useEffect(() => bind(microphone), [bind, microphone]);
   useEffect(() => onLevel?.(level ?? 0), [level, onLevel]);
-  useEffect(() => {
-    if (transcriber.state.status === 'active') onProgress(1);
-    else if (transcriber.state.status === 'loading') onProgress(transcriber.state.progress);
-  }, [transcriber.state, onProgress]);
+  useEffect(() => onState(transcriber.state), [transcriber.state, onState]);
   useTranscriberListeners(transcriber, {
     segment: onFinal,
     provisionalSegment: ({ text }) => onDraft(text),
