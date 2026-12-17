@@ -34,7 +34,7 @@ const mockMicrophone = () => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-it('streams short worklet buffers in order at the capture rate and releases capture on cancel', async () => {
+it('shares ordered worklet buffers and keeps capturing when one reader cancels', async () => {
   const { port, track, closeContext, source, addModule, workletNode } = mockMicrophone();
   type Processor = { process(inputs: Float32Array[][]): boolean };
   const registerProcessor = vi.fn<(name: string, processor: new () => Processor) => void>();
@@ -50,7 +50,9 @@ it('streams short worklet buffers in order at the capture rate and releases capt
       },
     });
   });
-  const { stream, sampleRate } = await createMicrophoneStream();
+  const { getStream, sampleRate, stop } = await createMicrophoneStream();
+  const reader = getStream().getReader();
+  const other = getStream().getReader();
   expect(sampleRate).toBe(48_000);
   const [name, Processor] = registerProcessor.mock.calls[0]!;
   expect(source.connect).toHaveBeenCalledWith(workletNode.mock.results[0]!.value);
@@ -60,11 +62,14 @@ it('streams short worklet buffers in order at the capture rate and releases capt
   const second = new Float32Array([0.75]);
   expect(processor.process([[]])).toBe(true);
   expect(processor.process([[first]])).toBe(true);
-  expect(processor.process([[second]])).toBe(true);
-  const reader = stream.getReader();
   expect(await reader.read()).toEqual({ value: first, done: false });
-  expect(await reader.read()).toEqual({ value: second, done: false });
+  expect(await other.read()).toEqual({ value: first, done: false });
   await reader.cancel();
+  expect(track.stop).not.toHaveBeenCalled();
+  expect(processor.process([[second]])).toBe(true);
+  expect(await other.read()).toEqual({ value: second, done: false });
+  await stop();
+  expect(await other.read()).toEqual({ value: undefined, done: true });
   expect(port.close).toHaveBeenCalledOnce();
   expect(source.disconnect).toHaveBeenCalledOnce();
   expect(track.stop).toHaveBeenCalledOnce();
@@ -73,8 +78,8 @@ it('streams short worklet buffers in order at the capture rate and releases capt
 
 it('completes a pending read and releases the graph when the microphone track ends', async () => {
   const { track, port, source, closeContext } = mockMicrophone();
-  const { stream } = await createMicrophoneStream();
-  const pending = stream.getReader().read();
+  const { getStream } = await createMicrophoneStream();
+  const pending = getStream().getReader().read();
   track.onended!();
   expect(await pending).toEqual({ done: true, value: undefined });
   expect(port.close).toHaveBeenCalledOnce();
@@ -85,7 +90,7 @@ it('completes a pending read and releases the graph when the microphone track en
 it('allows Pause to stop a locked stream and drain queued audio, even when cleanup stops it again', async () => {
   const { track, port, closeContext } = mockMicrophone();
   const microphone = await createMicrophoneStream();
-  const reader = microphone.stream.getReader();
+  const reader = microphone.getStream().getReader();
   const chunk = new Float32Array([0.25]);
   port.onmessage!(new MessageEvent('message', { data: chunk }));
 

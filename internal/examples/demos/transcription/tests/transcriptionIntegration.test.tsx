@@ -22,18 +22,26 @@ test('permission retry, pause and switching models preserve the transcript and d
   vi.useFakeTimers();
   vi.stubGlobal('crossOriginIsolated', true);
   vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: vi.fn() } });
-  const small = moonshine({ arch: 'small' });
-  const tiny = moonshine({ arch: 'tiny' });
-  const smallStartup = Promise.withResolvers<void>();
-  const tinyStartup = Promise.withResolvers<void>();
-  small.start = vi.fn(() => smallStartup.promise);
-  tiny.start = vi.fn(() => tinyStartup.promise);
-  small.stop = vi.fn();
-  tiny.stop = vi.fn();
-  vi.mocked(moonshine).mockImplementation(({ arch }) => (arch === 'tiny' ? tiny : small));
+  const model = (arch: 'small' | 'tiny') => {
+    const adapter = moonshine({ arch });
+    const startup = Promise.withResolvers<void>();
+    const { emitter } = adapter.create();
+    const start = vi.fn(async (signal: AbortSignal) => {
+      await startup.promise;
+      signal.throwIfAborted();
+      return { addAudioChunk: vi.fn() };
+    });
+    adapter.create = () => ({ emitter, start });
+    return { adapter, emitter, start, startup };
+  };
+  const small = model('small');
+  const tiny = model('tiny');
+  vi.mocked(moonshine).mockImplementation(({ arch }) =>
+    arch === 'tiny' ? tiny.adapter : small.adapter
+  );
   const microphone = {
     enabled: false,
-    stream: undefined,
+    getStream: undefined,
     sampleRate: undefined,
     getLevel: undefined,
     enable: vi.fn(async () => {
@@ -62,7 +70,7 @@ test('permission retry, pause and switching models preserve the transcript and d
   expect(picker().disabled).toBe(true);
   act(() => small.emitter.emit('loading', { loaded: 4, total: 4 }));
   expect(picker().disabled).toBe(true);
-  await act(async () => smallStartup.resolve());
+  await act(async () => small.startup.resolve());
   microphone.enable.mockRejectedValueOnce(new Error('Permission denied'));
   await click();
   expect(screen.getByRole('alert').textContent).toContain('Permission denied');
@@ -78,9 +86,9 @@ test('permission retry, pause and switching models preserve the transcript and d
   act(() => vi.advanceTimersByTime(1400));
   expect(screen.getByText('1 completed turns')).toBeTruthy();
   fireEvent.change(picker(), { target: { value: 'tiny' } });
-  expect(small.stop).toHaveBeenCalledOnce();
+  expect(small.start.mock.calls[0]![0].aborted).toBe(true);
   expect(tiny.start).toHaveBeenCalledOnce();
-  await act(async () => tinyStartup.resolve());
+  await act(async () => tiny.startup.resolve());
   await click();
   act(() => {
     small.emitter.emit('segment', { text: 'Old worker.', startMs: 0, endMs: 50 });

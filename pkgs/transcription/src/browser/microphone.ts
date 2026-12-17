@@ -1,3 +1,5 @@
+import { multicast } from '../misc/multicast';
+
 const makeWorkletUrl = () =>
   URL.createObjectURL(
     new Blob(
@@ -93,7 +95,9 @@ export const createMicrophoneStream = async () => {
       cancel: close,
     });
 
-    return { stream, sampleRate: audioContext.sampleRate, getLevel, stop };
+    const { subscribe: getStream } = multicast(stream);
+
+    return { getStream, sampleRate: audioContext.sampleRate, getLevel, stop };
   } catch (error) {
     for (const track of mic?.getTracks() ?? []) {
       track.stop();

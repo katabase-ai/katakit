@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, render } from '@testing-library/react';
 import { useState, type ReactNode } from 'react';
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { moonshine } from '@katakit/transcription/adapters/moonshine';
 import { useMicrophone } from '@katakit/transcription/react';
 import { createGallerySpeech } from '../shared/createGallerySpeech';
@@ -13,14 +13,12 @@ vi.mock('@katakit/transcription/react', async original => ({
   useMicrophone: vi.fn(),
 }));
 
-test('preload keeps capture off; pause and navigation route streaming segments to the current lease', async () => {
-  const adapter = moonshine({ arch: 'small' });
-  adapter.start = vi.fn();
-  adapter.stop = vi.fn();
-  vi.mocked(moonshine).mockReturnValue(adapter);
+afterEach(() => vi.resetAllMocks());
+
+const setup = () => {
   const microphone = {
     enabled: false,
-    stream: undefined,
+    getStream: undefined,
     sampleRate: undefined,
     getLevel: undefined,
     enable: vi.fn(async () => {}),
@@ -39,6 +37,96 @@ test('preload keeps capture off; pause and navigation route streaming segments t
   };
   const view = render(<Host />);
   const sink = () => ({ ingestSegment: vi.fn(), updateProvisional: vi.fn(), close: vi.fn() });
+  return { view, owner, sink, microphone };
+};
+
+const pendingStart = async () => {
+  const adapter = moonshine({ arch: 'small' });
+  const { emitter } = adapter.create();
+  const startup = Promise.withResolvers<void>();
+  const start = vi.fn(async (signal: AbortSignal) => {
+    await startup.promise;
+    signal.throwIfAborted();
+    return { addAudioChunk: vi.fn() };
+  });
+  adapter.create = () => ({ emitter, start });
+  vi.mocked(moonshine).mockReturnValue(adapter);
+  const { view, owner, sink, microphone } = setup();
+  const first = sink();
+  const lease = owner.attach(() => first);
+  await lease.ready;
+  let starting!: ReturnType<typeof owner.start>;
+  await act(async () => {
+    starting = owner.start();
+  });
+  expect(start).toHaveBeenCalledOnce();
+  return { view, owner, microphone, first, lease, start, starting, startup, emitter };
+};
+
+test('navigating away while Start is pending aborts recognition before opening the microphone', async () => {
+  const { view, owner, microphone, first, lease, start, starting, startup } = await pendingStart();
+  await act(() => lease.release());
+  expect(start.mock.calls[0]![0].aborted).toBe(true);
+  await act(async () => {
+    startup.resolve();
+    await starting;
+  });
+  expect(microphone.enable).not.toHaveBeenCalled();
+  expect(first.close).toHaveBeenCalledOnce();
+  await act(() => owner.dispose());
+  view.unmount();
+});
+
+test('100% download progress does not open the microphone until recognition is active', async () => {
+  const { view, owner, microphone, starting, startup, emitter } = await pendingStart();
+  await act(async () => emitter.emit('loading', { loaded: 4, total: 4 }));
+  expect(owner.getSnapshot()).toMatchObject({
+    input: { phase: 'loading', progress: 1 },
+    starting: true,
+    modelDownloaded: false,
+  });
+  expect(microphone.enable).not.toHaveBeenCalled();
+
+  await act(async () => startup.resolve());
+  await starting;
+  expect(microphone.enable).toHaveBeenCalledOnce();
+  expect(owner.getSnapshot().input.phase).toBe('running');
+  await act(() => owner.dispose());
+  view.unmount();
+});
+
+test('a failed model start settles the gallery command and allows a retry', async () => {
+  const { view, owner, microphone, starting, startup, start } = await pendingStart();
+  await act(async () => startup.reject(new Error('Model unavailable')));
+  expect(owner.getSnapshot()).toMatchObject({
+    input: { phase: 'error', error: { code: 'model-load-failed' } },
+    starting: false,
+    transitioning: false,
+  });
+  await starting;
+  expect(microphone.enable).not.toHaveBeenCalled();
+  expect(start.mock.calls[0]![0].aborted).toBe(true);
+
+  start.mockResolvedValueOnce({ addAudioChunk: vi.fn() });
+  let retry!: ReturnType<typeof owner.start>;
+  await act(async () => {
+    retry = owner.start();
+  });
+  await retry;
+  expect(start).toHaveBeenCalledTimes(2);
+  expect(microphone.enable).toHaveBeenCalledOnce();
+  expect(owner.getSnapshot().input.phase).toBe('running');
+  await act(() => owner.dispose());
+  view.unmount();
+});
+
+test('preload keeps capture off; pause and navigation route streaming segments to the current lease', async () => {
+  const adapter = moonshine({ arch: 'small' });
+  const { emitter } = adapter.create();
+  const start = vi.fn(async (_signal: AbortSignal) => ({ addAudioChunk: vi.fn() }));
+  adapter.create = () => ({ emitter, start });
+  vi.mocked(moonshine).mockReturnValue(adapter);
+  const { view, owner, sink, microphone } = setup();
   const first = sink();
   const lease = owner.attach(() => first);
   await lease.ready;
@@ -46,12 +134,11 @@ test('preload keeps capture off; pause and navigation route streaming segments t
   await act(async () => {
     loaded = owner.load();
   });
-  act(() => adapter.emitter.emit('loading', { loaded: 1, total: 1 }));
   await loaded;
   expect(microphone.enable).not.toHaveBeenCalled();
   await act(() => owner.start());
   const segment = { text: 'first', startMs: 200, endMs: 500 };
-  act(() => adapter.emitter.emit('segment', segment));
+  act(() => emitter.emit('segment', segment));
   expect(first.ingestSegment).toHaveBeenCalledWith({
     ...segment,
     id: expect.any(String),
@@ -61,13 +148,14 @@ test('preload keeps capture off; pause and navigation route streaming segments t
   expect(microphone.disable).toHaveBeenCalledOnce();
   const second = sink();
   await owner.attach(() => second).ready;
-  act(() => adapter.emitter.emit('segment', segment));
+  act(() => emitter.emit('segment', segment));
   expect(second.ingestSegment).not.toHaveBeenCalled();
   await act(() => owner.start());
-  act(() => adapter.emitter.emit('provisionalSegment', { text: 'second draft' }));
+  act(() => emitter.emit('provisionalSegment', { text: 'second draft' }));
   expect(second.updateProvisional).toHaveBeenCalledWith('second draft');
-  expect(adapter.start).toHaveBeenCalledOnce();
+  expect(start).toHaveBeenCalledOnce();
+  expect(start.mock.calls[0]![0].aborted).toBe(false);
   await act(() => owner.dispose());
-  expect(adapter.stop).toHaveBeenCalledOnce();
+  expect(start.mock.calls[0]![0].aborted).toBe(true);
   view.unmount();
 });
