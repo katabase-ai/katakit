@@ -26,7 +26,7 @@ export const useTranscriber = <T extends TranscriberEvents>({
   sampleRate,
 }: {
   adapter: TranscriberAdapter<T>;
-  input?: { getStream: (() => ReadableStream<any>) | undefined };
+  input?: { getStream: (() => ReadableStream<Float32Array>) | undefined };
   sampleRate?: number;
 }) => {
   const [emitter, setEmitter] = useState<Emitter<T> | null>(null);
@@ -36,7 +36,7 @@ export const useTranscriber = <T extends TranscriberEvents>({
 
   // TODO: Handle and report failures from start, audio submission, and stop.
   // Moonshine can reject addAudioChunk even though TranscriberAdapter types it as void.
-  const attachStream = async (reader: ReadableStreamDefaultReader<any>) => {
+  const attachStream = async (reader: ReadableStreamDefaultReader<Float32Array>) => {
     if (!startedAdapter.current) {
       throw new Error('adapter has not been started');
     }
@@ -46,7 +46,7 @@ export const useTranscriber = <T extends TranscriberEvents>({
 
     while (true) {
       const { done, value } = await reader.read();
-      if (done) break;
+      if (done || !startedAdapter.current) break;
       if (value) {
         await startedAdapter.current.addAudioChunk(value, sampleRate);
       }
