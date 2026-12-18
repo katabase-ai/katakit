@@ -7,6 +7,7 @@ import type {
   TranscriberAdapter,
 } from '../adapter';
 import * as Vosk from 'vosk-browser';
+import { getAbortSignalPromise } from '../AbortSignal';
 
 const modelUrl =
   'https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-en-us-0.15.tar.gz';
@@ -37,11 +38,16 @@ const loadModel = async (signal: AbortSignal) => {
     reject(new Error(message.error));
   });
 
-  signal.addEventListener('abort', event => {
-    reject(event);
-  });
-
-  return promise;
+  try {
+    await Promise.race([promise, getAbortSignalPromise(signal)]);
+    signal.throwIfAborted();
+    return model;
+  } catch (error) {
+    // escape hatch, because this is a private field,
+    // and model.terminate() breaks while loading.
+    (model as unknown as { worker: Worker }).worker.terminate();
+    throw error;
+  }
 };
 
 /** Stream mono PCM to Vosk Small US English. Optionally constrain recognition to phrases. */
@@ -52,18 +58,23 @@ export const vosk = (): TranscriberAdapter<VoskEvents> => {
     const emitter = mitt<VoskEvents>();
 
     const start = async (signal: AbortSignal) => {
+      signal.throwIfAborted();
+
       const model = await loadModel(signal);
 
       let recognizerSampleRate: number | undefined;
       let recognizer: Vosk.KaldiRecognizer | undefined;
       let previousProvisionalText: string | undefined;
 
+      if (signal.aborted) {
+        model.terminate();
+        throw signal.reason;
+      }
+
       signal.addEventListener('abort', () => {
         recognizer?.remove();
-        model?.terminate();
+        model.terminate();
       });
-
-      signal.throwIfAborted();
 
       const getOrCreateRecognizer = (sampleRate: number) => {
         if (recognizer) {
@@ -79,6 +90,8 @@ export const vosk = (): TranscriberAdapter<VoskEvents> => {
         recognizer.setWords(true);
 
         recognizer.on('result', message => {
+          signal.throwIfAborted();
+
           if (message.event !== 'result') {
             throw new Error('This should not happen');
           }
@@ -95,6 +108,8 @@ export const vosk = (): TranscriberAdapter<VoskEvents> => {
         });
 
         recognizer.on('partialresult', message => {
+          signal.throwIfAborted();
+
           if (message.event !== 'partialresult') {
             throw new Error('This should not happen');
           }
@@ -108,6 +123,8 @@ export const vosk = (): TranscriberAdapter<VoskEvents> => {
         });
 
         recognizer.on('error', message => {
+          signal.throwIfAborted();
+
           if (message.event !== 'error') {
             throw new Error('This should not happen');
           }
