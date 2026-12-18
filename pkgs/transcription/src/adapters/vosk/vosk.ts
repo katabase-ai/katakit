@@ -53,6 +53,8 @@ export const vosk = (): TranscriberAdapter<VoskEvents> => {
             throw new Error('This should not happen');
           }
 
+          previousProvisionalText = undefined;
+
           for (const word of message.result.result) {
             emitter.emit('segment', {
               text: word.word,
@@ -73,6 +75,14 @@ export const vosk = (): TranscriberAdapter<VoskEvents> => {
               text: message.result.partial,
             });
           }
+        });
+
+        recognizer.on('error', message => {
+          if (message.event !== 'error') {
+            throw new Error('This should not happen');
+          }
+
+          emitter.emit('error', { error: new Error(message.error) });
         });
 
         return recognizer;

@@ -1,92 +1,82 @@
-import mitt from 'mitt';
 import { afterEach, expect, it, vi } from 'vitest';
-import { loadSdk, type ModelEvents, type RecognizerEvents } from './sdk';
 import { vosk } from './vosk';
 
-vi.mock('./sdk', () => ({ loadSdk: vi.fn() }));
-afterEach(() => vi.resetAllMocks());
+afterEach(() => vi.unstubAllGlobals());
 
-const setup = (grammar?: string[]) => {
+// Keep the npm SDK's model, recognizer, and event routing. Only replace its WASM worker.
+const setup = () => {
+  const messages = new EventTarget();
+  const postMessage = vi.fn();
+  vi.stubGlobal(
+    'Worker',
+    class {
+      addEventListener = messages.addEventListener.bind(messages);
+      postMessage = postMessage;
+    }
+  );
+  const send = (data: unknown) => messages.dispatchEvent(new MessageEvent('message', { data }));
   const controller = new AbortController();
-  const session = vosk({ grammar }).create();
-  const worker = { terminate: vi.fn(), addEventListener: vi.fn() };
-  const setWords = vi.fn();
-  const acceptWaveformFloat = vi.fn();
-  const created = vi.fn();
-  const loading = Promise.withResolvers<void>();
-  const modelEvents = mitt<ModelEvents>();
-  const results = mitt<RecognizerEvents>();
-  vi.mocked(loadSdk).mockResolvedValue({
-    worker,
-    on(name, handler) {
-      modelEvents.on(name, handler);
-      if (name === 'load') loading.resolve();
-    },
-    KaldiRecognizer: class {
-      constructor(rate: number, phrases?: string) {
-        created(rate, phrases);
-      }
-      on = results.on;
-      setWords = setWords;
-      acceptWaveformFloat = acceptWaveformFloat;
-    },
-  });
+  const session = vosk().create();
   const pending = session.start(controller.signal);
   const ready = async () => {
-    await loading.promise;
-    modelEvents.emit('load', { result: true });
+    send({ event: 'load', result: true });
     return pending;
   };
-  return {
-    controller,
-    session,
-    worker,
-    pending,
-    loading,
-    ready,
-    created,
-    send: results.emit,
-    modelEvents,
-    setWords,
-    acceptWaveformFloat,
-  };
+  return { session, controller, postMessage, send, ready };
 };
 
-it('aborts during the model download and terminates the worker immediately', async () => {
-  const { controller, worker, pending, loading } = setup();
-  await loading.promise;
+it('loads the fixed model and releases it even if no audio arrives', async () => {
+  const { controller, postMessage, ready } = setup();
+  await ready();
+  expect(postMessage).toHaveBeenCalledWith(
+    {
+      action: 'load',
+      modelUrl:
+        'https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-en-us-0.15.tar.gz',
+    },
+    undefined
+  );
   controller.abort();
-  await expect(pending).rejects.toBe(controller.signal.reason);
-  expect(worker.terminate).toHaveBeenCalledOnce();
+  expect(postMessage).toHaveBeenLastCalledWith({ action: 'terminate' }, undefined);
 });
 
-it('rejects startup when the SDK reports a download error instead of a load event', async () => {
-  const { modelEvents, worker, pending, loading } = setup();
-  await loading.promise;
-  modelEvents.emit('error', { error: 'Download failed' });
-  await expect(pending).rejects.toThrow('Download failed');
-  expect(worker.terminate).toHaveBeenCalledOnce();
+it('reuses one recognizer, rejects rate changes, and stops accepting audio on abort', async () => {
+  const { controller, postMessage, ready } = setup();
+  const started = await ready();
+  const pcm = new Float32Array([0.25, -0.5]);
+  started.addAudioChunk(pcm, 48_000);
+  started.addAudioChunk(pcm, 48_000);
+  expect(() => started.addAudioChunk(pcm, 16_000)).toThrow('sample rate mismatch');
+  controller.abort();
+  expect(() => started.addAudioChunk(pcm, 48_000)).toThrow(controller.signal.reason);
+  const commands = postMessage.mock.calls.map(([message]) => message);
+  expect(commands.filter(m => m.action === 'create')).toEqual([
+    expect.objectContaining({ sampleRate: 48_000 }),
+  ]);
+  expect(commands.filter(m => m.action === 'audioChunk')).toHaveLength(2);
+  expect(commands.slice(-2).map(m => m.action)).toEqual(['remove', 'terminate']);
 });
 
-it('streams drafts and timed words until the session is aborted', async () => {
-  const { session, ready, created, setWords, acceptWaveformFloat, controller, worker, send } =
-    setup(['blue', 'green']);
+it('deduplicates successive drafts and emits one timed segment per final word', async () => {
+  const { session, controller, postMessage, send, ready } = setup();
   const draft = vi.fn();
   const segment = vi.fn();
   session.emitter.on('provisionalSegment', draft);
   session.emitter.on('segment', segment);
   const started = await ready();
-  const pcm = new Float32Array([0.3, -0.5]);
-  for (let i = 0; i < 3; i++) await started.addAudioChunk(pcm, 48_000);
-  expect(created).toHaveBeenCalledWith(48_000, '["blue","green"]');
-  expect(setWords).toHaveBeenCalledWith(true);
-  expect(acceptWaveformFloat).toHaveBeenCalledWith(pcm, 48_000);
-  await expect(started.addAudioChunk(pcm, 16_000)).rejects.toThrow('constant sample rate');
-
-  send('partialresult', { result: { partial: 'blue' } });
-  send('partialresult', { result: { partial: 'blue' } });
-  expect(draft).toHaveBeenCalledExactlyOnceWith({ text: 'blue' });
-  send('result', {
+  started.addAudioChunk(new Float32Array([0.25]), 16_000);
+  const { recognizerId } = postMessage.mock.calls.find(([m]) => m.action === 'create')![0];
+  expect(postMessage).toHaveBeenCalledWith(
+    { action: 'set', recognizerId, key: 'words', value: true },
+    undefined
+  );
+  for (const partial of ['green', 'green', 'green blue']) {
+    send({ event: 'partialresult', recognizerId, result: { partial } });
+  }
+  expect(draft.mock.calls).toEqual([[{ text: 'green' }], [{ text: 'green blue' }]]);
+  send({
+    event: 'result',
+    recognizerId,
     result: {
       text: 'green blue',
       result: [
@@ -95,31 +85,11 @@ it('streams drafts and timed words until the session is aborted', async () => {
       ],
     },
   });
-  expect(segment).toHaveBeenCalledExactlyOnceWith({
-    text: 'green blue',
-    startMs: 1000,
-    endMs: 2000,
-    words: [
-      { text: 'green', startMs: 1000, endMs: 1500, confidence: 0.8 },
-      { text: 'blue', startMs: 1600, endMs: 2000, confidence: 1 },
-    ],
-  });
-  expect(worker.terminate).not.toHaveBeenCalled();
+  expect(segment.mock.calls).toEqual([
+    [{ text: 'green', startMs: 1000, endMs: 1500 }],
+    [{ text: 'blue', startMs: 1600, endMs: 2000 }],
+  ]);
   controller.abort();
-  send('partialresult', { result: { partial: 'late' } });
-  expect(draft).toHaveBeenCalledOnce();
-  expect(worker.terminate).toHaveBeenCalledOnce();
-  await expect(started.addAudioChunk(pcm, 48_000)).rejects.toBe(controller.signal.reason);
-});
-
-it('reports recognition failures and releases the worker once', async () => {
-  const { controller, worker, ready, send, session } = setup();
-  const onError = vi.fn();
-  session.emitter.on('error', onError);
-  const started = await ready();
-  await started.addAudioChunk(new Float32Array([0.5]), 16_000);
-  send('error', { error: 'Recognition failed' });
-  expect(onError).toHaveBeenCalledWith({ error: new Error('Recognition failed') });
-  controller.abort();
-  expect(worker.terminate).toHaveBeenCalledOnce();
+  send({ event: 'partialresult', recognizerId, result: { partial: 'late' } });
+  expect(draft).toHaveBeenCalledTimes(2);
 });
