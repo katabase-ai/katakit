@@ -5,11 +5,12 @@
 - `@katakit/transcription` exports the `TranscriberAdapter`, `TranscriberEvents`, and `LoadingEventData` types.
 - `@katakit/transcription/browser` exports `createMicrophoneStream`. Call it from a user action to request microphone access and receive `{ getStream, sampleRate, getLevel, stop }`. Call `getStream()` once per consumer.
 - `@katakit/transcription/adapters/moonshine` exports `moonshine({ arch })`. Its browser worker loads the Moonshine WASM SDK from jsDelivr and downloads the selected English model on first use. Audio is processed locally.
+- `@katakit/transcription/adapters/vosk` exports `vosk()`. Its SDK runs Vosk Small US English locally in a browser worker and reports word timings and confidence. Use `vosk({ grammar: ['blue', 'green'] })` to restrict the vocabulary.
 - `@katakit/transcription/react` exports `useMicrophone`, `MicrophoneContext`, `useMicrophoneLevel`, `useTranscriber`, `useTranscriberListeners`, and the `TranscriberState` type. React is an optional peer.
 
-## Moonshine
+## Recognition sessions
 
-Subscribe to `adapter.emitter`, then call `await adapter.start()` before sending mono `Float32Array` samples with `adapter.addAudioChunk(samples, sampleRate)`. Download progress can reach 100% before the recognizer is ready. After the last chunk, keep listeners attached through `await adapter.stop()` to receive any final segments.
+Call `const session = adapter.create()`, subscribe to `session.emitter`, then call `const started = await session.start(controller.signal)` before sending mono `Float32Array` samples with `await started.addAudioChunk(samples, sampleRate)`. Abort the controller to cancel the session.
 
 ## React
 

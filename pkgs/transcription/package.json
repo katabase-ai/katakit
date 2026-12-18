@@ -20,6 +20,11 @@
       "types": "./dist/adapters/moonshine.d.ts",
       "default": "./dist/adapters/moonshine.js"
     },
+    "./adapters/vosk": {
+      "source": "./src/adapters/vosk/vosk.ts",
+      "types": "./dist/adapters/vosk.d.ts",
+      "default": "./dist/adapters/vosk.js"
+    },
     "./browser": {
       "source": "./src/browser/index.ts",
       "types": "./dist/browser.d.ts",
@@ -40,6 +45,10 @@
       "./adapters/moonshine": {
         "types": "./dist/adapters/moonshine.d.ts",
         "default": "./dist/adapters/moonshine.js"
+      },
+      "./adapters/vosk": {
+        "types": "./dist/adapters/vosk.d.ts",
+        "default": "./dist/adapters/vosk.js"
       },
       "./browser": {
         "types": "./dist/browser.d.ts",
@@ -63,7 +72,8 @@
   },
   "dependencies": {
     "comlink": "^4.4.2",
-    "mitt": "^3.0.1"
+    "mitt": "^3.0.1",
+    "vosk-browser": "^0.0.8"
   },
   "devDependencies": {
     "@moonshine-ai/moonshine-wasm": "0.1.5",

@@ -40,7 +40,7 @@ export type GenericErrorEvent = {
 export type TranscriberEvents = LoadingEvent & Record<EventType, unknown>;
 
 export type StartedTranscriberAdapter = {
-  addAudioChunk: (chunk: Float32Array, sampleRate: number) => Promise<void>;
+  addAudioChunk: (chunk: Float32Array, sampleRate: number) => void | Promise<void>;
 };
 
 /** Recognizer that consumes mono PCM frames at the supplied sample rate. */

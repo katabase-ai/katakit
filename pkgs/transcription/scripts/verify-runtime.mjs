@@ -15,8 +15,9 @@ const result = await build({
         if (id === '\0consumer')
           return `
         import { moonshine } from '@katakit/transcription/adapters/moonshine';
+        import { vosk } from '@katakit/transcription/adapters/vosk';
         import { createMicrophoneStream } from '@katakit/transcription/browser';
-        export { moonshine, createMicrophoneStream };
+        export { moonshine, vosk, createMicrophoneStream };
       `;
       },
     },
@@ -32,10 +33,12 @@ const chunks = result.flatMap(bundle => bundle.output).filter(item => item.type 
 const entry = chunks.find(chunk => chunk.isEntry);
 assert.ok(entry.exports.includes('createMicrophoneStream'));
 assert.ok(entry.exports.includes('moonshine'));
+assert.ok(entry.exports.includes('vosk'));
+assert.ok(chunks.some(chunk => chunk.moduleIds.some(id => id.includes('/vosk-browser/dist/'))));
 assert.ok(
   chunks.some(
     chunk =>
       chunk.code.includes('@moonshine-ai/moonshine-wasm@') && chunk.code.includes('new Worker(')
   )
 );
-console.log('Verified browser bundling of microphone capture and the inline Moonshine worker.');
+console.log('Verified browser bundling of microphone capture, Moonshine, and Vosk.');
