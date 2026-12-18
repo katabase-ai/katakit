@@ -12,7 +12,6 @@ const setup = (grammar?: string[]) => {
   const worker = { terminate: vi.fn(), addEventListener: vi.fn() };
   const setWords = vi.fn();
   const acceptWaveformFloat = vi.fn();
-  const retrieveFinalResult = vi.fn();
   const created = vi.fn();
   const loading = Promise.withResolvers<void>();
   const modelEvents = mitt<ModelEvents>();
@@ -30,7 +29,6 @@ const setup = (grammar?: string[]) => {
       on = results.on;
       setWords = setWords;
       acceptWaveformFloat = acceptWaveformFloat;
-      retrieveFinalResult = retrieveFinalResult;
     },
   });
   const pending = session.start(controller.signal);
@@ -51,7 +49,6 @@ const setup = (grammar?: string[]) => {
     modelEvents,
     setWords,
     acceptWaveformFloat,
-    retrieveFinalResult,
   };
 };
 
@@ -71,17 +68,9 @@ it('rejects startup when the SDK reports a download error instead of a load even
   expect(worker.terminate).toHaveBeenCalledOnce();
 });
 
-it('drains queued speech before closing and keeps word times and confidence', async () => {
-  const {
-    session,
-    ready,
-    created,
-    setWords,
-    acceptWaveformFloat,
-    retrieveFinalResult,
-    worker,
-    send,
-  } = setup(['blue', 'green']);
+it('streams drafts and timed words until the session is aborted', async () => {
+  const { session, ready, created, setWords, acceptWaveformFloat, controller, worker, send } =
+    setup(['blue', 'green']);
   const draft = vi.fn();
   const segment = vi.fn();
   session.emitter.on('provisionalSegment', draft);
@@ -94,16 +83,9 @@ it('drains queued speech before closing and keeps word times and confidence', as
   expect(acceptWaveformFloat).toHaveBeenCalledWith(pcm, 48_000);
   await expect(started.addAudioChunk(pcm, 16_000)).rejects.toThrow('constant sample rate');
 
-  const finished = started.finish();
-  expect(started.finish()).toBe(finished);
-  expect(retrieveFinalResult).toHaveBeenCalledOnce();
   send('partialresult', { result: { partial: 'blue' } });
   send('partialresult', { result: { partial: 'blue' } });
   expect(draft).toHaveBeenCalledExactlyOnceWith({ text: 'blue' });
-  send('result', {
-    result: { text: 'blue', result: [{ word: 'blue', start: 0, end: 0.4, conf: 1 }] },
-  });
-  expect(worker.terminate).not.toHaveBeenCalled();
   send('result', {
     result: {
       text: 'green blue',
@@ -113,8 +95,7 @@ it('drains queued speech before closing and keeps word times and confidence', as
       ],
     },
   });
-  await finished;
-  expect(segment).toHaveBeenLastCalledWith({
+  expect(segment).toHaveBeenCalledExactlyOnceWith({
     text: 'green blue',
     startMs: 1000,
     endMs: 2000,
@@ -123,24 +104,22 @@ it('drains queued speech before closing and keeps word times and confidence', as
       { text: 'blue', startMs: 1600, endMs: 2000, confidence: 1 },
     ],
   });
-  expect(worker.terminate).toHaveBeenCalledAfter(segment);
-  await expect(started.addAudioChunk(pcm, 48_000)).rejects.toThrow('ended');
-});
-
-it('rejects a pending finish on recognition failure and ignores late messages', async () => {
-  const { controller, worker, ready, send, session } = setup();
-  const onError = vi.fn();
-  const draft = vi.fn();
-  session.emitter.on('error', onError);
-  session.emitter.on('provisionalSegment', draft);
-  const started = await ready();
-  await started.addAudioChunk(new Float32Array([0.5]), 16_000);
-  const finished = started.finish();
-  send('error', { error: 'Recognition failed' });
-  await expect(finished).rejects.toThrow('Recognition failed');
-  expect(onError).toHaveBeenCalledWith({ error: new Error('Recognition failed') });
+  expect(worker.terminate).not.toHaveBeenCalled();
   controller.abort();
   send('partialresult', { result: { partial: 'late' } });
-  expect(draft).not.toHaveBeenCalled();
+  expect(draft).toHaveBeenCalledOnce();
+  expect(worker.terminate).toHaveBeenCalledOnce();
+  await expect(started.addAudioChunk(pcm, 48_000)).rejects.toBe(controller.signal.reason);
+});
+
+it('reports recognition failures and releases the worker once', async () => {
+  const { controller, worker, ready, send, session } = setup();
+  const onError = vi.fn();
+  session.emitter.on('error', onError);
+  const started = await ready();
+  await started.addAudioChunk(new Float32Array([0.5]), 16_000);
+  send('error', { error: 'Recognition failed' });
+  expect(onError).toHaveBeenCalledWith({ error: new Error('Recognition failed') });
+  controller.abort();
   expect(worker.terminate).toHaveBeenCalledOnce();
 });

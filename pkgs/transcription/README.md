@@ -10,7 +10,7 @@
 
 ## Recognition sessions
 
-Call `adapter.create()`, subscribe to `session.emitter`, then call `const started = await session.start(controller.signal)` before sending mono `Float32Array` samples with `await started.addAudioChunk(samples, sampleRate)`. Abort the controller to cancel the session. For a finite recording, the Vosk adapter also offers `await started.finish()` to flush the last words before shutdown.
+Call `const session = adapter.create()`, subscribe to `session.emitter`, then call `const started = await session.start(controller.signal)` before sending mono `Float32Array` samples with `await started.addAudioChunk(samples, sampleRate)`. Abort the controller to cancel the session.
 
 ## React
 

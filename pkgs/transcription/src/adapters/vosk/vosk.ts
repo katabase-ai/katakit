@@ -3,156 +3,88 @@ import type {
   GenericErrorEvent,
   LoadingEvent,
   ProvisionalSegmentEvent,
-  SegmentEventData,
+  SegmentEvent,
   TranscriberAdapter,
 } from '../adapter';
-import { loadSdk, type Recognizer, type RecognitionResult } from './sdk';
+import * as Vosk from 'vosk-browser';
 
-/** Final word with provider confidence and offsets in milliseconds from the start of audio. */
-export type VoskWord = { text: string; startMs: number; endMs: number; confidence: number };
+const modelUrl =
+  'https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-en-us-0.15.tar.gz';
 
 /** Vosk reports draft text and timed final segments, but no download byte counts. */
-export type VoskEvents = LoadingEvent &
-  ProvisionalSegmentEvent &
-  GenericErrorEvent & {
-    segment: SegmentEventData & { words: VoskWord[] };
-  };
-
-const toSegment = (result: RecognitionResult) => {
-  const words = (result.result ?? []).map(({ word, start, end, conf }) => ({
-    text: word,
-    startMs: start * 1000,
-    endMs: end * 1000,
-    confidence: conf,
-  }));
-  const first = words[0];
-  const last = words.at(-1);
-  if (!first || !last) return;
-  return { text: result.text, startMs: first.startMs, endMs: last.endMs, words };
-};
+export type VoskEvents = LoadingEvent & ProvisionalSegmentEvent & SegmentEvent & GenericErrorEvent;
 
 /** Stream mono PCM to Vosk Small US English. Optionally constrain recognition to phrases. */
-export const vosk = ({ grammar }: { grammar?: readonly string[] } = {}) => {
-  const phrases = grammar?.length ? JSON.stringify(grammar) : undefined;
+export const vosk = (): TranscriberAdapter<VoskEvents> => {
+  const key = JSON.stringify({ provider: 'vosk' });
 
   const create = () => {
     const emitter = mitt<VoskEvents>();
 
     const start = async (signal: AbortSignal) => {
-      const model = await loadSdk(signal);
-      let recognizer: Recognizer | undefined;
-      let inputRate: number | undefined;
-      let closed = false;
-      let draft = '';
-      let pending = 0;
-      let finishing: Promise<void> | undefined;
-      let complete: (() => void) | undefined;
-      let rejectPending: ((reason: unknown) => void) | undefined;
+      const model = await Vosk.createModel(modelUrl);
 
-      const close = () => {
-        if (closed) return;
-        closed = true;
-        signal.removeEventListener('abort', abort);
-        model.worker.terminate();
-      };
-      const abort = () => {
-        close();
-        rejectPending?.(signal.reason);
-      };
-      const fail = (error: Error) => {
-        if (closed) return;
-        close();
-        rejectPending?.(error);
-        emitter.emit('error', { error });
-      };
-
-      await new Promise<void>((resolve, reject) => {
-        rejectPending = reject;
-        if (signal.aborted) return abort();
-        signal.addEventListener('abort', abort, { once: true });
-        model.worker.addEventListener('error', event => fail(new Error(event.message)));
-        model.on('error', ({ error }) => fail(new Error(error)));
-        model.on('load', ({ result }) => {
-          if (!result) return fail(new Error('Vosk model failed to load'));
-          rejectPending = undefined;
-          resolve();
-        });
-      });
       signal.throwIfAborted();
 
-      const createRecognizer = (sampleRate: number) => {
-        const instance = new model.KaldiRecognizer(sampleRate, phrases);
-        instance.setWords(true);
-        instance.on('error', ({ error }) => fail(new Error(error)));
-        instance.on('partialresult', ({ result }) => {
-          if (closed) return;
-          pending--;
-          if (draft === result.partial) return;
-          draft = result.partial;
-          emitter.emit('provisionalSegment', { text: draft });
-        });
-        instance.on('result', ({ result }) => {
-          if (closed) return;
-          pending--;
-          draft = '';
-          if (result.text) {
-            const segment = toSegment(result);
-            if (!segment) return fail(new Error('Vosk returned text without word timings'));
-            emitter.emit('segment', segment);
+      let recognizerSampleRate: number | undefined;
+      let recognizer: Vosk.KaldiRecognizer | undefined;
+
+      const getOrCreateRecognizer = (sampleRate: number) => {
+        if (recognizer) {
+          if (recognizerSampleRate !== sampleRate) {
+            throw new Error(
+              `Recognizer sample rate mismatch: expected ${recognizerSampleRate}, got ${sampleRate}`
+            );
           }
-          if (pending === 0 && complete) {
-            close();
-            complete();
+          return recognizer;
+        }
+        recognizerSampleRate = sampleRate;
+        recognizer = new model.KaldiRecognizer(sampleRate);
+
+        recognizer.on('result', message => {
+          if (message.event !== 'result') {
+            throw new Error('This should not happen');
+          }
+
+          for (const word of message.result.result) {
+            emitter.emit('segment', {
+              text: word.word,
+              startMs: word.start * 1000,
+              endMs: word.end * 1000,
+            });
           }
         });
-        return instance;
+
+        recognizer.on('partialresult', message => {
+          if (message.event !== 'result') {
+            throw new Error('This should not happen');
+          }
+
+          emitter.emit('provisionalSegment', {
+            text: message.result.text,
+          });
+        });
+
+        return recognizer;
       };
 
-      const addAudioChunk = async (samples: Float32Array, sampleRate: number) => {
+      const addAudioChunk = (chunk: Float32Array, sampleRate: number) => {
         signal.throwIfAborted();
-        if (closed || finishing) throw new Error('Vosk session has ended');
-        if (!samples.length) return;
-        if (!Number.isFinite(sampleRate) || sampleRate <= 0) throw new Error('Invalid sample rate');
-        // The SDK silently recreates the recognizer and resets timestamps on a rate change.
-        inputRate ??= sampleRate;
-        if (sampleRate !== inputRate) throw new Error('Vosk requires a constant sample rate');
-        try {
-          recognizer ??= createRecognizer(sampleRate);
-          recognizer.acceptWaveformFloat(samples, sampleRate);
-          pending++;
-        } catch (error) {
-          fail(error instanceof Error ? error : new Error(String(error)));
-          throw error;
-        }
+
+        const recognizer = getOrCreateRecognizer(sampleRate);
+        recognizer.acceptWaveformFloat(chunk, sampleRate);
       };
 
-      // 0.0.8 replies once per chunk, in order. The flush reply uses the same
-      // "result" event as a natural endpoint, so wait for all queued replies.
-      const finish = () => {
-        if (finishing) return finishing;
-        if (closed) return Promise.resolve();
-        if (!recognizer) {
-          close();
-          return Promise.resolve();
-        }
-        finishing = new Promise<void>((resolve, reject) => {
-          complete = resolve;
-          rejectPending = reject;
-        });
-        pending++;
-        try {
-          recognizer.retrieveFinalResult();
-        } catch (error) {
-          fail(error instanceof Error ? error : new Error(String(error)));
-        }
-        return finishing;
-      };
+      signal.addEventListener('abort', () => {
+        recognizer?.remove();
+        model?.terminate();
+      });
 
-      return { addAudioChunk, finish };
+      return { addAudioChunk };
     };
 
     return { emitter, start };
   };
 
-  return { key: `vosk:${phrases ?? ''}`, create } satisfies TranscriberAdapter<VoskEvents>;
+  return { key, create };
 };
