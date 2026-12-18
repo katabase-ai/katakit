@@ -56,12 +56,12 @@ export const vosk = (): TranscriberAdapter<VoskEvents> => {
         });
 
         recognizer.on('partialresult', message => {
-          if (message.event !== 'result') {
+          if (message.event !== 'partialresult') {
             throw new Error('This should not happen');
           }
 
           emitter.emit('provisionalSegment', {
-            text: message.result.text,
+            text: message.result.partial,
           });
         });
 
