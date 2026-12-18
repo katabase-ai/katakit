@@ -24,10 +24,16 @@ export const vosk = (): TranscriberAdapter<VoskEvents> => {
     const start = async (signal: AbortSignal) => {
       const model = await Vosk.createModel(modelUrl);
 
-      signal.throwIfAborted();
-
       let recognizerSampleRate: number | undefined;
       let recognizer: Vosk.KaldiRecognizer | undefined;
+      let previousProvisionalText: string | undefined;
+
+      signal.addEventListener('abort', () => {
+        recognizer?.remove();
+        model?.terminate();
+      });
+
+      signal.throwIfAborted();
 
       const getOrCreateRecognizer = (sampleRate: number) => {
         if (recognizer) {
@@ -40,6 +46,7 @@ export const vosk = (): TranscriberAdapter<VoskEvents> => {
         }
         recognizerSampleRate = sampleRate;
         recognizer = new model.KaldiRecognizer(sampleRate);
+        recognizer.setWords(true);
 
         recognizer.on('result', message => {
           if (message.event !== 'result') {
@@ -60,9 +67,12 @@ export const vosk = (): TranscriberAdapter<VoskEvents> => {
             throw new Error('This should not happen');
           }
 
-          emitter.emit('provisionalSegment', {
-            text: message.result.partial,
-          });
+          if (previousProvisionalText !== message.result.partial) {
+            previousProvisionalText = message.result.partial;
+            emitter.emit('provisionalSegment', {
+              text: message.result.partial,
+            });
+          }
         });
 
         return recognizer;
@@ -74,11 +84,6 @@ export const vosk = (): TranscriberAdapter<VoskEvents> => {
         const recognizer = getOrCreateRecognizer(sampleRate);
         recognizer.acceptWaveformFloat(chunk, sampleRate);
       };
-
-      signal.addEventListener('abort', () => {
-        recognizer?.remove();
-        model?.terminate();
-      });
 
       return { addAudioChunk };
     };
