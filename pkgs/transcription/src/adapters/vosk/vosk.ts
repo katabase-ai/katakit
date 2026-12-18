@@ -14,6 +14,36 @@ const modelUrl =
 /** Vosk reports draft text and timed final segments, but no download byte counts. */
 export type VoskEvents = LoadingEvent & ProvisionalSegmentEvent & SegmentEvent & GenericErrorEvent;
 
+const loadModel = async (signal: AbortSignal) => {
+  const model = new Vosk.Model(modelUrl);
+
+  const { promise, resolve, reject } = Promise.withResolvers<Vosk.Model>();
+
+  model.on('load', message => {
+    if (message.event !== 'load') {
+      throw new Error('This should not happen');
+    }
+    if (message.result) {
+      resolve(model);
+    } else {
+      reject(new Error('Failed to load model'));
+    }
+  });
+
+  model.on('error', message => {
+    if (message.event !== 'error') {
+      throw new Error('This should not happen');
+    }
+    reject(new Error(message.error));
+  });
+
+  signal.addEventListener('abort', event => {
+    reject(event);
+  });
+
+  return promise;
+};
+
 /** Stream mono PCM to Vosk Small US English. Optionally constrain recognition to phrases. */
 export const vosk = (): TranscriberAdapter<VoskEvents> => {
   const key = JSON.stringify({ provider: 'vosk' });
@@ -22,7 +52,7 @@ export const vosk = (): TranscriberAdapter<VoskEvents> => {
     const emitter = mitt<VoskEvents>();
 
     const start = async (signal: AbortSignal) => {
-      const model = await Vosk.createModel(modelUrl);
+      const model = await loadModel(signal);
 
       let recognizerSampleRate: number | undefined;
       let recognizer: Vosk.KaldiRecognizer | undefined;
