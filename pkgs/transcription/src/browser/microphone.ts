@@ -19,7 +19,9 @@ const makeWorkletUrl = () =>
   );
 
 const getMicMediaStream = async () => {
-  return await navigator.mediaDevices.getUserMedia({ audio: true });
+  return await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: true, noiseSuppression: true },
+  });
 };
 
 const createGetLevel = ({
