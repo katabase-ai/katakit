@@ -137,7 +137,7 @@ its configuration.
 `@katakit/transcription/adapters/moonshine` uses the built entry even in the workspace
 because it includes an inline worker. After editing the adapter or worker, run
 `pnpm -F @katakit/transcription build` before testing a consumer. The adapter handles
-worker communication; applications subscribe to [recognition events](../../reference/transcription.md#events-and-failures).
+worker communication; applications subscribe to [recognition events](../../reference/transcription/moonshine.md).
 
 Use the [React observable hooks](../../reference/react/README.md#react-integration-hooks)
 for runtime views.

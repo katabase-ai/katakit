@@ -1,0 +1,33 @@
+# TranscriberAdapter
+
+`TranscriberAdapter<T>` is the shared contract exported by
+`@katakit/transcription`. An adapter has a stable `key` and `create()`, which
+returns a session with an `emitter` and `start(signal)`. Await `start()` before
+submitting PCM: it resolves to a `StartedTranscriberAdapter` with
+`addAudioChunk(chunk, sampleRate)`. Aborting the signal releases the
+recognizer's resources; there is no `stop()` method on this contract.
+
+The emitter distributes **transient notifications**. The shared
+`TranscriberEvents` type includes `loading` with `loaded` and `total` byte
+counts; not every provider emits download progress. [`moonshine`](moonshine.md)
+and [`vosk`](vosk.md) publish recognition and error events. Notifications are
+not Katakit events: an application decides which results to admit into its
+own [event log](../plugins/transcript-ingestion.md).
+
+## Direct adapter use and limits
+
+Outside React, create an adapter, call `create()`, subscribe to its emitter,
+and await `session.start(controller.signal)`. Pass mono PCM chunks to the
+returned `addAudioChunk(samples, sampleRate)` method, awaiting submissions
+that return promises. `start()` confirms readiness, not a completed utterance.
+Cancel by calling `controller.abort()` when the session ends; cancellation may
+discard unfinished speech. Capture and recognizer resources have separate
+owners: close the microphone separately. See [`moonshine`](moonshine.md) for
+a direct-use example.
+
+An audio submission confirms delivery to the recognizer, **not** completion
+of a transcript line. If the application sends final results to a Katakit
+runtime, allow accepted results to reach it before stopping that runtime;
+aborting recognition is not a guarantee that unfinished speech will finalize.
+In React, [`useTranscriber`](use-transcriber.md) owns the session lifetime and
+[`useTranscriberListeners`](use-transcriber-listeners.md) owns subscriptions.
