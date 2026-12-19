@@ -23,8 +23,9 @@ function RecognitionResults({
 }
 ```
 
-The hook attaches the given event names to `transcriber.emitter` and removes
-its listeners on cleanup. Provider-specific notifications are transient; they
+The hook waits if `transcriber.emitter` is `null`, then subscribes to its
+events and removes its listener on cleanup. Handler values may change without
+replacing the emitter. Provider-specific notifications are transient; they
 are not recorded Katakit events. Unmount a listener before stopping or
 replacing its receiving runtime so late notifications do not target the wrong
 session. The [ingestion connection](../plugins/transcript-ingestion.md#connect-recognized-text)

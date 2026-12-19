@@ -6,6 +6,7 @@ export default defineConfig({
     index: 'src/index.ts',
     browser: 'src/browser/index.ts',
     'adapters/moonshine': 'src/adapters/moonshine/moonshine.ts',
+    'adapters/vosk': 'src/adapters/vosk/vosk.ts',
     react: 'src/react/index.ts',
   },
   format: 'esm',

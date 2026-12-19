@@ -1,9 +1,9 @@
 # useMicrophone
 
-`useMicrophone()` from `@katakit/transcription/react` owns a browser microphone
-stream from `enable()` until `disable()` or unmount. It returns `enabled`,
-`stream`, `sampleRate`, and `getLevel` along with those controls. `enable()`
-requests permission and creates a new stream; `disable()` stops capture.
+`useMicrophone()` from `@katakit/transcription/react` owns browser microphone
+capture from `enable()` until `disable()` or unmount. It returns `enabled`,
+`getStream`, `sampleRate`, and `getLevel` along with those controls. `enable()`
+requests permission and creates a new capture handle; `disable()` stops capture.
 Capture can outlive a transcriber component, or the transcriber can load a
 model before capture is enabled.
 
@@ -22,7 +22,7 @@ function MicrophoneButton() {
         {microphone.enabled ? 'Stop microphone' : 'Enable microphone'}
       </button>
       <output>{level === undefined ? 'No level yet' : `Level: ${level}`}</output>
-      {/* Pass microphone.stream and microphone.sampleRate to a transcriber. */}
+      {/* Pass microphone and microphone.sampleRate to useTranscriber. */}
     </>
   );
 }
@@ -34,7 +34,9 @@ in a small view component rather than rerendering an entire application. A
 display-only [MicrophoneIndicator](../react/microphone-indicator.md) can
 receive the level without taking ownership of capture.
 
-Pass both `stream` and `sampleRate` to [`useTranscriber`](use-transcriber.md).
-If that hook owns the stream reader, removing its input cancels the reader and
-may also release microphone capture. For direct capture without React, see
+Pass the hook's return value as `input` and its `sampleRate` to
+[`useTranscriber`](use-transcriber.md). The transcriber calls `getStream()`
+for its own reader; cancelling that reader leaves capture and other readers
+active. `disable()` pauses input without asking the recognizer to finalize
+unfinished speech. For direct capture without React, see
 [`createMicrophoneStream`](create-microphone-stream.md).

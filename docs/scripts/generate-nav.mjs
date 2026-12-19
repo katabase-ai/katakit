@@ -49,6 +49,7 @@ const referenceDetailsOrder = {
     'use-transcriber.md',
     'use-transcriber-listeners.md',
     'moonshine.md',
+    'vosk.md',
   ],
   'transcript-ingestion': [
     'make-transcript-ingestion-plugin.md',

@@ -30,12 +30,11 @@ Stopping a capture source alone leaves the runtime live, so its pending turn
 can still complete on the silence timer.
 
 The host is responsible for any final recognition results still in flight:
-stop or drain its input source according to that recognizer's actual contract
-before closing the receiving runtime. The current Moonshine adapter does not
-acknowledge that all results have been delivered when `stop()` returns; do not
-rely on that call alone as a drain guarantee. On replay, projections reconstruct
-the pending or completed state from recorded events without creating a new
-timer or a replacement turn ID. See [`TranscriptionSegment`](transcription-segment.md)
+allow accepted results to reach the runtime before closing it. Aborting a
+recognizer session can discard unfinished speech; it does not drain a pending
+recognition result. On replay, projections reconstruct the pending or
+completed state from recorded events without creating a new timer or a
+replacement turn ID. See [`TranscriptionSegment`](transcription-segment.md)
 for accepted text and
 [`makeTranscriptIngestionPlugin`](make-transcript-ingestion-plugin.md#replay-and-storage)
 for the replay and storage contract.

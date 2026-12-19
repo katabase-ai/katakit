@@ -45,6 +45,11 @@ unrelated work.
   or platform APIs where suitable; if the work requires a new dependency, ask first.
   Do not import undeclared transitive dependencies as a workaround. See
   [dependency decisions](docs/pages/contributing/development/code-organization.md#dependency-decisions).
+- Agents must not edit an authored documentation page marked
+  `documentationMaturity.level: carefully edited` unless the user explicitly approves
+  editing that page. A general request to update docs, including as part of a feature
+  change, is not permission; ask first and leave the page unchanged until approved.
+  See [documentation maturity](docs/pages/contributing/how-we-track-maturity-levels.md#documentation-maturity).
 - Import public APIs through declared package entry points. Do not introduce source-path
   aliases or imports into another public package's implementation.
 - Put public API descriptions in source JSDoc; guides belong in `docs/pages/`. Update

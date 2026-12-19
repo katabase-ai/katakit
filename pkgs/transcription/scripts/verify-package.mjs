@@ -25,14 +25,21 @@ try {
   assert.deepEqual(Object.keys(packed.exports).toSorted(), [
     '.',
     './adapters/moonshine',
+    './adapters/vosk',
     './browser',
     './react',
   ]);
   for (const entry of Object.values(packed.exports)) assert.ok(!('source' in entry));
 
-  // Model a TypeScript consumer with the runtime dependency, React peer, and React types.
+  // Node supplies AbortSignal for the base consumer without enabling the DOM library.
+  const require = createRequire(import.meta.url);
   await mkdir(join(modules, '@types'));
-  for (const name of ['mitt', 'react', '@types/react']) {
+  await symlink(
+    dirname(require.resolve('@types/node/package.json')),
+    join(modules, '@types/node'),
+    'junction'
+  );
+  for (const name of [...Object.keys(packed.dependencies), 'react', '@types/react']) {
     await symlink(
       await realpath(join(root, 'node_modules', name)),
       join(modules, name),
@@ -47,8 +54,10 @@ try {
     import '@katakit/transcription';
     import { createMicrophoneStream } from '@katakit/transcription/browser';
     import { moonshine } from '@katakit/transcription/adapters/moonshine';
+    import { vosk } from '@katakit/transcription/adapters/vosk';
     import { useMicrophone, useMicrophoneLevel, useTranscriber } from '@katakit/transcription/react';
-    assert.equal(typeof moonshine({ arch: 'small' }).start, 'function');
+    assert.equal(typeof moonshine({ arch: 'small' }).create().start, 'function');
+    assert.equal(typeof vosk().create().start, 'function');
     for (const fn of [createMicrophoneStream, useMicrophone, useMicrophoneLevel, useTranscriber])
       assert.equal(typeof fn, 'function');
   `
@@ -58,7 +67,8 @@ try {
     join(fixture, 'base.ts'),
     `
     import type { TranscriberAdapter, TranscriberEvents } from '@katakit/transcription';
-    export type Adapter = TranscriberAdapter<TranscriberEvents>;
+    declare const adapter: TranscriberAdapter<TranscriberEvents>;
+    await adapter.create().start(new AbortController().signal);
   `
   );
   await writeFile(
@@ -66,17 +76,21 @@ try {
     `
     import { createMicrophoneStream } from '@katakit/transcription/browser';
     import { moonshine } from '@katakit/transcription/adapters/moonshine';
+    import { vosk } from '@katakit/transcription/adapters/vosk';
     import { useTranscriber } from '@katakit/transcription/react';
-    const { stream, sampleRate } = await createMicrophoneStream();
-    const { emitter } = useTranscriber({ adapter: moonshine({ arch: 'small' }), input: stream, sampleRate });
-    emitter.on('segment', ({ text }) => text.toUpperCase());
+    const input = await createMicrophoneStream();
+    const { emitter } = useTranscriber({ adapter: moonshine({ arch: 'small' }), input, sampleRate: input.sampleRate });
+    emitter?.on('segment', ({ text }) => text.toUpperCase());
+    const speech = useTranscriber({ adapter: vosk(), input, sampleRate: input.sampleRate });
+    speech.emitter?.on('segment', ({ text, startMs, endMs }) => [text.toUpperCase(), endMs - startMs]);
+    // @ts-expect-error The model is fixed.
+    vosk({ modelUrl: 'other.tar.gz' });
   `
   );
-  const require = createRequire(import.meta.url);
   const tsc = join(dirname(require.resolve('typescript/package.json')), 'bin/tsc');
-  for (const [file, libs] of [
-    ['base.ts', 'es2022'],
-    ['browser.ts', 'es2022,dom'],
+  for (const [file, libs, types] of [
+    ['base.ts', 'es2022', 'node'],
+    ['browser.ts', 'es2022,dom', 'react'],
   ]) {
     for (const [resolution, module] of [
       ['bundler', 'esnext'],
@@ -93,6 +107,8 @@ try {
           'es2022',
           '--lib',
           libs,
+          '--types',
+          types,
           '--moduleResolution',
           resolution,
           '--module',
@@ -103,7 +119,7 @@ try {
       );
     }
   }
-  console.log('Verified all four packed entry points and their consumer types.');
+  console.log('Verified packed entry points and their consumer types.');
 } finally {
   await rm(fixture, { recursive: true, force: true });
 }

@@ -3,12 +3,17 @@
 `@katakit/transcription` connects a PCM source to a recognition adapter. Import the part your application owns:
 
 - `@katakit/transcription` exports the `TranscriberAdapter`, `TranscriberEvents`, and `LoadingEventData` types.
-- `@katakit/transcription/browser` exports `createMicrophoneStream`. Call it from a user action to request microphone access and receive `{ stream, sampleRate, getLevel, stop }`.
+- `@katakit/transcription/browser` exports `createMicrophoneStream`. Call it from a user action to request microphone access and receive `{ getStream, sampleRate, getLevel, stop }`. Call `getStream()` once per consumer.
 - `@katakit/transcription/adapters/moonshine` exports `moonshine({ arch })`. Its browser worker loads the Moonshine WASM SDK from jsDelivr and downloads the selected English model on first use. Audio is processed locally.
-- `@katakit/transcription/react` exports `useMicrophone`, `useMicrophoneLevel`, `useTranscriber`, and the `TranscriberState` type. React is an optional peer.
+- `@katakit/transcription/adapters/vosk` exports `vosk()`. Its SDK runs Vosk Small US English locally in a browser worker and reports word timings and confidence. Use `vosk({ grammar: ['blue', 'green'] })` to restrict the vocabulary.
+- `@katakit/transcription/react` exports `useMicrophone`, `MicrophoneContext`, `useMicrophoneLevel`, `useTranscriber`, `useTranscriberListeners`, and the `TranscriberState` type. React is an optional peer.
+
+## Recognition sessions
+
+Call `const session = adapter.create()`, subscribe to `session.emitter`, then call `const started = await session.start(controller.signal)` before sending mono `Float32Array` samples with `await started.addAudioChunk(samples, sampleRate)`. Abort the controller to cancel the session.
 
 ## React
 
-Use `useMicrophone()` to enable or disable capture and `useMicrophoneLevel(microphone)` to display its RMS level. Once a stream and sample rate are available, pass them to `useTranscriber` in a mounted child component. The hook returns the adapter's `emitter` and the session `state`.
+`useTranscriber` starts recognition setup on mount. Pass the object returned by `useMicrophone()` as `input` and `microphone.sampleRate` as `sampleRate`. The hook returns `{ emitter, state }`. Use `state.status === 'active'` for recognizer readiness, `microphone.enabled` for capture, and `useTranscriberListeners` for transcript events.
 
 See the [transcription reference](../../docs/pages/reference/transcription.md) for the browser requirements, lifecycle, and events.

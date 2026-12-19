@@ -1,9 +1,9 @@
 # createMicrophoneStream
 
-Microphone capture and speech recognition are separate. The microphone
-provides a `ReadableStream<Float32Array>` of mono PCM samples at the
-`AudioContext` sample rate; it does not select or load a model. An application
-can supply a different PCM source to a
+Microphone capture and speech recognition are separate.
+`createMicrophoneStream()` creates a handle that provides mono
+`ReadableStream<Float32Array>` PCM at the `AudioContext` sample rate; it does
+not select or load a model. An application can supply another PCM source to a
 [transcriber](transcriber-adapter.md).
 
 ## Capture and release
@@ -13,7 +13,8 @@ import { createMicrophoneStream } from '@katakit/transcription/browser';
 
 // Call from a user action, where requesting microphone permission is appropriate.
 const microphone = await createMicrophoneStream();
-const { stream, sampleRate } = microphone;
+const { sampleRate } = microphone;
+const stream = microphone.getStream();
 // Pass stream and sampleRate to the consumer that reads the audio.
 const level = microphone.getLevel(); // Current RMS amplitude, independent of the reader.
 
@@ -21,13 +22,14 @@ const level = microphone.getLevel(); // Current RMS amplitude, independent of th
 await microphone.stop();
 ```
 
-Creating the stream resumes an audio context and requests microphone access.
-`stop()` closes the stream and releases capture; cancelling the stream's reader
-also releases the microphone. Handle permission and browser API failures at the
-call site. Do not create a second reader for the same stream while a transcriber
-owns its reader.
+Creating the handle resumes an audio context and requests microphone access.
+Call `getStream()` once per consumer; each receives its own stream. Cancelling
+one reader removes only that consumer, leaving capture and other readers
+active. `stop()` releases the microphone and closes all streams, whose readers
+can still consume queued samples. Handle permission and browser API failures
+at the call site. Stopping capture does not stop the recognizer.
 
-For component-owned capture, use [`useMicrophone`](use-microphone.md). To
-process audio in React, pass both `stream` and `sampleRate` to
-[`useTranscriber`](use-transcriber.md). The application owns permission prompts,
-capture controls, and any other audio sources.
+For component-owned capture, use [`useMicrophone`](use-microphone.md). In
+React, pass a handle with `getStream` and its `sampleRate` to
+[`useTranscriber`](use-transcriber.md). The application owns permission
+prompts, capture controls, and any other audio sources.

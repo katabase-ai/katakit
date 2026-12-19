@@ -1,18 +1,10 @@
 import type { ModelArch, Transcriber } from '@moonshine-ai/moonshine-wasm';
-import type { ReqMessage, ResMessage } from './moonshine';
+import { expose, proxy } from 'comlink';
+import { type MoonshineWorkerMessage } from './moonshine';
+
 type Moonshine = typeof import('@moonshine-ai/moonshine-wasm');
 
 declare const self: DedicatedWorkerGlobalScope;
-
-self.onmessage = async (event: MessageEvent<ReqMessage>) => {
-  if (event.data.type === 'load') {
-    await loadTranscriber(event.data.arch);
-  } else if (event.data.type === 'addAudioChunk') {
-    await addAudioChunk(event.data.chunk, event.data.sampleRate);
-  } else if (event.data.type === 'stop') {
-    await stop();
-  }
-};
 
 /**
  * This imports the sdk from CDN because it has relative imports.
@@ -24,7 +16,7 @@ let sdk = import(sdkUrl) as Promise<Moonshine>;
 
 let transcriber: Transcriber | Promise<Transcriber> | undefined;
 
-const loadTranscriber = async (arch: ModelArch) => {
+const load = async (arch: ModelArch) => {
   const { Transcriber } = await sdk;
 
   if (transcriber) {
@@ -36,51 +28,66 @@ const loadTranscriber = async (arch: ModelArch) => {
     modelArch: arch,
     onProgress: (loaded, total) => {
       if (total) {
-        self.postMessage({ type: 'loading', loaded, total } satisfies ResMessage);
+        self.postMessage({
+          workerMessage: true,
+          type: 'loading',
+          loaded,
+          total,
+        } satisfies MoonshineWorkerMessage);
       }
     },
   });
 
   const awaitedTranscriber = await transcriber;
+  transcriber = awaitedTranscriber;
 
   awaitedTranscriber.addListener({
     onLineStarted: ({ line }) =>
-      self.postMessage({ type: 'provisionalSegment', text: line.text } satisfies ResMessage),
+      self.postMessage({
+        workerMessage: true,
+        type: 'provisionalSegment',
+        text: line.text,
+      } satisfies MoonshineWorkerMessage),
     onLineTextChanged: ({ line }) =>
-      self.postMessage({ type: 'provisionalSegment', text: line.text } satisfies ResMessage),
+      self.postMessage({
+        workerMessage: true,
+        type: 'provisionalSegment',
+        text: line.text,
+      } satisfies MoonshineWorkerMessage),
     onLineCompleted: ({ line }) =>
       self.postMessage({
+        workerMessage: true,
         type: 'segment',
         text: line.text,
         startMs: line.startTime * 1000,
         endMs: (line.startTime + line.duration) * 1000,
-      } satisfies ResMessage),
-    onError: ({ error }) => self.postMessage({ type: 'error', error } satisfies ResMessage),
+      } satisfies MoonshineWorkerMessage),
+    onError: ({ error }) =>
+      self.postMessage({
+        workerMessage: true,
+        type: 'error',
+        error,
+      } satisfies MoonshineWorkerMessage),
   });
 
   awaitedTranscriber.start();
 
-  return awaitedTranscriber;
+  const addAudioChunk = (chunk: Float32Array, sampleRate: number) => {
+    if (!transcriber || transcriber instanceof Promise) {
+      throw new Error('Transcriber not loaded');
+    }
+
+    transcriber.addAudio(chunk, sampleRate);
+  };
+
+  return proxy({
+    addAudioChunk,
+  });
 };
 
-const getTranscriber = async () => {
-  if (!transcriber) {
-    throw new Error('Transcriber not loaded');
-  }
-  return await transcriber;
+const api = {
+  load,
 };
+export type MoonshineWorkerApi = typeof api;
 
-const addAudioChunk = async (chunk: Float32Array, sampleRate: number) => {
-  const transcriber = await getTranscriber();
-
-  transcriber.addAudio(chunk, sampleRate);
-};
-
-const stop = async () => {
-  const transcriber = await getTranscriber();
-  try {
-    transcriber.stop();
-  } finally {
-    transcriber.close();
-  }
-};
+expose(api);

@@ -135,6 +135,10 @@
       {
         "label": "Gallery",
         "slug": "contributing/gallery"
+      },
+      {
+        "label": "Packaging and environments",
+        "slug": "contributing/packaging-and-environments"
       }
     ]
   },
@@ -259,6 +263,10 @@
           {
             "label": "moonshine",
             "slug": "reference/transcription/moonshine"
+          },
+          {
+            "label": "vosk",
+            "slug": "reference/transcription/vosk"
           }
         ]
       }

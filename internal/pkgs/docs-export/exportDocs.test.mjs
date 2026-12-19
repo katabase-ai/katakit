@@ -99,6 +99,7 @@ test('export contains authored pages but no generated API pages or files', async
         'docs/pages/reference/transcription/use-microphone.md',
         'docs/pages/reference/transcription/use-transcriber-listeners.md',
         'docs/pages/reference/transcription/use-transcriber.md',
+        'docs/pages/reference/transcription/vosk.md',
       ]
     );
     assert.ok(manifest.pages.some(page => page.slug === 'reference/plugins/transcript-ingestion'));
@@ -163,6 +164,13 @@ test('export contains authored pages but no generated API pages or files', async
             entry.package === '@katakit/transcription' && entry.subpath === './adapters/moonshine'
         )
         ?.symbols.includes('moonshine')
+    );
+    assert.ok(
+      manifest.packages
+        .find(
+          entry => entry.package === '@katakit/transcription' && entry.subpath === './adapters/vosk'
+        )
+        ?.symbols.includes('vosk')
     );
   } finally {
     await rm(output, { recursive: true, force: true });

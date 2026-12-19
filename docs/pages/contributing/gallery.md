@@ -109,12 +109,16 @@ host.
 
 The gallery keeps one microphone input owner across navigation, while each demo
 visit owns its own runtime and history. When someone leaves a demo, the gallery
-stops capture and drains its final results to the outgoing runtime before closing
-that runtime and attaching the next demo. The loaded speech model can remain
+keeps the outgoing runtime attached until the capture adapter's stop operation
+finishes. It then closes that runtime before attaching the next demo. The loaded speech model can remain
 available, but listening and application content do not carry over. Cancelling
 pending setup prevents an abandoned demo from requesting permission later.
 
-This handoff avoids losing final transcript results or letting input from one
-demo appear in another. The [gallery's lifecycle guidance](https://github.com/katabase-ai/katakit/blob/main/gallery/shared/AGENTS.md)
+In workspace development, the [streaming hooks](../reference/transcription/use-transcriber.md)
+keep Moonshine running across pauses. Stopping capture clears the draft without
+asking the worker to finalize unfinished speech. A demo that needs the last words
+must distinguish a provisional draft from an already delivered final segment.
+
+The [gallery's lifecycle guidance](https://github.com/katabase-ai/katakit/blob/main/gallery/shared/AGENTS.md)
 and [runtime setup](https://github.com/katabase-ai/katakit/blob/main/gallery/README.md#shared-input-and-separate-demo-runtimes)
 own the exact implementation and checks.

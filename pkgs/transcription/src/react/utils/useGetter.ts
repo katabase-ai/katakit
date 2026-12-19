@@ -1,8 +1,8 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useRef } from 'react';
 
 export const useGetter = <T>(value: T) => {
   const latest = useRef(value);
-  latest.current = useMemo(() => value, [value]);
+  latest.current = value;
 
   return useCallback(() => latest.current, []);
 };

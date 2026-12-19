@@ -16,8 +16,13 @@ test('cancelling standalone microphone permission leaves the timer untouched and
   onTestFinished,
 }) => {
   const adapter = moonshine({ arch: 'small' });
-  adapter.start = vi.fn(async () => {});
-  adapter.stop = vi.fn();
+  const startup = Promise.withResolvers<void>();
+  const session = adapter.create();
+  session.start = async () => {
+    await startup.promise;
+    return { addAudioChunk: vi.fn() };
+  };
+  adapter.create = () => session;
   vi.mocked(moonshine).mockReturnValue(adapter);
   const permission = Promise.withResolvers<void>();
   const disable = vi.fn();
@@ -25,7 +30,7 @@ test('cancelling standalone microphone permission leaves the timer untouched and
     const [enabled, setEnabled] = useState(false);
     return {
       enabled,
-      stream: undefined,
+      getStream: undefined,
       sampleRate: undefined,
       getLevel: undefined,
       enable: async () => {
@@ -58,14 +63,14 @@ test('cancelling standalone microphone permission leaves the timer untouched and
   });
   const start = () => screen.getByRole('button', { name: 'Start round' });
   expect(start().hasAttribute('disabled')).toBe(true);
-  act(() => adapter.emitter.emit('loading', { loaded: 1, total: 1 }));
+  await act(async () => startup.resolve());
   fireEvent.click(start());
   fireEvent.click(await screen.findByRole('button', { name: 'Cancel setup' }));
   await screen.findByRole('button', { name: 'Start round' });
   await act(async () => permission.resolve());
   expect(disable).toHaveBeenCalledOnce();
   expect(screen.getByRole('timer').textContent).toBe('1:00');
-  act(() => adapter.emitter.emit('segment', { text: 'seal', startMs: 0, endMs: 350 }));
+  act(() => session.emitter.emit('segment', { text: 'seal', startMs: 0, endMs: 350 }));
   fireEvent.click(start());
   await screen.findByRole('button', { name: 'End round' });
   expect(screen.queryByRole('button', { name: 'Remove Seal' })).toBeNull();

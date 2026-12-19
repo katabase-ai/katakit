@@ -62,9 +62,10 @@ This shows the **connection only**: the host must own the audio source,
 transcriber, runtime lifetime, and subscription placement. The ID is generated
 once when each result is accepted; if a producer can resend a final result,
 deduplicate it before this call instead of generating a new ID for the resend.
-Unmount the listener before stopping or replacing its runtime. Do not assume
-that the current Moonshine adapter's `stop()` has acknowledged a complete
-drain; see [adapter lifecycle](../transcription/transcriber-adapter.md#direct-adapter-use-and-limits).
+Unmount the listener before stopping or replacing its runtime. Aborting a
+recognizer session can discard unfinished speech; let accepted final results
+reach the runtime before stopping it. See
+[adapter lifecycle](../transcription/transcriber-adapter.md#direct-adapter-use-and-limits).
 
 ## Choose the next page
 

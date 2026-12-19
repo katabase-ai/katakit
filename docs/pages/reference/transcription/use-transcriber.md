@@ -1,51 +1,44 @@
 # useTranscriber
 
 `useTranscriber({ adapter, input, sampleRate })` from
-`@katakit/transcription/react` owns an adapter and reads an optional PCM stream.
-It starts the adapter on mount even without input, so model loading can begin
-before a user grants microphone permission. The hook returns `{ state, emitter }`:
-`state` is `idle`, `{ status: 'loading', progress }`, or `active`. `active` is
-currently inferred from download progress, not a separate worker-ready
-acknowledgement; it is not a general readiness protocol for other adapters.
+`@katakit/transcription/react` owns a recognizer session and reads an optional
+PCM source with `getStream()`. It starts the adapter on mount even without
+input, so model loading can begin before microphone permission. The hook
+returns `{ state, emitter }`: `state` is `idle`, `{ status: 'loading', progress }`,
+`active`, or `error`. The emitter is `null` until the session is created.
+`active` means `session.start(signal)` has resolved; download progress alone
+does not mean the model is ready. Providers without progress events can stay
+`idle` until startup completes.
 
-When `input` is available and the hook considers the adapter active, it takes
-the stream reader and submits chunks with `sampleRate`. Replacing or removing
-the input cancels the reader (which may release a microphone source), but does
-not stop the adapter. Unmounting or changing the adapter's `key` stops the old
-adapter; a new key starts its replacement. The hook does not offer a
-pause/resume or shared model-cache lifecycle.
+When `input.getStream` is available and the session is active, the hook takes
+its own stream reader and submits chunks with `sampleRate`. Replacing or
+removing the input cancels that reader, but does not stop shared microphone
+capture or the adapter. Unmounting or changing `adapter.key` aborts the old
+session; a new key starts its replacement.
 
 ```tsx
-import { useMemo } from 'react';
 import { moonshine } from '@katakit/transcription/adapters/moonshine';
 import { useMicrophone, useTranscriber } from '@katakit/transcription/react';
 
-function Recognition({
-  input,
-  sampleRate,
-}: {
-  input?: ReadableStream<Float32Array>;
-  sampleRate?: number;
-}) {
-  const adapter = useMemo(() => moonshine({ arch: 'small' }), []);
-  const transcriber = useTranscriber({ adapter, input, sampleRate });
-  return <output>{transcriber.state.status}</output>;
-}
-
 function Recorder() {
   const microphone = useMicrophone();
+  const transcriber = useTranscriber({
+    adapter: moonshine({ arch: 'small' }),
+    input: microphone,
+    sampleRate: microphone.sampleRate,
+  });
   return (
     <>
       <button onClick={() => void microphone.enable()}>Enable microphone</button>
       <button onClick={() => microphone.disable()}>Stop microphone</button>
-      <Recognition input={microphone.stream} sampleRate={microphone.sampleRate} />
+      <output>{transcriber.state.status}</output>
     </>
   );
 }
 ```
 
-`Recognition` stays mounted while the microphone is off and does not request
-capture permission. [`useMicrophone`](use-microphone.md) owns capture;
+The transcriber remains mounted while the microphone is off and does not
+request capture permission. [`useMicrophone`](use-microphone.md) owns capture;
 [`useTranscriberListeners`](use-transcriber-listeners.md) lets a consumer
 subscribe to the returned emitter. For direct adapter use outside React, see
 [`TranscriberAdapter`](transcriber-adapter.md#direct-adapter-use-and-limits).
