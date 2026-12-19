@@ -71,6 +71,10 @@ test('navigation follows the section order and uses directory READMEs as landing
               slug: 'contributing/development/scripts-and-commands',
             },
             { label: 'Style guide', slug: 'contributing/development/style-guide' },
+            {
+              label: 'Transcription adapters',
+              slug: 'contributing/development/transcription-adapters',
+            },
           ],
         },
         { label: 'Example demos', slug: 'contributing/example-demos' },

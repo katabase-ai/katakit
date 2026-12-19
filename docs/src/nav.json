@@ -129,6 +129,10 @@
           {
             "label": "Style guide",
             "slug": "contributing/development/style-guide"
+          },
+          {
+            "label": "Transcription adapters",
+            "slug": "contributing/development/transcription-adapters"
           }
         ]
       },
