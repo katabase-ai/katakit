@@ -1,6 +1,11 @@
-import { useId, useState, type ComponentProps, type ReactNode } from 'react';
+import { useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Select } from '@base-ui/react/select';
-import { AudioCaptureControls, MicrophoneIndicator, TranscriptTurns } from '@katakit/react';
+import {
+  AudioCaptureControls,
+  MicrophoneIndicator,
+  TranscriptTurns,
+  type AudioCaptureInstance,
+} from '@katakit/react';
 import './widget-previews.css';
 
 const transcriptLines = [
@@ -317,51 +322,288 @@ const MicrophonePreview = () => {
 const CapturePreview = () => {
   const [active, setActive] = useState(false);
   const [scenario, setScenario] = useState('ready');
+  const [mode, setMode] = useState<'microphone' | 'single-source' | 'multiple-sources'>(
+    'multiple-sources'
+  );
+  const [source, setSource] = useState<(typeof audioSourceOptions)[number]['value'] | null>(null);
+  const [startOnSelect, setStartOnSelect] = useState(true);
+  const [startOnAdd, setStartOnAdd] = useState(true);
+  const [cancelNextPicker, setCancelNextPicker] = useState(false);
+  type Source = (typeof audioSourceOptions)[number]['value'];
+  type PreviewInstance = {
+    id: string;
+    source: Source;
+    label: string;
+    active: boolean;
+    ignored?: boolean;
+    shared?: boolean;
+  };
+  const nextId = useRef(1);
+  const [instances, setInstances] = useState<PreviewInstance[]>([]);
+  const [disabled, setDisabled] = useState(false);
   const busy = scenario === 'loading';
   const failed = scenario === 'error';
+  const presentedSources = [
+    {
+      ...audioSourceOptions[0],
+      description:
+        'Speak live through your microphone. Starting capture requests browser permission and begins transcription. Pause stops listening; Start resumes.',
+    },
+    {
+      ...audioSourceOptions[2],
+      description:
+        'Share a browser tab playing speech, such as a video or livestream. Choose the tab and enable Share tab audio in the browser picker. Cancelling the picker keeps your current source.',
+    },
+    {
+      ...audioSourceOptions[1],
+      description:
+        'Choose an audio or video file from your device. It plays aloud while transcribing at playback speed; Pause and Play continue from your position. The file stays on your device.',
+    },
+  ] as const;
+  const updateInstance = (id: string, change: Partial<PreviewInstance>) =>
+    setInstances(current =>
+      current.map(instance => (instance.id === id ? { ...instance, ...change } : instance))
+    );
+  const removeInstance = (id: string) =>
+    setInstances(current => current.filter(instance => instance.id !== id));
+  const addSources = [
+    {
+      ...audioSourceOptions[0],
+      description:
+        'Add another live microphone. Starting requests browser permission; Pause stops listening without removing other sources.',
+    },
+    {
+      ...audioSourceOptions[2],
+      description:
+        'Share a tab playing speech. Enable Share tab audio in the browser picker. Ignore stops transcription but keeps this tab shared; Remove ends sharing.',
+    },
+    {
+      ...audioSourceOptions[1],
+      description:
+        'Choose an audio or video file from your device. Each clip plays and transcribes independently at playback speed; the file stays on your device.',
+    },
+  ] as const;
+  const consumePickerCancellation = () => {
+    if (!cancelNextPicker) return false;
+    setCancelNextPicker(false);
+    return true;
+  };
+  const addSource = (value: Source, { start }: { start: boolean }) => {
+    // Simulated browser chooser: cancellation does not disturb existing sources.
+    if ((value === 'clip' || (value === 'tab' && start)) && consumePickerCancellation()) return;
+    const id = nextId.current++;
+    setInstances(current => [
+      ...current,
+      {
+        id: `${value}-${id}`,
+        source: value,
+        label:
+          value === 'clip' ? `Clip ${id}.wav` : value === 'tab' ? `Tab ${id}` : `Microphone ${id}`,
+        active: start,
+        shared: value === 'tab' && start,
+      },
+    ]);
+  };
+  const presentedInstances: AudioCaptureInstance<Source>[] = instances.map(
+    (instance): AudioCaptureInstance<Source> => ({
+      ...instance,
+      transcribing: instance.active && !instance.ignored,
+      status: instance.ignored
+        ? 'Ignored — tab still shared'
+        : instance.active
+          ? 'Transcribing'
+          : instance.source === 'tab' && !instance.shared
+            ? 'Not shared yet'
+            : instance.source === 'microphone'
+              ? 'Ready'
+              : 'Paused',
+      level: instance.active && !instance.ignored ? 0.36 : 0,
+      actions: [
+        {
+          label:
+            instance.source === 'tab' && !instance.shared
+              ? 'Start'
+              : instance.source === 'tab'
+                ? instance.ignored
+                  ? 'Resume'
+                  : 'Ignore'
+                : instance.active
+                  ? 'Pause'
+                  : instance.source === 'clip'
+                    ? 'Play'
+                    : 'Start',
+          icon:
+            instance.source === 'tab' && !instance.shared
+              ? 'play'
+              : instance.source === 'tab'
+                ? instance.ignored
+                  ? 'volume-2'
+                  : 'volume-x'
+                : instance.active
+                  ? 'pause'
+                  : instance.source === 'clip'
+                    ? 'play'
+                    : 'mic',
+          onClick: () => {
+            if (instance.source === 'tab' && !instance.shared) {
+              if (!consumePickerCancellation())
+                updateInstance(instance.id, { shared: true, active: true });
+            } else if (instance.source === 'tab') {
+              updateInstance(instance.id, { ignored: !instance.ignored });
+            } else {
+              updateInstance(instance.id, { active: !instance.active });
+            }
+          },
+        },
+        {
+          label: 'Remove',
+          icon: 'trash',
+          destructive: true,
+          onClick: () => removeInstance(instance.id),
+        },
+      ],
+    })
+  );
+  const common = {
+    active,
+    level: 0.36,
+    buttonText: busy ? 'Loading…' : failed ? 'Retry' : active ? 'Pause' : 'Start',
+    status: busy
+      ? 'Loading model (simulated)'
+      : failed
+        ? 'Audio unavailable'
+        : active
+          ? 'Listening (simulated)'
+          : mode === 'microphone'
+            ? 'Microphone off'
+            : 'Audio off',
+    disabled: busy || disabled,
+    error: failed ? 'Audio access was denied (simulated).' : undefined,
+    onToggle: () => {
+      setScenario('ready');
+      setActive(!active);
+    },
+  };
   return (
-    <section className="widget-preview" aria-label="AudioCaptureControls preview">
+    <section
+      className={`widget-preview${mode === 'microphone' ? '' : ' widget-preview--audio-capture-sources'}`}
+      aria-label="AudioCaptureControls preview"
+    >
       <PreviewControls
-        scenario={
+        configuration={
           <PreviewSelect
-            label="State"
-            value={scenario}
-            items={scenarioOptions}
+            label="Mode"
+            value={mode}
+            items={captureModes}
             onValueChange={next => {
-              setScenario(next);
+              setMode(next);
               setActive(false);
             }}
           />
         }
+        scenario={
+          <>
+            <PreviewSelect
+              label="State"
+              value={scenario}
+              items={scenarioOptions}
+              onValueChange={next => {
+                setScenario(next);
+                setActive(false);
+              }}
+            />
+            <label>
+              <input
+                type="checkbox"
+                checked={disabled}
+                onChange={event => setDisabled(event.target.checked)}
+              />{' '}
+              Disabled
+            </label>
+            {mode === 'single-source' && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={startOnSelect}
+                  onChange={event => setStartOnSelect(event.target.checked)}
+                />{' '}
+                Start on selection
+              </label>
+            )}
+            {mode === 'multiple-sources' && (
+              <>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={startOnAdd}
+                    onChange={event => setStartOnAdd(event.target.checked)}
+                  />{' '}
+                  Start on add
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={cancelNextPicker}
+                    onChange={event => setCancelNextPicker(event.target.checked)}
+                  />{' '}
+                  Cancel next file/tab picker
+                </label>
+              </>
+            )}
+          </>
+        }
       />
-      <div className="widget-preview-stage" data-widget-screenshot="audio-capture-controls">
-        <AudioCaptureControls
-          active={active}
-          level={0.36}
-          buttonText={busy ? 'Loading…' : failed ? 'Retry' : active ? 'Pause' : 'Start'}
-          status={
-            busy
-              ? 'Loading model (simulated)'
-              : failed
-                ? 'Microphone unavailable'
-                : active
-                  ? 'Listening (simulated)'
-                  : 'Microphone off'
-          }
-          disabled={busy}
-          error={failed ? 'Microphone access was denied (simulated).' : undefined}
-          onToggle={() => {
-            setScenario('ready');
-            setActive(!active);
-          }}
-        />
+      <div className="widget-preview-stage widget-preview-capture-stage">
+        <div
+          className="widget-preview-capture-frame"
+          data-widget-screenshot="audio-capture-controls"
+        >
+          {mode === 'microphone' ? (
+            <AudioCaptureControls {...common} mode="microphone" />
+          ) : mode === 'single-source' ? (
+            <AudioCaptureControls
+              {...common}
+              mode="single-source"
+              sources={presentedSources}
+              sourceLabel="Choose audio source"
+              value={source}
+              startOnSelect={startOnSelect}
+              onSourceChange={(next, { start }) => {
+                setActive(start);
+                setSource(next);
+              }}
+            />
+          ) : (
+            <AudioCaptureControls
+              mode="multiple-sources"
+              sources={addSources}
+              sourceLabel="Add audio source"
+              instances={presentedInstances}
+              startOnAdd={startOnAdd}
+              onAddSource={addSource}
+              disabled={busy || disabled}
+              error={failed ? 'Audio access was denied (simulated).' : undefined}
+            />
+          )}
+        </div>
       </div>
     </section>
   );
 };
 
+const captureModes = [
+  { value: 'microphone', label: 'Microphone' },
+  { value: 'single-source', label: 'One source' },
+  { value: 'multiple-sources', label: 'Multiple sources' },
+] as const;
+const audioSourceOptions = [
+  { value: 'microphone', label: 'Microphone', description: 'Speak into your microphone.' },
+  { value: 'clip', label: 'Uploaded clip', description: 'Choose a recording from this device.' },
+  { value: 'tab', label: 'Tab audio', description: 'Share a browser tab playing speech.' },
+] as const;
+
 // Ordinary Markdown images remain the portable fallback for website consumers.
-// Only these three documentation assets gain interactive previews in this viewer.
+// Only these documentation assets gain interactive previews in this viewer.
 export const WidgetPreviewImage = (props: ComponentProps<'img'>) => {
   switch (props.src) {
     case '/widgets/transcript-turns.png':

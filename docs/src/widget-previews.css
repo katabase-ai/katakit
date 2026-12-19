@@ -8,6 +8,21 @@
   padding: var(--space-lg);
   background: var(--color-paper);
 }
+.widget-preview-capture-stage {
+  padding: 0;
+}
+.widget-preview-capture-frame {
+  padding: var(--space-lg);
+  background: var(--color-paper);
+}
+.widget-preview--audio-capture-sources {
+  /* The picker can place its menu above the trigger near the viewport bottom. */
+  overflow: visible;
+}
+.widget-preview--audio-capture-sources .widget-preview-stage {
+  min-height: 22rem;
+  border-radius: 0 0 var(--radius-input) var(--radius-input);
+}
 .widget-preview-toolbar {
   position: relative;
   padding: var(--space-md) var(--space-lg);
