@@ -22,8 +22,16 @@ import {
 
 afterEach(() => vi.useRealTimers());
 
+test.runIf(sideBySideDemoDetails)('the comparison has its own source and catalogue entry', () => {
+  expect(sideBySideGalleryDemo).toMatchObject({
+    id: 'side-by-side-transcription',
+    section: 'Basics',
+    sourcePath: 'internal/examples/demos/side-by-side-transcription',
+    load: sideBySideDemoDetails?.load,
+  });
+});
+
 test('each named loader carries its matching metadata independent of catalogue position', () => {
-  expect(sideBySideGalleryDemo?.load).toBe(sideBySideDemoDetails?.load);
   for (const [entry, details] of [
     [transcriptionGalleryDemo, transcriptionDemoDetails],
     [bingoGalleryDemo, bingoDemoDetails],

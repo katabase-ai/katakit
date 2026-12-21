@@ -23,9 +23,6 @@ Open the localhost URL printed by Vite. `pnpm build` creates `dist/`, `pnpm tsc`
 checks types, and `pnpm test:ci` runs tests. Keep the whole directory when copying
 it again; dependencies and runtime asset setup are declared locally.
 
-The standalone build has two pages: `/` for Transcription and `/side-by-side.html`
-for Side-by-side transcription. Both use the same dependencies and application entry.
-
 ## Use the demo
 
 The page prepares Moonshine Small Streaming by default. Choose **Start** and
@@ -39,29 +36,12 @@ the microphone and clears the draft; it does not force the recognizer to finaliz
 unfinished speech. Already-finalized words remain visible while the silence timer
 finishes the turn. Change models between recordings without resetting the transcript.
 
-### Side-by-side transcription
-
-Select two different models. The defaults are Moonshine Small Streaming and Vosk
-Small US English. Wait for both models to load, choose **Start**, and say a sentence
-with a number or a name. Compare how quickly the drafts change, which words appear,
-and where each model ends a turn. Recognition varies with the speaker and device.
-Running two workers can take more memory and processing time than running either alone.
-
-Both recognizers subscribe to one microphone stream at the same sample rate. Each
-panel owns its own transcript ingestion log, so a draft, final segment, or turn
-boundary changes only that panel. **Pause** stops the microphone and clears both
-drafts. Changing a model keeps the earlier turns in that panel. Reload to start
-a fresh comparison.
-
 ## Code organization
 
 - `src/App.tsx` mounts React, loads the standalone styles, and renders the standalone
   transcription component. The app entry mounts the page on load.
 - `src/transcription/transcription.tsx` owns the standalone runtime, microphone,
   model selection, and controls. Gallery hosts use the view and runtime modules directly.
-- `src/transcription/ComparisonView.tsx` pairs two transcript sessions and places a
-  model selector above each transcript. Its host supplies the selection and recording
-  state. The panels stack when there is too little space for two readable columns.
 - `src/transcription/TranscriptView.tsx` subscribes to runtime state and owns the page framing.
   It passes plain props to the `@katakit/react` Transcript Turns widget. The public
   standalone copy keeps its earlier renderer until its pinned npm version includes the widget.
@@ -169,9 +149,6 @@ changes, also check in a browser:
 - Switch to Vosk and back between recordings and verify earlier turns remain visible.
 - Change models during a download, then verify the picker locks during microphone
   permission and recording. Check that capture ends when leaving the page.
-- In the comparison, verify that both panels receive the same speech from one
-  permission prompt. Pause, change just one model, and resume. Verify that both
-  histories remain visible and that a failed download prevents capture.
 - Check narrow layouts and keyboard access.
 
 Builds and synthetic tests do not establish real microphone or recognition behavior.

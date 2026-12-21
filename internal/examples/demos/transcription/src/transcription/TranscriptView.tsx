@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { TranscriptTurns, useObservableLatest } from '@katakit/react';
 import type { createTranscriptionDemo } from './createTranscriptionDemo';
 import styles from './transcription.module.css';
@@ -20,6 +20,8 @@ export const TranscriptView = ({
   afterFirstSpeech,
   showIntroduction = true,
 }: Props) => {
+  const { completedTurns, currentTurn, provisional } = useObservableLatest(runtime.state$);
+  const turns = currentTurn ? [...completedTurns, currentTurn] : completedTurns;
   return (
     <section
       className={`transcription-demo ${styles.transcriptionDemo}`}
@@ -39,38 +41,22 @@ export const TranscriptView = ({
 
       {controls}
 
-      <TranscriptPanel runtime={runtime} afterFirstSpeech={afterFirstSpeech} />
-    </section>
-  );
-};
+      <section aria-labelledby="transcript-heading">
+        <div className={styles.transcriptHeading}>
+          <h2 id="transcript-heading">Transcript</h2>
+          <span>{completedTurns.length} completed turns</span>
+        </div>
 
-export const TranscriptPanel = ({
-  runtime,
-  title = 'Transcript',
-  controls,
-  afterFirstSpeech,
-}: Pick<Props, 'runtime' | 'controls' | 'afterFirstSpeech'> & { title?: string }) => {
-  const heading = useId();
-  const { completedTurns, currentTurn, provisional } = useObservableLatest(runtime.state$);
-  return (
-    <section aria-labelledby={heading}>
-      <div className={styles.transcriptHeading}>
-        <h2 id={heading}>{title}</h2>
-        <span>
-          {completedTurns.length} completed {completedTurns.length === 1 ? 'turn' : 'turns'}
-        </span>
-      </div>
-      {controls}
-      <TranscriptTurns
-        label={title}
-        completedTurns={completedTurns}
-        currentTurn={currentTurn ?? undefined}
-        provisionalText={provisional}
-        order="oldest-first"
-        layout="full"
-        emptyMessage="Start listening to see your transcript."
-      />
-      {(completedTurns.length > 0 || currentTurn || provisional) && afterFirstSpeech}
+        <TranscriptTurns
+          completedTurns={completedTurns}
+          currentTurn={currentTurn ?? undefined}
+          provisionalText={provisional}
+          order="oldest-first"
+          layout="full"
+          emptyMessage="Start listening to see your transcript."
+        />
+      </section>
+      {(turns.length > 0 || Boolean(provisional)) && afterFirstSpeech}
     </section>
   );
 };

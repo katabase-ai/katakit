@@ -2,9 +2,9 @@ import {
   comparisonDescription,
   comparisonTitle,
   ComparisonView,
-  createComparison,
-} from '../../internal/examples/demos/transcription/src/transcription/ComparisonView';
-import { transcriptionModels } from '../../internal/examples/demos/transcription/src/ui/TranscriptionModel';
+} from '../../internal/examples/demos/side-by-side-transcription/src/ComparisonView';
+import { createComparison } from '../../internal/examples/demos/side-by-side-transcription/src/createComparison';
+import { transcriptionModels } from '../../internal/examples/demos/side-by-side-transcription/src/ui/TranscriptionModel';
 import { GalleryCaptureControls } from '../shared/GalleryCaptureControls';
 import { GalleryDemo } from '../shared/GalleryDemo';
 import { useGalleryDemoHeader } from '../shared/GalleryDemoHeader';

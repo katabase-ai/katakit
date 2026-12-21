@@ -11,7 +11,15 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, relative, resolve } from 'node:path';
 
 const repository = fileURLToPath(new URL('../', import.meta.url));
-const demos = ['bingo', 'transcription', 'color-clash', 'notes', 'list-extraction', 'word-rush'];
+const demos = [
+  'bingo',
+  'transcription',
+  'side-by-side-transcription',
+  'color-clash',
+  'notes',
+  'list-extraction',
+  'word-rush',
+];
 const sharedFiles = [
   'DemoPageWrapper.tsx',
   'AudioCaptureControls.tsx',

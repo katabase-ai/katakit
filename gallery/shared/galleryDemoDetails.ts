@@ -67,7 +67,7 @@ export const sideBySideDemoDetails =
   loadComparison &&
   ({
     id: 'side-by-side-transcription',
-    sourcePath: 'internal/examples/demos/transcription',
+    sourcePath: 'internal/examples/demos/side-by-side-transcription',
     title: 'Side-by-side transcription',
     section: 'Basics',
     description:

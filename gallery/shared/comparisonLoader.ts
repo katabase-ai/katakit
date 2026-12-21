@@ -1,4 +1,4 @@
 import type { GalleryDemoMetadata } from './galleryDemoDetails';
 
-// The pinned public transcription example does not yet include the comparison view.
+// The standalone comparison demo has no published snapshot yet.
 export const loadComparison: GalleryDemoMetadata['load'] | undefined = undefined;

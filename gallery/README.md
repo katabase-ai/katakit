@@ -44,13 +44,13 @@ transcription runs locally; generating notes requires
 a host-supplied model connection. Developer mode can instead use your own OpenRouter key. Extension setup pages are outside this catalogue. Direct links and unknown-demo
 responses are handled by Start. Browser-only demo modules mount after hydration, not during SSR.
 
-In development and PR previews, **Side-by-side transcription** is at
+In development and PR previews, the [Side-by-side transcription demo](../internal/examples/demos/side-by-side-transcription/README.md) is at
 `/demos/side-by-side-transcription`. Start once to send the same microphone audio to
 two local recognizers. Model A follows the gallery selection. Model B starts with
 Vosk (Moonshine Small if A is Vosk) and belongs to the visit. Pause to change either
 model. Each panel keeps its own drafts and turns. Leaving the demo stops capture,
-closes both transcripts, and releases the second worker. The pinned public example
-does not supply this page, so the public catalogue omits it.
+closes both transcripts, and releases the second worker. The public catalogue
+omits this demo until it has a published snapshot and compatible capture support.
 
 Open **Katakit devtools** in the lower-right corner of any demo to inspect its
 observable deliveries. Each demo visit starts a fresh timeline. It is available
