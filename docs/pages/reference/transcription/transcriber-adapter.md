@@ -14,6 +14,19 @@ and [`vosk`](vosk.md) publish recognition and error events. Notifications are
 not Katakit events: an application decides which results to admit into its
 own [event log](../plugins/transcript-ingestion.md).
 
+## Turn boundaries
+
+Moonshine and Vosk emit `turnEnd` with no payload after `turnSilenceMs`
+without another final `segment` (default: 1,400 ms). Each session measures
+time between deliveries. Drafts and audio timestamps do not affect the
+deadline. The delay must be finite and nonnegative; zero schedules the
+boundary on the next timer tick.
+
+Pausing capture leaves the timer running. Aborting the session cancels it.
+If you replace an adapter while retaining the transcript, call
+[`input.completeTurn()`](../plugins/transcript-ingestion/conversation-turn.md)
+to finish any pending turn before starting the next session.
+
 ## Direct adapter use and limits
 
 Outside React, create an adapter, call `create()`, subscribe to its emitter,

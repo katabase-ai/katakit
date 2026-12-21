@@ -9,9 +9,10 @@ import { vosk } from '@katakit/transcription/adapters/vosk';
 
 async function transcribe(chunks: Iterable<Float32Array>, sampleRate: number) {
   const controller = new AbortController();
-  const session = vosk().create();
+  const session = vosk({ turnSilenceMs: 900 }).create();
   session.emitter.on('provisionalSegment', ({ text }) => console.log('Draft:', text));
   session.emitter.on('segment', ({ text, startMs, endMs }) => console.log(text, startMs, endMs));
+  session.emitter.on('turnEnd', () => console.log('Turn complete'));
   session.emitter.on('error', ({ error }) => console.error(error));
 
   try {
@@ -25,7 +26,8 @@ async function transcribe(chunks: Iterable<Float32Array>, sampleRate: number) {
 }
 ```
 
-`VoskEvents` includes `provisionalSegment`, `segment`, and `error`. A final
+`VoskEvents` includes `provisionalSegment`, `segment`, `turnEnd`, and `error`.
+Words in one result share a [turn deadline](transcriber-adapter.md#turn-boundaries). A final
 `segment` carries one word's `text`, `startMs`, and `endMs` on the input audio
 clock. Keep the sample rate constant within a session; a mismatch is rejected.
 Await `start` for readiness and handle rejected calls as well as `error`

@@ -89,7 +89,7 @@ model calls, IDs and timers. Explicit `round.game.connect(connection)` resumes p
 speech without reopening capture or restarting the deadline. Decode externally serialized history
 at the application boundary. Ingestion's normal shutdown can append a conversation turn and its ID
 when restored history contains ungrouped segments; this neither rejudges input nor changes the
-board. The shared plugin owns grouping timers and finalizes pending turns when the runtime stops.
+board. The transcription adapter signals turn boundaries. Ingestion finalizes any pending turn when the runtime stops.
 The view reads its `collectedTranscriptionSegments$` and `provisionalTranscriptionSegment$` directly. Judge status remains
 transient; the game plugin's `content$` is the board authority. There is no second input plugin or
 separate word history. Round admission opens only on a fresh `begin`, stays open during final
@@ -122,7 +122,7 @@ and keeps its catalogue/requirements in `gallery/`. To embed, create one `create
 per visit and pass `session`, `capture`, and `connect` to `WordRushDemo`. Capture supplies its
 current `state`, `start(signal)`, `stop()` (resolves after final speech drains), `isListening()`
 and optional `disabled`. Forward capture callbacks to the session's `ingestSegment`,
-`updateProvisional` and `flush`; after stop/drain, call `session.close()` once. The component
+`updateProvisional`, `completeTurn` and `flush`; after stop/drain, call `session.close()` once. The component
 cancels setup and disconnects requests on unmount, while the capture owner finishes draining.
 Hosts may customize `renderAction` and `renderConnection`; gallery consent and layout stay in
 that adapter. `App.tsx` mounts the standalone page. The gallery URL is `/demos/word-rush`.

@@ -1,10 +1,13 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { vosk } from './vosk';
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 // Keep the npm SDK's model, recognizer, and event routing. Only replace its WASM worker.
-const setup = () => {
+const setup = (adapter = vosk()) => {
   const messages = new EventTarget();
   const postMessage = vi.fn();
   vi.stubGlobal(
@@ -16,7 +19,7 @@ const setup = () => {
   );
   const send = (data: unknown) => messages.dispatchEvent(new MessageEvent('message', { data }));
   const controller = new AbortController();
-  const session = vosk().create();
+  const session = adapter.create();
   const pending = session.start(controller.signal);
   const ready = async () => {
     send({ event: 'load', result: true });
@@ -40,6 +43,33 @@ it('loads the fixed model and releases it even if no audio arrives', async () =>
   expect(postMessage).toHaveBeenLastCalledWith({ action: 'terminate' }, undefined);
 });
 
+it('keeps zero-delay turn boundaries asynchronous and local to each session', async () => {
+  vi.useFakeTimers();
+  const adapter = vosk({ turnSilenceMs: 0 });
+  const events: string[] = [];
+  const start = async (name: string) => {
+    const { session, controller, postMessage, send, ready } = setup(adapter);
+    session.emitter.on('segment', ({ text }) => events.push(`${name}:${text}`));
+    session.emitter.on('turnEnd', () => events.push(`${name}:end`));
+    const started = await ready();
+    started.addAudioChunk(new Float32Array([0.25]), 16_000);
+    const { recognizerId } = postMessage.mock.calls.find(([m]) => m.action === 'create')![0];
+    send({
+      event: 'result',
+      recognizerId,
+      result: { text: 'red', result: [{ word: 'red', start: 0, end: 1, conf: 1 }] },
+    });
+    return controller;
+  };
+  const first = await start('first');
+  const second = await start('second');
+  expect(events).toEqual(['first:red', 'second:red']);
+  second.abort();
+  vi.advanceTimersByTime(0);
+  expect(events).toEqual(['first:red', 'second:red', 'first:end']);
+  first.abort();
+});
+
 it('reuses one recognizer, rejects rate changes, and stops accepting audio on abort', async () => {
   const { controller, postMessage, ready } = setup();
   const started = await ready();
@@ -58,7 +88,10 @@ it('reuses one recognizer, rejects rate changes, and stops accepting audio on ab
 });
 
 it('deduplicates successive drafts and emits one timed segment per final word', async () => {
+  vi.useFakeTimers();
   const { session, controller, postMessage, send, ready } = setup();
+  const turnEnd = vi.fn();
+  session.emitter.on('turnEnd', turnEnd);
   const draft = vi.fn();
   const segment = vi.fn();
   session.emitter.on('provisionalSegment', draft);
@@ -74,6 +107,9 @@ it('deduplicates successive drafts and emits one timed segment per final word', 
     send({ event: 'partialresult', recognizerId, result: { partial } });
   }
   expect(draft.mock.calls).toEqual([[{ text: 'green' }], [{ text: 'green blue' }]]);
+  send({ event: 'result', recognizerId, result: { text: '' } });
+  vi.advanceTimersByTime(1400);
+  expect(turnEnd).not.toHaveBeenCalled();
   send({
     event: 'result',
     recognizerId,
@@ -89,7 +125,18 @@ it('deduplicates successive drafts and emits one timed segment per final word', 
     [{ text: 'green', startMs: 1000, endMs: 1500 }],
     [{ text: 'blue', startMs: 1600, endMs: 2000 }],
   ]);
+  vi.advanceTimersByTime(1399);
+  expect(turnEnd).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1);
+  expect(turnEnd).toHaveBeenCalledOnce();
+  send({
+    event: 'result',
+    recognizerId,
+    result: { text: 'red', result: [{ word: 'red', start: 3, end: 4, conf: 1 }] },
+  });
   controller.abort();
+  vi.advanceTimersByTime(1400);
+  expect(turnEnd).toHaveBeenCalledOnce();
   send({ event: 'partialresult', recognizerId, result: { partial: 'late' } });
   expect(draft).toHaveBeenCalledTimes(2);
 });

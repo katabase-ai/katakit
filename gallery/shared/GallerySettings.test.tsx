@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { completeTestTurn } from './completeTestTurn';
 import { useCallback, useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -143,7 +144,7 @@ const View = ({
 const turn = (runtime: ReturnType<typeof createNotesDemo>, text: string) => {
   vi.useFakeTimers();
   runtime.ingestSegment({ id: crypto.randomUUID(), sourceId: 'test', text });
-  vi.advanceTimersByTime(1400);
+  completeTestTurn(runtime);
   vi.useRealTimers();
 };
 const hostConnection = (

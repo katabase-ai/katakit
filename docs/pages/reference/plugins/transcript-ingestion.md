@@ -53,6 +53,7 @@ function IngestionConnection({
         startMs,
         endMs,
       }),
+    turnEnd: input.completeTurn,
   });
   return null;
 }
@@ -75,7 +76,7 @@ reach the runtime before stopping it. See
 - [`TranscriptionSegment`](transcript-ingestion/transcription-segment.md) covers
   finalized input, IDs, and provisional events.
 - [`ConversationTurn`](transcript-ingestion/conversation-turn.md) covers
-  silence-based grouping, shutdown, and pending turns.
+  producer-supplied boundaries, shutdown, and pending turns.
 - <a id="word-timestamps-and-transcript-chunks"></a>
   [`extractWordsFromSegment`](transcript-ingestion/extract-words-from-segment.md)
   estimates word timestamps; [`chunkifyTranscript`](transcript-ingestion/chunkify-transcript.md)

@@ -67,6 +67,7 @@ const Recording = ({
             id: crypto.randomUUID(),
           });
       },
+      turnEnd: runtime.completeTurn,
       error: ({ error }: MoonshineEvents['error']) => setError(error.message),
     }),
     [runtime]
@@ -127,7 +128,11 @@ const Recording = ({
               hint="Change models between recordings. Your transcript stays here."
               value={model}
               disabled={preparing || requesting || microphone.enabled}
-              onChange={event => onModelChange(event.target.value as ModelId)}
+              onChange={event => {
+                // Replacing the adapter cancels its pending turnEnd.
+                runtime.completeTurn();
+                onModelChange(event.target.value as ModelId);
+              }}
             >
               {Object.entries(models).map(([id, label]) => (
                 <option key={id} value={id}>

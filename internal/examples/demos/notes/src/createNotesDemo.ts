@@ -16,6 +16,7 @@ export const createNotesDemo = ({ initialEvents = [] }: { initialEvents?: unknow
   let stopped = false;
   return {
     ingestSegment: input.ingestSegment,
+    completeTurn: input.completeTurn,
     updateProvisional: input.updateProvisional,
     flush: input.flush,
     notes: kit.getMethods(notesPlugin),

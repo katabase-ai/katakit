@@ -11,6 +11,7 @@ export const createGalleryMicrophoneInput = () => {
     ingestSegment: ({ text, startMs = 0, endMs = startMs }) =>
       emitter.emit('segment', { text, startMs, endMs }),
     updateProvisional: text => emitter.emit('provisionalSegment', { text }),
+    completeTurn: () => emitter.emit('turnEnd'),
     close: () => emitter.all.clear(),
   } satisfies GalleryInputSink & Pick<Transcriber, 'emitter'>;
 };

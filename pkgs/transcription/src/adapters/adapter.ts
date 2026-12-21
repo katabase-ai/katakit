@@ -28,6 +28,11 @@ export type SegmentEvent = {
   segment: SegmentEventData;
 };
 
+export type TurnEndEvent = {
+  /** The preceding finalized segments form a complete turn. */
+  turnEnd: void;
+};
+
 export type GenericErrorEventData = {
   error: Error;
 };

@@ -1,33 +1,38 @@
 # ConversationTurn
 
 Finalized segments accumulate into a `pendingConversationTurn$` with combined
-text and the start/end audio times. A turn completes after a pause in
-**delivery**, not after an audio-timestamp gap or a change of speaker. Completed
+text, the first start time and the greatest end time. The producer calls
+`completeTurn()` to record the pending turn with a new ID. Completed
 turns are recorded as `conversationTurnAdded` events and appear on
 `conversationTurns$` and `collectedConversationTurns$`.
 
-Set the silence interval when creating the plugin:
+With Moonshine or Vosk, set the [silence interval on the adapter](../../transcription/transcriber-adapter.md#turn-boundaries).
+After [starting Katakit](make-transcript-ingestion-plugin.md), forward both
+`segment` and `turnEnd` to ingestion:
 
 ```ts
-import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
+import { moonshine } from '@katakit/transcription/adapters/moonshine';
 
-const Transcript = makeTranscriptIngestionPlugin({ turnSilenceMs: 1_400 });
+const session = moonshine({ arch: 'small', turnSilenceMs: 900 }).create();
+const input = running.getMethods(Transcript);
+session.emitter.on('segment', segment => {
+  input.ingestTranscriptionSegment({ ...segment, id: crypto.randomUUID(), speaker: 'mic' });
+});
+session.emitter.on('turnEnd', input.completeTurn);
 ```
 
-`turnSilenceMs` defaults to 1,400 ms and must be nonnegative. Each finalized
-segment resets the timer. A `speaker` label is stored on a segment, but changing
-it does not split a turn; completed turns do not carry a speaker label. If an
-application needs speaker-separated turns, it must use another grouping rule
-outside this plugin rather than infer diarization from these turns.
+Other producers can call `completeTurn()` at their own boundaries. Audio gaps
+and speaker changes do not split a turn automatically. To separate speakers,
+call `completeTurn()` before admitting a new speaker's first segment. Only
+segments carry speaker labels.
 
 ## Shutdown and replay
 
 Capture, recognition, and Katakit's runtime have distinct lifetimes. The host
 stops admitting input intended for the outgoing runtime before calling
-`running.stop()`. On runtime stop, the plugin cancels its timer and records
-any pending turn once. It also completes a pending turn restored from history.
-Stopping a capture source alone leaves the runtime live, so its pending turn
-can still complete on the silence timer.
+`running.stop()`. Runtime shutdown records any pending turn once, including
+one restored from history. Keep the boundary listener connected across
+microphone pauses so the adapter can still complete the turn.
 
 The host is responsible for any final recognition results still in flight:
 allow accepted results to reach the runtime before closing it. Aborting a

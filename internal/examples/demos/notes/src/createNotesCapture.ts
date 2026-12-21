@@ -8,6 +8,7 @@ export const createNotesCapture = () => {
   let closed = false;
   return {
     runtime,
+    turnEnd: runtime.completeTurn,
     start: () => {
       if (!closed) sourceId = crypto.randomUUID();
     },

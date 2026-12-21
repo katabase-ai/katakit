@@ -13,10 +13,9 @@ type SourceSegment = {
   endMs?: number;
 };
 
-/** Own one visit's ingestion log and live timer, independently of capture and model selection. */
+/** Own one visit's ingestion log across capture pauses and model changes. */
 export const createTranscriptInput = (initialEvents: readonly TranscriptIngestionEvent[] = []) => {
-  const turnSilenceMs = 1400;
-  const transcript = makeTranscriptIngestionPlugin({ turnSilenceMs });
+  const transcript = makeTranscriptIngestionPlugin();
   const kit = makeKatakit({
     existingEvents: initialEvents.map(event => ({
       ...event,
@@ -61,6 +60,9 @@ export const createTranscriptInput = (initialEvents: readonly TranscriptIngestio
         endMs,
       });
       seen.add(id);
+    },
+    completeTurn: () => {
+      if (!closed) input.completeTurn();
     },
     updateProvisional: (text: string) => {
       if (!closed) input.updateProvisionalTranscriptionSegment({ text, speaker: 'input' });

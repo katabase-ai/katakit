@@ -38,8 +38,8 @@ segment or completed turn arrives. Because drafts are recorded, a producer
 should decide deliberately which provisional revisions to admit.
 
 `ingestTranscriptionSegment(segment)` records a
-`transcriptionSegmentAdded` event with the supplied fields and restarts the
-[turn-silence timer](conversation-turn.md). It does not deduplicate repeated finals. The
+`transcriptionSegmentAdded` event with the supplied fields and extends the
+[pending turn](conversation-turn.md). It does not deduplicate repeated finals. The
 producer must recognize retransmissions before calling it, or both copies
 become application facts. The plugin records completed turns as
 `conversationTurnAdded` events. These three types form

@@ -47,6 +47,7 @@ const StandaloneNotes = ({
     () => ({
       provisionalSegment: capture.provisionalSegment,
       segment: capture.segment,
+      turnEnd: capture.turnEnd,
       error: ({ error }: MoonshineEvents['error']) => setError(error.message),
     }),
     [capture]
