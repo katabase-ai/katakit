@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { completeTestTurn } from './completeTestTurn';
 import { StrictMode } from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -23,7 +24,7 @@ const connection = (requestCompletion: NotesConnection['requestCompletion']): No
 const turn = (runtime: ReturnType<typeof createNotesDemo>, text: string) => {
   vi.useFakeTimers();
   runtime.ingestSegment({ id: crypto.randomUUID(), sourceId: 'microphone', text });
-  vi.advanceTimersByTime(1400);
+  completeTestTurn(runtime);
   vi.useRealTimers();
 };
 afterEach(cleanup);

@@ -36,7 +36,12 @@ const setup = () => {
     return engine;
   };
   const view = render(<Host />);
-  const sink = () => ({ ingestSegment: vi.fn(), updateProvisional: vi.fn(), close: vi.fn() });
+  const sink = () => ({
+    ingestSegment: vi.fn(),
+    completeTurn: vi.fn(),
+    updateProvisional: vi.fn(),
+    close: vi.fn(),
+  });
   return { view, owner, sink, microphone };
 };
 
@@ -144,13 +149,21 @@ test('preload keeps capture off; pause and navigation route streaming segments t
     id: expect.any(String),
     sourceId: expect.any(String),
   });
+  await act(() => owner.stop());
+  act(() => emitter.emit('turnEnd'));
+  expect(first.completeTurn).toHaveBeenCalledOnce();
+  await act(() => owner.start());
+  act(() => emitter.emit('segment', segment));
   await act(() => lease.release());
-  expect(microphone.disable).toHaveBeenCalledOnce();
+  expect(microphone.disable).toHaveBeenCalledTimes(2);
   const second = sink();
   await owner.attach(() => second).ready;
   act(() => emitter.emit('segment', segment));
   expect(second.ingestSegment).not.toHaveBeenCalled();
   await act(() => owner.start());
+  act(() => emitter.emit('turnEnd'));
+  expect(first.completeTurn).toHaveBeenCalledOnce();
+  expect(second.completeTurn).not.toHaveBeenCalled();
   act(() => emitter.emit('provisionalSegment', { text: 'second draft' }));
   expect(second.updateProvisional).toHaveBeenCalledWith('second draft');
   expect(start).toHaveBeenCalledOnce();

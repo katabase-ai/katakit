@@ -1,6 +1,6 @@
 # moonshine
 
-`moonshine({ arch })` from `@katakit/transcription/adapters/moonshine`
+`moonshine({ arch, turnSilenceMs? })` from `@katakit/transcription/adapters/moonshine`
 configures one English streaming recognizer. The available architecture names
 are `tiny`, `small`, and `medium`. Moonshine's SDK defines a `base` architecture,
 but its English catalog does not provide a model for it.
@@ -33,7 +33,8 @@ before the model is ready, and startup may succeed without a progress event.
 
 The adapter's emitter reports `loading` with `loaded` and `total` byte counts;
 `provisionalSegment` with mutable `{ text }`; `segment` with final `{ text,
-startMs, endMs }`; and `error` with `{ error }`. Times are milliseconds on the
+startMs, endMs }`; `turnEnd` at a [turn boundary](transcriber-adapter.md#turn-boundaries);
+and `error` with `{ error }`. Times are milliseconds on the
 recognizer's audio clock. These provider notifications have no application
 segment ID or speaker label. Supply those at the application boundary if
 feeding [transcript ingestion](../plugins/transcript-ingestion.md). The shared

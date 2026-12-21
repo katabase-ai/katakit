@@ -32,7 +32,8 @@ pause/resume. Model readiness enables processing within the existing runtime, no
 `App.tsx` owns standalone capture through `useMicrophone()` and passes its stream and sample rate
 to `useTranscriber()`. `createNotesCapture.ts` forwards drafts and timed final segments to the
 visit while recording. **Pause** stops accepting input immediately, clears provisional text,
-and releases capture. The gallery supplies its own shared input.
+and releases capture. Continue forwarding `turnEnd` to complete already accepted segments
+while paused. The gallery supplies its own shared input.
 `createNotesDemo.ts` registers transcript ingestion and Notes in one runtime, in that order.
 Ingestion records source-neutral transcription segments, provisional text, and completed conversation turns;
 Notes consumes those turns directly. `transcriptInput.ts` adapts source-scoped IDs and audio times

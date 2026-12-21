@@ -96,6 +96,7 @@ const DictationControls = ({
             id: crypto.randomUUID(),
           });
       },
+      turnEnd: runtime.completeTurn,
       error: ({ error }: MoonshineEvents['error']) => setError(error.message),
     }),
     [runtime]

@@ -37,6 +37,7 @@ const StandaloneGame = ({
   });
   const [speechError, setSpeechError] = useState('');
   useTranscriberListeners(transcriber, {
+    turnEnd: session.completeTurn,
     provisionalSegment: ({ text }) => session.updateProvisional(text),
     segment: segment =>
       session.ingestSegment({ ...segment, sourceId: 'microphone', id: crypto.randomUUID() }),

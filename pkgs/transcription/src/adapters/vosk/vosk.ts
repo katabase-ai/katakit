@@ -5,15 +5,21 @@ import type {
   ProvisionalSegmentEvent,
   SegmentEvent,
   TranscriberAdapter,
+  TurnEndEvent,
 } from '../adapter';
+import { createTurnEndTimer, resolveTurnSilenceMs } from '../endpointing';
 import * as Vosk from 'vosk-browser';
 import { getAbortSignalPromise } from '../AbortSignal';
 
 const modelUrl =
   'https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-en-us-0.15.tar.gz';
 
-/** Vosk reports draft text and timed final segments, but no download byte counts. */
-export type VoskEvents = LoadingEvent & ProvisionalSegmentEvent & SegmentEvent & GenericErrorEvent;
+/** Vosk reports drafts, timed final words and turn boundaries, but no download byte counts. */
+export type VoskEvents = LoadingEvent &
+  ProvisionalSegmentEvent &
+  SegmentEvent &
+  TurnEndEvent &
+  GenericErrorEvent;
 
 const loadModel = async (signal: AbortSignal) => {
   const model = new Vosk.Model(modelUrl);
@@ -50,9 +56,15 @@ const loadModel = async (signal: AbortSignal) => {
   }
 };
 
-/** Stream mono PCM to Vosk Small US English. Optionally constrain recognition to phrases. */
-export const vosk = (): TranscriberAdapter<VoskEvents> => {
-  const key = JSON.stringify({ provider: 'vosk' });
+/** Stream mono PCM to Vosk Small US English and detect turns across final words. */
+export const vosk = ({
+  turnSilenceMs,
+}: {
+  /** Milliseconds without another final segment before `turnEnd` (default 1400). */
+  turnSilenceMs?: number;
+} = {}): TranscriberAdapter<VoskEvents> => {
+  const silenceMs = resolveTurnSilenceMs(turnSilenceMs);
+  const key = JSON.stringify({ provider: 'vosk', turnSilenceMs: silenceMs });
 
   const create = () => {
     const emitter = mitt<VoskEvents>();
@@ -71,7 +83,9 @@ export const vosk = (): TranscriberAdapter<VoskEvents> => {
         throw signal.reason;
       }
 
+      const turnTimer = createTurnEndTimer(silenceMs, () => emitter.emit('turnEnd'));
       signal.addEventListener('abort', () => {
+        turnTimer.cancel();
         recognizer?.remove();
         model.terminate();
       });
@@ -98,7 +112,11 @@ export const vosk = (): TranscriberAdapter<VoskEvents> => {
 
           previousProvisionalText = undefined;
 
-          for (const word of message.result.result) {
+          const words = message.result.result;
+          if (!words?.length) return;
+          turnTimer.reset();
+          for (const word of words) {
+            if (signal.aborted) break;
             emitter.emit('segment', {
               text: word.word,
               startMs: word.start * 1000,

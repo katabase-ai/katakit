@@ -1,6 +1,6 @@
 # makeTranscriptIngestionPlugin
 
-`makeTranscriptIngestionPlugin({ turnSilenceMs? })` creates a plugin that records
+`makeTranscriptIngestionPlugin()` creates a plugin that records
 supplied text in core's built-in event log. Register its
 `Transcript.configure({})` result in a Katakit runtime. The application owns
 its input source and runtime; the plugin does not capture audio or run a model.
@@ -9,7 +9,7 @@ its input source and runtime; the plugin does not capture audio or run a model.
 import { makeKatakit } from '@katakit/core';
 import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
 
-const Transcript = makeTranscriptIngestionPlugin({ turnSilenceMs: 1_400 });
+const Transcript = makeTranscriptIngestionPlugin();
 const running = makeKatakit({ plugins: [Transcript.configure({})] }).start();
 const input = running.getMethods(Transcript);
 
@@ -24,11 +24,14 @@ input.ingestTranscriptionSegment({
 
 console.log(running.getObservables(Transcript).pendingConversationTurn$.get()?.text);
 // Hello
+input.completeTurn();
+running.stop();
 ```
 
-`turnSilenceMs` defaults to 1,400 ms and must be nonnegative. Each finalized
-segment restarts the delivery-time timer; [`ConversationTurn`](conversation-turn.md)
-explains how it completes and how shutdown handles a pending turn.
+Call `completeTurn()` when your producer signals a boundary. It records
+the pending turn once and does nothing without pending finalized segments.
+[`ConversationTurn`](conversation-turn.md) explains how to connect an adapter
+and how shutdown handles a pending turn.
 [`TranscriptionSegment`](transcription-segment.md) covers the accepted fields,
 the `ingestTranscriptionSegment` and `updateProvisionalTranscriptionSegment`
 methods, and their recorded events.

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { completeTestTurn } from './completeTestTurn';
 import { StrictMode } from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -51,7 +52,7 @@ test('pause preserves delivered speech and completes delayed notes in the same m
     });
     await act(async () => {
       runtime.ingestSegment({ sourceId: 'mic', id: 'first', text: 'First thought' });
-      await vi.advanceTimersByTimeAsync(1400);
+      completeTestTurn(runtime);
     });
     expect(request).toHaveBeenCalledOnce();
     act(() => {
@@ -61,7 +62,7 @@ test('pause preserves delivered speech and completes delayed notes in the same m
     });
     expect(request.mock.calls[0]![0].signal.aborted).toBe(false);
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(1400);
+      completeTestTurn(runtime);
     });
     expect(runtime.pendingTurns$.get().map(turn => turn.text)).toEqual([
       'First thought',

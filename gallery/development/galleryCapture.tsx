@@ -40,6 +40,7 @@ export const createGalleryCapture = (
     );
     sourceId = undefined;
     microphone?.disable();
+    options.onTurnEnd?.();
     phase?.({ phase: 'error', error });
     ready?.reject(error);
     ready = undefined;
@@ -75,6 +76,7 @@ export const createGalleryCapture = (
           onFinal={segment => {
             if (sourceId) options.onFinal({ ...segment, id: crypto.randomUUID(), sourceId });
           }}
+          onTurnEnd={options.onTurnEnd}
           onDraft={text => {
             if (sourceId) options.onProvisional?.(text);
           }}
@@ -129,6 +131,7 @@ const StreamingEngine = ({
   onError,
   onLevel,
   onFinal,
+  onTurnEnd,
   onDraft,
 }: {
   arch: MoonshineModelArch;
@@ -137,6 +140,7 @@ const StreamingEngine = ({
   onError: (reason: Error) => void;
   onLevel?: (level: number) => void;
   onFinal: (segment: { text: string; startMs: number; endMs: number }) => void;
+  onTurnEnd?: () => void;
   onDraft: (text: string) => void;
 }) => {
   const microphone = useMicrophone();
@@ -151,6 +155,7 @@ const StreamingEngine = ({
   useEffect(() => onState(transcriber.state), [transcriber.state, onState]);
   useTranscriberListeners(transcriber, {
     segment: onFinal,
+    turnEnd: onTurnEnd,
     provisionalSegment: ({ text }) => onDraft(text),
     error: ({ error }) => onError(error),
   });

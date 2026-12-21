@@ -93,8 +93,9 @@ second event model, writable transcript mirror, or runtime event schemas.
 
 `transcriptInput.ts` trims final text, ignores blank input, and deduplicates the pair of
 recording `sourceId` and recognizer-local segment `id`. The encoded pair is the segment ID;
-`speaker` retains the source ID on each segment. Turns finish after 1,400 ms without
-a delivery or at runtime stop. Segments from different recordings or audio timestamps can
+`speaker` retains the source ID on each segment. Moonshine emits `turnEnd` after 1,400 ms
+without another final segment. Forward it to `completeTurn()` even while paused. Replacing
+the model or stopping the runtime also completes pending input. Different recordings can
 share a turn. Missing start time defaults to zero; missing end time defaults to the start.
 The turn keeps the first start and greatest end timestamp. The adapter checks segment IDs
 and finite, nonnegative, ordered audio times before admission.

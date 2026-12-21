@@ -33,7 +33,7 @@ test('each named loader carries its matching metadata independent of catalogue p
   }
 });
 
-test('transcription and notes visits keep separate transcripts and release their timers', () => {
+test('transcription and notes visits keep separate transcripts and finalize pending input on close', () => {
   vi.useFakeTimers();
   const transcript = createTranscriptionDemo();
   const notes = createNotesDemo();
@@ -45,9 +45,12 @@ test('transcription and notes visits keep separate transcripts and release their
   expect(transcript.state$.get().currentTurn?.text).toBe('a private transcript');
   expect(notes.pendingTurns$.get()).toEqual([]);
   notes.ingestSegment({ id: 'third', sourceId: 'three', text: 'private notes input' });
-  expect(vi.getTimerCount()).toBe(2);
   transcript.close();
   notes.close();
+  expect(transcript.state$.get().completedTurns.map(turn => turn.text)).toEqual([
+    'a private transcript',
+  ]);
+  expect(notes.pendingTurns$.get().map(turn => turn.text)).toEqual(['private notes input']);
   expect(completed).toHaveBeenCalledOnce();
   expect(notesCompleted).toHaveBeenCalledOnce();
   expect(vi.getTimerCount()).toBe(0);

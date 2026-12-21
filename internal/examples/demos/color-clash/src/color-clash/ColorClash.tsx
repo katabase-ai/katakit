@@ -32,6 +32,7 @@ const Round = ({
   const game = useObservableLatest(game$);
   const listeners = useMemo(
     () => ({
+      turnEnd: ingestion.completeTurn,
       segment: (segment: MoonshineEvents['segment']) => {
         if (game$.get()?.phase === 'playing') {
           ingestion.ingestTranscriptionSegment({

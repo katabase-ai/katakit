@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { completeTestTurn } from './completeTestTurn';
 import { StrictMode } from 'react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -26,7 +27,7 @@ const create = () => {
 const turn = (runtime: ListExtractionRuntime, text = 'I will email Sam tomorrow.') => {
   vi.useFakeTimers();
   runtime.ingestSegment({ id: crypto.randomUUID(), sourceId: 'mic', text });
-  vi.advanceTimersByTime(1400);
+  completeTestTurn(runtime);
   vi.useRealTimers();
 };
 const transcriptRows = () => {

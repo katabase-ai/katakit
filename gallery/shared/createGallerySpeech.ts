@@ -5,11 +5,13 @@ import type {
 } from '@katakit/transcription/browser';
 import type { TranscriptionState } from '@katakit/transcription';
 import type { GalleryEvent } from './galleryEvents';
+import type { CaptureOptions } from './galleryCapture';
 
 /** Each attachment owns its conversation/runtime; the gallery owns capture and recognition. */
 export type GalleryInputSink = {
   ingestSegment: MicrophoneOptions['onFinal'];
   updateProvisional: NonNullable<MicrophoneOptions['onProvisional']>;
+  completeTurn?: () => void;
   flush?: () => void;
   close: () => void;
 };
@@ -39,7 +41,7 @@ export const createGallerySpeech = ({
   onEvent,
   getDemoId,
 }: {
-  createTranscriber: (options: MicrophoneOptions) => MicrophoneTranscriber;
+  createTranscriber: (options: CaptureOptions) => MicrophoneTranscriber;
   /** Reports model load, microphone, and recording outcomes; never recognized text. */
   onEvent?: (event: GalleryEvent) => void;
   /** The demo a recording belongs to, read when it starts so a later navigation cannot relabel it. */
@@ -65,6 +67,13 @@ export const createGallerySpeech = ({
   let helper: MicrophoneTranscriber | undefined;
   let active: { sink: GalleryInputSink; cancelled: boolean } | undefined;
   let capture: { sink: GalleryInputSink; sourceId: string } | undefined;
+  // A boundary may arrive after pause. Keep it with the visit that received the final.
+  let pendingTurn: GalleryInputSink | undefined;
+  const completeTurn = () => {
+    const sink = pendingTurn;
+    pendingTurn = undefined;
+    sink?.completeTurn?.();
+  };
   let disposed = false;
   let wantsRecording = false;
   let pendingDisposal: Promise<void> | undefined;
@@ -171,8 +180,12 @@ export const createGallerySpeech = ({
       onFinal: segment => {
         if (helper === current && capture?.sourceId === segment.sourceId) {
           if (recording) recording.segmentCount += 1;
+          pendingTurn = capture.sink;
           capture.sink.ingestSegment(segment);
         }
+      },
+      onTurnEnd: () => {
+        if (helper === current) completeTurn();
       },
       onProvisional: text => {
         if (helper === current) capture?.sink.updateProvisional(text);
@@ -190,6 +203,7 @@ export const createGallerySpeech = ({
     if (!helper || !['loading', 'starting'].includes(snapshot.input.phase)) return;
     const current = helper;
     helper = undefined;
+    if (!active?.cancelled) completeTurn();
     reportPhase({ phase: 'idle' }, true);
     pendingDisposal = (async () => {
       try {
@@ -216,6 +230,7 @@ export const createGallerySpeech = ({
     try {
       await finish();
     } finally {
+      pendingTurn = undefined;
       outgoing?.sink.close();
       active = undefined;
       update({ attached: false });
@@ -324,6 +339,7 @@ export const createGallerySpeech = ({
         )
           return;
         await finish();
+        completeTurn();
         try {
           await helper?.dispose();
         } catch (error) {

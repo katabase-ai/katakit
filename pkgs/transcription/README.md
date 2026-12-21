@@ -5,12 +5,14 @@
 - `@katakit/transcription` exports the `TranscriberAdapter`, `TranscriberEvents`, and `LoadingEventData` types.
 - `@katakit/transcription/browser` exports `createMicrophoneStream`. Call it from a user action to request microphone access and receive `{ getStream, sampleRate, getLevel, stop }`. Call `getStream()` once per consumer.
 - `@katakit/transcription/adapters/moonshine` exports `moonshine({ arch })`. Its browser worker loads the Moonshine WASM SDK from jsDelivr and downloads the selected English model on first use. Audio is processed locally.
-- `@katakit/transcription/adapters/vosk` exports `vosk()`. Its SDK runs Vosk Small US English locally in a browser worker and reports word timings and confidence. Use `vosk({ grammar: ['blue', 'green'] })` to restrict the vocabulary.
+- `@katakit/transcription/adapters/vosk` exports `vosk()`. Its SDK runs Vosk Small US English locally in a browser worker and reports a timed segment for each final word.
 - `@katakit/transcription/react` exports `useMicrophone`, `MicrophoneContext`, `useMicrophoneLevel`, `useTranscriber`, `useTranscriberListeners`, and the `TranscriberState` type. React is an optional peer.
 
 ## Recognition sessions
 
 Call `const session = adapter.create()`, subscribe to `session.emitter`, then call `const started = await session.start(controller.signal)` before sending mono `Float32Array` samples with `await started.addAudioChunk(samples, sampleRate)`. Abort the controller to cancel the session.
+
+Moonshine and Vosk emit `turnEnd` after 1400 ms without another final `segment`. Set `turnSilenceMs` on either adapter to change the delay. With transcript ingestion, connect `session.emitter.on('turnEnd', input.completeTurn)` alongside your segment listener.
 
 ## React
 

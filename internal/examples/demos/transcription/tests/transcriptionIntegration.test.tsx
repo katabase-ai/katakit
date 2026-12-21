@@ -83,9 +83,14 @@ test('permission retry, pause and switching models preserve the transcript and d
   expect(microphone.disable).toHaveBeenCalledOnce();
   view.rerender(<Transcription />);
   expect(picker().disabled).toBe(false);
-  act(() => vi.advanceTimersByTime(1400));
+  act(() => small.emitter.emit('turnEnd'));
   expect(screen.getByText('1 completed turns')).toBeTruthy();
+  await click();
+  act(() => small.emitter.emit('segment', { text: 'Before switch.', startMs: 500, endMs: 800 }));
+  fireEvent.click(button());
+  view.rerender(<Transcription />);
   fireEvent.change(picker(), { target: { value: 'tiny' } });
+  expect(screen.getByText('2 completed turns')).toBeTruthy();
   expect(small.start.mock.calls[0]![0].aborted).toBe(true);
   expect(tiny.start).toHaveBeenCalledOnce();
   await act(async () => tiny.startup.resolve());

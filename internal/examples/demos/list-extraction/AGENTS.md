@@ -48,7 +48,7 @@ belong in the log; requests, cancellation, form disclosure, selection, and clipb
 
 Keep terminal allowance failures through clear and sample operations. Source changes and unmount
 abort model work immediately. The standalone host passes `useMicrophone()`'s stream and sample
-rate to `useTranscriber()`; its listeners forward drafts and timed final segments. **Pause**
+rate to `useTranscriber()`; its listeners forward drafts, timed final segments and `turnEnd`. **Pause**
 releases capture and clears the draft without forcing unfinished speech to finalize. Late model results
 must be discarded, including from a host that ignores AbortSignal. Do not add upload controls to
 the dictation-only version. The built-in sample is a labeled fixture, never a fallback for real

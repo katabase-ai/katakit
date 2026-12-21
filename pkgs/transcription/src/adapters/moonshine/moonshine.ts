@@ -5,7 +5,9 @@ import {
   ProvisionalSegmentEvent,
   SegmentEvent,
   TranscriberAdapter,
+  TurnEndEvent,
 } from '../adapter';
+import { createTurnEndTimer, resolveTurnSilenceMs } from '../endpointing';
 import { wrap } from 'comlink';
 import { type MoonshineWorkerApi } from './moonshine.worker';
 import { getAbortSignalPromise } from '../AbortSignal';
@@ -20,21 +22,26 @@ const modelArchMap = {
   medium: 5,
 } satisfies Record<MoonshineModelArch, InternalModelArch>;
 
-export type MoonshineEvents = LoadingEvent &
-  ProvisionalSegmentEvent &
-  SegmentEvent &
-  GenericErrorEvent;
+type WorkerEvents = LoadingEvent & ProvisionalSegmentEvent & SegmentEvent & GenericErrorEvent;
+
+/** Worker recognition events plus turn boundaries detected by the session. */
+export type MoonshineEvents = WorkerEvents & TurnEndEvent;
 
 export type MoonshineWorkerMessage = {
-  [K in keyof MoonshineEvents]: { type: K; workerMessage: true } & MoonshineEvents[K];
-}[keyof MoonshineEvents];
+  [K in keyof WorkerEvents]: { type: K; workerMessage: true } & WorkerEvents[K];
+}[keyof WorkerEvents];
 
+/** Stream PCM to Moonshine and emit `turnEnd` after silence between final lines. */
 export const moonshine = ({
   arch,
+  turnSilenceMs,
 }: {
   arch: MoonshineModelArch;
+  /** Milliseconds without another final segment before `turnEnd` (default 1400). */
+  turnSilenceMs?: number;
 }): TranscriberAdapter<MoonshineEvents> => {
-  const key = JSON.stringify({ arch });
+  const silenceMs = resolveTurnSilenceMs(turnSilenceMs);
+  const key = JSON.stringify({ arch, turnSilenceMs: silenceMs });
 
   const modelArch = modelArchMap[arch];
 
@@ -51,12 +58,18 @@ export const moonshine = ({
       abortSignal.throwIfAborted();
 
       const worker = new MoonshineWorker();
+      const turnTimer = createTurnEndTimer(silenceMs, () => emitter.emit('turnEnd'));
+      const dispose = () => {
+        turnTimer.cancel();
+        worker.terminate();
+      };
 
       try {
         const onMessage = ({ data }: MessageEvent<MoonshineWorkerMessage>) => {
           const { type: _type, workerMessage, ...payload } = data;
           // workerMessage is false for messages sent by Comlink
-          if (!workerMessage) return;
+          if (!workerMessage || abortSignal.aborted) return;
+          if (data.type === 'segment') turnTimer.reset();
           emitter.emit(data.type, payload);
         };
         worker.addEventListener('message', onMessage);
@@ -70,15 +83,13 @@ export const moonshine = ({
 
         abortSignal.throwIfAborted();
 
-        abortSignal.addEventListener('abort', () => {
-          worker.terminate();
-        });
+        abortSignal.addEventListener('abort', dispose, { once: true });
 
         return {
           addAudioChunk,
         };
       } catch (error) {
-        worker.terminate();
+        dispose();
         throw error;
       }
     };

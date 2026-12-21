@@ -141,6 +141,7 @@ const BingoBody = ({
   const transcriber = use(TranscriberContext);
   useTranscriberListeners(transcriber, {
     segment: bingoKatakit.ingestTranscriptionSegment,
+    turnEnd: bingoKatakit.completeTurn,
     provisionalSegment: bingoKatakit.updateProvisionalTranscriptionSegment,
   });
 

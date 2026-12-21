@@ -79,9 +79,11 @@ try {
     import { vosk } from '@katakit/transcription/adapters/vosk';
     import { useTranscriber } from '@katakit/transcription/react';
     const input = await createMicrophoneStream();
-    const { emitter } = useTranscriber({ adapter: moonshine({ arch: 'small' }), input, sampleRate: input.sampleRate });
+    const { emitter } = useTranscriber({ adapter: moonshine({ arch: 'small', turnSilenceMs: 500 }), input, sampleRate: input.sampleRate });
     emitter?.on('segment', ({ text }) => text.toUpperCase());
-    const speech = useTranscriber({ adapter: vosk(), input, sampleRate: input.sampleRate });
+    emitter?.on('turnEnd', () => {});
+    const speech = useTranscriber({ adapter: vosk({ turnSilenceMs: 500 }), input, sampleRate: input.sampleRate });
+    speech.emitter?.on('turnEnd', () => {});
     speech.emitter?.on('segment', ({ text, startMs, endMs }) => [text.toUpperCase(), endMs - startMs]);
     // @ts-expect-error The model is fixed.
     vosk({ modelUrl: 'other.tar.gz' });
