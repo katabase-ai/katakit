@@ -196,7 +196,8 @@ test('exiting the sample restores the gallery header capture action without star
   fireEvent.click(screen.getByRole('button', { name: 'Use my own dictation' }));
   await within(header).findByRole('button', { name: 'Start listening' });
   expect(screen.queryByRole('button', { name: 'Use my own dictation' })).toBeNull();
-  expect(screen.getAllByRole('combobox')).toHaveLength(2);
+  expect(screen.getByRole('combobox', { name: 'Collect' })).toBeDefined();
+  expect(screen.getByRole('combobox', { name: 'Also collect' })).toBeDefined();
   expect(transcriptRows()).toHaveLength(0);
   expect(screen.getByText('Your extracted items will appear here.')).toBeDefined();
   expect(connect).not.toHaveBeenCalled();

@@ -13,7 +13,10 @@ completions; the standalone host selects `z-ai/glm-5.3`. Vite variables are visi
 browser: use them only locally. Public hosts should use a proxy with anonymous admission.
 Without both variables, capture and local transcription still work, and the page explains
 that notes need a model connection.
-Opening the standalone demo prepares Moonshine Small Streaming; **Start** requests microphone permission.
+Opening the standalone demo prepares Moonshine Small Streaming. **Transcription model**
+also offers other Moonshine sizes and Vosk Small US English. The selected model downloads
+on first use. **Start** requests microphone permission. Pause to change models without
+clearing the transcript or outline.
 The transcription package provides the built worker, and Vite sets local isolation headers.
 Production must supply document COOP `same-origin`, document/worker COEP `require-corp`,
 and the assets. Audio stays on-device; finalized text goes to the configured model.
@@ -155,7 +158,7 @@ Run `pnpm -F @katakit/demo-notes test:ci`, `pnpm -F @katakit/demo-notes tsc`,
 Controlled tests do not establish recognition quality, spelling correction, model latency,
 or microphone compatibility.
 
-Manually capture speech, correct a previously misheard name, pause/resume listening,
+Manually capture speech, correct a previously misheard name, switch between Moonshine and Vosk while paused,
 exercise admission and request failures, clear notes, and leave while a request or microphone
 permission is pending. Check that late results cannot revive cleared notes, old transcript
 does not flash on replay, and capture stops on exit. Report browser/model observations

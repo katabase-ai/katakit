@@ -8,7 +8,7 @@ import type {
   TurnEndEvent,
 } from '../adapter';
 import { createTurnEndTimer, resolveTurnSilenceMs } from '../endpointing';
-import * as Vosk from 'vosk-browser';
+import type * as Vosk from 'vosk-browser';
 import { getAbortSignalPromise } from '../AbortSignal';
 
 const modelUrl =
@@ -22,7 +22,10 @@ export type VoskEvents = LoadingEvent &
   GenericErrorEvent;
 
 const loadModel = async (signal: AbortSignal) => {
-  const model = new Vosk.Model(modelUrl);
+  // Keep the embedded WASM worker out of pages that offer Vosk but run another adapter.
+  const { Model } = await import('vosk-browser');
+  signal.throwIfAborted();
+  const model = new Model(modelUrl);
 
   const { promise, resolve, reject } = Promise.withResolvers<Vosk.Model>();
 

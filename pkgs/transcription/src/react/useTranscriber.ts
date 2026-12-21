@@ -79,7 +79,8 @@ export const useTranscriber = <T extends TranscriberEvents>({
     } catch (error) {
       createdAdapter.emitter.off('loading', onLoading);
 
-      if (isAbortError(error)) {
+      // An obsolete SDK import or download can fail after a replacement is already ready.
+      if (abortSignal.aborted || isAbortError(error)) {
         return;
       }
       setState({ status: 'error' });

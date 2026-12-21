@@ -1,23 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { moonshine, type MoonshineEvents } from '@katakit/transcription/adapters/moonshine';
 import {
   useMicrophone,
   useMicrophoneLevel,
   useTranscriber,
   useTranscriberListeners,
 } from '@katakit/transcription/react';
-import { Notice, SelectField } from '../ui/controls';
+import { Notice } from '../ui/controls';
 import { AudioCaptureControls } from '../ui/AudioCaptureControls';
 import { DemoPageWrapper } from '../ui/DemoPageWrapper';
-import { defaultModel, models, type ModelId } from './models';
+import {
+  defaultModel,
+  TranscriptionModelPicker,
+  type SpeechEvents,
+  type TranscriptionModel,
+} from '../ui/TranscriptionModel';
 import { createTranscriptionDemo } from './createTranscriptionDemo';
 import { TranscriptView } from './TranscriptView';
-import styles from './transcription.module.css';
 
-/** The transcript belongs to the visit; only the speech hooks remount when the model changes. */
+/** The transcript belongs to the visit; useTranscriber replaces only the selected adapter. */
 export const Transcription = () => {
   const [runtime, setRuntime] = useState<ReturnType<typeof createTranscriptionDemo>>();
-  const [model, setModel] = useState<ModelId>(defaultModel);
   useEffect(() => {
     const visit = createTranscriptionDemo();
     setRuntime(visit);
@@ -32,22 +34,15 @@ export const Transcription = () => {
       </Notice>
     );
   }
-  return <Recording key={model} runtime={runtime} model={model} onModelChange={setModel} />;
+  return <Recording runtime={runtime} />;
 };
 
-const Recording = ({
-  runtime,
-  model,
-  onModelChange,
-}: {
-  runtime: ReturnType<typeof createTranscriptionDemo>;
-  model: ModelId;
-  onModelChange: (model: ModelId) => void;
-}) => {
+const Recording = ({ runtime }: { runtime: ReturnType<typeof createTranscriptionDemo> }) => {
+  const [model, setModel] = useState<TranscriptionModel>(defaultModel);
   const microphone = useMicrophone();
   const level = useMicrophoneLevel(microphone);
   const transcriber = useTranscriber({
-    adapter: moonshine({ arch: model }),
+    adapter: model.adapter(),
     input: microphone,
     sampleRate: microphone.sampleRate,
   });
@@ -56,10 +51,10 @@ const Recording = ({
   const [error, setError] = useState('');
   const listeners = useMemo(
     () => ({
-      provisionalSegment: ({ text }: MoonshineEvents['provisionalSegment']) => {
+      provisionalSegment: ({ text }: SpeechEvents['provisionalSegment']) => {
         if (sourceId.current) runtime.updateProvisional(text);
       },
-      segment: (segment: MoonshineEvents['segment']) => {
+      segment: (segment: SpeechEvents['segment']) => {
         if (sourceId.current)
           runtime.ingestSegment({
             ...segment,
@@ -68,7 +63,7 @@ const Recording = ({
           });
       },
       turnEnd: runtime.completeTurn,
-      error: ({ error }: MoonshineEvents['error']) => setError(error.message),
+      error: ({ error }: SpeechEvents['error']) => setError(error.message),
     }),
     [runtime]
   );
@@ -91,58 +86,35 @@ const Recording = ({
     sourceId.current = undefined;
     runtime.flush();
   };
-  const preparing = transcriber.state.status !== 'active';
   return (
     <DemoPageWrapper
       title="Transcription"
       description="Your browser turns microphone audio into text on this device."
       controls={
-        preparing ? (
-          <span role="status">
-            {transcriber.state.status === 'loading'
-              ? `Loading ${models[model]} · ${Math.round(transcriber.state.progress * 100)}%`
-              : `Preparing ${models[model]}…`}
-          </span>
-        ) : requesting ? (
-          <span role="status">Allow microphone access to start listening.</span>
-        ) : (
+        <>
           <AudioCaptureControls
-            state={microphone.enabled ? 'active' : 'inactive'}
+            state={transcriber.state}
+            requesting={requesting}
             active={microphone.enabled}
             level={level}
             onEnable={start}
             onDisable={pause}
           />
-        )
+          <TranscriptionModelPicker
+            model={model}
+            disabled={requesting || microphone.enabled}
+            onChange={next => {
+              // Replacing the adapter cancels its pending turnEnd.
+              runtime.completeTurn();
+              setError('');
+              setModel(next);
+            }}
+          />
+        </>
       }
     >
       {error && <Notice tone="error">{error}</Notice>}
-      <TranscriptView
-        runtime={runtime}
-        showIntroduction={false}
-        controls={
-          <div className={styles.modelPicker}>
-            <SelectField
-              id="transcription-model"
-              label="Transcription model"
-              hint="Change models between recordings. Your transcript stays here."
-              value={model}
-              disabled={preparing || requesting || microphone.enabled}
-              onChange={event => {
-                // Replacing the adapter cancels its pending turnEnd.
-                runtime.completeTurn();
-                onModelChange(event.target.value as ModelId);
-              }}
-            >
-              {Object.entries(models).map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </SelectField>
-          </div>
-        }
-      />
+      <TranscriptView runtime={runtime} showIntroduction={false} />
     </DemoPageWrapper>
   );
 };

@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useObservableLatest } from '@katakit/react';
-import type { MoonshineEvents } from '@katakit/transcription/adapters/moonshine';
+import type { SpeechEvents } from '../ui/TranscriptionModel';
 import { useTranscriberListeners, type useTranscriber } from '@katakit/transcription/react';
 import { useColorClashKatakit } from './useColorClashKatakit';
 import type { GameContent } from './plugin';
 import './style.css';
 
 type RoundProps = {
-  transcriber: Pick<ReturnType<typeof useTranscriber<MoonshineEvents>>, 'emitter'>;
+  transcriber: Pick<ReturnType<typeof useTranscriber<SpeechEvents>>, 'emitter'>;
   onFinish?: () => void;
   onPlayAgain: () => void;
   renderAction?: (action: { label: string; onClick: () => void }) => ReactNode;
@@ -33,7 +33,7 @@ const Round = ({
   const listeners = useMemo(
     () => ({
       turnEnd: ingestion.completeTurn,
-      segment: (segment: MoonshineEvents['segment']) => {
+      segment: (segment: SpeechEvents['segment']) => {
         if (game$.get()?.phase === 'playing') {
           ingestion.ingestTranscriptionSegment({
             ...segment,
@@ -42,7 +42,7 @@ const Round = ({
           });
         }
       },
-      provisionalSegment: ({ text }: MoonshineEvents['provisionalSegment']) => {
+      provisionalSegment: ({ text }: SpeechEvents['provisionalSegment']) => {
         if (game$.get()?.phase === 'playing') {
           ingestion.updateProvisionalTranscriptionSegment({ text, speaker: 'microphone' });
         }

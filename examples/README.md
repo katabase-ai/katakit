@@ -46,7 +46,7 @@ Run `pnpm examples:copy-check` from an installed checkout to build and pack the 
 then install, build, and test all examples and the gallery against those packages in temporary directories.
 Real microphone/model and platform behavior still need the manual checks described in each example's guide.
 
-The standalone page and theme are shared by six editable demos; the microphone
+The standalone page, theme and transcription model picker are shared by six editable demos; the microphone
 presentation by the four that use generic capture controls. Word Rush owns its round action
 and a local passive indicator that works with its pinned npm packages. Edit `internal/examples/shared/` and run
 `pnpm demos:ui-sync` to make relative file links in the editable demos;

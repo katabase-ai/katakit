@@ -27,7 +27,8 @@ it again; dependencies and runtime asset setup are declared locally.
 
 The page prepares Moonshine Small Streaming by default. Choose **Start** and
 grant microphone access. Live drafts appear as you speak; finalized segments
-are grouped into conversation turns. Tiny and Medium Streaming are also available.
+are grouped into conversation turns. **Transcription model** also offers Moonshine
+Tiny and Medium Streaming and Vosk Small US English.
 
 The first use of each model downloads assets from its provider. Audio stays in the
 browser. Transcripts are held in memory and cleared on reload. **Pause** releases
@@ -48,14 +49,14 @@ finishes the turn. Change models between recordings without resetting the transc
   including source IDs, duplicate filtering, and turn boundaries.
 - `src/transcription/createTranscriptionDemo.ts` combines ingestion projections into read-only
   `state$` and exposes typed history. The view reads `state$` with `useObservableLatest`.
-- `src/transcription/models.ts` labels the streaming architectures accepted by `moonshine()`.
-  Changing the model remounts the recording component, while the visit keeps the same runtime.
+- `src/ui/TranscriptionModel.tsx` lists the models, their adapter factories and the picker.
+  Changing the model replaces the recognizer while the visit keeps the same runtime.
 - `src/ui/` contains local controls, the standalone page header and passive microphone
   display. The latter two are complete local copies shared with other demos; they do not
   own capture or depend on the gallery. Keep domain components outside this directory.
 - `src/standalone.css` contains the standalone theme, reset and capture presentation;
   import it only from `src/App.tsx`. `src/ui/controls.tsx` imports its own `controls.css`.
-- `src/transcription/transcription.module.css` is imported by the model picker and transcript view for their local layout; the widget owns turn styles.
+- `src/transcription/transcription.module.css` provides the transcript layout; the widget owns turn styles.
 - `tests/` covers typed replay, input admission, shutdown, model selection, transcript integration,
   and React remount/runtime replacement.
 
@@ -93,7 +94,7 @@ second event model, writable transcript mirror, or runtime event schemas.
 
 `transcriptInput.ts` trims final text, ignores blank input, and deduplicates the pair of
 recording `sourceId` and recognizer-local segment `id`. The encoded pair is the segment ID;
-`speaker` retains the source ID on each segment. Moonshine emits `turnEnd` after 1,400 ms
+`speaker` retains the source ID on each segment. Both adapters emit `turnEnd` after 1,400 ms
 without another final segment. Forward it to `completeTurn()` even while paused. Replacing
 the model or stopping the runtime also completes pending input. Different recordings can
 share a turn. Missing start time defaults to zero; missing end time defaults to the start.
@@ -136,6 +137,8 @@ headers on localhost. Static hosting must serve `Cross-Origin-Opener-Policy: sam
 on the document and `Cross-Origin-Embedder-Policy: require-corp` on the document and
 runtime assets. Vite bundles the transcription package's built Moonshine worker.
 The worker loads the SDK from jsDelivr and downloads the selected model on first use.
+Vosk loads its bundled browser SDK on demand and downloads its English model from
+`ccoreilly.github.io` without reporting byte progress.
 
 After changes, run `pnpm tsc`, `pnpm test:ci`, and `pnpm build`. Test deliberately at
 behavior boundaries rather than mirroring implementation details. For UI or capture
@@ -143,9 +146,9 @@ changes, also check in a browser:
 
 - Start/stop capture, model loading, and denied microphone permission.
 - Speak with Moonshine and verify provisional text, completed turns, and retained final text on Pause.
-- Switch to another streaming model between recordings and verify earlier turns remain visible.
-- Check that model switching is disabled while recording or busy, and that microphone
-  capture ends when leaving the page.
+- Switch to Vosk and back between recordings and verify earlier turns remain visible.
+- Change models during a download, then verify the picker locks during microphone
+  permission and recording. Check that capture ends when leaving the page.
 - Check narrow layouts and keyboard access.
 
 Builds and synthetic tests do not establish real microphone or recognition behavior.

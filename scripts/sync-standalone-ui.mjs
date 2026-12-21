@@ -12,7 +12,12 @@ import { dirname, join, relative, resolve } from 'node:path';
 
 const repository = fileURLToPath(new URL('../', import.meta.url));
 const demos = ['bingo', 'transcription', 'color-clash', 'notes', 'list-extraction', 'word-rush'];
-const sharedFiles = ['DemoPageWrapper.tsx', 'AudioCaptureControls.tsx', 'standalone.css'];
+const sharedFiles = [
+  'DemoPageWrapper.tsx',
+  'AudioCaptureControls.tsx',
+  'TranscriptionModel.tsx',
+  'standalone.css',
+];
 const transcriptColumns = [
   ['bingo', 'TranscriptColumn.tsx', 'TranscriptColumn.tsx'],
   ['bingo', 'transcript-column.css', 'transcript-column.css'],

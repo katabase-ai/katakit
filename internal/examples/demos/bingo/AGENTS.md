@@ -25,9 +25,10 @@ it again; dependencies and runtime asset setup are declared locally.
 
 ## Use the demo
 
-Start listening and grant microphone permission. Moonshine Small streaming recognition
-downloads its model on first use. Audio stays in the browser. The board and transcript
-are held in memory and reset on reload.
+Choose a **Transcription model** (Moonshine Small Streaming by default, other Moonshine
+sizes or Vosk Small US English), then start listening and grant microphone permission.
+Models download on first use. Audio stays in the browser. Pause to change models
+without clearing the board or transcript. Both reset on reload.
 
 Choose a word list to start a new round; changing lists stops and drains active
 microphone capture before dealing the new card. Finalized speech feeds transcript ingestion
@@ -89,15 +90,15 @@ for the general design method and resource-ownership requirements.
 Microphone access needs a secure, cross-origin-isolated context. Vite supplies the
 headers on localhost. Static hosting must serve `Cross-Origin-Opener-Policy: same-origin`
 on the document and `Cross-Origin-Embedder-Policy: require-corp` on the document and
-runtime assets. The Vite `transcriptionAssetsPlugin` copies installed speech runtime
-files into `dist/transcription-assets/`; deploy those assets with the page.
+runtime assets. Deploy the Vite output including the Moonshine worker and Vosk SDK.
+Moonshine loads its SDK from jsDelivr; Vosk downloads its model from `ccoreilly.github.io`.
 
 After changes, run `pnpm tsc`, `pnpm test:ci`, and `pnpm build`. Test deliberately at
 behavior boundaries rather than mirroring implementation details. For UI or capture
 changes, also check in a browser:
 
 - Start/stop capture, model loading, and denied microphone permission.
-- Speak a card phrase, wait for transcript ingestion, and verify the matching square.
+- Speak a card phrase with each engine and verify the matching square and retained marks.
 - Click squares and change word lists; check the new round and transcript reset.
 - Check narrow layouts and keyboard access; inspect the DevTools timeline in development.
 

@@ -25,8 +25,9 @@ it again; dependencies and speech assets are declared locally.
 
 ## Use the demo
 
-The page prepares the English Moonshine Small Streaming model before opening the
-microphone. Choose **Play** and grant microphone access. Say the ink color of the displayed word, not the written word. The
+The page prepares Moonshine Small Streaming by default. Use **Transcription model**
+to choose another Moonshine size or Vosk Small US English before playing or between
+rounds. Choose **Play** and grant microphone access. Say the ink color of the displayed word, not the written word. The
 20-second round scores matching answers; **Play again** starts a fresh round.
 Microphone audio and recognized text stay on your device. The round deadline
 stops capture; the score stays visible until **Play Again**. Cancel during model
@@ -78,8 +79,9 @@ word-position deduplication and display clock do not run during replay.
 Microphone access needs a secure, cross-origin-isolated context. Vite supplies the
 headers on localhost. Static hosting must serve `Cross-Origin-Opener-Policy: same-origin`
 and `Cross-Origin-Embedder-Policy: require-corp` on the document and runtime assets.
-The transcription package builds the inline worker. Its SDK loads from jsDelivr;
-the model weights download from Moonshine. No static `transcription-assets/`
+The transcription package builds the inline Moonshine worker. Its SDK loads from jsDelivr;
+the model weights download from Moonshine. Vosk loads its bundled SDK on demand and
+downloads its US English model from `ccoreilly.github.io`. No static `transcription-assets/`
 directory is produced. In a workspace checkout, build `@katakit/transcription`
 and `@katakit/react` before running the demo.
 
@@ -89,7 +91,7 @@ speech, or capture, also check in a supported browser:
 - Grant microphone access, speak an ink color, and verify the score increments;
   saying the written word does not score. Check that the first provisional line
   appears before a final segment has arrived.
-- Let the 20-second clock expire and confirm capture stops. Replay should start a
+- Let the 20-second clock expire and confirm capture stops. Switch engines and check that replay starts a
   clean round, without stopping the newly acquired microphone.
 - Cancel during model download and recover from denied microphone permission.
 - Check a narrow layout and keyboard access; navigate away while listening and

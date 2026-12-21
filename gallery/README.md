@@ -210,8 +210,7 @@ keep gallery layout rules in the shared stylesheet so local and embedded views s
 The standalone gallery copy includes the skin, fonts, licenses, and all imported CSS.
 
 Pass the chosen entries, active entry, a host link renderer, and active content to `Gallery`.
-Pass `GallerySpeechControls` through its `input` slot for shared microphone, account, and usage controls in both modes. Public visitors cannot select a provider, enter a key, or override a model. Launch
-defaults use the delivered recognizer without an upfront model picker. Welcome and
+Pass `GallerySpeechControls` through its `input` slot for shared microphone, account, and usage controls in both modes. Public visitors cannot select an inference provider, enter a key, or override a remote model. Welcome and
 the demo views render `GalleryCaptureControls` beside their content. Pass an absolute `privacyUrl`
 to link to the host’s policy in a separate tab (`noopener noreferrer`); independent hosts may omit
 it or supply their own. The local reference host passes `https://katabase.com/privacy`; Katabase’s
@@ -282,13 +281,20 @@ start capture/inference, retain inactive demos, or change individual games.
 
 Mount `GallerySpeechProvider` once above the route outlet. It owns capture, recognition,
 and the inference-settings provider. On the workspace dev server and in PR previews, the adapters in
-`development/` connect editable demos to Moonshine streaming through `useMicrophone` and
-`useTranscriber`. The hook's `loading` progress measures the download. Its `active`
-state means Moonshine has started, even if the microphone is off. Pause releases
-capture and clears the draft without calling the Moonshine adapter's `stop()`.
-Changing models or tearing down the host unmounts the hook and requests worker shutdown.
-Ordinary builds and `examples:copy gallery` pair the public demo snapshots with
-the gallery’s pinned transcription package.
+`development/` connect editable demos to Moonshine and Vosk through `useMicrophone` and
+`useTranscriber`. In both developer and public views, **Transcription model** appears
+on Welcome and every demo. The choice carries across visits and matches Configure
+models. Moonshine Small Streaming is the default. Choose Tiny, Small, Medium or Vosk
+Small US English before starting, while paused or between rounds. Changing models
+completes pending words and releases the previous worker. It keeps the current demo's
+content and leaves the microphone off until the next explicit start.
+
+Moonshine reports download progress. Vosk loads its SDK on demand and downloads the
+English model from `ccoreilly.github.io` without reporting byte counts. The hook's
+`active` state means the adapter has started, even if the microphone is off. Pause
+releases capture and clears the draft. Ordinary builds and `examples:copy gallery`
+retain the public demo snapshots and pinned `@katakit/transcription` 0.2.0 catalogue;
+that release does not provide the Vosk adapter or the in-demo picker.
 
 The same footer sits at the bottom
 of the shared sidebar in both modes, outside demo navigation, and becomes a measured bottom strip on phones.
