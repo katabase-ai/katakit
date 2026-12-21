@@ -45,8 +45,14 @@ test('links shared files without overwriting locally edited files', () => {
       'transcript-column.css',
     ])
       writeFileSync(join(canonical, file), `local ${file}`);
-    assert.equal(syncStandaloneUi(root, true).length, 34);
-    assert.equal(syncStandaloneUi(root).length, 34);
+    const missing = syncStandaloneUi(root, true);
+    assert.equal(missing.length, 38);
+    assert.ok(
+      missing.includes(
+        'internal/examples/demos/side-by-side-transcription/src/ui/TranscriptionModel.tsx'
+      )
+    );
+    assert.deepEqual(syncStandaloneUi(root), missing);
     assert.equal(
       lstatSync(join(root, 'internal/examples/demos/word-rush/src/ui/AudioCaptureControls.tsx'), {
         throwIfNoEntry: false,

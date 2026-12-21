@@ -193,6 +193,12 @@ export const checkStructure = (root = repository) => {
                 inside(join(root, directory, name, 'src'), target)
               )
           ) ||
+            // Only the development host consumes the comparison until its public promotion.
+            (inside(join(path, 'development'), file) &&
+              inside(
+                join(root, 'internal/examples/demos/side-by-side-transcription/src'),
+                target
+              )) ||
             (file.endsWith('.css') &&
               target.endsWith('.css') &&
               inside(join(root, 'internal/site-ui'), target)));

@@ -7,6 +7,7 @@ import {
   useTranscriberListeners,
 } from '@katakit/transcription/react';
 import type { CaptureOptions } from '../shared/galleryCapture';
+import type { ComparisonInput } from '../shared/createGallerySpeech';
 import {
   transcriptionModels,
   type TranscriptionModel,
@@ -26,6 +27,7 @@ export const createGalleryCapture = (
   if (!model) throw new Error(`Unknown streaming model: ${options.model}`);
   let ready: ReturnType<typeof Promise.withResolvers<void>> | undefined;
   let microphone: Microphone | undefined;
+  let comparison: ComparisonInput | undefined;
   let sourceId: string | undefined;
   let disposed = false;
   const cancelled = Promise.withResolvers<void>();
@@ -37,49 +39,73 @@ export const createGalleryCapture = (
     );
     sourceId = undefined;
     microphone?.disable();
+    options.onStop?.();
     options.onTurnEnd?.();
+    comparison?.sink.completeTurn?.();
     phase?.({ phase: 'error', error });
     ready?.reject(error);
     ready = undefined;
     render(null);
     return error;
   };
+  const mount = (loading?: typeof ready) => {
+    const second = comparison;
+    const other = transcriptionModels.find(choice => choice.id === second?.model);
+    if (second && !other) throw new Error(`Unknown streaming model: ${second.model}`);
+    const waiting = new Set([model.id, ...(other ? [other.id] : [])]);
+    const current = () => !disposed && comparison === second && !!ready;
+    const recognizer = (choice: TranscriptionModel, sink?: ComparisonInput['sink']) => ({
+      model: choice,
+      onState: (state: TranscriberState) => {
+        if (!current() || !loading || ready !== loading || !waiting.has(choice.id)) return;
+        if (state.status === 'loading' && !second) {
+          phase?.({ phase: 'loading', progress: state.progress });
+        } else if (state.status === 'active') {
+          // Both workers must be accepting audio before we ask for microphone permission.
+          waiting.delete(choice.id);
+          if (!waiting.size) {
+            phase?.({ phase: 'ready' });
+            loading.resolve();
+          }
+        } else if (state.status === 'error') {
+          fail('model-load-failed', new Error(`Could not load ${choice.label}. Try again.`));
+        }
+      },
+      onError: (error: Error) => {
+        if (current()) fail(sourceId ? 'recognition-failed' : 'model-load-failed', error);
+      },
+      onFinal: (segment: { text: string; startMs: number; endMs: number }) => {
+        if (current() && sourceId)
+          (sink ? sink.ingestSegment : options.onFinal)({
+            ...segment,
+            id: crypto.randomUUID(),
+            sourceId,
+          });
+      },
+      onTurnEnd: () => {
+        if (current()) (sink ? sink.completeTurn : options.onTurnEnd)?.();
+      },
+      onDraft: (text: string) => {
+        if (current() && sourceId) (sink ? sink.updateProvisional : options.onProvisional)?.(text);
+      },
+    });
+    render(
+      <StreamingEngine
+        key={model.id}
+        primary={recognizer(model)}
+        secondary={other && recognizer(other, second?.sink)}
+        bind={current => {
+          microphone = current;
+        }}
+        onLevel={options.onLevel}
+      />
+    );
+  };
   const load = () => {
     if (!ready) {
       ready = Promise.withResolvers<void>();
       phase?.({ phase: 'loading' });
-      render(
-        <StreamingEngine
-          key={model.id}
-          model={model}
-          bind={current => {
-            microphone = current;
-          }}
-          onLevel={options.onLevel}
-          onState={state => {
-            if (disposed) return;
-            if (state.status === 'loading') {
-              // Download completion can precede recognizer initialization.
-              phase?.({ phase: 'loading', progress: state.progress });
-            } else if (state.status === 'active') {
-              phase?.({ phase: 'ready' });
-              ready?.resolve();
-            } else if (state.status === 'error') {
-              fail('model-load-failed', new Error('The speech model could not load. Try again.'));
-            }
-          }}
-          onError={error => {
-            if (!disposed) fail(sourceId ? 'recognition-failed' : 'model-load-failed', error);
-          }}
-          onFinal={segment => {
-            if (sourceId) options.onFinal({ ...segment, id: crypto.randomUUID(), sourceId });
-          }}
-          onTurnEnd={options.onTurnEnd}
-          onDraft={text => {
-            if (sourceId) options.onProvisional?.(text);
-          }}
-        />
-      );
+      mount(ready);
     }
     return ready.promise;
   };
@@ -93,6 +119,13 @@ export const createGalleryCapture = (
   };
   return {
     load,
+    setComparison: (next: ComparisonInput | undefined) => {
+      if (next?.sink === comparison?.sink && next?.model === comparison?.model) return;
+      comparison = next;
+      // Adding B defers its download to Start. Removing B leaves the loaded A in place.
+      if (next) ready = undefined;
+      else if (ready) mount();
+    },
     start: async (input?: { sourceId?: string }) => {
       await load();
       if (disposed || !microphone) return;
@@ -103,6 +136,7 @@ export const createGalleryCapture = (
         sourceId = input?.sourceId ?? crypto.randomUUID();
         phase?.({ phase: 'running' });
       } catch (error) {
+        if (disposed) return;
         throw fail(
           error instanceof Error && error.name === 'NotAllowedError'
             ? 'microphone-permission-denied'
@@ -122,34 +156,52 @@ export const createGalleryCapture = (
   };
 };
 
-const StreamingEngine = ({
-  model,
-  bind,
-  onState,
-  onError,
-  onLevel,
-  onFinal,
-  onTurnEnd,
-  onDraft,
-}: {
+type RecognizerProps = {
   model: TranscriptionModel;
-  bind: (microphone: Microphone) => void;
   onState: (state: TranscriberState) => void;
   onError: (reason: Error) => void;
-  onLevel?: (level: number) => void;
   onFinal: (segment: { text: string; startMs: number; endMs: number }) => void;
   onTurnEnd?: () => void;
   onDraft: (text: string) => void;
+};
+
+const StreamingEngine = ({
+  primary,
+  secondary,
+  bind,
+  onLevel,
+}: {
+  primary: RecognizerProps;
+  secondary?: RecognizerProps;
+  bind: (microphone: Microphone) => void;
+  onLevel?: (level: number) => void;
 }) => {
   const microphone = useMicrophone();
   const level = useMicrophoneLevel(microphone);
+  useEffect(() => bind(microphone), [bind, microphone]);
+  useEffect(() => onLevel?.(level ?? 0), [level, onLevel]);
+  return (
+    <>
+      <Recognizer {...primary} microphone={microphone} />
+      {secondary && <Recognizer key={secondary.model.id} {...secondary} microphone={microphone} />}
+    </>
+  );
+};
+
+const Recognizer = ({
+  model,
+  microphone,
+  onState,
+  onFinal,
+  onTurnEnd,
+  onDraft,
+  onError,
+}: RecognizerProps & { microphone: Microphone }) => {
   const transcriber = useTranscriber({
     adapter: model.adapter(),
     input: microphone,
     sampleRate: microphone.sampleRate,
   });
-  useEffect(() => bind(microphone), [bind, microphone]);
-  useEffect(() => onLevel?.(level ?? 0), [level, onLevel]);
   useEffect(() => onState(transcriber.state), [transcriber.state, onState]);
   useTranscriberListeners(transcriber, {
     segment: onFinal,

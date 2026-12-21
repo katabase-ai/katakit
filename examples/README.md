@@ -46,8 +46,8 @@ Run `pnpm examples:copy-check` from an installed checkout to build and pack the 
 then install, build, and test all examples and the gallery against those packages in temporary directories.
 Real microphone/model and platform behavior still need the manual checks described in each example's guide.
 
-The standalone page, theme and transcription model picker are shared by six editable demos; the microphone
-presentation by the four that use generic capture controls. Word Rush owns its round action
+The standalone page, theme and transcription model picker are shared by seven editable demos; the microphone
+presentation by the five that use generic capture controls. Word Rush owns its round action
 and a local passive indicator that works with its pinned npm packages. Edit `internal/examples/shared/` and run
 `pnpm demos:ui-sync` to make relative file links in the editable demos;
 `pnpm demos:ui-check` checks the links and runs within `pnpm check`. The
@@ -95,6 +95,14 @@ From an installed checkout, build the libraries with `pnpm build:pkgs`, then run
 Verify demo changes with `pnpm demos:copy-check transcription` and changes to
 gallery consumption with `pnpm gallery:copy-check`. Gallery adapters and introductions
 belong in `gallery/shared/`; keep those concerns out of the copied demo.
+
+## Maintaining side-by-side transcription
+
+[Side-by-side transcription](../internal/examples/demos/side-by-side-transcription/README.md)
+has its own standalone package. After `pnpm build:pkgs`, run
+`pnpm -F @katakit/demo-side-by-side-transcription dev`. Check an independent copy
+with `pnpm demos:copy-check side-by-side-transcription`. The development gallery
+and PR previews use this editable demo while it awaits public promotion.
 
 ## Maintaining Color clash
 

@@ -10,10 +10,23 @@ export type GalleryInputSink = {
   completeTurn?: () => void;
   flush?: () => void;
   close: () => void;
+  /** Optional second transcript for the same recording. The visit closes both logs. */
+  comparison?: Pick<GalleryInputSink, 'ingestSegment' | 'updateProvisional' | 'completeTurn'>;
+};
+
+export type ComparisonInput = {
+  model: TranscriptionModelId;
+  sink: NonNullable<GalleryInputSink['comparison']>;
+};
+
+type GalleryTranscriber = MicrophoneTranscriber & {
+  /** Streaming hosts can attach a second recognizer for just one visit. */
+  setComparison?: (input: ComparisonInput | undefined) => void;
 };
 
 type Snapshot = {
   model: TranscriptionModelId;
+  comparisonModel?: TranscriptionModelId;
   input: TranscriptionState;
   level: number;
   transitioning: boolean;
@@ -37,7 +50,7 @@ export const createGallerySpeech = ({
   onEvent,
   getDemoId,
 }: {
-  createTranscriber: (options: CaptureOptions) => MicrophoneTranscriber;
+  createTranscriber: (options: CaptureOptions) => GalleryTranscriber;
   /** Reports model load, microphone, and recording outcomes; never recognized text. */
   onEvent?: (event: GalleryEvent) => void;
   /** The demo a recording belongs to, read when it starts so a later navigation cannot relabel it. */
@@ -60,7 +73,7 @@ export const createGallerySpeech = ({
     listeners.forEach(listener => listener());
   };
   let queue = Promise.resolve();
-  let helper: MicrophoneTranscriber | undefined;
+  let helper: GalleryTranscriber | undefined;
   let active: { sink: GalleryInputSink; cancelled: boolean } | undefined;
   let capture: { sink: GalleryInputSink; sourceId: string } | undefined;
   // A boundary may arrive after pause. Keep it with the visit that received the final.
@@ -199,7 +212,10 @@ export const createGallerySpeech = ({
     if (!helper || !['loading', 'starting'].includes(snapshot.input.phase)) return;
     const current = helper;
     helper = undefined;
-    if (!active?.cancelled) completeTurn();
+    if (!active?.cancelled) {
+      completeTurn();
+      active?.sink.comparison?.completeTurn?.();
+    }
     reportPhase({ phase: 'idle' }, true);
     pendingDisposal = (async () => {
       try {
@@ -227,9 +243,10 @@ export const createGallerySpeech = ({
       await finish();
     } finally {
       pendingTurn = undefined;
+      if (outgoing?.sink.comparison) helper?.setComparison?.(undefined);
       outgoing?.sink.close();
       active = undefined;
-      update({ attached: false });
+      update({ attached: false, comparisonModel: undefined });
     }
   };
 
@@ -249,7 +266,14 @@ export const createGallerySpeech = ({
         const sink = create();
         lease.sink = sink;
         active = { sink, cancelled: false };
-        update({ attached: true });
+        update({
+          attached: true,
+          comparisonModel: sink.comparison
+            ? snapshot.model === 'vosk'
+              ? 'moonshine-small'
+              : 'vosk'
+            : undefined,
+        });
         return sink;
       });
       return {
@@ -295,6 +319,13 @@ export const createGallerySpeech = ({
         if (snapshot.input.phase === 'running') return;
         update({ error: undefined });
         const current = getHelper();
+        if (requested.sink.comparison && snapshot.comparisonModel) {
+          if (!current.setComparison) throw new Error('This host cannot run two speech models.');
+          current.setComparison({
+            model: snapshot.comparisonModel,
+            sink: requested.sink.comparison,
+          });
+        }
         capture = { sink: requested.sink, sourceId: crypto.randomUUID() };
         update({ starting: true });
         try {
@@ -325,16 +356,28 @@ export const createGallerySpeech = ({
       cancelLoading();
       return enqueue(finish);
     },
-    select: (model: TranscriptionModelId) =>
+    select: (model: TranscriptionModelId, panel: 'primary' | 'comparison' = 'primary') =>
       enqueue(async () => {
         if (
           disposed ||
           snapshot.blocked ||
           model === snapshot.model ||
+          model === snapshot.comparisonModel ||
+          (panel === 'comparison' && !active?.sink.comparison) ||
           ['running', 'starting', 'stopping'].includes(snapshot.input.phase)
         )
           return;
         await finish();
+        active?.sink.comparison?.completeTurn?.();
+        if (panel === 'comparison') {
+          helper?.setComparison?.(undefined);
+          update({
+            comparisonModel: model,
+            error: undefined,
+            input: snapshot.input.phase === 'error' ? { phase: 'idle' } : snapshot.input,
+          });
+          return;
+        }
         completeTurn();
         try {
           await helper?.dispose();

@@ -10,7 +10,12 @@ export const developmentDemoAlias = existsSync(
         find: /^\.\.\/\.\.\/examples\/demos\//,
         replacement: `${resolve(import.meta.dirname, '../internal/examples/demos')}/`,
       },
-      ...['galleryCapture', 'GalleryColorRound', 'GalleryMicrophoneProvider'].map(name => ({
+      ...[
+        'galleryCapture',
+        'GalleryColorRound',
+        'GalleryMicrophoneProvider',
+        'comparisonLoader',
+      ].map(name => ({
         find: `./${name}`,
         replacement: resolve(import.meta.dirname, `development/${name}.tsx`),
       })),

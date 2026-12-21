@@ -3,6 +3,7 @@ import { createTranscriptionDemo } from '../../examples/demos/transcription/src/
 import { createNotesDemo } from '../../examples/demos/notes/src/createNotesDemo';
 import {
   transcriptionDemoDetails,
+  sideBySideDemoDetails,
   bingoDemoDetails,
   notesDemoDetails,
   colorClashDemoDetails,
@@ -11,6 +12,7 @@ import {
 } from './galleryDemoDetails';
 import {
   transcriptionGalleryDemo,
+  sideBySideGalleryDemo,
   bingoGalleryDemo,
   notesGalleryDemo,
   colorClashGalleryDemo,
@@ -19,6 +21,15 @@ import {
 } from './galleryDemos';
 
 afterEach(() => vi.useRealTimers());
+
+test.runIf(sideBySideDemoDetails)('the comparison has its own source and catalogue entry', () => {
+  expect(sideBySideGalleryDemo).toMatchObject({
+    id: 'side-by-side-transcription',
+    section: 'Basics',
+    sourcePath: 'internal/examples/demos/side-by-side-transcription',
+    load: sideBySideDemoDetails?.load,
+  });
+});
 
 test('each named loader carries its matching metadata independent of catalogue position', () => {
   for (const [entry, details] of [
