@@ -37,6 +37,7 @@ test('links shared files without overwriting locally edited files', () => {
     for (const file of [
       'DemoPageWrapper.tsx',
       'AudioCaptureControls.tsx',
+      'TranscriptionModel.tsx',
       'standalone.css',
       'TranscriptTurns.tsx',
       'transcript-turns.css',
@@ -44,8 +45,8 @@ test('links shared files without overwriting locally edited files', () => {
       'transcript-column.css',
     ])
       writeFileSync(join(canonical, file), `local ${file}`);
-    assert.equal(syncStandaloneUi(root, true).length, 28);
-    assert.equal(syncStandaloneUi(root).length, 28);
+    assert.equal(syncStandaloneUi(root, true).length, 34);
+    assert.equal(syncStandaloneUi(root).length, 34);
     assert.equal(
       lstatSync(join(root, 'internal/examples/demos/word-rush/src/ui/AudioCaptureControls.tsx'), {
         throwIfNoEntry: false,

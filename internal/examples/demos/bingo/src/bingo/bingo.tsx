@@ -1,4 +1,4 @@
-import { use, useRef, useState, type ReactNode } from 'react';
+import { use, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useObservableLatest } from '@katakit/react';
 import { SelectField } from '../ui/controls';
 import { useBingoKatakit } from './useBingoKatakit';
@@ -139,6 +139,13 @@ const BingoBody = ({
   const provisional = useObservableLatest(transcript.provisionalTranscriptionSegment$);
 
   const transcriber = use(TranscriberContext);
+  useEffect(() => {
+    // A replacement recognizer cannot deliver the old one's pending silence boundary.
+    if (!transcriber.emitter) return;
+    bingoKatakit.completeTurn();
+    if (transcript.provisionalTranscriptionSegment$.get()?.text)
+      bingoKatakit.updateProvisionalTranscriptionSegment({ text: '' });
+  }, [bingoKatakit, transcript, transcriber.emitter]);
   useTranscriberListeners(transcriber, {
     segment: bingoKatakit.ingestTranscriptionSegment,
     turnEnd: bingoKatakit.completeTurn,

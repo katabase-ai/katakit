@@ -3,6 +3,7 @@ import { createTranscriptionDemo } from '../../examples/demos/transcription/src/
 import { GalleryDemo } from './GalleryDemo';
 import { GalleryCaptureControls } from './GalleryCaptureControls';
 import { GalleryMicrophoneIndicator } from './GalleryMicrophoneIndicator';
+import { GalleryTranscriptionModel } from './GalleryTranscriptionModel';
 import { useGallerySpeech } from './GallerySpeechProvider';
 
 const TestTranscript = ({ runtime }: { runtime: ReturnType<typeof createTranscriptionDemo> }) => {
@@ -96,6 +97,7 @@ export const GalleryWelcomeMicrophone = () => {
         All demos in this gallery turn speech into text right in your browser. Your audio data
         always stays on your device.
       </p>
+      <GalleryTranscriptionModel />
       {snapshot?.blocked ? (
         <div className="gallery-capture-controls gallery-welcome-capture-actions">
           <GalleryMicrophoneIndicator recording={false} level={0} />

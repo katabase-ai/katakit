@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { TranscriptionErrorCode } from '@katakit/transcription';
-import type { TranscriptionModelId } from '@katakit/transcription/browser';
+import type { TranscriptionModelId } from './galleryCapture';
 
 /**
  * What a visitor did in the gallery, for a host that measures usage. Events carry catalogued

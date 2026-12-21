@@ -1,11 +1,7 @@
-import type {
-  MicrophoneOptions,
-  MicrophoneTranscriber,
-  TranscriptionModelId,
-} from '@katakit/transcription/browser';
+import type { MicrophoneOptions, MicrophoneTranscriber } from '@katakit/transcription/browser';
 import type { TranscriptionState } from '@katakit/transcription';
 import type { GalleryEvent } from './galleryEvents';
-import type { CaptureOptions } from './galleryCapture';
+import type { CaptureOptions, TranscriptionModelId } from './galleryCapture';
 
 /** Each attachment owns its conversation/runtime; the gallery owns capture and recognition. */
 export type GalleryInputSink = {

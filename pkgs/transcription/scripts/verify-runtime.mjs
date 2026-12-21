@@ -34,7 +34,8 @@ const entry = chunks.find(chunk => chunk.isEntry);
 assert.ok(entry.exports.includes('createMicrophoneStream'));
 assert.ok(entry.exports.includes('moonshine'));
 assert.ok(entry.exports.includes('vosk'));
-assert.ok(chunks.some(chunk => chunk.moduleIds.some(id => id.includes('/vosk-browser/dist/'))));
+const voskSdk = chunks.find(chunk => chunk.moduleIds.some(id => id.includes('/vosk-browser/dist/')));
+assert.ok(voskSdk && !voskSdk.isEntry, 'Vosk must load separately from the adapter catalogue');
 assert.ok(
   chunks.some(
     chunk =>

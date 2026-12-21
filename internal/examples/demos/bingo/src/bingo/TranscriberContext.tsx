@@ -1,7 +1,7 @@
-import { MoonshineEvents } from '@katakit/transcription/adapters/moonshine';
-import { useTranscriber } from '@katakit/transcription/react';
+import type { SpeechEvents } from '../ui/TranscriptionModel';
+import type { useTranscriber } from '@katakit/transcription/react';
 import { createContext } from 'react';
 
-export const TranscriberContext = createContext<ReturnType<typeof useTranscriber<MoonshineEvents>>>(
+export const TranscriberContext = createContext<ReturnType<typeof useTranscriber<SpeechEvents>>>(
   null!
 );

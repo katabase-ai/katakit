@@ -16,7 +16,7 @@ const session = () => {
   const addAudioChunk = vi.fn();
   const start = vi.fn((_signal: AbortSignal) => pending.promise);
   const ready = () => act(async () => pending.resolve({ addAudioChunk }));
-  return { emitter, start, ready, addAudioChunk };
+  return { emitter, start, ready, reject: pending.reject, addAudioChunk };
 };
 
 const segment = { text: 'Hello', startMs: 0, endMs: 500 };
@@ -116,6 +116,14 @@ it('keeps routing PCM to the current session when an obsolete start resolves lat
   await act(async () => send());
   expect(first.addAudioChunk).not.toHaveBeenCalled();
   expect(next.addAudioChunk).toHaveBeenCalledExactlyOnceWith(chunk, 48_000);
+});
+
+it('ignores a download failure after switching to a different model', async () => {
+  const { first, next, replace, result } = streaming();
+  replace();
+  await next.ready();
+  await act(async () => first.reject(new Error('SDK download failed')));
+  expect(result.current.state.status).toBe('active');
 });
 
 it('stops advertising readiness and feeding the old adapter on a key change', async () => {

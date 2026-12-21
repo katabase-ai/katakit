@@ -9,7 +9,10 @@ afterEach(() => {
 // Keep the npm SDK's model, recognizer, and event routing. Only replace its WASM worker.
 const setup = (adapter = vosk()) => {
   const messages = new EventTarget();
-  const postMessage = vi.fn();
+  const loading = Promise.withResolvers<void>();
+  const postMessage = vi.fn(message => {
+    if (message.action === 'load') loading.resolve();
+  });
   vi.stubGlobal(
     'Worker',
     class {
@@ -22,6 +25,7 @@ const setup = (adapter = vosk()) => {
   const session = adapter.create();
   const pending = session.start(controller.signal);
   const ready = async () => {
+    await loading.promise;
     send({ event: 'load', result: true });
     return pending;
   };

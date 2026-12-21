@@ -8,6 +8,7 @@ import { useGallerySpeech } from './GallerySpeechProvider';
 import { GalleryDemoCapture, useGalleryDemoHeader } from './GalleryDemoHeader';
 import { GalleryMicrophoneIndicator } from './GalleryMicrophoneIndicator';
 import { GalleryCaptureControls } from './GalleryCaptureControls';
+import { GalleryTranscriptionModel } from './GalleryTranscriptionModel';
 
 const toGameError = (error: unknown) =>
   error instanceof GalleryModelError
@@ -118,6 +119,7 @@ export const WordRushGalleryDemo = () => {
                   <GalleryCaptureControls
                     action={{ ...action, className: 'gallery-capture-toggle' }}
                   />
+                  <GalleryTranscriptionModel />
                   {action.status && <span role="status">{action.status}</span>}
                 </div>
               </GalleryDemoCapture>

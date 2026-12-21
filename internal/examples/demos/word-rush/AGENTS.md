@@ -26,8 +26,10 @@ endpoint needs text `state`, named `noul` questions, and typed `answers`. Option
 credentials. Vite variables are visible in the browser: use them only locally. A public host
 supplies its own admitted/proxied connection and keeps provider credentials server-side.
 Production hosting must serve cross-origin isolation headers and the speech worker assets;
-Vite sets the headers locally. Opening the standalone app prepares Moonshine Small Streaming;
-**Start round** requests microphone access. Audio stays on the device; finalized text goes to the judge.
+Vite sets the headers locally. Opening the standalone app prepares Moonshine Small Streaming.
+Use **Transcription model** between rounds to choose another Moonshine size or Vosk Small
+US English. Models download on first use. **Start round** requests microphone access.
+Audio stays on the device; finalized text goes to the judge.
 
 ## Organization and ownership
 
@@ -138,7 +140,7 @@ The application/host rendering tests run in the gallery's existing DOM test envi
 round/input/model tests are local and run in an independent copy. They do not prove
 recognition accuracy or model judgment quality.
 
-Manually start/cancel setup, deny microphone permission, play a timed and an untimed round,
+Manually start/cancel setup, deny microphone permission, switch engines between a timed and an untimed round,
 remove an answer while judging is pending, retry a failed batch, and navigate away during
 setup/capture. Check stop/drain behavior, narrow layouts, and keyboard access in a browser
 with real microphone/model connections. Report those checks separately from synthetic tests.

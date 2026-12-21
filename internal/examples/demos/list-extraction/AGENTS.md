@@ -11,11 +11,14 @@ For standalone inference, put `VITE_EXTRACTION_ENDPOINT` and `VITE_EXTRACTION_CR
 an ignored `.env.local`. The endpoint needs browser CORS, chat completions, and JSON-schema
 output. The default model is `z-ai/glm-5.3`. Vite variables are browser-visible; only use
 personal credentials with the local host. Public hosts supply `connect` for admission and
-transport. Without inference, local dictation and **Try sample** still work. **Prepare dictation**
-loads Moonshine Small Streaming; **Start** requests microphone access. Trying the sample requires
+transport. Without inference, local dictation and **Try sample** still work. Choose a
+**Transcription model** before **Prepare dictation** or while paused. Moonshine Small
+Streaming is the default; other Moonshine sizes and Vosk Small US English are available.
+**Start** requests microphone access. Trying the sample requires
 neither. Vite bundles the transcription package's worker and sets local isolation headers.
 Serve the built app over HTTPS with document COOP `same-origin` and document/worker COEP
-`require-corp`. The worker loads the SDK from jsDelivr and downloads the English model on first use.
+`require-corp`. Moonshine loads its SDK from jsDelivr. Vosk's SDK is bundled separately.
+Both download the selected English model on first use.
 
 ## Code organization and feature behavior
 
@@ -78,7 +81,7 @@ Run `pnpm -F @katakit/demo-list-extraction test:ci`,
 source integrity, replay, cancellation/late responses, terminal failures, and source/model
 changes. They do not establish recognition accuracy, provider latency, or live permissions.
 
-Manually dictate unrelated commitments, proposals, and decisions; stop and extract multiple
+Manually dictate unrelated commitments, proposals, and decisions with both engines; stop and extract multiple
 lists, inspect evidence and quote mode, edit/remove/undo/copy results, and navigate away during
 admission or extraction. Repeat with denied microphone, unavailable inference, and exhausted
 allowance. Verify that none silently starts or resumes inference; check the narrow layout and

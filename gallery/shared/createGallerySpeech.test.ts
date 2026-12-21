@@ -1,11 +1,11 @@
 import { expect, test, vi } from 'vitest';
-import type { MicrophoneOptions } from '@katakit/transcription/browser';
+import type { CaptureOptions } from './galleryCapture';
 import { createGallerySpeech } from './createGallerySpeech';
 
 const fixture = () => {
   const events: string[] = [];
   const inputs: {
-    callbacks: MicrophoneOptions;
+    callbacks: CaptureOptions;
     sourceId?: string;
     disposed: boolean;
     tail?: Promise<void>;
@@ -246,7 +246,7 @@ test('downloads without a demo attachment or microphone start, then retains the 
 test('reports load, microphone, and recording outcomes to the host without recognized text', async () => {
   const reported: Record<string, unknown>[] = [];
   let demoId = 'bingo';
-  let callbacks: MicrophoneOptions | undefined;
+  let callbacks: CaptureOptions | undefined;
   let sourceId: string | undefined;
   const owner = createGallerySpeech({
     onEvent: event => reported.push(event),

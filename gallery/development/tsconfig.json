@@ -5,7 +5,8 @@
       "@katakit/transcription/react": ["../../pkgs/transcription/dist/react.d.ts"],
       "@katakit/transcription/adapters/moonshine": [
         "../../pkgs/transcription/dist/adapters/moonshine.d.ts"
-      ]
+      ],
+      "@katakit/transcription/adapters/vosk": ["../../pkgs/transcription/dist/adapters/vosk.d.ts"]
     }
   },
   "include": ["*.tsx"]

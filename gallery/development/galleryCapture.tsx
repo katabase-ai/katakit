@@ -1,5 +1,4 @@
 import { useEffect, type ReactNode } from 'react';
-import { moonshine, type MoonshineModelArch } from '@katakit/transcription/adapters/moonshine';
 import {
   type TranscriberState,
   useMicrophone,
@@ -8,12 +7,12 @@ import {
   useTranscriberListeners,
 } from '@katakit/transcription/react';
 import type { CaptureOptions } from '../shared/galleryCapture';
-import { models } from '../../internal/examples/demos/transcription/src/transcription/models';
+import {
+  transcriptionModels,
+  type TranscriptionModel,
+} from '../../internal/examples/demos/transcription/src/ui/TranscriptionModel';
 
-export const transcriptionModels = Object.entries(models).map(([arch, label]) => ({
-  id: `moonshine-${arch}`,
-  label,
-}));
+export { transcriptionModels };
 type Microphone = ReturnType<typeof useMicrophone>;
 type CaptureError = NonNullable<Parameters<NonNullable<CaptureOptions['onState']>>[0]['error']>;
 
@@ -23,10 +22,8 @@ export const createGalleryCapture = (
   options: CaptureOptions,
   render: (engine: ReactNode) => void
 ) => {
-  const arch = (Object.keys(models) as MoonshineModelArch[]).find(
-    arch => `moonshine-${arch}` === options.model
-  );
-  if (!arch) throw new Error(`Unknown streaming model: ${options.model}`);
+  const model = transcriptionModels.find(choice => choice.id === options.model);
+  if (!model) throw new Error(`Unknown streaming model: ${options.model}`);
   let ready: ReturnType<typeof Promise.withResolvers<void>> | undefined;
   let microphone: Microphone | undefined;
   let sourceId: string | undefined;
@@ -53,7 +50,8 @@ export const createGalleryCapture = (
       phase?.({ phase: 'loading' });
       render(
         <StreamingEngine
-          arch={arch}
+          key={model.id}
+          model={model}
           bind={current => {
             microphone = current;
           }}
@@ -125,7 +123,7 @@ export const createGalleryCapture = (
 };
 
 const StreamingEngine = ({
-  arch,
+  model,
   bind,
   onState,
   onError,
@@ -134,7 +132,7 @@ const StreamingEngine = ({
   onTurnEnd,
   onDraft,
 }: {
-  arch: MoonshineModelArch;
+  model: TranscriptionModel;
   bind: (microphone: Microphone) => void;
   onState: (state: TranscriberState) => void;
   onError: (reason: Error) => void;
@@ -146,7 +144,7 @@ const StreamingEngine = ({
   const microphone = useMicrophone();
   const level = useMicrophoneLevel(microphone);
   const transcriber = useTranscriber({
-    adapter: moonshine({ arch }),
+    adapter: model.adapter(),
     input: microphone,
     sampleRate: microphone.sampleRate,
   });

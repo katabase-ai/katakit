@@ -10,6 +10,7 @@ import { GalleryDemoCapture } from './GalleryDemoHeader';
 import { useGalleryEvents } from './galleryEvents';
 import { useGallerySpeech } from './GallerySpeechProvider';
 import { GalleryMicrophoneIndicator } from './GalleryMicrophoneIndicator';
+import { GalleryTranscriptionModel } from './GalleryTranscriptionModel';
 import { GalleryTermsContext } from './GalleryTermsContext';
 import { galleryTermsNotice, useGalleryConsent } from './GalleryConsentProvider';
 import './galleryCaptureControls.css';
@@ -210,6 +211,7 @@ const SpeechCaptureControls = ({
                     ? 'Try again'
                     : 'Start'}
           </CaptureButton>
+          <GalleryTranscriptionModel />
         </div>
       </GalleryDemoCapture>
       {children}

@@ -73,6 +73,42 @@ test('spoken colors record misses and matches; the complete history restores the
   running.stop();
 });
 
+test('a multiword draft and its Vosk word finals score each answer only once', async () => {
+  vi.useFakeTimers();
+  const running = create().start();
+  const speech = running.getMethods(TranscriptIngestionPlugin);
+  const history = running.getObservables(EventLogPlugin).events$;
+  const answers = () =>
+    history
+      .getAll()
+      .filter(event => event.type === 'targetMatched' || event.type === 'targetMissed');
+  const words = ['red', 'green', 'blue'];
+  speech.updateProvisionalTranscriptionSegment({ text: words.join(' '), speaker: 'microphone' });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(answers()).toHaveLength(3);
+  for (const [index, text] of words.entries()) {
+    speech.ingestTranscriptionSegment({
+      id: `${index}`,
+      text,
+      speaker: 'microphone',
+      startMs: 100 * index,
+      endMs: 100 * (index + 1),
+    });
+  }
+  await vi.advanceTimersByTimeAsync(0);
+  expect(answers()).toHaveLength(3);
+  speech.ingestTranscriptionSegment({
+    id: 'next',
+    text: 'red',
+    speaker: 'microphone',
+    startMs: 500,
+    endMs: 600,
+  });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(answers()).toHaveLength(4);
+  running.stop();
+});
+
 test('ending capture early records the reason once and shutdown cancels the deadline', () => {
   vi.useFakeTimers();
   const running = create().start();

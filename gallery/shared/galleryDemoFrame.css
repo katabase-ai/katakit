@@ -102,8 +102,24 @@
   gap: var(--gallery-capture-gap);
 }
 .katakit-gallery .gallery-demo-header-controls .gallery-capture-action {
-  max-width: none;
+  max-width: 100%;
   margin: 0;
+}
+.katakit-gallery .gallery-transcription-model {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  max-width: 100%;
+  font: 400 0.875rem/1.5 var(--font-body, system-ui, sans-serif);
+  color: var(--color-muted);
+}
+.katakit-gallery .gallery-transcription-model select {
+  min-width: 0;
+  font: inherit;
+}
+.katakit-gallery .gallery-microphone-test .gallery-transcription-model {
+  margin-block: 16px;
 }
 .katakit-gallery .gallery-capture-action [role='status'] {
   /* Setup messages follow the action so Start stays anchored to the left edge. */
@@ -121,6 +137,9 @@
 @media (min-width: 651px) and (pointer: fine) {
   .katakit-gallery .gallery-demo-header-controls .gallery-capture-toggle {
     min-width: 5rem;
+    min-height: 36px;
+  }
+  .katakit-gallery .gallery-demo-header-controls .gallery-transcription-model select {
     min-height: 36px;
   }
   .katakit-gallery .gallery-demo-header-controls .gallery-microphone-indicator {
@@ -180,6 +199,9 @@
   /* The title keeps the full width; Start takes its own row under the badges. */
   .katakit-gallery .gallery-demo-header-controls {
     grid-row: 4;
+  }
+  .katakit-gallery .gallery-capture-action > .gallery-transcription-model {
+    order: 3;
   }
   .katakit-gallery .gallery-demo-header-badge {
     grid-column: 1 / -1;
