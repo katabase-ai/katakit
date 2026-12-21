@@ -14,6 +14,19 @@ export default defineConfig(({ mode, command }) => {
   }
   const useWorkspaceDemos = command === 'serve' || mode === 'pr-preview';
   return {
+    // Let the workspace resolver choose the demo packages. Vite's dependency scan can
+    // otherwise cache the pinned npm React build, which lacks the editable demo widgets.
+    optimizeDeps:
+      useWorkspaceDemos && developmentKatakitPlugin
+        ? {
+            exclude: [
+              '@katakit/react',
+              '@katakit/core',
+              '@katakit/transcript-ingestion',
+              '@katakit/transcription',
+            ],
+          }
+        : undefined,
     plugins: [
       useWorkspaceDemos && developmentKatakitPlugin,
       {

@@ -3,6 +3,7 @@ import { createTranscriptionDemo } from '../../examples/demos/transcription/src/
 import { createNotesDemo } from '../../examples/demos/notes/src/createNotesDemo';
 import {
   transcriptionDemoDetails,
+  sideBySideDemoDetails,
   bingoDemoDetails,
   notesDemoDetails,
   colorClashDemoDetails,
@@ -11,6 +12,7 @@ import {
 } from './galleryDemoDetails';
 import {
   transcriptionGalleryDemo,
+  sideBySideGalleryDemo,
   bingoGalleryDemo,
   notesGalleryDemo,
   colorClashGalleryDemo,
@@ -21,6 +23,7 @@ import {
 afterEach(() => vi.useRealTimers());
 
 test('each named loader carries its matching metadata independent of catalogue position', () => {
+  expect(sideBySideGalleryDemo?.load).toBe(sideBySideDemoDetails?.load);
   for (const [entry, details] of [
     [transcriptionGalleryDemo, transcriptionDemoDetails],
     [bingoGalleryDemo, bingoDemoDetails],

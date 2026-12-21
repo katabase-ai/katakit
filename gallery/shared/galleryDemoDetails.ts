@@ -1,3 +1,5 @@
+import { loadComparison } from './comparisonLoader';
+
 /**
  * Requirements for the current microphone/text demos, not connection readiness or active capture.
  * Remote inference explicitly declares text processing; it never implies sending microphone audio.
@@ -61,6 +63,19 @@ export const transcriptionDemoDetails = {
     default: (await import('./TranscriptionGalleryDemo')).TranscriptionGalleryDemo,
   }),
 } as const satisfies GalleryDemoMetadata;
+export const sideBySideDemoDetails =
+  loadComparison &&
+  ({
+    id: 'side-by-side-transcription',
+    sourcePath: 'internal/examples/demos/transcription',
+    title: 'Side-by-side transcription',
+    section: 'Basics',
+    description:
+      'Say a sentence once. Compare how two models transcribe the same audio, from the first draft to the finished turn.',
+    requiredCapabilities: { microphone: true, localTranscription: { audio: 'device' } },
+    tags: ['transcription'],
+    load: loadComparison,
+  } as const satisfies GalleryDemoMetadata);
 export const bingoDemoDetails = {
   id: 'bingo',
   sourcePath: 'examples/demos/bingo',
@@ -133,11 +148,12 @@ export const listExtractionDemoDetails = {
 } as const satisfies GalleryDemoMetadata;
 
 /** Ordered directory for gallery hosts; the named loaders do not depend on these positions. */
-export const galleryDemoDetails = [
+export const galleryDemoDetails = /* @__PURE__ */ [
   transcriptionDemoDetails,
+  sideBySideDemoDetails,
   bingoDemoDetails,
   colorClashDemoDetails,
   wordRushDemoDetails,
   notesDemoDetails,
   listExtractionDemoDetails,
-] as const satisfies readonly GalleryDemoMetadata[];
+].filter(entry => entry !== undefined) satisfies readonly GalleryDemoMetadata[];

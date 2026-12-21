@@ -1,5 +1,8 @@
 import { createRoot } from 'react-dom/client';
-import { Transcription } from './transcription/transcription';
+import { SideBySideTranscription, Transcription } from './transcription/transcription';
 import './standalone.css';
 
-createRoot(document.getElementById('root')!).render(<Transcription />);
+const root = document.getElementById('root')!;
+createRoot(root).render(
+  root.hasAttribute('data-comparison') ? <SideBySideTranscription /> : <Transcription />
+);
