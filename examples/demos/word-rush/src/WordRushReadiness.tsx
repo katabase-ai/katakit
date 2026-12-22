@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { WordRushRequestError, type WordRushConnection } from './wordRushModel';
 import type { WordRushSession } from './word-rush/session';
-import type { TranscriptionState } from '@katakit/transcription';
 
 /** The host owns capture and exposes explicit, cancellable operations. */
 export type WordRushCapture = {
-  state: TranscriptionState;
+  state: {
+    phase: string;
+    progress?: number;
+    error?: { code?: string; message: string };
+  };
   start: (signal: AbortSignal) => Promise<boolean>;
-  stop: () => Promise<unknown>;
-  isListening: () => boolean;
+  stop: () => void | Promise<unknown>;
+  isListening?: () => boolean;
   disabled?: boolean;
 };
 
@@ -107,7 +110,7 @@ export const WordRushReadiness = ({
         }
         controller.signal.throwIfAborted();
         if (visit.signal.aborted) return;
-        if (!capture.isListening())
+        if (capture.isListening && !capture.isListening())
           throw new WordRushRequestError('The microphone stopped during setup. Try again.');
         prepared = true;
         setReady({

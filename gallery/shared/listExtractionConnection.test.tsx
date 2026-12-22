@@ -1,5 +1,4 @@
 // @vitest-environment happy-dom
-import { completeTestTurn } from './completeTestTurn';
 import { StrictMode } from 'react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -25,17 +24,12 @@ const create = () => {
   return runtime;
 };
 const turn = (runtime: ListExtractionRuntime, text = 'I will email Sam tomorrow.') => {
-  vi.useFakeTimers();
   runtime.ingestSegment({ id: crypto.randomUUID(), sourceId: 'mic', text });
-  completeTestTurn(runtime);
-  vi.useRealTimers();
+  runtime.completeTurn();
 };
 const transcriptRows = () => {
   const transcript = screen.getByRole('complementary', { name: 'Transcript' });
-  // Editable demos use the shadow widget; public copies still use the local
-  // renderer until their pinned @katakit/react release includes the widget.
-  const content =
-    transcript.querySelector('[data-katakit-transcript-turns]')?.shadowRoot ?? transcript;
+  const content = transcript.querySelector('[data-katakit-transcript-turns]')!.shadowRoot!;
   return [...content.querySelectorAll('article')];
 };
 const connection = (

@@ -53,6 +53,10 @@ const fixture = t => {
       '@katakit/demo-side-by-side-transcription',
     ],
     ['examples/demos/bingo', '@katakit/public-demo-bingo'],
+    [
+      'examples/demos/side-by-side-transcription',
+      '@katakit/public-demo-side-by-side-transcription',
+    ],
     ['gallery', '@katakit/gallery'],
     ['examples/starters/react-web', '@katakit/react-starter'],
   ]) {
@@ -70,10 +74,9 @@ const fixture = t => {
     write(`${path}/src/main.ts`, 'export const value = 1;');
   }
   write('gallery/shared/view.ts', "import '../../examples/demos/bingo/src/main';");
-  write('gallery/shared/dev-view.ts', "import '../../internal/examples/demos/bingo/src/main';");
   write(
-    'gallery/development/comparison.ts',
-    "import '../../internal/examples/demos/side-by-side-transcription/src/main';"
+    'gallery/shared/comparison.ts',
+    "import '../../examples/demos/side-by-side-transcription/src/main';"
   );
   write('gallery/shared/style.css', "@import '../../internal/site-ui/components.css';");
   return { root, write, manifest };
@@ -199,13 +202,23 @@ test('gallery composition does not allow arbitrary repository imports', t =>
     ({ write }) => write('gallery/shared/view.ts', "import '../../pkgs/core/src/index';"),
     /escapes its gallery directory/
   ));
-test('the portable gallery cannot depend on the unpublished comparison demo', t =>
+test('the gallery must reach editable demos through its development resolver', t =>
   rejects(
     t,
     ({ write }) =>
       write(
         'gallery/shared/view.ts',
         "import '../../internal/examples/demos/side-by-side-transcription/src/main';"
+      ),
+    /escapes its gallery directory/
+  ));
+test('the gallery cannot import comparison files outside the copied source', t =>
+  rejects(
+    t,
+    ({ write }) =>
+      write(
+        'gallery/shared/view.ts',
+        "import '../../examples/demos/side-by-side-transcription/tests/helper';"
       ),
     /escapes its gallery directory/
   ));

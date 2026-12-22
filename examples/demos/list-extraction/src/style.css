@@ -289,7 +289,6 @@
   padding-bottom: 0.75rem;
   border-bottom: 1px solid var(--color-rule, currentColor);
 }
-.list-extraction .extraction-transcript .transcript-entry p { overflow-wrap: anywhere; }
 .list-extraction .extraction-copy {
   margin-top: 1rem;
 }
@@ -317,7 +316,7 @@
     position: static;
     height: auto;
   }
-  .list-extraction .transcript-entries {
+  .list-extraction [data-katakit-transcript-turns] {
     flex: auto;
     overflow-y: visible;
   }

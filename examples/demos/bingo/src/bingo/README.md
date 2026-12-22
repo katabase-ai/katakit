@@ -6,7 +6,7 @@ published as a standalone package.
 
 One Katakit runtime is one round. Its first event, `gameStarted({ squares })`, records
 one 25-phrase layout in row-major order. A live final
-utterance can produce `squareSpoken({ index })` for each newly heard phrase.
+segment can produce `squareSpoken({ index })` for each newly heard phrase.
 A click records `squareManuallyChanged({ index, marked })`. A manual mark wins
 over speech, including when someone later says a phrase the player unmarked.
 Wins and counts are calculated; they are not additional events.

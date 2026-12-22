@@ -1,5 +1,3 @@
-import { loadComparison } from './comparisonLoader';
-
 /**
  * Requirements for the current microphone/text demos, not connection readiness or active capture.
  * Remote inference explicitly declares text processing; it never implies sending microphone audio.
@@ -63,19 +61,20 @@ export const transcriptionDemoDetails = {
     default: (await import('./TranscriptionGalleryDemo')).TranscriptionGalleryDemo,
   }),
 } as const satisfies GalleryDemoMetadata;
-export const sideBySideDemoDetails =
-  loadComparison &&
-  ({
-    id: 'side-by-side-transcription',
-    sourcePath: 'internal/examples/demos/side-by-side-transcription',
-    title: 'Side-by-side transcription',
-    section: 'Basics',
-    description:
-      'Say a sentence once. Compare how two models transcribe the same audio, from the first draft to the finished turn.',
-    requiredCapabilities: { microphone: true, localTranscription: { audio: 'device' } },
-    tags: ['transcription'],
-    load: loadComparison,
-  } as const satisfies GalleryDemoMetadata);
+export const sideBySideDemoDetails = {
+  id: 'side-by-side-transcription',
+  sourcePath: 'examples/demos/side-by-side-transcription',
+  copyDirectory: 'side-by-side-transcription',
+  title: 'Side-by-side transcription',
+  section: 'Basics',
+  description:
+    'Say a sentence once. Compare how two models transcribe the same audio, from the first draft to the finished turn.',
+  requiredCapabilities: { microphone: true, localTranscription: { audio: 'device' } },
+  tags: ['transcription'],
+  load: async () => ({
+    default: (await import('./SideBySideGalleryDemo')).SideBySideGalleryDemo,
+  }),
+} as const satisfies GalleryDemoMetadata;
 export const bingoDemoDetails = {
   id: 'bingo',
   sourcePath: 'examples/demos/bingo',
@@ -156,4 +155,4 @@ export const galleryDemoDetails = /* @__PURE__ */ [
   wordRushDemoDetails,
   notesDemoDetails,
   listExtractionDemoDetails,
-].filter(entry => entry !== undefined) satisfies readonly GalleryDemoMetadata[];
+] satisfies readonly GalleryDemoMetadata[];

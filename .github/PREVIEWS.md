@@ -72,8 +72,8 @@ update docs aliases and named gallery Previews independently of these default de
 
 The gallery's `public/_headers` is copied into its output by Vite. Cloudflare
 applies COOP/COEP to the document and runtime assets so Moonshine can use shared
-memory, matching the local server's isolation settings. Keep the generated
-`transcription-assets/` files with the gallery when deploying it.
+memory, matching the local server's isolation settings. Deploy the bundled Moonshine
+worker and Vosk SDK with the rest of `dist/client/assets/`.
 
 ## Managed inference for every gallery PR preview
 

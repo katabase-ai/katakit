@@ -5,7 +5,7 @@ import { combineLatest, map, shareReplay, Subject, takeUntil } from 'rxjs';
 
 /**
  * Create one transcript session for the standalone page or a gallery visit.
- * The input adapter owns ingestion's event log and turn timer. This factory combines its
+ * The input adapter owns ingestion's event log. This factory combines its
  * completed, pending, and provisional projections into state$.
  * Callers feed recognition callbacks through the returned methods and stop/drain capture
  * before closing the session, which stops Katakit. Restoring typed history starts neither capture
@@ -15,14 +15,17 @@ export const createTranscriptionDemo = ({
   initialEvents = [],
 }: { initialEvents?: readonly TranscriptIngestionEvent[] } = {}) => {
   const input = createTranscriptInput(initialEvents);
-  const { collectedConversationTurns$, pendingConversationTurn$, provisionalUtterance$ } =
-    input.views;
+  const {
+    collectedConversationTurns$,
+    pendingConversationTurn$,
+    provisionalTranscriptionSegment$,
+  } = input.views;
   const closed = new Subject<void>();
   const state$ = property(
     combineLatest([
       collectedConversationTurns$,
       pendingConversationTurn$,
-      provisionalUtterance$,
+      provisionalTranscriptionSegment$,
     ]).pipe(
       map(([completedTurns, currentTurn, provisional]) => ({
         completedTurns,
@@ -35,6 +38,7 @@ export const createTranscriptionDemo = ({
   );
   return {
     ingestSegment: input.ingestSegment,
+    completeTurn: input.completeTurn,
     updateProvisional: input.updateProvisional,
     flush: input.flush,
     state$,

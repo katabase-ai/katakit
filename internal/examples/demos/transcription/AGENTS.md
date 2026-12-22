@@ -43,8 +43,7 @@ finishes the turn. Change models between recordings without resetting the transc
 - `src/transcription/transcription.tsx` owns the standalone runtime, microphone,
   model selection, and controls. Gallery hosts use the view and runtime modules directly.
 - `src/transcription/TranscriptView.tsx` subscribes to runtime state and owns the page framing.
-  It passes plain props to the `@katakit/react` Transcript Turns widget. The public
-  standalone copy keeps its earlier renderer until its pinned npm version includes the widget.
+  It passes plain props to the `@katakit/react` Transcript Turns widget.
 - `src/transcription/transcriptInput.ts` adapts recognition callbacks to transcript ingestion,
   including source IDs, duplicate filtering, and turn boundaries.
 - `src/transcription/createTranscriptionDemo.ts` combines ingestion projections into read-only

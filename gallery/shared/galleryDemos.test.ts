@@ -22,12 +22,13 @@ import {
 
 afterEach(() => vi.useRealTimers());
 
-test.runIf(sideBySideDemoDetails)('the comparison has its own source and catalogue entry', () => {
+test('the comparison has its own public source and catalogue entry', () => {
   expect(sideBySideGalleryDemo).toMatchObject({
     id: 'side-by-side-transcription',
     section: 'Basics',
-    sourcePath: 'internal/examples/demos/side-by-side-transcription',
-    load: sideBySideDemoDetails?.load,
+    sourcePath: 'examples/demos/side-by-side-transcription',
+    copyDirectory: 'side-by-side-transcription',
+    load: sideBySideDemoDetails.load,
   });
 });
 

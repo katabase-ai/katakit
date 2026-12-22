@@ -37,10 +37,8 @@ const setup = (
     runtime,
     ...runtime,
     turn: (text: string, id: string = crypto.randomUUID()) => {
-      vi.useFakeTimers();
       input.ingestSegment({ sourceId: 'test', id, text });
-      vi.advanceTimersByTime(1400);
-      vi.useRealTimers();
+      input.completeTurn();
     },
     close: runtime.close,
   };
@@ -97,7 +95,7 @@ describe('structured notes', () => {
     expect(vi.getTimerCount()).toBe(0);
     expect(demo.pendingTurns$.get()).toMatchObject([{ text: 'The final thought.' }]);
     expect(demo.events$.getAll().map(event => event.type)).toEqual([
-      'utteranceAdded',
+      'transcriptionSegmentAdded',
       'conversationTurnAdded',
     ]);
     const replay = createNotesDemo({
@@ -142,6 +140,29 @@ describe('structured notes', () => {
     expect(() =>
       createNotesDemo({ initialEvents: [{ type: 'notesUpdated', notes: [], cursor: -1 }] })
     ).toThrow(v.ValiError);
+  });
+
+  it('restores pre-rename ingestion histories without losing recognized or provisional input', () => {
+    const runtime = createNotesDemo({
+      initialEvents: [
+        { type: 'provisionalUtteranceAdded', text: 'Working', speaker: 'input' },
+        {
+          type: 'utteranceAdded',
+          id: '["mic","one"]',
+          speaker: 'mic',
+          text: 'First thought',
+          startMs: 0,
+          endMs: 120,
+        },
+      ],
+    });
+    expect(runtime.events$.getAll().map(event => event.type)).toEqual([
+      'provisionalTranscriptionSegmentAdded',
+      'transcriptionSegmentAdded',
+    ]);
+    expect(runtime.transcript.currentTurn$).toBeDefined();
+    runtime.close();
+    expect(runtime.pendingTurns$.get()).toMatchObject([{ text: 'First thought' }]);
   });
 
   it('replays accepted outlines, corrections and clears without generating IDs or model calls', async () => {
@@ -307,7 +328,8 @@ describe('structured notes', () => {
       .mockRejectedValue(new NotesRequestError('Busy', { retryAfterMs: 5_000, retryLimit: 1 }));
     const demo = setup(request);
     demo.ingestSegment({ id: 'one', sourceId: 'test', text: 'A useful idea' });
-    await vi.advanceTimersByTimeAsync(1400);
+    demo.completeTurn();
+    await vi.advanceTimersByTimeAsync(0);
     expect(demo.request$.get().status).toBe('waiting');
 
     if (action === 'clear') demo.methods.clear();
@@ -331,11 +353,13 @@ describe('structured notes', () => {
       .mockResolvedValueOnce(completion({ additions: [{ text: 'Second note' }], rewords: [] }));
     const demo = setup(request);
     demo.ingestSegment({ sourceId: 'test', id: 'first', text: 'First thought' });
-    await vi.advanceTimersByTimeAsync(1420);
+    demo.completeTurn();
+    await vi.advanceTimersByTimeAsync(20);
     expect(request).toHaveBeenCalledTimes(2);
     expect(demo.cursor$.get()).toBe(1);
     demo.ingestSegment({ sourceId: 'test', id: 'second', text: 'Second thought' });
-    await vi.advanceTimersByTimeAsync(1420);
+    demo.completeTurn();
+    await vi.advanceTimersByTimeAsync(20);
     expect(request).toHaveBeenCalledTimes(4);
     expect(demo.outline$.get().map(note => note.text)).toEqual(['First note', 'Second note']);
     expect(demo.cursor$.get()).toBe(2);

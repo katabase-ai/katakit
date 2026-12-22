@@ -1,5 +1,4 @@
 // @vitest-environment happy-dom
-import { completeTestTurn } from './completeTestTurn';
 import { StrictMode } from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -22,10 +21,8 @@ const connection = (requestCompletion: NotesConnection['requestCompletion']): No
   requestCompletion,
 });
 const turn = (runtime: ReturnType<typeof createNotesDemo>, text: string) => {
-  vi.useFakeTimers();
   runtime.ingestSegment({ id: crypto.randomUUID(), sourceId: 'microphone', text });
-  completeTestTurn(runtime);
-  vi.useRealTimers();
+  runtime.completeTurn();
 };
 afterEach(cleanup);
 
@@ -54,10 +51,7 @@ test('focused views switch runtimes immediately and provisional input only updat
   controls.mockClear();
   act(() => first.updateProvisional('A developing thought'));
   const transcriptText = () =>
-    (
-      view.container.querySelector('[data-katakit-transcript-turns]')?.shadowRoot ??
-      screen.getByLabelText('Transcript')
-    ).textContent;
+    view.container.querySelector('[data-katakit-transcript-turns]')!.shadowRoot!.textContent;
   expect(transcriptText()).toContain('A developing thought');
   expect(controls).not.toHaveBeenCalled();
   view.rerender(<NotesDemo runtime={second} renderModelControls={controls} />);

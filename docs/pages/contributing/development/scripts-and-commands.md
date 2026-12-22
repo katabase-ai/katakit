@@ -51,6 +51,7 @@ Those checks install the public copies' declared npm dependencies. See
 CI runs both kinds of standalone checks in addition to the structural checks in lint.
 The structural checker examines manifests and
 literal module/CSS imports; it is not a complete module resolver and does not evaluate computed
-asset paths. Copy builds and the HTTP worklet/isolation checks exercise those distributions.
+asset paths. Demo and gallery copy checks serve the built Moonshine worker and Vosk SDK
+over HTTP and verify document isolation headers.
 Microphone/model behavior and native platform interaction still require the selected example's
 manual checks. Report automated and manual evidence separately.

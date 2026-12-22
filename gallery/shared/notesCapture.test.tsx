@@ -1,5 +1,4 @@
 // @vitest-environment happy-dom
-import { completeTestTurn } from './completeTestTurn';
 import { StrictMode } from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -52,7 +51,7 @@ test('pause preserves delivered speech and completes delayed notes in the same m
     });
     await act(async () => {
       runtime.ingestSegment({ sourceId: 'mic', id: 'first', text: 'First thought' });
-      completeTestTurn(runtime);
+      runtime.completeTurn();
     });
     expect(request).toHaveBeenCalledOnce();
     act(() => {
@@ -62,15 +61,14 @@ test('pause preserves delivered speech and completes delayed notes in the same m
     });
     expect(request.mock.calls[0]![0].signal.aborted).toBe(false);
     await act(async () => {
-      completeTestTurn(runtime);
+      runtime.completeTurn();
     });
     expect(runtime.pendingTurns$.get().map(turn => turn.text)).toEqual([
       'First thought',
       'Last delivered thought',
     ]);
-    const transcriptText = (
-      view.container.querySelector('[data-katakit-transcript-turns]')?.shadowRoot ?? transcript
-    ).textContent;
+    const transcriptText = transcript.querySelector('[data-katakit-transcript-turns]')!.shadowRoot!
+      .textContent;
     expect(transcriptText).toContain('First thought');
     expect(transcriptText).toContain('Last delivered thought');
     expect(request).toHaveBeenCalledOnce();
