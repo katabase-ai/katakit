@@ -52,13 +52,13 @@ try {
     `
     import assert from 'node:assert/strict';
     import '@katakit/transcription';
-    import { createMicrophoneStream } from '@katakit/transcription/browser';
+    import { createMicrophoneStream, createCameraStream } from '@katakit/transcription/browser';
     import { moonshine } from '@katakit/transcription/adapters/moonshine';
     import { vosk } from '@katakit/transcription/adapters/vosk';
     import { useMicrophone, useMicrophoneLevel, useTranscriber } from '@katakit/transcription/react';
     assert.equal(typeof moonshine({ arch: 'small' }).create().start, 'function');
     assert.equal(typeof vosk().create().start, 'function');
-    for (const fn of [createMicrophoneStream, useMicrophone, useMicrophoneLevel, useTranscriber])
+    for (const fn of [createMicrophoneStream, createCameraStream, useMicrophone, useMicrophoneLevel, useTranscriber])
       assert.equal(typeof fn, 'function');
   `
   );
@@ -74,10 +74,13 @@ try {
   await writeFile(
     join(fixture, 'browser.ts'),
     `
-    import { createMicrophoneStream } from '@katakit/transcription/browser';
+    import { createMicrophoneStream, createCameraStream } from '@katakit/transcription/browser';
     import { moonshine } from '@katakit/transcription/adapters/moonshine';
     import { vosk } from '@katakit/transcription/adapters/vosk';
     import { useTranscriber } from '@katakit/transcription/react';
+    const camera = await createCameraStream();
+    const frames: ReadableStream<VideoFrame> = camera.getStream();
+    camera.stop();
     const input = await createMicrophoneStream();
     const { emitter } = useTranscriber({ adapter: moonshine({ arch: 'small', turnSilenceMs: 500 }), input, sampleRate: input.sampleRate });
     emitter?.on('segment', ({ text }) => text.toUpperCase());

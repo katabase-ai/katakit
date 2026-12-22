@@ -4,6 +4,7 @@
 
 - `@katakit/transcription` exports the `TranscriberAdapter`, `TranscriberEvents`, and `LoadingEventData` types.
 - `@katakit/transcription/browser` exports `createMicrophoneStream`. Call it from a user action to request microphone access and receive `{ getStream, sampleRate, getLevel, stop }`. Call `getStream()` once per consumer.
+- The same browser entry point exports [`createCameraStream`](../../docs/pages/reference/transcription/create-camera-stream.md) for gesture or pose detection. Each `getStream()` returns an independent `ReadableStream<VideoFrame>`. Close each frame after processing and call `stop()` to release the camera.
 - `@katakit/transcription/adapters/moonshine` exports `moonshine({ arch })`. Its browser worker loads the Moonshine WASM SDK from jsDelivr and downloads the selected English model on first use. Audio is processed locally.
 - `@katakit/transcription/adapters/vosk` exports `vosk()`. Starting a session loads the browser SDK on demand and downloads Vosk Small US English from `ccoreilly.github.io` on first use. The worker runs locally and reports a timed segment for each final word.
 - `@katakit/transcription/react` exports `useMicrophone`, `MicrophoneContext`, `useMicrophoneLevel`, `useTranscriber`, `useTranscriberListeners`, and the `TranscriberState` type. React is an optional peer.

@@ -267,6 +267,10 @@
           {
             "label": "vosk",
             "slug": "reference/transcription/vosk"
+          },
+          {
+            "label": "createCameraStream",
+            "slug": "reference/transcription/create-camera-stream"
           }
         ]
       }

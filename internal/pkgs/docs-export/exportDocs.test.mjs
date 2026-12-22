@@ -93,6 +93,7 @@ test('export contains authored pages but no generated API pages or files', async
         .map(page => page.sourcePath)
         .toSorted(),
       [
+        'docs/pages/reference/transcription/create-camera-stream.md',
         'docs/pages/reference/transcription/create-microphone-stream.md',
         'docs/pages/reference/transcription/moonshine.md',
         'docs/pages/reference/transcription/transcriber-adapter.md',
@@ -152,11 +153,11 @@ test('export contains authored pages but no generated API pages or files', async
         .find(entry => entry.package === '@katakit/core')
         ?.symbols.includes('KatakitConfig')
     );
-    assert.ok(
-      manifest.packages
-        .find(entry => entry.package === '@katakit/transcription' && entry.subpath === './browser')
-        ?.symbols.includes('createMicrophoneStream')
+    const browser = manifest.packages.find(
+      entry => entry.package === '@katakit/transcription' && entry.subpath === './browser'
     );
+    assert.ok(browser?.symbols.includes('createMicrophoneStream'));
+    assert.ok(browser?.symbols.includes('createCameraStream'));
     assert.ok(
       manifest.packages
         .find(
