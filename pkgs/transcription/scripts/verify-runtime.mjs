@@ -14,11 +14,11 @@ const result = await build({
       load(id) {
         if (id === '\0consumer')
           return `
-        import { faceDetector, gestureRecognizer } from '@katakit/transcription/adapters/mediapipe';
+        import { faceDetector, gestureRecognizer, poseLandmarker } from '@katakit/transcription/adapters/mediapipe';
         import { moonshine } from '@katakit/transcription/adapters/moonshine';
         import { vosk } from '@katakit/transcription/adapters/vosk';
         import { createMicrophoneStream, createCameraStream } from '@katakit/transcription/browser';
-        export { faceDetector, gestureRecognizer, moonshine, vosk, createMicrophoneStream, createCameraStream };
+        export { faceDetector, gestureRecognizer, poseLandmarker, moonshine, vosk, createMicrophoneStream, createCameraStream };
       `;
       },
     },
@@ -36,22 +36,29 @@ assert.ok(entry.exports.includes('createMicrophoneStream'));
 assert.ok(entry.exports.includes('createCameraStream'));
 assert.ok(entry.exports.includes('gestureRecognizer'));
 assert.ok(entry.exports.includes('faceDetector'));
+assert.ok(entry.exports.includes('poseLandmarker'));
 assert.ok(entry.exports.includes('moonshine'));
 assert.ok(entry.exports.includes('vosk'));
 const voskSdk = chunks.find(chunk =>
   chunk.moduleIds.some(id => id.includes('/vosk-browser/dist/'))
 );
 assert.ok(voskSdk && !voskSdk.isEntry, 'Vosk must load separately from the adapter catalogue');
-const gestureWorker = chunks.find(chunk => chunk.code.includes('gesture_recognizer.task'));
-assert.ok(gestureWorker?.isDynamicEntry, 'Load the gesture worker only on startup');
-assert.ok(gestureWorker.code.includes('@mediapipe/tasks-vision@1.5.0'));
-assert.ok(gestureWorker.code.includes('new Worker('));
-assert.ok(!gestureWorker.code.includes('blaze_face_short_range.tflite'));
-const faceWorker = chunks.find(chunk => chunk.code.includes('blaze_face_short_range.tflite'));
-assert.ok(faceWorker?.isDynamicEntry, 'Load the face worker only on startup');
-assert.ok(faceWorker.code.includes('@mediapipe/tasks-vision@1.5.0'));
-assert.ok(faceWorker.code.includes('new Worker('));
-assert.ok(!faceWorker.code.includes('gesture_recognizer.task'));
+const models = [
+  'gesture_recognizer.task',
+  'blaze_face_short_range.tflite',
+  'pose_landmarker_lite.task',
+];
+const workers = new Set();
+for (const model of models) {
+  const matches = chunks.filter(chunk => chunk.code.includes(model));
+  assert.equal(matches.length, 1, `Expected one worker for ${model}`);
+  const [worker] = matches;
+  assert.ok(worker.isDynamicEntry, `Load ${model} only on startup`);
+  assert.ok(worker.code.includes('@mediapipe/tasks-vision@1.5.0'));
+  assert.ok(worker.code.includes('new Worker('));
+  workers.add(worker);
+}
+assert.equal(workers.size, models.length, 'Each MediaPipe model needs its own worker');
 assert.ok(
   chunks.some(
     chunk =>

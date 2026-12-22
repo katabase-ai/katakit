@@ -53,6 +53,7 @@ const referenceDetailsOrder = {
     'create-camera-stream.md',
     'gesture-recognizer.md',
     'face-detector.md',
+    'pose-landmarker.md',
   ],
   'transcript-ingestion': [
     'make-transcript-ingestion-plugin.md',

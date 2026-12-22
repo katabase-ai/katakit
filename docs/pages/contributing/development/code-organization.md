@@ -138,8 +138,9 @@ its configuration.
 use built entries even in the workspace because they include inline workers.
 After editing either adapter or worker, run `pnpm -F @katakit/transcription build`
 before testing a consumer. Applications subscribe to [speech](../../reference/transcription/moonshine.md),
-[gesture](../../reference/transcription/gesture-recognizer.md), or
-[face detection](../../reference/transcription/face-detector.md) results.
+[gesture](../../reference/transcription/gesture-recognizer.md),
+[face detection](../../reference/transcription/face-detector.md), or
+[pose landmark](../../reference/transcription/pose-landmarker.md) results.
 
 Use the [React observable hooks](../../reference/react/README.md#react-integration-hooks)
 for runtime views.

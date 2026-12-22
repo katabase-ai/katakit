@@ -54,13 +54,14 @@ try {
     import assert from 'node:assert/strict';
     import '@katakit/transcription';
     import { createMicrophoneStream, createCameraStream } from '@katakit/transcription/browser';
-    import { faceDetector, gestureRecognizer } from '@katakit/transcription/adapters/mediapipe';
+    import { faceDetector, gestureRecognizer, poseLandmarker } from '@katakit/transcription/adapters/mediapipe';
     import { moonshine } from '@katakit/transcription/adapters/moonshine';
     import { vosk } from '@katakit/transcription/adapters/vosk';
     import { useMicrophone, useMicrophoneLevel, useTranscriber } from '@katakit/transcription/react';
     assert.equal(typeof gestureRecognizer().create().start, 'function');
     assert.equal(typeof faceDetector().create().start, 'function');
-    assert.notEqual(faceDetector().key, gestureRecognizer().key);
+    assert.equal(typeof poseLandmarker().create().start, 'function');
+    assert.equal(new Set([faceDetector().key, gestureRecognizer().key, poseLandmarker().key]).size, 3);
     assert.equal(typeof moonshine({ arch: 'small' }).create().start, 'function');
     assert.equal(typeof vosk().create().start, 'function');
     for (const fn of [createMicrophoneStream, createCameraStream, useMicrophone, useMicrophoneLevel, useTranscriber])
@@ -80,7 +81,10 @@ try {
     join(fixture, 'browser.ts'),
     `
     import { createMicrophoneStream, createCameraStream } from '@katakit/transcription/browser';
-    import { faceDetector, gestureRecognizer, type FaceDetectorEvents, type GestureRecognizerEvents } from '@katakit/transcription/adapters/mediapipe';
+    import {
+      faceDetector, gestureRecognizer, poseLandmarker,
+      type FaceDetectorEvents, type GestureRecognizerEvents, type PoseLandmarkerEvents,
+    } from '@katakit/transcription/adapters/mediapipe';
     import { moonshine } from '@katakit/transcription/adapters/moonshine';
     import { vosk } from '@katakit/transcription/adapters/vosk';
     import { useTranscriber } from '@katakit/transcription/react';
@@ -110,6 +114,18 @@ try {
     const detector = await faces.start(controller.signal);
     const next = await camera.getStream().getReader().read();
     if (!next.done) await detector.addVideoFrame(next.value);
+    const poses = poseLandmarker().create();
+    poses.emitter.on('result', (result: PoseLandmarkerEvents['result']) => {
+      result.timestampMs.toFixed();
+      result.landmarks[0]?.[15]?.visibility.toFixed();
+      result.landmarks[0]?.[15]?.presence?.toFixed();
+      result.worldLandmarks[0]?.[15]?.z.toFixed();
+      // @ts-expect-error Pose results contain landmarks only.
+      result.segmentationMasks;
+    });
+    const landmarker = await poses.start(controller.signal);
+    const poseFrame = await camera.getStream().getReader().read();
+    if (!poseFrame.done) await landmarker.addVideoFrame(poseFrame.value);
     controller.abort();
     camera.stop();
     const input = await createMicrophoneStream();
