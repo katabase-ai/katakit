@@ -1,7 +1,7 @@
 {
   "name": "@katakit/transcription",
   "version": "0.2.0",
-  "description": "PCM transcription adapters, browser microphone capture, and React hooks.",
+  "description": "Speech and gesture recognition adapters, browser microphone and camera capture, and React hooks.",
   "license": "Apache-2.0",
   "files": [
     "dist",
@@ -15,6 +15,10 @@
       "source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./adapters/mediapipe": {
+      "types": "./dist/adapters/mediapipe.d.ts",
+      "default": "./dist/adapters/mediapipe.js"
     },
     "./adapters/moonshine": {
       "types": "./dist/adapters/moonshine.d.ts",
@@ -41,6 +45,10 @@
       ".": {
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
+      },
+      "./adapters/mediapipe": {
+        "types": "./dist/adapters/mediapipe.d.ts",
+        "default": "./dist/adapters/mediapipe.js"
       },
       "./adapters/moonshine": {
         "types": "./dist/adapters/moonshine.d.ts",
@@ -76,6 +84,7 @@
     "vosk-browser": "^0.0.8"
   },
   "devDependencies": {
+    "@mediapipe/tasks-vision": "1.5.0",
     "@moonshine-ai/moonshine-wasm": "0.1.5",
     "@testing-library/react": "^16.1.0",
     "@types/react": "19.0.0",

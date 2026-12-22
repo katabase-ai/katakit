@@ -51,6 +51,7 @@ const referenceDetailsOrder = {
     'moonshine.md',
     'vosk.md',
     'create-camera-stream.md',
+    'gesture-recognizer.md',
   ],
   'transcript-ingestion': [
     'make-transcript-ingestion-plugin.md',

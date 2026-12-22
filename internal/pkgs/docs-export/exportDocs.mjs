@@ -27,6 +27,7 @@ const packages = [
 // These public entries require compiled styles or a bundled worker at runtime.
 const compiledEntries = {
   '@katakit/react': './src/index.ts',
+  '@katakit/transcription/adapters/mediapipe': './src/adapters/mediapipe/mediapipe.ts',
   '@katakit/transcription/adapters/moonshine': './src/adapters/moonshine/moonshine.ts',
 };
 const walk = (node, visit) => {

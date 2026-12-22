@@ -24,6 +24,7 @@ try {
   const packed = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8'));
   assert.deepEqual(Object.keys(packed.exports).toSorted(), [
     '.',
+    './adapters/mediapipe',
     './adapters/moonshine',
     './adapters/vosk',
     './browser',
@@ -53,9 +54,11 @@ try {
     import assert from 'node:assert/strict';
     import '@katakit/transcription';
     import { createMicrophoneStream, createCameraStream } from '@katakit/transcription/browser';
+    import { gestureRecognizer } from '@katakit/transcription/adapters/mediapipe';
     import { moonshine } from '@katakit/transcription/adapters/moonshine';
     import { vosk } from '@katakit/transcription/adapters/vosk';
     import { useMicrophone, useMicrophoneLevel, useTranscriber } from '@katakit/transcription/react';
+    assert.equal(typeof gestureRecognizer().create().start, 'function');
     assert.equal(typeof moonshine({ arch: 'small' }).create().start, 'function');
     assert.equal(typeof vosk().create().start, 'function');
     for (const fn of [createMicrophoneStream, createCameraStream, useMicrophone, useMicrophoneLevel, useTranscriber])
@@ -75,11 +78,25 @@ try {
     join(fixture, 'browser.ts'),
     `
     import { createMicrophoneStream, createCameraStream } from '@katakit/transcription/browser';
+    import { gestureRecognizer, type GestureRecognizerEvents } from '@katakit/transcription/adapters/mediapipe';
     import { moonshine } from '@katakit/transcription/adapters/moonshine';
     import { vosk } from '@katakit/transcription/adapters/vosk';
     import { useTranscriber } from '@katakit/transcription/react';
     const camera = await createCameraStream();
     const frames: ReadableStream<VideoFrame> = camera.getStream();
+    const gestures = gestureRecognizer().create();
+    gestures.emitter.on('result', (result: GestureRecognizerEvents['result']) => {
+      result.gestures[0]?.[0]?.categoryName.toUpperCase();
+      result.landmarks[0]?.[0]?.x.toFixed();
+      result.timestampMs.toFixed();
+    });
+    const controller = new AbortController();
+    const recognizer = await gestures.start(controller.signal);
+    const frame = await frames.getReader().read();
+    if (!frame.done) await recognizer.addVideoFrame(frame.value);
+    // @ts-expect-error Camera input requires a VideoFrame.
+    await recognizer.addVideoFrame(new Float32Array(10));
+    controller.abort();
     camera.stop();
     const input = await createMicrophoneStream();
     const { emitter } = useTranscriber({ adapter: moonshine({ arch: 'small', turnSilenceMs: 500 }), input, sampleRate: input.sampleRate });
