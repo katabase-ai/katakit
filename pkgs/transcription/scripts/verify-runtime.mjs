@@ -42,11 +42,16 @@ const voskSdk = chunks.find(chunk =>
   chunk.moduleIds.some(id => id.includes('/vosk-browser/dist/'))
 );
 assert.ok(voskSdk && !voskSdk.isEntry, 'Vosk must load separately from the adapter catalogue');
-const visionWorker = chunks.find(chunk => chunk.code.includes('@mediapipe/tasks-vision@1.5.0'));
-assert.ok(visionWorker && !visionWorker.isEntry, 'Load the MediaPipe worker only on startup');
-assert.ok(visionWorker.code.includes('gesture_recognizer.task'));
-assert.ok(visionWorker.code.includes('blaze_face_short_range.tflite'));
-assert.ok(visionWorker.code.includes('new Worker('));
+const gestureWorker = chunks.find(chunk => chunk.code.includes('gesture_recognizer.task'));
+assert.ok(gestureWorker?.isDynamicEntry, 'Load the gesture worker only on startup');
+assert.ok(gestureWorker.code.includes('@mediapipe/tasks-vision@1.5.0'));
+assert.ok(gestureWorker.code.includes('new Worker('));
+assert.ok(!gestureWorker.code.includes('blaze_face_short_range.tflite'));
+const faceWorker = chunks.find(chunk => chunk.code.includes('blaze_face_short_range.tflite'));
+assert.ok(faceWorker?.isDynamicEntry, 'Load the face worker only on startup');
+assert.ok(faceWorker.code.includes('@mediapipe/tasks-vision@1.5.0'));
+assert.ok(faceWorker.code.includes('new Worker('));
+assert.ok(!faceWorker.code.includes('gesture_recognizer.task'));
 assert.ok(
   chunks.some(
     chunk =>
