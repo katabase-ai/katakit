@@ -289,8 +289,9 @@ start capture/inference, retain inactive demos, or change individual games.
 
 Mount `GallerySpeechProvider` once above the route outlet. It owns capture, recognition,
 and the inference-settings provider. `shared/galleryCapture.tsx` connects the demos
-to Moonshine and Vosk through `useMicrophone` and
-`useTranscriber`. In both developer and public views, **Transcription model** appears
+to Moonshine and Vosk through `createMicrophoneStream` and `useTranscriber`.
+The gallery owns the stream and stops it if permission arrives after cancellation
+or navigation. In both developer and public views, **Transcription model** appears
 on Welcome and every demo. The choice carries across visits and matches Configure
 models. Moonshine Small Streaming is the default. Choose Tiny, Small, Medium or Vosk
 Small US English before starting, while paused or between rounds. Changing models

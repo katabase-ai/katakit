@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
+import { createMicrophoneStream } from '@katakit/transcription/browser';
 import {
   type TranscriberState,
-  useMicrophone,
   useMicrophoneLevel,
   useTranscriber,
   useTranscriberListeners,
@@ -13,7 +13,7 @@ import {
 } from '../../examples/demos/transcription/src/ui/TranscriptionModel';
 
 export { transcriptionModels };
-type Microphone = ReturnType<typeof useMicrophone>;
+type Microphone = Awaited<ReturnType<typeof createMicrophoneStream>>;
 export type TranscriptionModelId = TranscriptionModel['id'];
 export type CaptureError = Error & {
   code:
@@ -60,15 +60,22 @@ export const createGalleryCapture = (
   let comparison: ComparisonInput | undefined;
   let sourceId: string | undefined;
   let disposed = false;
-  const cancelled = Promise.withResolvers<void>();
+  let opening: ReturnType<typeof Promise.withResolvers<void>> | undefined;
   const phase = options.onState;
+  const releaseMicrophone = () => {
+    opening?.resolve();
+    opening = undefined;
+    sourceId = undefined;
+    const stream = microphone;
+    microphone = undefined;
+    return stream?.stop();
+  };
   const fail = (code: CaptureError['code'], reason: unknown) => {
     const error = Object.assign(
       new Error(reason instanceof Error ? reason.message : String(reason)),
       { code }
     );
-    sourceId = undefined;
-    microphone?.disable();
+    void releaseMicrophone();
     options.onStop();
     options.onTurnEnd();
     comparison?.sink.completeTurn?.();
@@ -124,9 +131,7 @@ export const createGalleryCapture = (
         key={model.id}
         primary={recognizer(model)}
         secondary={other && recognizer(other, second?.sink)}
-        bind={current => {
-          microphone = current;
-        }}
+        microphone={microphone}
         onLevel={options.onLevel}
       />
     );
@@ -140,11 +145,12 @@ export const createGalleryCapture = (
     return ready.promise;
   };
   const stop = async () => {
-    if (!sourceId) return;
-    sourceId = undefined;
-    microphone?.disable();
+    if (!microphone && !opening) return;
+    const closing = releaseMicrophone();
+    if (!disposed) mount();
     options.onProvisional('');
     options.onStop();
+    await closing;
     phase({ phase: 'ready' });
   };
   return {
@@ -158,30 +164,43 @@ export const createGalleryCapture = (
     },
     start: async (input?: { sourceId?: string }) => {
       await load();
-      if (disposed || !microphone) return;
+      if (disposed || !ready || microphone) return;
       phase({ phase: 'starting' });
-      try {
-        await Promise.race([microphone.enable(), cancelled.promise]);
-        if (disposed) return;
+      const request = Promise.withResolvers<void>();
+      opening = request;
+      // The browser permission prompt can outlive the visit. Keep ownership here so
+      // a late grant can be stopped even after the React engine has unmounted.
+      const open = async () => {
+        const stream = await createMicrophoneStream();
+        if (opening !== request) return stream.stop();
+        microphone = stream;
         sourceId = input?.sourceId ?? crypto.randomUUID();
+        mount();
         phase({ phase: 'running' });
+      };
+      try {
+        await Promise.race([open(), request.promise]);
       } catch (error) {
-        if (disposed) return;
+        if (opening !== request) return;
         throw fail(
           error instanceof Error && error.name === 'NotAllowedError'
             ? 'microphone-permission-denied'
             : 'microphone-unavailable',
           error
         );
+      } finally {
+        if (opening === request) opening = undefined;
       }
     },
     stop,
     dispose: async () => {
       disposed = true;
-      cancelled.resolve();
       ready?.resolve();
-      await stop();
-      render(null);
+      try {
+        await stop();
+      } finally {
+        render(null);
+      }
     },
   };
 };
@@ -198,17 +217,15 @@ type RecognizerProps = {
 const StreamingEngine = ({
   primary,
   secondary,
-  bind,
+  microphone,
   onLevel,
 }: {
   primary: RecognizerProps;
   secondary?: RecognizerProps;
-  bind: (microphone: Microphone) => void;
+  microphone?: Microphone;
   onLevel?: (level: number) => void;
 }) => {
-  const microphone = useMicrophone();
   const level = useMicrophoneLevel(microphone);
-  useEffect(() => bind(microphone), [bind, microphone]);
   useEffect(() => onLevel?.(level ?? 0), [level, onLevel]);
   return (
     <>
@@ -226,11 +243,11 @@ const Recognizer = ({
   onTurnEnd,
   onDraft,
   onError,
-}: RecognizerProps & { microphone: Microphone }) => {
+}: RecognizerProps & { microphone?: Microphone }) => {
   const transcriber = useTranscriber({
     adapter: model.adapter(),
     input: microphone,
-    sampleRate: microphone.sampleRate,
+    sampleRate: microphone?.sampleRate,
   });
   useEffect(() => onState(transcriber.state), [transcriber.state, onState]);
   useTranscriberListeners(transcriber, {
