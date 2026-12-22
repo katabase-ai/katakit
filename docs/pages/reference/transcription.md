@@ -47,3 +47,7 @@ integration, <a id="moonshine"></a>[`moonshine`](transcription/moonshine.md)
 and <a id="vosk"></a>[`vosk`](transcription/vosk.md) for provider setup.
 The package [README](https://github.com/katabase-ai/katakit/blob/main/pkgs/transcription/README.md)
 lists public entry points.
+
+For gesture or pose detection, the browser entry point also provides
+[`createCameraStream`](transcription/create-camera-stream.md). It delivers
+video frames to your model independently of speech recognition.

@@ -152,6 +152,7 @@ test('navigation follows the section order and uses directory READMEs as landing
             },
             { label: 'moonshine', slug: 'reference/transcription/moonshine' },
             { label: 'vosk', slug: 'reference/transcription/vosk' },
+            { label: 'createCameraStream', slug: 'reference/transcription/create-camera-stream' },
           ],
         },
       ],

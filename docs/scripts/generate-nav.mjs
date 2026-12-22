@@ -50,6 +50,7 @@ const referenceDetailsOrder = {
     'use-transcriber-listeners.md',
     'moonshine.md',
     'vosk.md',
+    'create-camera-stream.md',
   ],
   'transcript-ingestion': [
     'make-transcript-ingestion-plugin.md',
