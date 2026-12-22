@@ -45,8 +45,7 @@ Click a square to mark or unmark it, including to correct recognition mistakes.
 - `src/bingo/` also contains events, the plugin, word lists, and `useBingoKatakit.ts`.
 - `tests/` covers the plugin and word lists.
 - `src/ui/TranscriptColumn.tsx` links the shared plain-props sidebar frame and uses the
-  `@katakit/react` Transcript Turns widget. The public standalone copy keeps its
-  earlier renderer until its pinned npm version includes the widget.
+  `@katakit/react` Transcript Turns widget.
 - `src/ui/` contains local controls, the standalone page header and passive microphone
   display. The latter two are complete local copies shared with other demos; they do not
   own capture or depend on the gallery. Keep domain components outside this directory.

@@ -1,12 +1,10 @@
-import type { MicrophoneOptions, MicrophoneTranscriber } from '@katakit/transcription/browser';
-import type { TranscriptionState } from '@katakit/transcription';
 import type { GalleryEvent } from './galleryEvents';
-import type { CaptureOptions, TranscriptionModelId } from './galleryCapture';
+import type { CaptureOptions, CaptureState, TranscriptionModelId } from './galleryCapture';
 
 /** Each attachment owns its conversation/runtime; the gallery owns capture and recognition. */
 export type GalleryInputSink = {
-  ingestSegment: MicrophoneOptions['onFinal'];
-  updateProvisional: NonNullable<MicrophoneOptions['onProvisional']>;
+  ingestSegment: CaptureOptions['onFinal'];
+  updateProvisional: CaptureOptions['onProvisional'];
   completeTurn?: () => void;
   flush?: () => void;
   close: () => void;
@@ -19,7 +17,11 @@ export type ComparisonInput = {
   sink: NonNullable<GalleryInputSink['comparison']>;
 };
 
-type GalleryTranscriber = MicrophoneTranscriber & {
+export type GalleryTranscriber = {
+  load: () => Promise<void>;
+  start: (input?: { sourceId?: string }) => Promise<void>;
+  stop: () => Promise<void>;
+  dispose: () => Promise<void>;
   /** Streaming hosts can attach a second recognizer for just one visit. */
   setComparison?: (input: ComparisonInput | undefined) => void;
 };
@@ -27,7 +29,7 @@ type GalleryTranscriber = MicrophoneTranscriber & {
 type Snapshot = {
   model: TranscriptionModelId;
   comparisonModel?: TranscriptionModelId;
-  input: TranscriptionState;
+  input: CaptureState;
   level: number;
   transitioning: boolean;
   attached: boolean;
@@ -91,7 +93,7 @@ export const createGallerySpeech = ({
   let microphoneRequest: { demoId?: string } | undefined;
   let recording: { startedAt: number; segmentCount: number; demoId?: string } | undefined;
   /** Derives host events from one phase change. `cancelled` marks a visitor's own cancellation. */
-  const reportPhase = (next: TranscriptionState, cancelled = false) => {
+  const reportPhase = (next: CaptureState, cancelled = false) => {
     if (!onEvent) return;
     const model = snapshot.model;
     const demoId = getDemoId?.();

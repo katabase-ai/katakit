@@ -18,7 +18,10 @@ import {
   type WordRushConnection,
   type WordRushJudgment,
 } from '../wordRushModel';
-import type { ProvisionalUtterance, Utterance } from '@katakit/transcript-ingestion';
+import type {
+  ProvisionalTranscriptionSegment,
+  TranscriptionSegment,
+} from '@katakit/transcript-ingestion';
 import { TranscriptIngestionPlugin } from './transcript';
 import type {
   WordRushEvent,
@@ -118,7 +121,7 @@ export const WordRushPlugin = makeKatakitPlugin({
   methods: ({ getMethods, getObservables, observables: { content$ }, options }) => {
     const { emitEvent } = getMethods(EventLogPlugin);
     const input = getMethods(TranscriptIngestionPlugin);
-    const { collectedUtterances$: transcript$, provisionalUtterance$ } =
+    const { collectedTranscriptionSegments$: transcript$, provisionalTranscriptionSegment$ } =
       getObservables(TranscriptIngestionPlugin);
     let connection: WordRushConnection | undefined;
     let controller: AbortController | undefined;
@@ -201,20 +204,21 @@ export const WordRushPlugin = makeKatakitPlugin({
       /** Explicit resumption judges recorded pending input, without reopening capture or the clock. */
       connect,
       finish,
-      ingestUtterance: (utterance: Utterance) => {
-        if (closed || !accepting || !utterance.text.trim()) return false;
-        input.ingestUtterance(utterance);
+      ingestTranscriptionSegment: (segment: TranscriptionSegment) => {
+        if (closed || !accepting || !segment.text.trim()) return false;
+        input.ingestTranscriptionSegment(segment);
         return true;
       },
-      updateProvisional: (utterance: ProvisionalUtterance) => {
-        if (!closed && accepting) input.updateProvisionalUtterance(utterance);
+      updateProvisional: (segment: ProvisionalTranscriptionSegment) => {
+        if (!closed && accepting) input.updateProvisionalTranscriptionSegment(segment);
       },
       sealInput: () => {
         if (closed || !content$.get() || content$.get()?.phase === 'finished') return;
         finish();
         accepting = false;
-        const provisional = provisionalUtterance$.get();
-        if (provisional?.text) input.updateProvisionalUtterance({ ...provisional, text: '' });
+        const provisional = provisionalTranscriptionSegment$.get();
+        if (provisional?.text)
+          input.updateProvisionalTranscriptionSegment({ ...provisional, text: '' });
         emitEvent({ type: 'roundInputSealed' } satisfies Omit<RoundInputSealedEvent, 'meta'>);
       },
       remove: (id: string) => {
@@ -310,10 +314,10 @@ export const WordRushPlugin = makeKatakitPlugin({
   effects: ({ getObservables, options, methods }) => [
     makeEffect({
       on: merge(
-        getObservables(TranscriptIngestionPlugin).utterances$.pipe(skipReplay()),
+        getObservables(TranscriptIngestionPlugin).transcriptionSegments$.pipe(skipReplay()),
         options.wake
       ),
-      // The single-flight loop retains every pending utterance. A replaced connection can
+      // The single-flight loop retains every pending segment. A replaced connection can
       // start immediately even if its old transport never settles after cancellation.
       handler: () => {
         void methods.process();

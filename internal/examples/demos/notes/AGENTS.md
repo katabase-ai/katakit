@@ -54,8 +54,7 @@ whole model result and copies the accepted outline without mutating recorded eve
 host contract, prompt, schema, and wire sizing.
 `src/ui/TranscriptColumn.tsx` subscribes to transcript streams and passes the values to
 the shared `TranscriptColumnFrame.tsx` sidebar symlink.
-It supplies plain props to the `@katakit/react` Transcript Turns widget. The public
-standalone copy keeps its earlier renderer until its pinned npm version includes the widget.
+It supplies plain props to the `@katakit/react` Transcript Turns widget.
 The feature's `style.css` owns the
 surrounding notes/transcript layout.
 `App.tsx` also mounts the standalone view with its local transport. `NotesView.tsx` imports the feature CSS. Tests live in

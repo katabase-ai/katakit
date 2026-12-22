@@ -8,7 +8,15 @@ From an installed Katakit checkout, run `pnpm build:pkgs` and then
 `pnpm -F @katakit/demo-side-by-side-transcription dev`. Open the root URL printed by Vite.
 The demo has its own entry point, configuration, local controls, and tests.
 
-In an independent copy, run `pnpm install` and `pnpm dev` from this directory.
+To run an independent copy:
+
+```sh
+npx degit katabase-ai/katakit/examples/demos/side-by-side-transcription side-by-side-transcription
+cd side-by-side-transcription
+pnpm install
+pnpm dev
+```
+
 Keep the directory intact when moving it. `pnpm build` creates `dist/`, `pnpm tsc`
 checks types, and `pnpm test:ci` runs the tests.
 

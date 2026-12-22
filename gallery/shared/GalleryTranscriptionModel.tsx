@@ -12,8 +12,6 @@ export const GalleryTranscriptionModel = ({
 }) => {
   const session = useGallerySpeech();
   if (!session) return null;
-  // The pinned gallery still has the older Moonshine/Whisper catalogue in Configure models.
-  if (!setup && !transcriptionModels.some(model => model.id === 'vosk')) return null;
   const { snapshot, owner } = session;
   const locked =
     snapshot.blocked ||

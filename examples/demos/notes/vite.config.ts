@@ -1,9 +1,19 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { transcriptionAssetsPlugin } from '@katakit/transcription/vite';
 
 export default defineConfig({
-  plugins: [react(), transcriptionAssetsPlugin({ isolate: true })],
+  plugins: [react()],
+  // Prebundle the CommonJS SDK separately so the adapter can import Model in dev.
+  optimizeDeps: {
+    exclude: ['@katakit/transcription/adapters/vosk'],
+    include: ['@katakit/transcription > vosk-browser'],
+  },
+  server: {
+    headers: {
+      'Cross-Origin-Opener-Policy': 'same-origin',
+      'Cross-Origin-Embedder-Policy': 'require-corp',
+    },
+  },
   resolve: { conditions: ['source'] },
   ssr: { resolve: { conditions: ['source'] } },
 });
