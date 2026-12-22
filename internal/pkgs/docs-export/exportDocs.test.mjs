@@ -95,6 +95,7 @@ test('export contains authored pages but no generated API pages or files', async
       [
         'docs/pages/reference/transcription/create-camera-stream.md',
         'docs/pages/reference/transcription/create-microphone-stream.md',
+        'docs/pages/reference/transcription/gesture-recognizer.md',
         'docs/pages/reference/transcription/moonshine.md',
         'docs/pages/reference/transcription/transcriber-adapter.md',
         'docs/pages/reference/transcription/use-microphone.md',
@@ -158,6 +159,12 @@ test('export contains authored pages but no generated API pages or files', async
     );
     assert.ok(browser?.symbols.includes('createMicrophoneStream'));
     assert.ok(browser?.symbols.includes('createCameraStream'));
+    const mediapipe = manifest.packages.find(
+      entry =>
+        entry.package === '@katakit/transcription' && entry.subpath === './adapters/mediapipe'
+    );
+    assert.ok(mediapipe?.symbols.includes('gestureRecognizer'));
+    assert.ok(mediapipe?.symbols.includes('GestureRecognizerEvents'));
     assert.ok(
       manifest.packages
         .find(

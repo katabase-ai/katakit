@@ -134,10 +134,11 @@ Vite consumers can select workspace source through `resolve.conditions` and, for
 packages. There is no root TypeScript config or workspace source-path alias; each project owns
 its configuration.
 
-`@katakit/transcription/adapters/moonshine` uses the built entry even in the workspace
-because it includes an inline worker. After editing the adapter or worker, run
-`pnpm -F @katakit/transcription build` before testing a consumer. The adapter handles
-worker communication; applications subscribe to [recognition events](../../reference/transcription/moonshine.md).
+`@katakit/transcription/adapters/moonshine` and `@katakit/transcription/adapters/mediapipe`
+use built entries even in the workspace because they include inline workers.
+After editing either adapter or worker, run `pnpm -F @katakit/transcription build`
+before testing a consumer. Applications subscribe to [speech](../../reference/transcription/moonshine.md)
+or [gesture](../../reference/transcription/gesture-recognizer.md) results.
 
 Use the [React observable hooks](../../reference/react/README.md#react-integration-hooks)
 for runtime views.
