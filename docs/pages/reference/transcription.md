@@ -6,14 +6,15 @@ featureMaturity:
 # @katakit/transcription
 
 `@katakit/transcription` recognizes speech from mono `Float32Array` PCM
-samples and detects faces and hand gestures in camera frames. Your application
-owns the input source and decides how to use or record the results.
+samples and detects faces, hand gestures, and body poses in camera frames.
+Your application owns the input source and decides how to use or record the results.
 
 Connect [`createCameraStream`](transcription/create-camera-stream.md) to
-[`gestureRecognizer`](transcription/gesture-recognizer.md) or
-[`faceDetector`](transcription/face-detector.md). To run both, call
-`camera.getStream()` once for each session. Each worker loads its own model
-and reads frames at its own pace.
+[`gestureRecognizer`](transcription/gesture-recognizer.md),
+[`faceDetector`](transcription/face-detector.md), or
+[`poseLandmarker`](transcription/pose-landmarker.md). To run multiple models
+on one camera, call `camera.getStream()` once per session. Each worker loads
+its own model and processes frames at its own pace.
 
 ## Speech recognition
 

@@ -279,6 +279,10 @@
           {
             "label": "faceDetector",
             "slug": "reference/transcription/face-detector"
+          },
+          {
+            "label": "poseLandmarker",
+            "slug": "reference/transcription/pose-landmarker"
           }
         ]
       }
