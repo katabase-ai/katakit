@@ -14,11 +14,11 @@ const result = await build({
       load(id) {
         if (id === '\0consumer')
           return `
-        import { gestureRecognizer } from '@katakit/transcription/adapters/mediapipe';
+        import { faceDetector, gestureRecognizer } from '@katakit/transcription/adapters/mediapipe';
         import { moonshine } from '@katakit/transcription/adapters/moonshine';
         import { vosk } from '@katakit/transcription/adapters/vosk';
         import { createMicrophoneStream, createCameraStream } from '@katakit/transcription/browser';
-        export { gestureRecognizer, moonshine, vosk, createMicrophoneStream, createCameraStream };
+        export { faceDetector, gestureRecognizer, moonshine, vosk, createMicrophoneStream, createCameraStream };
       `;
       },
     },
@@ -35,14 +35,18 @@ const entry = chunks.find(chunk => chunk.isEntry);
 assert.ok(entry.exports.includes('createMicrophoneStream'));
 assert.ok(entry.exports.includes('createCameraStream'));
 assert.ok(entry.exports.includes('gestureRecognizer'));
+assert.ok(entry.exports.includes('faceDetector'));
 assert.ok(entry.exports.includes('moonshine'));
 assert.ok(entry.exports.includes('vosk'));
-const voskSdk = chunks.find(chunk => chunk.moduleIds.some(id => id.includes('/vosk-browser/dist/')));
+const voskSdk = chunks.find(chunk =>
+  chunk.moduleIds.some(id => id.includes('/vosk-browser/dist/'))
+);
 assert.ok(voskSdk && !voskSdk.isEntry, 'Vosk must load separately from the adapter catalogue');
-const gestureWorker = chunks.find(chunk => chunk.code.includes('gesture_recognizer.task'));
-assert.ok(gestureWorker && !gestureWorker.isEntry, 'Load the gesture worker only on startup');
-assert.ok(gestureWorker.code.includes('@mediapipe/tasks-vision@1.5.0'));
-assert.ok(gestureWorker.code.includes('new Worker('));
+const visionWorker = chunks.find(chunk => chunk.code.includes('@mediapipe/tasks-vision@1.5.0'));
+assert.ok(visionWorker && !visionWorker.isEntry, 'Load the MediaPipe worker only on startup');
+assert.ok(visionWorker.code.includes('gesture_recognizer.task'));
+assert.ok(visionWorker.code.includes('blaze_face_short_range.tflite'));
+assert.ok(visionWorker.code.includes('new Worker('));
 assert.ok(
   chunks.some(
     chunk =>

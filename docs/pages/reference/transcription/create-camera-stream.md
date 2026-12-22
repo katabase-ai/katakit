@@ -7,8 +7,8 @@ and `VideoFrame` support.
 Call `getStream()` once per model. Each read waits for a fresh frame, so a
 slow model skips frames while it processes the previous one. Each reader
 owns its frames and must close them after use. When you pass a frame to
-[`gestureRecognizer`](gesture-recognizer.md), the adapter takes ownership
-and closes it for you.
+[`gestureRecognizer`](gesture-recognizer.md) or [`faceDetector`](face-detector.md),
+the adapter takes ownership and closes it for you.
 
 ```ts
 import { createCameraStream } from '@katakit/transcription/browser';

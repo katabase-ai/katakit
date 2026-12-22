@@ -1,7 +1,7 @@
 {
   "name": "@katakit/transcription",
   "version": "0.2.0",
-  "description": "Speech and gesture recognition adapters, browser microphone and camera capture, and React hooks.",
+  "description": "Speech recognition, hand gestures, face detection, browser microphone and camera capture, and React hooks.",
   "license": "Apache-2.0",
   "files": [
     "dist",
