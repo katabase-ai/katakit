@@ -5,10 +5,15 @@ featureMaturity:
 
 # @katakit/transcription
 
-`@katakit/transcription` turns mono `Float32Array` PCM samples and their sample
-rate into recognition results. It does not create a Katakit runtime, record
-events, or own a transcript. An application owns its audio source and connects
-recognition results to its consumers.
+`@katakit/transcription` recognizes speech from mono `Float32Array` PCM
+samples and hand gestures from camera frames. Your application owns the
+input source and decides how to use or record recognition results.
+
+For hand gestures, connect [`createCameraStream`](transcription/create-camera-stream.md)
+to [`gestureRecognizer`](transcription/gesture-recognizer.md). The MediaPipe
+worker processes video frames independently of speech recognition.
+
+## Speech recognition
 
 The browser [`createMicrophoneStream`](transcription/create-microphone-stream.md)
 and React [`useMicrophone`](transcription/use-microphone.md) provide a source;
@@ -47,7 +52,3 @@ integration, <a id="moonshine"></a>[`moonshine`](transcription/moonshine.md)
 and <a id="vosk"></a>[`vosk`](transcription/vosk.md) for provider setup.
 The package [README](https://github.com/katabase-ai/katakit/blob/main/pkgs/transcription/README.md)
 lists public entry points.
-
-For gesture or pose detection, the browser entry point also provides
-[`createCameraStream`](transcription/create-camera-stream.md). It delivers
-video frames to your model independently of speech recognition.
