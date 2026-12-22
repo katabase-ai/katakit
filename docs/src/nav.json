@@ -13,6 +13,10 @@
     "slug": "concepts",
     "children": [
       {
+        "label": "Anatomy of a Katakit App",
+        "slug": "concepts/anatomy-of-a-katakit-app"
+      },
+      {
         "label": "Start a runtime",
         "slug": "concepts/runtime"
       },

@@ -10,6 +10,7 @@ test('navigation follows the section order and uses directory READMEs as landing
       label: 'Tutorial',
       slug: 'concepts',
       children: [
+        { label: 'Anatomy of a Katakit App', slug: 'concepts/anatomy-of-a-katakit-app' },
         { label: 'Start a runtime', slug: 'concepts/runtime' },
         { label: 'Derive state from events', slug: 'concepts/event-history' },
         { label: 'Add a plugin and an effect', slug: 'concepts/plugins' },
