@@ -275,6 +275,10 @@
           {
             "label": "gestureRecognizer",
             "slug": "reference/transcription/gesture-recognizer"
+          },
+          {
+            "label": "faceDetector",
+            "slug": "reference/transcription/face-detector"
           }
         ]
       }
