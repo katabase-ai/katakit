@@ -1,11 +1,11 @@
 # Transcription utilities
 
-`@katakit/transcription` connects PCM audio to speech recognizers and camera frames to a gesture recognizer. Import the part your application owns:
+`@katakit/transcription` connects PCM audio to speech recognizers and camera frames to hand gesture and face detection models. Import the part your application owns:
 
 - `@katakit/transcription` exports the `TranscriberAdapter`, `TranscriberEvents`, and `LoadingEventData` types.
 - `@katakit/transcription/browser` exports `createMicrophoneStream`. Call it from a user action to request microphone access and receive `{ getStream, sampleRate, getLevel, stop }`. Call `getStream()` once per consumer.
 - The same browser entry point exports [`createCameraStream`](../../docs/pages/reference/transcription/create-camera-stream.md). Call `getStream()` once per model for an independent `ReadableStream<VideoFrame>`. Call `stop()` to release the camera.
-- `@katakit/transcription/adapters/mediapipe` exports [`gestureRecognizer()`](../../docs/pages/reference/transcription/gesture-recognizer.md). Its worker loads MediaPipe Tasks Vision and the gesture model on first use. `await started.addVideoFrame(frame)` transfers the frame to the worker, which processes it locally and closes it.
+- `@katakit/transcription/adapters/mediapipe` exports [`gestureRecognizer()`](../../docs/pages/reference/transcription/gesture-recognizer.md) and [`faceDetector()`](../../docs/pages/reference/transcription/face-detector.md). Each session loads MediaPipe Tasks Vision and its own model on startup. `await started.addVideoFrame(frame)` transfers the frame to the worker, which processes it locally and closes it.
 - `@katakit/transcription/adapters/moonshine` exports `moonshine({ arch })`. Its browser worker loads the Moonshine WASM SDK from jsDelivr and downloads the selected English model on first use. Audio is processed locally.
 - `@katakit/transcription/adapters/vosk` exports `vosk()`. Starting a session loads the browser SDK on demand and downloads Vosk Small US English from `ccoreilly.github.io` on first use. The worker runs locally and reports a timed segment for each final word.
 - `@katakit/transcription/react` exports `useMicrophone`, `MicrophoneContext`, `useMicrophoneLevel`, `useTranscriber`, `useTranscriberListeners`, and the `TranscriberState` type. React is an optional peer.

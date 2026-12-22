@@ -95,6 +95,7 @@ test('export contains authored pages but no generated API pages or files', async
       [
         'docs/pages/reference/transcription/create-camera-stream.md',
         'docs/pages/reference/transcription/create-microphone-stream.md',
+        'docs/pages/reference/transcription/face-detector.md',
         'docs/pages/reference/transcription/gesture-recognizer.md',
         'docs/pages/reference/transcription/moonshine.md',
         'docs/pages/reference/transcription/transcriber-adapter.md',
@@ -165,6 +166,8 @@ test('export contains authored pages but no generated API pages or files', async
     );
     assert.ok(mediapipe?.symbols.includes('gestureRecognizer'));
     assert.ok(mediapipe?.symbols.includes('GestureRecognizerEvents'));
+    assert.ok(mediapipe?.symbols.includes('faceDetector'));
+    assert.ok(mediapipe?.symbols.includes('FaceDetectorEvents'));
     assert.ok(
       manifest.packages
         .find(

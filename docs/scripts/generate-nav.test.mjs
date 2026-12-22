@@ -154,6 +154,7 @@ test('navigation follows the section order and uses directory READMEs as landing
             { label: 'vosk', slug: 'reference/transcription/vosk' },
             { label: 'createCameraStream', slug: 'reference/transcription/create-camera-stream' },
             { label: 'gestureRecognizer', slug: 'reference/transcription/gesture-recognizer' },
+            { label: 'faceDetector', slug: 'reference/transcription/face-detector' },
           ],
         },
       ],

@@ -6,12 +6,14 @@ featureMaturity:
 # @katakit/transcription
 
 `@katakit/transcription` recognizes speech from mono `Float32Array` PCM
-samples and hand gestures from camera frames. Your application owns the
-input source and decides how to use or record recognition results.
+samples and detects faces and hand gestures in camera frames. Your application
+owns the input source and decides how to use or record the results.
 
-For hand gestures, connect [`createCameraStream`](transcription/create-camera-stream.md)
-to [`gestureRecognizer`](transcription/gesture-recognizer.md). The MediaPipe
-worker processes video frames independently of speech recognition.
+Connect [`createCameraStream`](transcription/create-camera-stream.md) to
+[`gestureRecognizer`](transcription/gesture-recognizer.md) or
+[`faceDetector`](transcription/face-detector.md). To run both, call
+`camera.getStream()` once for each session. Each worker loads its own model
+and reads frames at its own pace.
 
 ## Speech recognition
 

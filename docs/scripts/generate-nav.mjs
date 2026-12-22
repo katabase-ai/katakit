@@ -52,6 +52,7 @@ const referenceDetailsOrder = {
     'vosk.md',
     'create-camera-stream.md',
     'gesture-recognizer.md',
+    'face-detector.md',
   ],
   'transcript-ingestion': [
     'make-transcript-ingestion-plugin.md',
