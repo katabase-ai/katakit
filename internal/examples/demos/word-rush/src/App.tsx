@@ -1,7 +1,12 @@
 import { createRoot } from 'react-dom/client';
 import { WordRushRequestError, type WordRushConnection } from './wordRushModel';
 import { useEffect, useState, type ComponentProps } from 'react';
-import { moonshine } from '@katakit/transcription/adapters/moonshine';
+import {
+  defaultModel,
+  ModelStatus,
+  TranscriptionModelPicker,
+  type TranscriptionModel,
+} from './ui/TranscriptionModel';
 import {
   useMicrophone,
   useMicrophoneLevel,
@@ -29,14 +34,16 @@ const StandaloneGame = ({
   connect,
 }: Pick<ComponentProps<typeof WordRushDemo>, 'session' | 'connect'>) => {
   const microphone = useMicrophone();
+  const [model, setModel] = useState<TranscriptionModel>(defaultModel);
   const level = useMicrophoneLevel(microphone);
   const transcriber = useTranscriber({
-    adapter: moonshine({ arch: 'small' }),
+    adapter: model.adapter(),
     input: microphone,
     sampleRate: microphone.sampleRate,
   });
   const [speechError, setSpeechError] = useState('');
   useTranscriberListeners(transcriber, {
+    turnEnd: session.completeTurn,
     provisionalSegment: ({ text }) => session.updateProvisional(text),
     segment: segment =>
       session.ingestSegment({ ...segment, sourceId: 'microphone', id: crypto.randomUUID() }),
@@ -79,14 +86,17 @@ const StandaloneGame = ({
                 {action.label}
               </button>
               {action.status && <span role="status">{action.status}</span>}
-              {loading && (
-                <span role="status">
-                  {transcriber.state.status === 'loading'
-                    ? `Loading speech model · ${Math.round(transcriber.state.progress * 100)}%`
-                    : 'Preparing speech recognition…'}
-                </span>
-              )}
+              <ModelStatus state={transcriber.state} />
             </div>
+            <TranscriptionModelPicker
+              model={model}
+              disabled={captureRequested || microphone.enabled}
+              onChange={next => {
+                session.completeTurn();
+                setSpeechError('');
+                setModel(next);
+              }}
+            />
           </StandaloneCapture>
         )}
       />

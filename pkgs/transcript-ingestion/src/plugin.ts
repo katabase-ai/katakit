@@ -10,15 +10,8 @@ import {
   TranscriptionSegmentAddedEvent,
 } from './events';
 
-export const makeTranscriptIngestionPlugin = ({
-  turnSilenceMs = 1400,
-}: {
-  turnSilenceMs?: number;
-} = {}) => {
-  if (!Number.isFinite(turnSilenceMs) || turnSilenceMs < 0) {
-    throw new Error('turnSilenceMs must be a nonnegative number');
-  }
-
+/** Record transcript input and assemble turns at producer-supplied boundaries. */
+export const makeTranscriptIngestionPlugin = () => {
   return makeKatakitPlugin({
     type: 'TranscriptIngestion',
     configure: (_options: {}) => ({}),
@@ -144,15 +137,7 @@ export const makeTranscriptIngestionPlugin = ({
     methods: ({ observables: { pendingConversationTurn$ }, getMethods }) => {
       const { emitEvent } = getMethods(EventLogPlugin);
 
-      let timer: ReturnType<typeof setTimeout> | null = null;
-
-      const cancelTimer = () => {
-        if (timer) clearTimeout(timer);
-        timer = null;
-      };
-      /** Complete the pending turn on delivery silence or runtime shutdown. */
-      const flush = () => {
-        cancelTimer();
+      const completeTurn = () => {
         const pendingTurn = pendingConversationTurn$.get();
         if (pendingTurn) {
           emitEvent({
@@ -177,14 +162,10 @@ export const makeTranscriptIngestionPlugin = ({
             type: 'transcriptionSegmentAdded',
             ...segment,
           });
-
-          cancelTimer();
-          timer = setTimeout(flush, turnSilenceMs);
         },
-        [START]: () => () => {
-          flush();
-          cancelTimer();
-        },
+        /** Record the pending turn once. Does nothing without finalized segments. */
+        completeTurn,
+        [START]: () => completeTurn,
       };
     },
   });

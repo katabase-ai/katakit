@@ -3,13 +3,19 @@ import {
   makeTranscriptIngestionPlugin,
   type TranscriptIngestionEvent,
 } from '@katakit/transcript-ingestion';
-import type { TranscriptionSegment } from '@katakit/transcription';
 import type { Observable } from 'rxjs';
 
-/** Own one visit's ingestion log and live timer, independently of capture and model selection. */
+type SourceSegment = {
+  sourceId: string;
+  id: string;
+  text: string;
+  startMs?: number;
+  endMs?: number;
+};
+
+/** Own one visit's ingestion log across capture pauses and model changes. */
 export const createTranscriptInput = (initialEvents: readonly TranscriptIngestionEvent[] = []) => {
-  const turnSilenceMs = 1400;
-  const transcript = makeTranscriptIngestionPlugin({ turnSilenceMs });
+  const transcript = makeTranscriptIngestionPlugin();
   const kit = makeKatakit({
     existingEvents: initialEvents.map(event => ({
       ...event,
@@ -24,18 +30,18 @@ export const createTranscriptInput = (initialEvents: readonly TranscriptIngestio
     Observable<TranscriptIngestionEvent>
   >;
   // Admission caches are reconstructed from the log, never a second transcript authority.
-  const utterances = views.collectedUtterances$.get();
-  const seen = new Set(utterances.map(utterance => utterance.id));
+  const segments = views.collectedTranscriptionSegments$.get();
+  const seen = new Set(segments.map(segment => segment.id));
   let closed = false;
   const flush = () => {
     if (closed) return;
-    if (views.provisionalUtterance$.get()?.text)
-      input.updateProvisionalUtterance({ speaker: 'input', text: '' });
+    if (views.provisionalTranscriptionSegment$.get()?.text)
+      input.updateProvisionalTranscriptionSegment({ speaker: 'input', text: '' });
   };
   return {
     views,
     events$,
-    ingestSegment: (segment: TranscriptionSegment) => {
+    ingestSegment: (segment: SourceSegment) => {
       if (closed) return;
       if (!segment.sourceId || !segment.id)
         throw new Error('Transcript input requires source and segment IDs.');
@@ -46,7 +52,7 @@ export const createTranscriptInput = (initialEvents: readonly TranscriptIngestio
       const endMs = segment.endMs ?? startMs;
       if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || startMs < 0 || endMs < startMs)
         throw new Error('Transcript audio timestamps must be finite, nonnegative, and ordered.');
-      input.ingestUtterance({
+      input.ingestTranscriptionSegment({
         id,
         speaker: segment.sourceId,
         text,
@@ -55,8 +61,11 @@ export const createTranscriptInput = (initialEvents: readonly TranscriptIngestio
       });
       seen.add(id);
     },
+    completeTurn: () => {
+      if (!closed) input.completeTurn();
+    },
     updateProvisional: (text: string) => {
-      if (!closed) input.updateProvisionalUtterance({ text, speaker: 'input' });
+      if (!closed) input.updateProvisionalTranscriptionSegment({ text, speaker: 'input' });
     },
     flush,
     close: () => {

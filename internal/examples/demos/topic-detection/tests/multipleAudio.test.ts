@@ -10,11 +10,13 @@ const fixture = (runtimeOverride?: ReturnType<typeof createTopicDemo>) => {
   const events: string[] = [];
   const ingestSegment = vi.fn();
   const flush = vi.fn();
+  const completeTurnForSource = vi.fn();
   const helpers: {
     options: MicrophoneOptions;
     id?: string;
     writes: number;
     drain?: Promise<void>;
+    emitTail?: boolean;
   }[] = [];
   const recognizer = vi.fn((options: MicrophoneOptions) => {
     const helper: (typeof helpers)[number] = { options, writes: 0 };
@@ -31,7 +33,7 @@ const fixture = (runtimeOverride?: ReturnType<typeof createTopicDemo>) => {
       stop: vi.fn(async () => {
         events.push(`drain-${helper.id}`);
         await helper.drain;
-        if (helper.id)
+        if (helper.id && helper.emitTail !== false)
           options.onFinal({ id: 'tail', sourceId: helper.id, text: `Tail ${helper.id}` });
         options.onStop?.();
       }),
@@ -66,7 +68,10 @@ const fixture = (runtimeOverride?: ReturnType<typeof createTopicDemo>) => {
     };
   });
   const runtime =
-    runtimeOverride ?? ({ ingestSegment, flush } as unknown as ReturnType<typeof createTopicDemo>);
+    runtimeOverride ??
+    ({ ingestSegment, flush, completeTurnForSource } as unknown as ReturnType<
+      typeof createTopicDemo
+    >);
   const owner = createMultipleAudioInput(runtime, (options, _, source) =>
     createAudioInput(options, { microphone: recognizer, browser: recognizer, capture }, source)
   );
@@ -140,6 +145,34 @@ test('removing an idle tile does not finish another running source’s pending t
     f.owner.stop(f.owner.state$.value.instances[0]!.id);
     await vi.waitFor(() => expect(runtime.state$.get().completed).toHaveLength(1));
     expect(runtime.state$.get().completed[0]?.text).toContain('Keep this turn pending.');
+  } finally {
+    await f.owner.dispose();
+    runtime.close();
+  }
+});
+
+test('one recognizer ending a turn or stopping does not finish another live source', async () => {
+  const runtime = createTopicDemo();
+  const f = fixture(runtime);
+  try {
+    f.owner.addClip(new File(['a'], 'one.wav'), true);
+    f.owner.addClip(new File(['b'], 'two.wav'), true);
+    await vi.waitFor(() => expect(f.helpers).toHaveLength(2));
+    await vi.waitFor(() => expect(f.owner.state$.value.listening).toBe(true));
+    const [first, second] = f.helpers;
+    first!.options.onFinal({ sourceId: first!.id!, id: '1', text: 'First.' });
+    second!.options.onFinal({ sourceId: second!.id!, id: '1', text: 'Second.' });
+    first!.options.onTurnEnd?.(first!.id!);
+    expect(runtime.state$.get().completed.map(turn => turn.text)).toEqual(['First.']);
+    expect(runtime.state$.get().current?.text).toBe('Second.');
+    first!.emitTail = false;
+    f.owner.stop(f.owner.state$.value.instances[0]!.id);
+    await vi.waitFor(() =>
+      expect(f.owner.state$.value.instances[0]!.state.input.phase).toBe('ready')
+    );
+    expect(runtime.state$.get().current?.text).toBe('Second.');
+    second!.options.onTurnEnd?.(second!.id!);
+    expect(runtime.state$.get().completed.map(turn => turn.text)).toEqual(['First.', 'Second.']);
   } finally {
     await f.owner.dispose();
     runtime.close();

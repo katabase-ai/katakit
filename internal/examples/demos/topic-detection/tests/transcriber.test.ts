@@ -46,14 +46,16 @@ afterEach(() => {
 
 test('stop keeps final callbacks attached until the recognizer drains and creates a fresh session', async () => {
   const onFinal = vi.fn();
+  const onTurnEnd = vi.fn();
   const onStop = vi.fn();
-  const input = createBrowserTranscriber({ onFinal, onStop });
+  const input = createBrowserTranscriber({ onFinal, onTurnEnd, onStop });
   await input.start({ sourceId: 'clip-1' });
   const first = mocks.adapters[0]!;
   const drain = deferred<void>();
   first.addAudioChunk.mockImplementation(async () => {
     await drain.promise;
     first.handlers.get('segment')?.({ text: 'tail', startMs: 1, endMs: 3 });
+    first.handlers.get('turnEnd')?.(undefined);
   });
   input.write(new Float32Array([0.1]), 16_000);
   const stopping = input.stop();
@@ -64,6 +66,7 @@ test('stop keeps final callbacks attached until the recognizer drains and create
   expect(onFinal).toHaveBeenCalledWith(
     expect.objectContaining({ sourceId: 'clip-1', text: 'tail', startMs: 1, endMs: 3 })
   );
+  expect(onTurnEnd).toHaveBeenCalledWith('clip-1');
   expect(first.signal?.aborted).toBe(true);
   expect(onStop).toHaveBeenCalledOnce();
   await input.start({ sourceId: 'clip-2' });

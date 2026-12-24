@@ -46,6 +46,22 @@ test('interleaved independent source segments share one replayable conversation'
   expect(restored.events$.getAll()).toEqual(history);
 });
 
+test('recognizer turn boundaries complete only the matching source and do not duplicate turns', () => {
+  const runtime = create();
+  runtime.ingestSegment({ sourceId: 'clip', id: '1', text: 'First thought.' });
+  runtime.completeTurnForSource('clip');
+  runtime.completeTurnForSource('clip');
+  runtime.ingestSegment({ sourceId: 'tab', id: '1', text: 'Second thought.' });
+  runtime.completeTurnForSource('clip');
+  expect(runtime.state$.get().completed.map(turn => turn.text)).toEqual(['First thought.']);
+  expect(runtime.state$.get().current?.text).toBe('Second thought.');
+  runtime.completeTurnForSource('tab');
+  expect(runtime.state$.get().completed.map(turn => turn.text)).toEqual([
+    'First thought.',
+    'Second thought.',
+  ]);
+});
+
 test('unknown and unchanged assessments advance coverage without repeated inference', async () => {
   const runtime = create();
   const request = vi
@@ -261,7 +277,7 @@ test('oversized whole-conversation requests pause without dropping or sending te
   expect(runtime.state$.get().topic.cursor).toBe(0);
 });
 
-test('close cancels timers and requests and rejects late input without affecting another instance', async () => {
+test('close cancels requests and rejects late input without affecting another instance', async () => {
   vi.useFakeTimers();
   const runtime = create(),
     other = create(),
@@ -272,7 +288,8 @@ test('close cancels timers and requests and rejects late input without affecting
   await vi.runAllTimersAsync();
   expect(request).toHaveBeenCalledOnce();
   runtime.ingestSegment({ sourceId: 'a', id: 'later', text: 'Unfinished' });
-  expect(vi.getTimerCount()).toBe(1);
+  // Turn endpointing belongs to the recognizer, not this replayable runtime.
+  expect(vi.getTimerCount()).toBe(0);
   runtime.close();
   runtime.close();
   expect(vi.getTimerCount()).toBe(0);

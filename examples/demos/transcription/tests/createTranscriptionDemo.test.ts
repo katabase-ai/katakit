@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createTranscriptionDemo } from '../src/transcription/createTranscriptionDemo';
-import type { UtteranceAddedEvent } from '@katakit/transcript-ingestion';
+import type { TranscriptionSegmentAddedEvent } from '@katakit/transcript-ingestion';
 
 const segment = {
   sourceId: 'recording-one',
@@ -20,7 +20,7 @@ test('restores completed, pending and provisional content without IDs, timers or
   const live = createTranscriptionDemo();
   live.ingestSegment(segment);
   live.ingestSegment({ ...segment, id: 'second', text: 'world', startMs: 100, endMs: 200 });
-  vi.advanceTimersByTime(1400);
+  live.completeTurn();
   expect(live.state$.get().completedTurns).toMatchObject([
     { text: 'Hello world', startMs: 10, endMs: 200 },
   ]);
@@ -61,16 +61,16 @@ test('restores deduplication while allowing distinct recordings to reuse segment
   // A new recording may reuse recognizer-local IDs and audio timestamps.
   replay.ingestSegment({ ...segment, sourceId: 'recording-two', text: 'New recording' });
   expect(replay.state$.get().currentTurn?.text).toBe('Hello New recording');
-  vi.advanceTimersByTime(1400);
+  replay.completeTurn();
   expect(replay.events$.getAll()).toMatchObject([
-    { type: 'utteranceAdded', speaker: 'recording-one' },
-    { type: 'utteranceAdded', speaker: 'recording-two' },
+    { type: 'transcriptionSegmentAdded', speaker: 'recording-one' },
+    { type: 'transcriptionSegmentAdded', speaker: 'recording-two' },
     { type: 'conversationTurnAdded', text: 'Hello New recording' },
   ]);
   replay.close();
 });
 
-test('a resumed turn waits for delivery silence regardless of the audio timestamp gap', () => {
+test('a resumed turn waits for a boundary regardless of the audio timestamp gap', () => {
   const first = createTranscriptionDemo();
   first.ingestSegment(segment);
   const saved = first.events$.getAll();
@@ -79,7 +79,7 @@ test('a resumed turn waits for delivery silence regardless of the audio timestam
   resumed.ingestSegment({ ...segment, id: 'later', text: 'Later', startMs: 2000, endMs: 2100 });
   expect(resumed.state$.get().completedTurns).toEqual([]);
   expect(resumed.state$.get().currentTurn?.text).toBe('Hello Later');
-  vi.advanceTimersByTime(1400);
+  resumed.completeTurn();
   expect(resumed.state$.get().completedTurns).toMatchObject([{ text: 'Hello Later' }]);
   resumed.close();
 });
@@ -115,16 +115,20 @@ test('close finalizes the pending turn once, completes the view, and ignores lat
   const complete = vi.fn();
   demo.state$.subscribe({ complete });
   demo.ingestSegment(segment);
-  expect(vi.getTimerCount()).toBe(1);
+  expect(vi.getTimerCount()).toBe(0);
   demo.close();
   const state = demo.state$.get();
   const history = demo.events$.getAll();
   expect(state.completedTurns).toMatchObject([{ text: 'Hello' }]);
   expect(state.currentTurn).toBeNull();
-  expect(history.map(event => event.type)).toEqual(['utteranceAdded', 'conversationTurnAdded']);
+  expect(history.map(event => event.type)).toEqual([
+    'transcriptionSegmentAdded',
+    'conversationTurnAdded',
+  ]);
   demo.close();
   demo.ingestSegment({ ...segment, id: 'late' });
   demo.updateProvisional('late draft');
+  demo.completeTurn();
   demo.flush();
   vi.advanceTimersByTime(2000);
   expect(complete).toHaveBeenCalledOnce();
@@ -160,8 +164,8 @@ test('capture drain clears drafts; runtime close finalizes the last input', () =
 });
 
 test('copies typed seed history instead of retaining caller-owned payloads', () => {
-  const record: UtteranceAddedEvent = {
-    type: 'utteranceAdded',
+  const record: TranscriptionSegmentAddedEvent = {
+    type: 'transcriptionSegmentAdded',
     id: JSON.stringify([segment.sourceId, segment.id]),
     speaker: segment.sourceId,
     text: 'Original',

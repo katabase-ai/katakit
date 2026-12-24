@@ -3,6 +3,7 @@ import { createTranscriptionDemo } from '../../examples/demos/transcription/src/
 import { createNotesDemo } from '../../examples/demos/notes/src/createNotesDemo';
 import {
   transcriptionDemoDetails,
+  sideBySideDemoDetails,
   bingoDemoDetails,
   notesDemoDetails,
   colorClashDemoDetails,
@@ -11,6 +12,7 @@ import {
 } from './galleryDemoDetails';
 import {
   transcriptionGalleryDemo,
+  sideBySideGalleryDemo,
   bingoGalleryDemo,
   notesGalleryDemo,
   colorClashGalleryDemo,
@@ -19,6 +21,16 @@ import {
 } from './galleryDemos';
 
 afterEach(() => vi.useRealTimers());
+
+test('the comparison has its own public source and catalogue entry', () => {
+  expect(sideBySideGalleryDemo).toMatchObject({
+    id: 'side-by-side-transcription',
+    section: 'Basics',
+    sourcePath: 'examples/demos/side-by-side-transcription',
+    copyDirectory: 'side-by-side-transcription',
+    load: sideBySideDemoDetails.load,
+  });
+});
 
 test('each named loader carries its matching metadata independent of catalogue position', () => {
   for (const [entry, details] of [
@@ -33,7 +45,7 @@ test('each named loader carries its matching metadata independent of catalogue p
   }
 });
 
-test('transcription and notes visits keep separate transcripts and release their timers', () => {
+test('transcription and notes visits keep separate transcripts and finalize pending input on close', () => {
   vi.useFakeTimers();
   const transcript = createTranscriptionDemo();
   const notes = createNotesDemo();
@@ -45,9 +57,12 @@ test('transcription and notes visits keep separate transcripts and release their
   expect(transcript.state$.get().currentTurn?.text).toBe('a private transcript');
   expect(notes.pendingTurns$.get()).toEqual([]);
   notes.ingestSegment({ id: 'third', sourceId: 'three', text: 'private notes input' });
-  expect(vi.getTimerCount()).toBe(2);
   transcript.close();
   notes.close();
+  expect(transcript.state$.get().completedTurns.map(turn => turn.text)).toEqual([
+    'a private transcript',
+  ]);
+  expect(notes.pendingTurns$.get().map(turn => turn.text)).toEqual(['private notes input']);
   expect(completed).toHaveBeenCalledOnce();
   expect(notesCompleted).toHaveBeenCalledOnce();
   expect(vi.getTimerCount()).toBe(0);

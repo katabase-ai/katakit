@@ -1,11 +1,13 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { moonshine } from '@katakit/transcription/adapters/moonshine';
+import { vosk } from '@katakit/transcription/adapters/vosk';
 import { useMicrophone } from '@katakit/transcription/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { Transcription } from '../src/transcription/transcription';
 
 vi.mock('@katakit/transcription/adapters/moonshine', { spy: true });
+vi.mock('@katakit/transcription/adapters/vosk', { spy: true });
 vi.mock('@katakit/transcription/react', async importOriginal => ({
   ...(await importOriginal<typeof import('@katakit/transcription/react')>()),
   useMicrophone: vi.fn(),
@@ -22,8 +24,7 @@ test('permission retry, pause and switching models preserve the transcript and d
   vi.useFakeTimers();
   vi.stubGlobal('crossOriginIsolated', true);
   vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: vi.fn() } });
-  const model = (arch: 'small' | 'tiny') => {
-    const adapter = moonshine({ arch });
+  const model = (adapter: ReturnType<typeof moonshine>) => {
     const startup = Promise.withResolvers<void>();
     const { emitter } = adapter.create();
     const start = vi.fn(async (signal: AbortSignal) => {
@@ -34,11 +35,10 @@ test('permission retry, pause and switching models preserve the transcript and d
     adapter.create = () => ({ emitter, start });
     return { adapter, emitter, start, startup };
   };
-  const small = model('small');
-  const tiny = model('tiny');
-  vi.mocked(moonshine).mockImplementation(({ arch }) =>
-    arch === 'tiny' ? tiny.adapter : small.adapter
-  );
+  const small = model(moonshine({ arch: 'small' }));
+  const english = model(vosk());
+  vi.mocked(moonshine).mockReturnValue(small.adapter);
+  vi.mocked(vosk).mockReturnValue(english.adapter);
   const microphone = {
     enabled: false,
     getStream: undefined,
@@ -67,9 +67,13 @@ test('permission retry, pause and switching models preserve the transcript and d
 
   act(() => small.emitter.emit('loading', { loaded: 2, total: 4 }));
   expect(screen.getByText(/50%/)).toBeTruthy();
-  expect(picker().disabled).toBe(true);
-  act(() => small.emitter.emit('loading', { loaded: 4, total: 4 }));
-  expect(picker().disabled).toBe(true);
+  expect(picker().disabled).toBe(false);
+  fireEvent.change(picker(), { target: { value: 'vosk' } });
+  expect(small.start.mock.calls[0]![0].aborted).toBe(true);
+  expect(screen.getByText('Preparing speech recognition…')).toBeTruthy();
+  fireEvent.change(picker(), { target: { value: 'moonshine-small' } });
+  expect(english.start.mock.calls[0]![0].aborted).toBe(true);
+  expect(microphone.enable).not.toHaveBeenCalled();
   await act(async () => small.startup.resolve());
   microphone.enable.mockRejectedValueOnce(new Error('Permission denied'));
   await click();
@@ -83,18 +87,30 @@ test('permission retry, pause and switching models preserve the transcript and d
   expect(microphone.disable).toHaveBeenCalledOnce();
   view.rerender(<Transcription />);
   expect(picker().disabled).toBe(false);
-  act(() => vi.advanceTimersByTime(1400));
+  act(() => small.emitter.emit('turnEnd'));
   expect(screen.getByText('1 completed turns')).toBeTruthy();
-  fireEvent.change(picker(), { target: { value: 'tiny' } });
-  expect(small.start.mock.calls[0]![0].aborted).toBe(true);
-  expect(tiny.start).toHaveBeenCalledOnce();
-  await act(async () => tiny.startup.resolve());
+  await click();
+  act(() => small.emitter.emit('segment', { text: 'Before switch.', startMs: 500, endMs: 800 }));
+  fireEvent.click(button());
+  view.rerender(<Transcription />);
+  fireEvent.change(picker(), { target: { value: 'vosk' } });
+  expect(screen.getByText('2 completed turns')).toBeTruthy();
+  expect(small.start.mock.calls[1]![0].aborted).toBe(true);
+  expect(english.start).toHaveBeenCalledTimes(2);
+  await act(async () => english.startup.resolve());
   await click();
   act(() => {
     small.emitter.emit('segment', { text: 'Old worker.', startMs: 0, endMs: 50 });
-    tiny.emitter.emit('segment', { text: 'Second model.', startMs: 0, endMs: 50 });
+    english.emitter.emit('segment', { text: 'Second model.', startMs: 0, endMs: 50 });
   });
   expect(transcript()).toContain('First model.');
   expect(transcript()).toContain('Second model.');
   expect(transcript()).not.toContain('Old worker.');
+  fireEvent.click(button());
+  view.rerender(<Transcription />);
+  fireEvent.change(picker(), { target: { value: 'moonshine-small' } });
+  expect(english.start.mock.calls[1]![0].aborted).toBe(true);
+  await act(async () => {});
+  expect(small.start).toHaveBeenCalledTimes(3);
+  expect(screen.getByText('3 completed turns')).toBeTruthy();
 });

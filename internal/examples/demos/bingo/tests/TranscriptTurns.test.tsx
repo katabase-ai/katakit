@@ -57,7 +57,7 @@ test('replay preserves pending and completed transcript content without starting
     endMs: 2100,
   });
   const pending = live.getObservables(EventLogPlugin).events$.getAll();
-  vi.advanceTimersByTime(1400);
+  input.completeTurn();
   const completed = live.getObservables(EventLogPlugin).events$.getAll();
   live.stop();
   for (const [events, state] of [

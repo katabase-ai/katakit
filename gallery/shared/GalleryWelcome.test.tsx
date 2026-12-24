@@ -2,8 +2,7 @@
 import { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
-import type { TranscriptionError, TranscriptionErrorCode } from '@katakit/transcription';
-import { createGalleryCapture, type CaptureOptions } from './galleryCapture';
+import { createGalleryCapture, type CaptureError, type CaptureOptions } from './galleryCapture';
 import { createTranscriptionDemo } from '../../examples/demos/transcription/src/transcription/createTranscriptionDemo';
 import { GallerySpeechProvider, useGallerySpeech } from './GallerySpeechProvider';
 import { GalleryCaptureControls } from './GalleryCaptureControls';
@@ -25,7 +24,7 @@ afterEach(() => {
 });
 
 const fixture = ({ pending }: { pending?: 'loading' | 'starting' } = {}) => {
-  let failure: TranscriptionError | undefined;
+  let failure: CaptureError | undefined;
   let finishStart: (() => void) | undefined;
   const inputs: {
     callbacks: CaptureOptions;
@@ -72,7 +71,7 @@ const fixture = ({ pending }: { pending?: 'loading' | 'starting' } = {}) => {
   return {
     inputs,
     finishStart: () => finishStart?.(),
-    fail: (code?: TranscriptionErrorCode) => {
+    fail: (code?: CaptureError['code']) => {
       failure = code ? Object.assign(new Error('Original failure'), { code }) : undefined;
     },
   };

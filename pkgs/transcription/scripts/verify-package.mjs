@@ -24,7 +24,9 @@ try {
   const packed = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8'));
   assert.deepEqual(Object.keys(packed.exports).toSorted(), [
     '.',
+    './adapters/mediapipe',
     './adapters/moonshine',
+    './adapters/vosk',
     './browser',
     './react',
   ]);
@@ -51,11 +53,18 @@ try {
     `
     import assert from 'node:assert/strict';
     import '@katakit/transcription';
-    import { createMicrophoneStream } from '@katakit/transcription/browser';
+    import { createMicrophoneStream, createCameraStream } from '@katakit/transcription/browser';
+    import { faceDetector, gestureRecognizer, poseLandmarker } from '@katakit/transcription/adapters/mediapipe';
     import { moonshine } from '@katakit/transcription/adapters/moonshine';
+    import { vosk } from '@katakit/transcription/adapters/vosk';
     import { useMicrophone, useMicrophoneLevel, useTranscriber } from '@katakit/transcription/react';
+    assert.equal(typeof gestureRecognizer().create().start, 'function');
+    assert.equal(typeof faceDetector().create().start, 'function');
+    assert.equal(typeof poseLandmarker().create().start, 'function');
+    assert.equal(new Set([faceDetector().key, gestureRecognizer().key, poseLandmarker().key]).size, 3);
     assert.equal(typeof moonshine({ arch: 'small' }).create().start, 'function');
-    for (const fn of [createMicrophoneStream, useMicrophone, useMicrophoneLevel, useTranscriber])
+    assert.equal(typeof vosk().create().start, 'function');
+    for (const fn of [createMicrophoneStream, createCameraStream, useMicrophone, useMicrophoneLevel, useTranscriber])
       assert.equal(typeof fn, 'function');
   `
   );
@@ -71,12 +80,63 @@ try {
   await writeFile(
     join(fixture, 'browser.ts'),
     `
-    import { createMicrophoneStream } from '@katakit/transcription/browser';
+    import { createMicrophoneStream, createCameraStream } from '@katakit/transcription/browser';
+    import {
+      faceDetector, gestureRecognizer, poseLandmarker,
+      type FaceDetectorEvents, type GestureRecognizerEvents, type PoseLandmarkerEvents,
+    } from '@katakit/transcription/adapters/mediapipe';
     import { moonshine } from '@katakit/transcription/adapters/moonshine';
+    import { vosk } from '@katakit/transcription/adapters/vosk';
     import { useTranscriber } from '@katakit/transcription/react';
+    const camera = await createCameraStream();
+    const frames: ReadableStream<VideoFrame> = camera.getStream();
+    const gestures = gestureRecognizer().create();
+    gestures.emitter.on('result', (result: GestureRecognizerEvents['result']) => {
+      result.gestures[0]?.[0]?.categoryName.toUpperCase();
+      result.landmarks[0]?.[0]?.x.toFixed();
+      result.timestampMs.toFixed();
+    });
+    const controller = new AbortController();
+    const recognizer = await gestures.start(controller.signal);
+    const frame = await frames.getReader().read();
+    if (!frame.done) await recognizer.addVideoFrame(frame.value);
+    // @ts-expect-error Camera input requires a VideoFrame.
+    await recognizer.addVideoFrame(new Float32Array(10));
+    const faces = faceDetector().create();
+    faces.emitter.on('result', (result: FaceDetectorEvents['result']) => {
+      result.detections[0]?.boundingBox?.originX.toFixed();
+      result.detections[0]?.categories[0]?.score.toFixed();
+      result.detections[0]?.keypoints[0]?.y.toFixed();
+      result.timestampMs.toFixed();
+      // @ts-expect-error A face detection result has no hand gestures.
+      result.gestures;
+    });
+    const detector = await faces.start(controller.signal);
+    const next = await camera.getStream().getReader().read();
+    if (!next.done) await detector.addVideoFrame(next.value);
+    const poses = poseLandmarker().create();
+    poses.emitter.on('result', (result: PoseLandmarkerEvents['result']) => {
+      result.timestampMs.toFixed();
+      result.landmarks[0]?.[15]?.visibility.toFixed();
+      result.landmarks[0]?.[15]?.presence?.toFixed();
+      result.worldLandmarks[0]?.[15]?.z.toFixed();
+      // @ts-expect-error Pose results contain landmarks only.
+      result.segmentationMasks;
+    });
+    const landmarker = await poses.start(controller.signal);
+    const poseFrame = await camera.getStream().getReader().read();
+    if (!poseFrame.done) await landmarker.addVideoFrame(poseFrame.value);
+    controller.abort();
+    camera.stop();
     const input = await createMicrophoneStream();
-    const { emitter } = useTranscriber({ adapter: moonshine({ arch: 'small' }), input, sampleRate: input.sampleRate });
+    const { emitter } = useTranscriber({ adapter: moonshine({ arch: 'small', turnSilenceMs: 500 }), input, sampleRate: input.sampleRate });
     emitter?.on('segment', ({ text }) => text.toUpperCase());
+    emitter?.on('turnEnd', () => {});
+    const speech = useTranscriber({ adapter: vosk({ turnSilenceMs: 500 }), input, sampleRate: input.sampleRate });
+    speech.emitter?.on('turnEnd', () => {});
+    speech.emitter?.on('segment', ({ text, startMs, endMs }) => [text.toUpperCase(), endMs - startMs]);
+    // @ts-expect-error The model is fixed.
+    vosk({ modelUrl: 'other.tar.gz' });
   `
   );
   const tsc = join(dirname(require.resolve('typescript/package.json')), 'bin/tsc');
@@ -111,7 +171,7 @@ try {
       );
     }
   }
-  console.log('Verified all four packed entry points and their consumer types.');
+  console.log('Verified packed entry points and their consumer types.');
 } finally {
   await rm(fixture, { recursive: true, force: true });
 }

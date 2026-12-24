@@ -9,7 +9,7 @@ import type { TopicDemoEvent } from './events';
 export const createTopicDemo = ({
   initialEvents = [],
 }: { initialEvents?: readonly TopicDemoEvent[] } = {}) => {
-  const transcript = makeTranscriptIngestionPlugin({ turnSilenceMs: 1400 });
+  const transcript = makeTranscriptIngestionPlugin();
   const topicPlugin = makeTopicPlugin(transcript);
   const kit = makeKatakit({
     existingEvents: initialEvents.map(event => ({
@@ -45,14 +45,11 @@ export const createTopicDemo = ({
   const events$ = kit.getObservables(EventLogPlugin).events$ as WithEager<
     Observable<TopicDemoEvent>
   >;
-  const log = running.getMethods(EventLogPlugin);
   const seen = new Set(views.collectedTranscriptionSegments$.get().map(segment => segment.id));
   let closed = false;
   const flush = () => {
     if (closed) return;
-    const pending = views.pendingConversationTurn$.get();
-    if (pending)
-      log.emitEvent({ type: 'conversationTurnAdded', id: crypto.randomUUID(), ...pending });
+    input.completeTurn();
     if (views.provisionalTranscriptionSegment$.get()?.text)
       input.updateProvisionalTranscriptionSegment({ speaker: 'input', text: '' });
   };
@@ -85,6 +82,15 @@ export const createTopicDemo = ({
     },
     updateProvisional: (text: string) => {
       if (!closed) input.updateProvisionalTranscriptionSegment({ text, speaker: 'input' });
+    },
+    /** A stale boundary from another recognizer must not split this source's pending turn. */
+    completeTurnForSource: (sourceId: string) => {
+      if (
+        !closed &&
+        views.pendingConversationTurn$.get() &&
+        views.collectedTranscriptionSegments$.get().at(-1)?.speaker === sourceId
+      )
+        input.completeTurn();
     },
     flush,
     close: () => {

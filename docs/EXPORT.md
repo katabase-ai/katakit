@@ -61,8 +61,8 @@ For a new public package, add it to that list and to
 public entry points through the package manifest's `exports` and `source`
 conditions, then run `pnpm docs:export` and inspect the manifest's `packages` inventory.
 Each selected package's public code subpaths are checked automatically, including
-transcription's `./browser`, `./react`, and `./adapters/moonshine` entry points.
-The exporter maps the bundled Moonshine adapter entry to its TypeScript source in
+transcription's `./browser`, `./react`, and adapter entry points.
+The exporter maps the bundled Moonshine and MediaPipe entries to their TypeScript sources in
 `compiledEntries`. JSON metadata exports are recorded separately in `nonCodeExports`.
 
 `internal/pkgs/docs-export` validates public exports with TypeDoc 0.28.20 and supported

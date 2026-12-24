@@ -1,8 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
-- **Breaking in `@katakit/transcription/react`:** Subscribe to `transcriptionSegment` and `provisionalTranscriptionSegment`, or pass `onTranscriptionSegment` and `onProvisionalTranscriptionSegment` to `useMicrophoneTranscriberCallbacks`.
+- **Breaking:** Replace `createTranscriber`, `createBrowserTranscriber` and `createMicrophoneTranscriber` with adapter sessions. Call `adapter.create()`, subscribe to `session.emitter`, await `session.start(signal)`, then pass PCM to `addAudioChunk(samples, sampleRate)`. Stop capture separately. Aborting the session can discard unfinished speech.
+- **Breaking:** Replace the model catalog, `/moonshine` and `/whisper` with `moonshine({ arch: 'small' })` from `/adapters/moonshine` or `vosk()` from `/adapters/vosk`. Whisper is removed. Remove `/vite` and `/assets` setup and `/package.json` imports. Models download on first use. Moonshine loads its SDK from jsDelivr and still requires cross-origin isolation.
+- **Breaking:** In React, replace `useMicrophoneTranscriber` and its callbacks with `useMicrophone`, `useTranscriber` and `useTranscriberListeners`. Use `MicrophoneContext` for shared capture and pass the microphone to `useMicrophoneLevel`.
+- Listen for `provisionalSegment`, `segment` and `turnEnd`. Supply IDs and speaker labels when forwarding final segments to ingestion. Vosk emits one timed segment per final word. Both adapters default to 1,400 ms between final segments before ending a turn.
+- Share microphone input with `createMicrophoneStream`, which requests echo cancellation and noise suppression. Use `createCameraStream` with `/adapters/mediapipe` for hand gestures, face detection and body pose landmarks.
 
 ## 0.2.0
 

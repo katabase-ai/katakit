@@ -23,7 +23,7 @@ const turn = (runtime: ListExtractionRuntime, text = 'I will email Sam tomorrow.
     startMs: 4000,
     endMs: 9000,
   });
-  vi.advanceTimersByTime(1400);
+  runtime.completeTurn();
 };
 const response = (runtime: ListExtractionRuntime, text = 'Email Sam') => ({
   choices: [
@@ -84,7 +84,7 @@ test('extraction waits for the pending turn, then makes one request with the lat
   runtime.ingestSegment({ id: 'next', sourceId: 'mic', text: 'Include the budget.' });
   await runtime.extract(connect);
   expect(connect).not.toHaveBeenCalled();
-  vi.advanceTimersByTime(1400);
+  runtime.completeTurn();
   await runtime.extract(connect);
   expect(connect).toHaveBeenCalledOnce();
   expect(request).toHaveBeenCalledOnce();
@@ -291,12 +291,12 @@ test('reviewing an item cancels a pending replacement; concurrent extraction is 
   expect(connect).toHaveBeenCalledOnce();
 });
 
-test('visit close completes content and transient projections and cancels ingestion timers', () => {
+test('visit close completes projections with no ingestion timers', () => {
   const runtime = create();
   const complete = vi.fn();
   runtime.state$.subscribe({ complete });
   runtime.ingestSegment({ id: 'one', sourceId: 'mic', text: 'Pending speech.' });
-  expect(vi.getTimerCount()).toBe(1);
+  expect(vi.getTimerCount()).toBe(0);
   runtime.close();
   expect(complete).toHaveBeenCalledOnce();
   expect(vi.getTimerCount()).toBe(0);

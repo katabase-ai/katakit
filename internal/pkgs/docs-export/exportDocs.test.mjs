@@ -53,6 +53,7 @@ test('export contains authored pages but no generated API pages or files', async
     });
     assert.ok(manifest.pages.length > 0);
     assert.ok(manifest.pages.every(page => page.kind === 'guide'));
+    assert.ok(manifest.pages.every(page => page.sourcePath.startsWith('docs/pages/')));
     assert.ok(manifest.pages.every(page => !page.slug.startsWith('api/')));
     assert.equal(existsSync(join(output, 'content/api')), false);
     assert.equal(existsSync(join(output, '.reference')), false);
@@ -86,7 +87,39 @@ test('export contains authored pages but no generated API pages or files', async
       )
     );
     assert.ok(manifest.pages.some(page => page.slug === 'reference/transcription'));
-    assert.ok(manifest.pages.every(page => !page.slug.startsWith('reference/transcription/')));
+    assert.deepEqual(
+      manifest.pages
+        .filter(page => page.slug.startsWith('reference/transcription/'))
+        .map(page => page.sourcePath)
+        .toSorted(),
+      [
+        'docs/pages/reference/transcription/create-camera-stream.md',
+        'docs/pages/reference/transcription/create-microphone-stream.md',
+        'docs/pages/reference/transcription/face-detector.md',
+        'docs/pages/reference/transcription/gesture-recognizer.md',
+        'docs/pages/reference/transcription/moonshine.md',
+        'docs/pages/reference/transcription/pose-landmarker.md',
+        'docs/pages/reference/transcription/transcriber-adapter.md',
+        'docs/pages/reference/transcription/use-microphone.md',
+        'docs/pages/reference/transcription/use-transcriber-listeners.md',
+        'docs/pages/reference/transcription/use-transcriber.md',
+        'docs/pages/reference/transcription/vosk.md',
+      ]
+    );
+    assert.ok(manifest.pages.some(page => page.slug === 'reference/plugins/transcript-ingestion'));
+    assert.deepEqual(
+      manifest.pages
+        .filter(page => page.slug.startsWith('reference/plugins/transcript-ingestion/'))
+        .map(page => page.sourcePath)
+        .toSorted(),
+      [
+        'docs/pages/reference/plugins/transcript-ingestion/chunkify-transcript.md',
+        'docs/pages/reference/plugins/transcript-ingestion/conversation-turn.md',
+        'docs/pages/reference/plugins/transcript-ingestion/extract-words-from-segment.md',
+        'docs/pages/reference/plugins/transcript-ingestion/make-transcript-ingestion-plugin.md',
+        'docs/pages/reference/plugins/transcript-ingestion/transcription-segment.md',
+      ]
+    );
     assert.match(
       await readFile(join(output, core.file), 'utf8'),
       /^---\ndocumentationMaturity:\n  level: reviewed\nfeatureMaturity:\n  level: beta\n---\n/
@@ -123,15 +156,35 @@ test('export contains authored pages but no generated API pages or files', async
         .find(entry => entry.package === '@katakit/core')
         ?.symbols.includes('KatakitConfig')
     );
+    const browser = manifest.packages.find(
+      entry => entry.package === '@katakit/transcription' && entry.subpath === './browser'
+    );
+    assert.ok(browser?.symbols.includes('createMicrophoneStream'));
+    assert.ok(browser?.symbols.includes('createCameraStream'));
+    const mediapipe = manifest.packages.find(
+      entry =>
+        entry.package === '@katakit/transcription' && entry.subpath === './adapters/mediapipe'
+    );
+    assert.ok(mediapipe?.symbols.includes('gestureRecognizer'));
+    assert.ok(mediapipe?.symbols.includes('GestureRecognizerEvents'));
+    assert.ok(mediapipe?.symbols.includes('faceDetector'));
+    assert.ok(mediapipe?.symbols.includes('FaceDetectorEvents'));
+    assert.ok(mediapipe?.symbols.includes('poseLandmarker'));
+    assert.ok(mediapipe?.symbols.includes('PoseLandmarkerEvents'));
     assert.ok(
       manifest.packages
-        .find(entry => entry.package === '@katakit/transcription' && entry.subpath === './browser')
-        ?.symbols.includes('createMicrophoneStream')
+        .find(
+          entry =>
+            entry.package === '@katakit/transcription' && entry.subpath === './adapters/moonshine'
+        )
+        ?.symbols.includes('moonshine')
     );
     assert.ok(
       manifest.packages
-        .find(entry => entry.package === '@katakit/transcription' && entry.subpath === './adapters/moonshine')
-        ?.symbols.includes('moonshine')
+        .find(
+          entry => entry.package === '@katakit/transcription' && entry.subpath === './adapters/vosk'
+        )
+        ?.symbols.includes('vosk')
     );
   } finally {
     await rm(output, { recursive: true, force: true });

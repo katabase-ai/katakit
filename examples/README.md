@@ -42,22 +42,20 @@ Follow each README for run commands, model downloads, microphone permissions, an
 hosting headers. The Bingo, transcription, and Color Clash READMEs link to their
 standalone `AGENTS.md` files for these details.
 
-Run `pnpm examples:copy-check` from an installed checkout to build and pack the current libraries,
-then install, build, and test all examples and the gallery against those packages in temporary directories.
+Run `pnpm examples:copy-check` from an installed checkout to install, build, and test
+independent copies in temporary directories. Editable demos use freshly packed libraries;
+public demos, starters and the gallery use their declared npm versions.
 Real microphone/model and platform behavior still need the manual checks described in each example's guide.
 
-The standalone page and theme are shared by six editable demos; the microphone
-presentation by the four that use generic capture controls. Word Rush owns its round action
+The standalone page, theme and transcription model picker are shared by seven editable demos; the microphone
+presentation by the five that use generic capture controls. Word Rush owns its round action
 and a local passive indicator that works with its pinned npm packages. Edit `internal/examples/shared/` and run
 `pnpm demos:ui-sync` to make relative file links in the editable demos;
 `pnpm demos:ui-check` checks the links and runs within `pnpm check`. The
 editable Bingo and Notes demos also link one plain-data transcript column and its
 CSS from `internal/examples/shared/`. Notes keeps its observable subscriptions in
-its local adapter rather than sharing them with the column. The public
-Bingo, Notes, List Extraction, and Transcription snapshots still use a local transcript
-renderer until their pinned npm version includes the widget. The same sync command
-maintains those four renderer copies from `internal/examples/shared/TranscriptTurns.tsx`
-and `transcript-turns.css`; it does not promote the editable demos. Promotion inlines
+its local adapter. Demos render transcript turns with the `@katakit/react` widget.
+Only promotion updates public snapshots. It inlines
 shared files as ordinary files, so copies need neither these scripts nor the gallery.
 
 To review the difference for a public demo, run `pnpm demos:promote <name>`. Once
@@ -95,6 +93,14 @@ From an installed checkout, build the libraries with `pnpm build:pkgs`, then run
 Verify demo changes with `pnpm demos:copy-check transcription` and changes to
 gallery consumption with `pnpm gallery:copy-check`. Gallery adapters and introductions
 belong in `gallery/shared/`; keep those concerns out of the copied demo.
+
+## Maintaining side-by-side transcription
+
+[Side-by-side transcription](demos/side-by-side-transcription/README.md)
+has its own standalone package. After `pnpm build:pkgs`, run
+`pnpm -F @katakit/demo-side-by-side-transcription dev`. Check an independent copy
+with `pnpm demos:copy-check side-by-side-transcription`. Add `--registry` to verify
+the public snapshot against npm.
 
 ## Maintaining Color clash
 

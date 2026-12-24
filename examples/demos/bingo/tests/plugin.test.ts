@@ -49,9 +49,15 @@ test('only a completed turn marks matching squares; Bingo events alone replay th
   expect(Object.values(board.marked$.get()!)).toEqual(Array(25).fill(false));
   checkReplay();
 
-  input.updateProvisionalUtterance({ speaker: 'mic', text: 'phrase 0' });
-  input.ingestUtterance({ id: 'a', speaker: 'mic', text: 'phrase', startMs: 0, endMs: 100 });
-  input.ingestUtterance({
+  input.updateProvisionalTranscriptionSegment({ speaker: 'mic', text: 'phrase 0' });
+  input.ingestTranscriptionSegment({
+    id: 'a',
+    speaker: 'mic',
+    text: 'phrase',
+    startMs: 0,
+    endMs: 100,
+  });
+  input.ingestTranscriptionSegment({
     id: 'b',
     speaker: 'mic',
     text: '0, phrase 1!',
@@ -60,7 +66,8 @@ test('only a completed turn marks matching squares; Bingo events alone replay th
   });
   await vi.advanceTimersByTimeAsync(0);
   expect(board.marked$.get()).toMatchObject({ 0: false, 1: false });
-  await vi.advanceTimersByTimeAsync(1400);
+  input.completeTurn();
+  await vi.advanceTimersByTimeAsync(0);
   expect(board.marked$.get()).toMatchObject({ 0: true, 1: true });
   expect(
     history
@@ -70,14 +77,15 @@ test('only a completed turn marks matching squares; Bingo events alone replay th
   ).toEqual([0, 1]);
   checkReplay();
 
-  input.ingestUtterance({
+  input.ingestTranscriptionSegment({
     id: 'c',
     speaker: 'mic',
     text: 'phrase 5, phrase 6',
     startMs: 300,
     endMs: 500,
   });
-  await vi.advanceTimersByTimeAsync(1400);
+  input.completeTurn();
+  await vi.advanceTimersByTimeAsync(0);
   expect(board.marked$.get()).toMatchObject({ 0: true, 1: true, 5: true, 6: true });
   expect(
     history

@@ -52,12 +52,17 @@ export const createMultipleAudioInput = (runtime: Runtime, createInput = createA
   const clearDraft = (id: string) => {
     if (drafts.delete(id)) publish();
   };
-  const makeInput = (id: string, source: AudioSource, label: string) =>
-    createInput(
+  const makeInput = (id: string, source: AudioSource, label: string) => {
+    let lastSourceId: string | undefined;
+    return createInput(
       {
         onFinal: segment => {
+          lastSourceId = segment.sourceId;
           clearDraft(id);
           if (!disposed) runtime.ingestSegment(segment);
+        },
+        onTurnEnd: sourceId => {
+          if (!disposed) runtime.completeTurnForSource(sourceId);
         },
         onProvisional: text => {
           if (disposed || records.get(id)?.ignored) return;
@@ -67,8 +72,8 @@ export const createMultipleAudioInput = (runtime: Runtime, createInput = createA
         },
         onStop: () => {
           clearDraft(id);
-          // A different live input may still be building the pending turn.
-          // Ingestion's silence timer (or that input's own stop) will finish it.
+          // This recognizer's silence timer ends on stop; do not split another live source.
+          if (lastSourceId) runtime.completeTurnForSource(lastSourceId);
           if (
             !disposed &&
             ![...records.values()].some(
@@ -80,6 +85,7 @@ export const createMultipleAudioInput = (runtime: Runtime, createInput = createA
             )
           )
             runtime.flush();
+          lastSourceId = undefined;
           const record = records.get(id);
           if (record?.source === 'tab') {
             record.shared = false;
@@ -94,6 +100,7 @@ export const createMultipleAudioInput = (runtime: Runtime, createInput = createA
       undefined,
       source
     );
+  };
   const createRecord = (source: AudioSource, label: string): Record => {
     const id = crypto.randomUUID();
     return {

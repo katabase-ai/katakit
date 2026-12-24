@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
-- **Breaking:** Finalized and provisional inputs, methods, observables, and event types now use transcription segment names. Before replaying older stored logs, migrate the finalized and provisional event discriminators to `transcriptionSegmentAdded` and `provisionalTranscriptionSegmentAdded`, respectively. Keep the payloads and event metadata.
-- Add `extractWordsFromSegment` for estimated word timestamps and `chunkifyTranscript` for disjoint word-count, audio-duration, or delivery-idle chunks.
+- **Breaking:** Replace `Utterance` with `TranscriptionSegment` in types, methods and observables, including `ingestTranscriptionSegment` and `updateProvisionalTranscriptionSegment`. Before replay, rename `utteranceAdded` to `transcriptionSegmentAdded` and `provisionalUtteranceAdded` to `provisionalTranscriptionSegmentAdded`. Keep payloads and metadata intact.
+- **Breaking:** Move `turnSilenceMs` from `makeTranscriptIngestionPlugin()` to Moonshine or Vosk. Forward `turnEnd` to `input.completeTurn()` or call it at your own boundaries. Runtime shutdown still completes a pending turn.
+- Estimate word timestamps with `extractWordsFromSegment` and use `chunkifyTranscript` to group words into non-overlapping chunks by word count, audio duration or delivery pauses.
 
 ## 0.3.0
 

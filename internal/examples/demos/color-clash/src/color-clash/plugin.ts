@@ -1,6 +1,6 @@
 import { EventLogPlugin, makeEffect, makeKatakitPlugin, property, START } from '@katakit/core';
 import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
-import { filter, map, merge, scan, startWith } from 'rxjs';
+import { asapScheduler, buffer, debounceTime, filter, map, merge, scan, startWith } from 'rxjs';
 import {
   colorClashColors,
   type Color,
@@ -136,12 +136,18 @@ export const ColorClashPlugin = makeKatakitPlugin({
   },
   effects: ({ getObservables, observables, methods, options }) => {
     const speech = getObservables(options.TranscriptIngestionPlugin);
+    // Vosk delivers the words of one final result synchronously. Match their positions
+    // against the whole draft, keeping the original timed words in transcript ingestion.
+    const finalLines = speech.transcriptionSegments$.pipe(
+      buffer(speech.transcriptionSegments$.pipe(debounceTime(0, asapScheduler))),
+      map(segments => ({ text: segments.map(segment => segment.text).join(' '), final: true }))
+    );
     // A provisional line may grow or be revised several times before its final delivery.
     const answersInLine = new Set<string>();
     return [
       makeEffect({
         on: merge(
-          speech.transcriptionSegments$.pipe(map(({ text }) => ({ text, final: true }))),
+          finalLines,
           speech.provisionalTranscriptionSegments$.pipe(map(({ text }) => ({ text, final: false })))
         ),
         handler: ({ text, final }) => {
@@ -157,7 +163,7 @@ export const ColorClashPlugin = makeKatakitPlugin({
           }
           if (final) answersInLine.clear();
         },
-        backpressure: 'latest',
+        backpressure: 'queue',
       }),
     ];
   },

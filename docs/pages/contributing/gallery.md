@@ -114,7 +114,7 @@ finishes. It then closes that runtime before attaching the next demo. The loaded
 available, but listening and application content do not carry over. Cancelling
 pending setup prevents an abandoned demo from requesting permission later.
 
-In workspace development, the [streaming hooks](../reference/transcription.md#react-ownership)
+In workspace development, the [streaming hooks](../reference/transcription/use-transcriber.md)
 keep Moonshine running across pauses. Stopping capture clears the draft without
 asking the worker to finalize unfinished speech. A demo that needs the last words
 must distinguish a provisional draft from an already delivered final segment.

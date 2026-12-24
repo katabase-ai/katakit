@@ -11,11 +11,14 @@ For standalone inference, put `VITE_EXTRACTION_ENDPOINT` and `VITE_EXTRACTION_CR
 an ignored `.env.local`. The endpoint needs browser CORS, chat completions, and JSON-schema
 output. The default model is `z-ai/glm-5.3`. Vite variables are browser-visible; only use
 personal credentials with the local host. Public hosts supply `connect` for admission and
-transport. Without inference, local dictation and **Try sample** still work. **Prepare dictation**
-loads Moonshine Small Streaming; **Start** requests microphone access. Trying the sample requires
+transport. Without inference, local dictation and **Try sample** still work. Choose a
+**Transcription model** before **Prepare dictation** or while paused. Moonshine Small
+Streaming is the default; other Moonshine sizes and Vosk Small US English are available.
+**Start** requests microphone access. Trying the sample requires
 neither. Vite bundles the transcription package's worker and sets local isolation headers.
 Serve the built app over HTTPS with document COOP `same-origin` and document/worker COEP
-`require-corp`. The worker loads the SDK from jsDelivr and downloads the English model on first use.
+`require-corp`. Moonshine loads its SDK from jsDelivr. Vosk's SDK is bundled separately.
+Both download the selected English model on first use.
 
 ## Code organization and feature behavior
 
@@ -25,8 +28,7 @@ owns one visit's cancellable on-demand admission/request and transcript resource
 `ListExtractionDemo.tsx` reads the runtime's `state$` with `useObservableLatest`. `App.tsx` owns standalone
 capture; the gallery adapter lives in the gallery and supplies shared capture/model controls.
 `TranscriptColumn.tsx` frames the sidebar and passes plain props to the `@katakit/react`
-Transcript Turns widget. The public standalone copy keeps its earlier renderer until its
-pinned npm version includes the widget.
+Transcript Turns widget.
 `App.tsx` also mounts the standalone view with its local transport. The standalone page loads `standalone.css`; `style.css` is scoped
 feature styling. Tests live in `tests/`. Do not move global defaults into the reusable view.
 `App.tsx` puts microphone feedback
@@ -48,7 +50,7 @@ belong in the log; requests, cancellation, form disclosure, selection, and clipb
 
 Keep terminal allowance failures through clear and sample operations. Source changes and unmount
 abort model work immediately. The standalone host passes `useMicrophone()`'s stream and sample
-rate to `useTranscriber()`; its listeners forward drafts and timed final segments. **Pause**
+rate to `useTranscriber()`; its listeners forward drafts, timed final segments and `turnEnd`. **Pause**
 releases capture and clears the draft without forcing unfinished speech to finalize. Late model results
 must be discarded, including from a host that ignores AbortSignal. Do not add upload controls to
 the dictation-only version. The built-in sample is a labeled fixture, never a fallback for real
@@ -78,7 +80,7 @@ Run `pnpm -F @katakit/demo-list-extraction test:ci`,
 source integrity, replay, cancellation/late responses, terminal failures, and source/model
 changes. They do not establish recognition accuracy, provider latency, or live permissions.
 
-Manually dictate unrelated commitments, proposals, and decisions; stop and extract multiple
+Manually dictate unrelated commitments, proposals, and decisions with both engines; stop and extract multiple
 lists, inspect evidence and quote mode, edit/remove/undo/copy results, and navigate away during
 admission or extraction. Repeat with denied microphone, unavailable inference, and exhausted
 allowance. Verify that none silently starts or resumes inference; check the narrow layout and

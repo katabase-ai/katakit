@@ -1,7 +1,12 @@
 import { createRoot } from 'react-dom/client';
 import { NotesRequestError } from './notesModel';
 import { useEffect, useMemo, useState, type ComponentProps } from 'react';
-import { moonshine, type MoonshineEvents } from '@katakit/transcription/adapters/moonshine';
+import {
+  defaultModel,
+  TranscriptionModelPicker,
+  type SpeechEvents,
+  type TranscriptionModel,
+} from './ui/TranscriptionModel';
 import {
   useMicrophone,
   useMicrophoneLevel,
@@ -35,9 +40,10 @@ const StandaloneNotes = ({
   capture: ReturnType<typeof createNotesCapture>;
 }) => {
   const microphone = useMicrophone();
+  const [model, setModel] = useState<TranscriptionModel>(defaultModel);
   const level = useMicrophoneLevel(microphone);
   const transcriber = useTranscriber({
-    adapter: moonshine({ arch: 'small' }),
+    adapter: model.adapter(),
     input: microphone,
     sampleRate: microphone.sampleRate,
   });
@@ -47,7 +53,8 @@ const StandaloneNotes = ({
     () => ({
       provisionalSegment: capture.provisionalSegment,
       segment: capture.segment,
-      error: ({ error }: MoonshineEvents['error']) => setError(error.message),
+      turnEnd: capture.turnEnd,
+      error: ({ error }: SpeechEvents['error']) => setError(error.message),
     }),
     [capture]
   );
@@ -70,17 +77,10 @@ const StandaloneNotes = ({
       title="Structured notes"
       description="Talk through a plan. Notes take shape as you finish each thought."
       controls={
-        transcriber.state.status !== 'active' ? (
-          <span role="status">
-            {transcriber.state.status === 'loading'
-              ? `Loading speech model · ${Math.round(transcriber.state.progress * 100)}%`
-              : 'Preparing speech recognition…'}
-          </span>
-        ) : requesting ? (
-          <span role="status">Allow microphone access to start listening.</span>
-        ) : (
+        <>
           <AudioCaptureControls
-            state={microphone.enabled ? 'active' : 'inactive'}
+            state={transcriber.state}
+            requesting={requesting}
             active={microphone.enabled}
             level={level}
             onEnable={enable}
@@ -89,7 +89,16 @@ const StandaloneNotes = ({
               microphone.disable();
             }}
           />
-        )
+          <TranscriptionModelPicker
+            model={model}
+            disabled={requesting || microphone.enabled}
+            onChange={next => {
+              capture.turnEnd();
+              setError('');
+              setModel(next);
+            }}
+          />
+        </>
       }
     >
       {error && <p role="alert">{error}</p>}

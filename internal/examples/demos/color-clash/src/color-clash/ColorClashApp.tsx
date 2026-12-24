@@ -1,11 +1,17 @@
 import { useState } from 'react';
-import { moonshine, type MoonshineEvents } from '@katakit/transcription/adapters/moonshine';
+import {
+  defaultModel,
+  ModelStatus,
+  TranscriptionModelPicker,
+  type SpeechEvents,
+  type TranscriptionModel,
+} from '../ui/TranscriptionModel';
 import {
   useMicrophone,
   useTranscriber,
   useTranscriberListeners,
 } from '@katakit/transcription/react';
-import { DemoPageWrapper } from '../ui/DemoPageWrapper';
+import { DemoPageWrapper, StandaloneCapture } from '../ui/DemoPageWrapper';
 import { ColorClash } from './ColorClash';
 
 type SessionState = { phase: 'open' | 'cancelled' } | { phase: 'failed'; message: string };
@@ -16,6 +22,7 @@ type PlayState =
 
 export const App = () => {
   const [session, setSession] = useState<SessionState>({ phase: 'open' });
+  const [model, setModel] = useState<TranscriptionModel>(defaultModel);
   return (
     <DemoPageWrapper
       title="Color clash"
@@ -24,6 +31,8 @@ export const App = () => {
       <section className="color-clash" aria-label="Color clash game">
         {session.phase === 'open' ? (
           <SpeechSession
+            model={model}
+            onModelChange={setModel}
             onCancel={() => setSession({ phase: 'cancelled' })}
             onError={({ error }) => setSession({ phase: 'failed', message: error.message })}
           />
@@ -47,15 +56,19 @@ export const App = () => {
 };
 
 const SpeechSession = ({
+  model,
+  onModelChange,
   onCancel,
   onError,
 }: {
+  model: TranscriptionModel;
+  onModelChange: (model: TranscriptionModel) => void;
   onCancel: () => void;
-  onError: (event: MoonshineEvents['error']) => void;
+  onError: (event: SpeechEvents['error']) => void;
 }) => {
   const microphone = useMicrophone();
   const transcriber = useTranscriber({
-    adapter: moonshine({ arch: 'small' }),
+    adapter: model.adapter(),
     input: microphone,
     sampleRate: microphone.sampleRate,
   });
@@ -79,18 +92,36 @@ const SpeechSession = ({
     }
   };
 
+  const picker = (
+    <StandaloneCapture>
+      <TranscriptionModelPicker
+        model={model}
+        disabled={playState.phase === 'requesting' || microphone.enabled}
+        onChange={onModelChange}
+      />
+    </StandaloneCapture>
+  );
   if (playState.phase === 'round') {
     return (
-      <ColorClash
-        key={playState.id}
-        transcriber={transcriber}
-        onFinish={microphone.enabled ? microphone.disable : undefined}
-        onPlayAgain={play}
-      />
+      <>
+        {picker}
+        <ColorClash
+          key={playState.id}
+          transcriber={transcriber}
+          onFinish={microphone.enabled ? microphone.disable : undefined}
+          onPlayAgain={play}
+          renderAction={
+            transcriber.state.status === 'active'
+              ? undefined
+              : () => <ModelStatus state={transcriber.state} />
+          }
+        />
+      </>
     );
   }
   return (
     <div className="color-clash-stage">
+      {picker}
       <div className="color-clash-message">
         <h3>Color clash</h3>
         <p>
@@ -100,11 +131,7 @@ const SpeechSession = ({
           <p role="status">Allow microphone access to play…</p>
         ) : transcriber.state.status !== 'active' ? (
           <>
-            <p role="status">
-              {transcriber.state.status === 'loading'
-                ? `Loading speech model · ${Math.round(transcriber.state.progress * 100)}%`
-                : 'Preparing speech recognition…'}
-            </p>
+            <ModelStatus state={transcriber.state} />
             <button type="button" className="color-clash-play" onClick={onCancel}>
               Cancel
             </button>

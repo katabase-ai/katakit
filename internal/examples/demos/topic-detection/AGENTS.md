@@ -64,11 +64,13 @@ page visit has its own history; reloading starts fresh. Nothing is saved across 
 - `src/audio/transcriber.ts` adapts the public Moonshine PCM recognizer and browser
   microphone stream to this demo's callbacks. Each recording has its own worker;
   stop releases capture, drains submitted PCM and final callbacks, then closes the
-  session. Cancelling setup never waits for a browser permission dialog; a late
+  session. Moonshine's turn-end signal completes accepted speech after delivery silence.
+  Cancelling setup never waits for a browser permission dialog; a late
   microphone grant is released.
 - `src/audio/createMultipleAudioInput.ts` owns one input per tile, pending browser
   grants, and independent drain/removal. Final segments from all tiles enter the
-  existing runtime with source-scoped IDs. Interim drafts stay transient and
+  existing runtime with source-scoped IDs. Only a matching recognizer turn-end
+  signal (or that input's stop) completes its pending turn. Interim drafts stay transient and
   separately labeled in the view; they do not create a second transcript history.
   Mode switches and unmount drain inputs before closing the shared runtime. The
   standalone multi-source view uses public `AudioCaptureControls`. Gallery integration
@@ -91,8 +93,9 @@ page visit has its own history; reloading starts fresh. Nothing is saved across 
   temporary preview and positioning listeners.
 - `src/topic/createTopicDemo.ts` owns one conversation's core runtime, transcript admission,
   source/segment deduplication, and the observable view. Ingestion and topic detection share
-  core's built-in log. Its close method cancels the ingestion timer and remote work and completes
-  local combined streams; it neither stops the host microphone nor implicitly flushes input.
+  core's built-in log. Its close method cancels remote work and completes
+  local combined streams; ingestion shutdown completes any pending accepted turn,
+  but does not stop or drain the host microphone.
 - `src/topic/plugin.ts` projects accepted titles and confirmations and serializes live requests.
   New speech stays in the transcript during a request and triggers a catch-up assessment.
   Confirm, edit, connection replacement, and close abort requests and reject late responses,
@@ -123,7 +126,8 @@ itself is retained.
 `TranscriptIngestionEvent` union, with no second transcript history. Source IDs scope segment
 IDs; incoming duplicates are ignored, including after replay. Audio times are finite,
 nonnegative and ordered. Source changes, long audio gaps, or reset timestamps flush pending
-turns before accepting the next segment. Delivery silence also completes turns.
+turns before accepting the next segment. The recognizer signals turn completion after
+delivery silence; explicit stop also flushes accepted speech.
 
 | Event                     | Accepted fact                                                                |
 | ------------------------- | ---------------------------------------------------------------------------- |

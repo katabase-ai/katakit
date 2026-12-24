@@ -101,6 +101,9 @@ export const createAudioInput = (
         if (recognizer === current && !disposed && segment.sourceId === sourceId)
           options.onFinal(segment);
       },
+      onTurnEnd: id => {
+        if (recognizer === current && !disposed && id === sourceId) options.onTurnEnd?.(id);
+      },
       onProvisional: text => {
         if (recognizer === current && !disposed) options.onProvisional?.(text);
       },

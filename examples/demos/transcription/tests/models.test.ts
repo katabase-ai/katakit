@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { defaultModel, models } from '../src/transcription/models';
+import { defaultModel, transcriptionModels } from '../src/ui/TranscriptionModel';
+import { moonshine } from '@katakit/transcription/adapters/moonshine';
+import { vosk } from '@katakit/transcription/adapters/vosk';
 
 describe('transcription model choices', () => {
-  it('defaults to Small and offers only published English streaming Moonshine variants', () => {
-    expect(defaultModel).toBe('moonshine-small');
-    expect(models.map(model => model.id)).toEqual([
-      'moonshine-tiny',
-      'moonshine-small',
-      'moonshine-medium',
-      'whisper-tiny',
-    ]);
+  it('defaults to Moonshine Small and maps each selection to its own adapter', () => {
+    expect(defaultModel.id).toBe('moonshine-small');
+    expect(
+      Object.fromEntries(transcriptionModels.map(model => [model.id, model.adapter().key]))
+    ).toEqual({
+      'moonshine-tiny': moonshine({ arch: 'tiny' }).key,
+      'moonshine-small': moonshine({ arch: 'small' }).key,
+      'moonshine-medium': moonshine({ arch: 'medium' }).key,
+      vosk: vosk().key,
+    });
   });
 });

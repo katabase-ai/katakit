@@ -32,8 +32,8 @@ directories and plain internal CSS. The development server and PR preview builds
 demo imports to editable demos and resolve Katakit packages from the workspace. Normal
 builds use public snapshots. The copy workflow carries public inputs as regular files and
 rewrites the copied imports. When adding another gallery source input, update the gallery's
-own dependencies, the copy inputs in `scripts/copy-example.mjs`, and the corresponding narrow
-allowance in `scripts/check-structure.mjs`, then verify a standalone gallery copy.
+own dependencies and the list in `scripts/gallery-demo-sources.mjs` used by the copier
+and structure check, then verify a standalone gallery copy.
 See [Example demos](../example-demos.md) for the rationale behind standalone demos,
 gallery composition, and development versus published copies.
 
@@ -134,10 +134,13 @@ Vite consumers can select workspace source through `resolve.conditions` and, for
 packages. There is no root TypeScript config or workspace source-path alias; each project owns
 its configuration.
 
-`@katakit/transcription/adapters/moonshine` uses the built entry even in the workspace
-because it includes an inline worker. After editing the adapter or worker, run
-`pnpm -F @katakit/transcription build` before testing a consumer. The adapter handles
-worker communication; applications subscribe to [recognition events](../../reference/transcription.md#events-and-failures).
+`@katakit/transcription/adapters/moonshine` and `@katakit/transcription/adapters/mediapipe`
+use built entries even in the workspace because they include inline workers.
+After editing either adapter or worker, run `pnpm -F @katakit/transcription build`
+before testing a consumer. Applications subscribe to [speech](../../reference/transcription/moonshine.md),
+[gesture](../../reference/transcription/gesture-recognizer.md),
+[face detection](../../reference/transcription/face-detector.md), or
+[pose landmark](../../reference/transcription/pose-landmarker.md) results.
 
 Use the [React observable hooks](../../reference/react/README.md#react-integration-hooks)
 for runtime views.
@@ -174,8 +177,8 @@ the composed gallery's copy workflow carries its extra inputs. Symlinks require 
 and are not a portable download contract, so they are confined to editable demos and inlined
 by promotion. The page, capture, and theme files under `internal/examples/shared/` are linked
 into development demos by `pnpm demos:ui-sync`; `pnpm demos:ui-check` detects missing or changed links.
-The same directory retains the temporary renderer and CSS copied into four public demos
-until their pinned npm version includes the Transcript Turns widget.
+Only promotion writes public snapshots. Both editable and public demos use the
+Transcript Turns widget from `@katakit/react`.
 Shared TSX resolves React and transcription through its own package manifest. Every editable
 demo declares the dependencies its inlined copy will need. Neither editable nor public demos
 depend on the shared package by name.

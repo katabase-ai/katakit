@@ -26,6 +26,7 @@ const App = () => {
     const current = createTopicDemo();
     const input = createAudioInput({
       onFinal: segment => current.ingestSegment(segment),
+      onTurnEnd: sourceId => current.completeTurnForSource(sourceId),
       onProvisional: text => current.updateProvisional(text),
       onStop: () => current.flush(),
       onState: state => {

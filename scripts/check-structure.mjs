@@ -2,6 +2,7 @@ import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkTemplateManifests } from './check-template-manifests.mjs';
+import { galleryDemoSources } from './gallery-demo-sources.mjs';
 import { sharedDemoFile } from './shared-demo-link.mjs';
 
 const repository = fileURLToPath(new URL('../', import.meta.url));
@@ -196,11 +197,8 @@ export const checkStructure = (root = repository) => {
           kind === 'gallery' &&
           path === join(root, 'gallery') &&
           manifest.name === '@katakit/gallery' &&
-          (['bingo', 'transcription', 'notes', 'list-extraction', 'word-rush', 'color-clash'].some(
-            name =>
-              ['examples/demos', 'internal/examples/demos'].some(directory =>
-                inside(join(root, directory, name, 'src'), target)
-              )
+          (galleryDemoSources.some(name =>
+            inside(join(root, 'examples/demos', name, 'src'), target)
           ) ||
             (file.endsWith('.css') &&
               target.endsWith('.css') &&

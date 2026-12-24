@@ -29,10 +29,13 @@ test('spoken colors record misses and matches; the complete history restores the
   expect(first).toMatchObject({ deadline: 20000, score: 0, currentWordMistakeCount: 0 });
   expect(first.target.word).not.toBe(first.target.ink);
 
-  speech.updateProvisionalUtterance({ text: `say ${first.target.word}!`, speaker: 'microphone' });
+  speech.updateProvisionalTranscriptionSegment({
+    text: `say ${first.target.word}!`,
+    speaker: 'microphone',
+  });
   await vi.advanceTimersByTimeAsync(0);
   expect(game$.get()).toMatchObject({ target: first.target, score: 0, currentWordMistakeCount: 1 });
-  speech.ingestUtterance({
+  speech.ingestTranscriptionSegment({
     id: 'answer',
     text: first.target.ink.toUpperCase(),
     speaker: 'microphone',
@@ -49,9 +52,9 @@ test('spoken colors record misses and matches; the complete history restores the
   const history = running.getObservables(EventLogPlugin).events$;
   expect(history.getAll().map(event => event.type)).toEqual([
     'gameStarted',
-    'provisionalUtteranceAdded',
+    'provisionalTranscriptionSegmentAdded',
     'targetMissed',
-    'utteranceAdded',
+    'transcriptionSegmentAdded',
     'targetMatched',
   ]);
   const restored = create(history.getAll());
@@ -63,10 +66,46 @@ test('spoken colors record misses and matches; the complete history restores the
   vi.advanceTimersByTime(1);
   expect(game$.get()).toEqual({ phase: 'finished', score: 1 });
   expect(history.getAll().at(-1)).toMatchObject({ type: 'gameEnded', reason: 'deadlineReached' });
-  speech.updateProvisionalUtterance({ text: first.target.ink, speaker: 'microphone' });
+  speech.updateProvisionalTranscriptionSegment({ text: first.target.ink, speaker: 'microphone' });
   await vi.advanceTimersByTimeAsync(0);
-  expect(history.getAll().at(-1)?.type).toBe('provisionalUtteranceAdded');
+  expect(history.getAll().at(-1)?.type).toBe('provisionalTranscriptionSegmentAdded');
   expect(game$.get()).toEqual({ phase: 'finished', score: 1 });
+  running.stop();
+});
+
+test('a multiword draft and its Vosk word finals score each answer only once', async () => {
+  vi.useFakeTimers();
+  const running = create().start();
+  const speech = running.getMethods(TranscriptIngestionPlugin);
+  const history = running.getObservables(EventLogPlugin).events$;
+  const answers = () =>
+    history
+      .getAll()
+      .filter(event => event.type === 'targetMatched' || event.type === 'targetMissed');
+  const words = ['red', 'green', 'blue'];
+  speech.updateProvisionalTranscriptionSegment({ text: words.join(' '), speaker: 'microphone' });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(answers()).toHaveLength(3);
+  for (const [index, text] of words.entries()) {
+    speech.ingestTranscriptionSegment({
+      id: `${index}`,
+      text,
+      speaker: 'microphone',
+      startMs: 100 * index,
+      endMs: 100 * (index + 1),
+    });
+  }
+  await vi.advanceTimersByTimeAsync(0);
+  expect(answers()).toHaveLength(3);
+  speech.ingestTranscriptionSegment({
+    id: 'next',
+    text: 'red',
+    speaker: 'microphone',
+    startMs: 500,
+    endMs: 600,
+  });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(answers()).toHaveLength(4);
   running.stop();
 });
 

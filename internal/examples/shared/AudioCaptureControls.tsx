@@ -1,43 +1,33 @@
-import type { ReactNode } from 'react';
 import { AudioCaptureControls as CaptureWidget } from '@katakit/react';
+import type { TranscriberState } from '@katakit/transcription/react';
+import { ModelStatus } from './TranscriptionModel';
 
 export { MicrophoneIndicator } from '@katakit/react';
 
 /** Presentation only: the standalone host remains responsible for capture and cleanup. */
 export const AudioCaptureControls = ({
   state,
+  active,
+  requesting,
   level,
-  children,
   onEnable,
   onDisable,
 }: {
-  state: 'inactive' | 'loading' | 'active';
+  state: TranscriberState;
   active: boolean;
+  requesting: boolean;
   level?: number;
-  children?: ReactNode;
   onEnable: () => void;
   onDisable: () => void;
 }) => {
-  const buttonText = {
-    inactive: 'Start',
-    loading: 'Preparing…',
-    active: 'Pause',
-  }[state];
+  if (state.status !== 'active') return <ModelStatus state={state} />;
+  if (requesting) return <span role="status">Allow microphone access to start listening.</span>;
   return (
-    <>
-      <CaptureWidget
-        active={state === 'active'}
-        level={level}
-        onToggle={() => {
-          if (state === 'inactive') {
-            onEnable();
-          } else {
-            onDisable();
-          }
-        }}
-        buttonText={buttonText}
-      />
-      {children}
-    </>
+    <CaptureWidget
+      active={active}
+      level={level}
+      onToggle={active ? onDisable : onEnable}
+      buttonText={active ? 'Pause' : 'Start'}
+    />
   );
 };

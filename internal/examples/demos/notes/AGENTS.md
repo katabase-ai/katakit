@@ -13,7 +13,10 @@ completions; the standalone host selects `z-ai/glm-5.3`. Vite variables are visi
 browser: use them only locally. Public hosts should use a proxy with anonymous admission.
 Without both variables, capture and local transcription still work, and the page explains
 that notes need a model connection.
-Opening the standalone demo prepares Moonshine Small Streaming; **Start** requests microphone permission.
+Opening the standalone demo prepares Moonshine Small Streaming. **Transcription model**
+also offers other Moonshine sizes and Vosk Small US English. The selected model downloads
+on first use. **Start** requests microphone permission. Pause to change models without
+clearing the transcript or outline.
 The transcription package provides the built worker, and Vite sets local isolation headers.
 Production must supply document COOP `same-origin`, document/worker COEP `require-corp`,
 and the assets. Audio stays on-device; finalized text goes to the configured model.
@@ -32,7 +35,8 @@ pause/resume. Model readiness enables processing within the existing runtime, no
 `App.tsx` owns standalone capture through `useMicrophone()` and passes its stream and sample rate
 to `useTranscriber()`. `createNotesCapture.ts` forwards drafts and timed final segments to the
 visit while recording. **Pause** stops accepting input immediately, clears provisional text,
-and releases capture. The gallery supplies its own shared input.
+and releases capture. Continue forwarding `turnEnd` to complete already accepted segments
+while paused. The gallery supplies its own shared input.
 `createNotesDemo.ts` registers transcript ingestion and Notes in one runtime, in that order.
 Ingestion records source-neutral transcription segments, provisional text, and completed conversation turns;
 Notes consumes those turns directly. `transcriptInput.ts` adapts source-scoped IDs and audio times
@@ -50,8 +54,7 @@ whole model result and copies the accepted outline without mutating recorded eve
 host contract, prompt, schema, and wire sizing.
 `src/ui/TranscriptColumn.tsx` subscribes to transcript streams and passes the values to
 the shared `TranscriptColumnFrame.tsx` sidebar symlink.
-It supplies plain props to the `@katakit/react` Transcript Turns widget. The public
-standalone copy keeps its earlier renderer until its pinned npm version includes the widget.
+It supplies plain props to the `@katakit/react` Transcript Turns widget.
 The feature's `style.css` owns the
 surrounding notes/transcript layout.
 `App.tsx` also mounts the standalone view with its local transport. `NotesView.tsx` imports the feature CSS. Tests live in
@@ -154,7 +157,7 @@ Run `pnpm -F @katakit/demo-notes test:ci`, `pnpm -F @katakit/demo-notes tsc`,
 Controlled tests do not establish recognition quality, spelling correction, model latency,
 or microphone compatibility.
 
-Manually capture speech, correct a previously misheard name, pause/resume listening,
+Manually capture speech, correct a previously misheard name, switch between Moonshine and Vosk while paused,
 exercise admission and request failures, clear notes, and leave while a request or microphone
 permission is pending. Check that late results cannot revive cleared notes, old transcript
 does not flash on replay, and capture stops on exit. Report browser/model observations

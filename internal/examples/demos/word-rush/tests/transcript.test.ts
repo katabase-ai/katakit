@@ -21,7 +21,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-test('finalized words retain segment identity and text positions without provisional, duplicate or grouped-turn deliveries', async () => {
+test('finalized words retain segment identity and text positions without provisional, duplicate or grouped-turn deliveries', () => {
   vi.useFakeTimers();
   const round = createWordRushRound();
   rounds.push(round);
@@ -66,7 +66,7 @@ test('finalized words retain segment identity and text positions without provisi
   expect(round.provisionalTranscriptionSegment$.get()?.text).toBe('');
   round.ingestTranscriptionSegment({ ...segment, id: 'late' });
   round.game.updateProvisional({ text: 'late provisional', speaker: 'microphone' });
-  await vi.advanceTimersByTimeAsync(1400);
+  round.completeTurn();
   expect(words).toHaveLength(5);
   expect(round.collectedConversationTurns$.get()).toHaveLength(1);
   expect(vi.getTimerCount()).toBe(0);

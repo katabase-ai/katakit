@@ -34,6 +34,16 @@ const mockMicrophone = () => {
 
 afterEach(() => vi.unstubAllGlobals());
 
+it('requests echo cancellation and noise suppression when opening the microphone', async () => {
+  const { getUserMedia } = mockMicrophone();
+  const { stop } = await createMicrophoneStream();
+  await stop();
+
+  expect(getUserMedia).toHaveBeenCalledWith({
+    audio: { echoCancellation: true, noiseSuppression: true },
+  });
+});
+
 it('shares ordered worklet buffers and keeps capturing when one reader cancels', async () => {
   const { port, track, closeContext, source, addModule, workletNode } = mockMicrophone();
   type Processor = { process(inputs: Float32Array[][]): boolean };

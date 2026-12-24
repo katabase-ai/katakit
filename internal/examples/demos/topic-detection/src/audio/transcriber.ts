@@ -16,6 +16,7 @@ export type TranscriptionSegment = {
 };
 export type MicrophoneOptions = {
   onFinal: (segment: TranscriptionSegment) => void;
+  onTurnEnd?: (sourceId: string) => void;
   onState?: (state: TranscriptionState) => void;
   onProvisional?: (text: string) => void;
   onLevel?: (level: number) => void;
@@ -52,6 +53,9 @@ const createTranscriber = (options: MicrophoneOptions, microphone: boolean) => {
   };
   const listen = () => {
     adapter.emitter.on('segment', onSegment);
+    adapter.emitter.on('turnEnd', () => {
+      if (accepting) options.onTurnEnd?.(sourceId);
+    });
     adapter.emitter.on('provisionalSegment', ({ text }) => {
       if (!stopped) options.onProvisional?.(text);
     });

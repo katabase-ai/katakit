@@ -26,8 +26,10 @@ endpoint needs text `state`, named `noul` questions, and typed `answers`. Option
 credentials. Vite variables are visible in the browser: use them only locally. A public host
 supplies its own admitted/proxied connection and keeps provider credentials server-side.
 Production hosting must serve cross-origin isolation headers and the speech worker assets;
-Vite sets the headers locally. Opening the standalone app prepares Moonshine Small Streaming;
-**Start round** requests microphone access. Audio stays on the device; finalized text goes to the judge.
+Vite sets the headers locally. Opening the standalone app prepares Moonshine Small Streaming.
+Use **Transcription model** between rounds to choose another Moonshine size or Vosk Small
+US English. Models download on first use. **Start round** requests microphone access.
+Audio stays on the device; finalized text goes to the judge.
 
 ## Organization and ownership
 
@@ -89,7 +91,7 @@ model calls, IDs and timers. Explicit `round.game.connect(connection)` resumes p
 speech without reopening capture or restarting the deadline. Decode externally serialized history
 at the application boundary. Ingestion's normal shutdown can append a conversation turn and its ID
 when restored history contains ungrouped segments; this neither rejudges input nor changes the
-board. The shared plugin owns grouping timers and finalizes pending turns when the runtime stops.
+board. The transcription adapter signals turn boundaries. Ingestion finalizes any pending turn when the runtime stops.
 The view reads its `collectedTranscriptionSegments$` and `provisionalTranscriptionSegment$` directly. Judge status remains
 transient; the game plugin's `content$` is the board authority. There is no second input plugin or
 separate word history. Round admission opens only on a fresh `begin`, stays open during final
@@ -122,7 +124,7 @@ and keeps its catalogue/requirements in `gallery/`. To embed, create one `create
 per visit and pass `session`, `capture`, and `connect` to `WordRushDemo`. Capture supplies its
 current `state`, `start(signal)`, `stop()` (resolves after final speech drains), `isListening()`
 and optional `disabled`. Forward capture callbacks to the session's `ingestSegment`,
-`updateProvisional` and `flush`; after stop/drain, call `session.close()` once. The component
+`updateProvisional`, `completeTurn` and `flush`; after stop/drain, call `session.close()` once. The component
 cancels setup and disconnects requests on unmount, while the capture owner finishes draining.
 Hosts may customize `renderAction` and `renderConnection`; gallery consent and layout stay in
 that adapter. `App.tsx` mounts the standalone page. The gallery URL is `/demos/word-rush`.
@@ -138,7 +140,7 @@ The application/host rendering tests run in the gallery's existing DOM test envi
 round/input/model tests are local and run in an independent copy. They do not prove
 recognition accuracy or model judgment quality.
 
-Manually start/cancel setup, deny microphone permission, play a timed and an untimed round,
+Manually start/cancel setup, deny microphone permission, switch engines between a timed and an untimed round,
 remove an answer while judging is pending, retry a failed batch, and navigate away during
 setup/capture. Check stop/drain behavior, narrow layouts, and keyboard access in a browser
 with real microphone/model connections. Report those checks separately from synthetic tests.

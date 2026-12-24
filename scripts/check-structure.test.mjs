@@ -48,7 +48,15 @@ const fixture = t => {
   write('internal/site-ui/components.css', '.site-button { display: block; }');
   for (const [path, name] of [
     ['internal/examples/demos/bingo', '@katakit/demo-bingo'],
+    [
+      'internal/examples/demos/side-by-side-transcription',
+      '@katakit/demo-side-by-side-transcription',
+    ],
     ['examples/demos/bingo', '@katakit/public-demo-bingo'],
+    [
+      'examples/demos/side-by-side-transcription',
+      '@katakit/public-demo-side-by-side-transcription',
+    ],
     ['gallery', '@katakit/gallery'],
     ['examples/starters/react-web', '@katakit/react-starter'],
   ]) {
@@ -66,7 +74,10 @@ const fixture = t => {
     write(`${path}/src/main.ts`, 'export const value = 1;');
   }
   write('gallery/shared/view.ts', "import '../../examples/demos/bingo/src/main';");
-  write('gallery/shared/dev-view.ts', "import '../../internal/examples/demos/bingo/src/main';");
+  write(
+    'gallery/shared/comparison.ts',
+    "import '../../examples/demos/side-by-side-transcription/src/main';"
+  );
   write('gallery/shared/style.css', "@import '../../internal/site-ui/components.css';");
   return { root, write, manifest };
 };
@@ -200,6 +211,36 @@ test('gallery composition does not allow arbitrary repository imports', t =>
     t,
     ({ write }) => write('gallery/shared/view.ts', "import '../../pkgs/core/src/index';"),
     /escapes its gallery directory/
+  ));
+test('the gallery must reach editable demos through its development resolver', t =>
+  rejects(
+    t,
+    ({ write }) =>
+      write(
+        'gallery/shared/view.ts',
+        "import '../../internal/examples/demos/side-by-side-transcription/src/main';"
+      ),
+    /escapes its gallery directory/
+  ));
+test('the gallery cannot import comparison files outside the copied source', t =>
+  rejects(
+    t,
+    ({ write }) =>
+      write(
+        'gallery/shared/view.ts',
+        "import '../../examples/demos/side-by-side-transcription/tests/helper';"
+      ),
+    /escapes its gallery directory/
+  ));
+test('the comparison demo cannot borrow the original transcription demo at runtime', t =>
+  rejects(
+    t,
+    ({ write }) =>
+      write(
+        'internal/examples/demos/side-by-side-transcription/src/main.ts',
+        "import '../../transcription/src/main';"
+      ),
+    /escapes its demo directory/
   ));
 test('development demos cannot import public snapshots', t =>
   rejects(

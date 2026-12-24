@@ -1,8 +1,9 @@
 # Local transcription
 
 Record speech in your browser and watch live drafts become conversation turns.
-Switch between Moonshine Tiny, Small, and Medium Streaming between recordings
-without clearing your transcript. Audio stays on your device; models download on first use.
+Between recordings, switch between Moonshine Streaming (Tiny, Small, or Medium)
+and Vosk Small US English without clearing your transcript. Audio stays on your
+device; models download on first use.
 
 This example demonstrates local microphone capture, model selection, and connecting
 recognition callbacks to Katakit transcript ingestion and a React transcript view.

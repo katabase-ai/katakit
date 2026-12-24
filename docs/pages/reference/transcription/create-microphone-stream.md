@@ -1,0 +1,35 @@
+# createMicrophoneStream
+
+Microphone capture and speech recognition are separate.
+`createMicrophoneStream()` creates a handle that provides mono
+`ReadableStream<Float32Array>` PCM at the `AudioContext` sample rate; it does
+not select or load a model. An application can supply another PCM source to a
+[transcriber](transcriber-adapter.md).
+
+## Capture and release
+
+```ts
+import { createMicrophoneStream } from '@katakit/transcription/browser';
+
+// Call from a user action, where requesting microphone permission is appropriate.
+const microphone = await createMicrophoneStream();
+const { sampleRate } = microphone;
+const stream = microphone.getStream();
+// Pass stream and sampleRate to the consumer that reads the audio.
+const level = microphone.getLevel(); // Current RMS amplitude, independent of the reader.
+
+// When capture ends:
+await microphone.stop();
+```
+
+Creating the handle resumes an audio context and requests microphone access.
+Call `getStream()` once per consumer; each receives its own stream. Cancelling
+one reader removes only that consumer, leaving capture and other readers
+active. `stop()` releases the microphone and closes all streams, whose readers
+can still consume queued samples. Handle permission and browser API failures
+at the call site. Stopping capture does not stop the recognizer.
+
+For component-owned capture, use [`useMicrophone`](use-microphone.md). In
+React, pass a handle with `getStream` and its `sampleRate` to
+[`useTranscriber`](use-transcriber.md). The application owns permission
+prompts, capture controls, and any other audio sources.

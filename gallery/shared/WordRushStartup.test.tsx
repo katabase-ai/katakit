@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
-import type { MicrophoneOptions } from '@katakit/transcription/browser';
+import type { CaptureOptions } from './galleryCapture';
 import { Gallery } from './Gallery';
 import { GallerySpeechProvider } from './GallerySpeechProvider';
 import { WordRushGalleryDemo } from './WordRushGalleryDemo';
@@ -21,7 +21,7 @@ const decisions = {
 const capture = vi.hoisted(() => ({ create: vi.fn() }));
 vi.mock('./galleryCapture', async importOriginal => ({
   ...(await importOriginal<typeof import('./galleryCapture')>()),
-  createGalleryCapture: (options: MicrophoneOptions) => capture.create(options),
+  createGalleryCapture: (options: CaptureOptions) => capture.create(options),
 }));
 afterEach(() => {
   cleanup();
@@ -38,7 +38,7 @@ const deferred = <T,>() => {
 };
 const microphone = () => {
   const ready = deferred<void>();
-  let callbacks!: MicrophoneOptions;
+  let callbacks!: CaptureOptions;
   let disposed = false;
   let sourceId = 'test-mic';
   const start = vi.fn(async (input?: { sourceId?: string }) => {
@@ -56,7 +56,7 @@ const microphone = () => {
     disposed = true;
     ready.resolve();
   });
-  capture.create.mockImplementation((options: MicrophoneOptions) => {
+  capture.create.mockImplementation((options: CaptureOptions) => {
     callbacks = options;
     return { load: async () => {}, start, stop, dispose };
   });

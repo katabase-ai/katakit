@@ -1,15 +1,20 @@
 # Transcription utilities
 
-`@katakit/transcription` connects a PCM source to a recognition adapter. Import the part your application owns:
+`@katakit/transcription` connects PCM audio to speech recognizers and camera frames to models for hand gestures, faces, and body poses. Import the part your application owns:
 
 - `@katakit/transcription` exports the `TranscriberAdapter`, `TranscriberEvents`, and `LoadingEventData` types.
 - `@katakit/transcription/browser` exports `createMicrophoneStream`. Call it from a user action to request microphone access and receive `{ getStream, sampleRate, getLevel, stop }`. Call `getStream()` once per consumer.
+- The same browser entry point exports [`createCameraStream`](../../docs/pages/reference/transcription/create-camera-stream.md). Call `getStream()` once per model for an independent `ReadableStream<VideoFrame>`. Call `stop()` to release the camera.
+- `@katakit/transcription/adapters/mediapipe` exports [`gestureRecognizer()`](../../docs/pages/reference/transcription/gesture-recognizer.md), [`faceDetector()`](../../docs/pages/reference/transcription/face-detector.md), and [`poseLandmarker()`](../../docs/pages/reference/transcription/pose-landmarker.md). Each session loads MediaPipe Tasks Vision and its own model on startup. `await started.addVideoFrame(frame)` transfers the frame to the worker, which processes it locally and closes it.
 - `@katakit/transcription/adapters/moonshine` exports `moonshine({ arch })`. Its browser worker loads the Moonshine WASM SDK from jsDelivr and downloads the selected English model on first use. Audio is processed locally.
+- `@katakit/transcription/adapters/vosk` exports `vosk()`. Starting a session loads the browser SDK on demand and downloads Vosk Small US English from `ccoreilly.github.io` on first use. The worker runs locally and reports a timed segment for each final word.
 - `@katakit/transcription/react` exports `useMicrophone`, `MicrophoneContext`, `useMicrophoneLevel`, `useTranscriber`, `useTranscriberListeners`, and the `TranscriberState` type. React is an optional peer.
 
-## Moonshine
+## Speech recognition sessions
 
-Subscribe to `adapter.emitter`, then call `await adapter.start()` before sending mono `Float32Array` samples with `adapter.addAudioChunk(samples, sampleRate)`. Download progress can reach 100% before the recognizer is ready. After the last chunk, keep listeners attached through `await adapter.stop()` to receive any final segments.
+Call `const session = adapter.create()`, subscribe to `session.emitter`, then call `const started = await session.start(controller.signal)` before sending mono `Float32Array` samples with `await started.addAudioChunk(samples, sampleRate)`. Abort the controller to cancel the session.
+
+Moonshine and Vosk emit `turnEnd` after 1400 ms without another final `segment`. Set `turnSilenceMs` on either adapter to change the delay. With transcript ingestion, connect `session.emitter.on('turnEnd', input.completeTurn)` alongside your segment listener.
 
 ## React
 

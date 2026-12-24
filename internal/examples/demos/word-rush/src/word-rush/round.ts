@@ -18,6 +18,7 @@ export const createWordRushRound = (existingEvents: KatakitEvent[] = []) => {
   const seen = new Set(transcript.collectedTranscriptionSegments$.get().map(segment => segment.id));
   return {
     game,
+    completeTurn: running.getMethods(TranscriptIngestionPlugin).completeTurn,
     ingestTranscriptionSegment: (segment: TranscriptionSegment) => {
       if (seen.has(segment.id)) return;
       seen.add(segment.id);
