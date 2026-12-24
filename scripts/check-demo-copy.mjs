@@ -95,7 +95,7 @@ const checkServer = async (cwd, gallery, assets) => {
       }
     }
     console.log(
-      `HTTP smoke passed: ${cwd}, document, COOP/COEP, ${assets ? 'Moonshine worker, Vosk SDK' : 'dev client entry, fonts/licenses'}`
+      `HTTP smoke passed: ${cwd}, document, COOP/COEP, ${assets ? assets.map(([, , label]) => label).join(', ') : 'dev client entry, fonts/licenses'}`
     );
   } finally {
     if (server.exitCode === null) {
@@ -135,12 +135,20 @@ await withExamplePackages(
         const assets = readdirSync(join(target, gallery ? 'dist/client/assets' : 'dist/assets'));
         const worker = assets.find(file => /^moonshine\.worker-.*\.js$/.test(file));
         const vosk = assets.find(file => /^vosk-.*\.js$/.test(file));
+        const usesVosk =
+          gallery ||
+          readdirSync(join(target, 'src'), { recursive: true }).some(
+            path =>
+              /\.tsx?$/.test(path) &&
+              readFileSync(join(target, 'src', path), 'utf8').includes(
+                '@katakit/transcription/adapters/vosk'
+              )
+          );
         if (!worker) throw new Error('Missing bundled Moonshine worker');
-        if (!vosk) throw new Error('Missing bundled Vosk SDK');
-        await checkServer(target, gallery, [
-          [worker, 'addAudioChunk'],
-          [vosk, 'KaldiRecognizer'],
-        ]);
+        if (usesVosk && !vosk) throw new Error('Missing bundled Vosk SDK');
+        const speechAssets = [[worker, 'addAudioChunk', 'Moonshine worker']];
+        if (usesVosk) speechAssets.push([vosk, 'KaldiRecognizer', 'Vosk SDK']);
+        await checkServer(target, gallery, speechAssets);
         if (gallery) await checkServer(target, true);
         console.log(`Standalone ${name}: install, build, types, tests, and runtime assets passed.`);
       } finally {
