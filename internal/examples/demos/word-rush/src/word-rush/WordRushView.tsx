@@ -89,8 +89,8 @@ export const WordRushView = ({
             </WordRushSettings>
           </div>
           <div className="word-rush-play-area">
-            <div className="word-rush-board" aria-label="Collected answers">
-              <h2 id="word-rush-prompt">{game?.challenge.prompt ?? 'Name things in a category'}</h2>
+            <div className="word-rush-board" data-idle={!game} aria-label="Collected answers">
+              <h2 id="word-rush-prompt">{game?.challenge.prompt ?? 'How many can you name?'}</h2>
               {!game && (
                 <p className="word-rush-idle-instruction">Start the round to reveal the category</p>
               )}

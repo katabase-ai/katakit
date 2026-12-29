@@ -134,7 +134,7 @@ test.skipIf(!developmentDemoAlias.length)(
     const live = () => screen.getByRole('log', { name: 'Live transcript' });
     expect(live().textContent).toBe('');
     expect(live().getAttribute('aria-live')).toBe('off');
-    expect(screen.getByRole('heading', { name: 'Name things in a category' })).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'How many can you name?' })).toBeDefined();
     expect(screen.getByText('Start the round to reveal the category')).toBeDefined();
     expect(screen.getByRole('button', { name: 'Microphone off' }).hasAttribute('disabled')).toBe(
       true
@@ -294,7 +294,7 @@ test('settings drafts can be cancelled, applying prepares an empty board, and th
   expect(session.round$.get()).toBeNull();
   expect(
     screen.getByRole('heading', {
-      name: developmentDemoAlias.length ? 'Name things in a category' : 'Ready when you are.',
+      name: developmentDemoAlias.length ? 'How many can you name?' : 'Ready when you are.',
     })
   ).toBeDefined();
   vi.useFakeTimers();

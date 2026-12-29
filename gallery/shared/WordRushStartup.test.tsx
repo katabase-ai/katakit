@@ -210,7 +210,7 @@ test('the gallery requires a model connection and has no alternative input or ju
   );
   expect(
     screen.getByRole('heading', {
-      name: developmentDemoAlias.length ? 'Name things in a category' : 'Ready when you are.',
+      name: developmentDemoAlias.length ? 'How many can you name?' : 'Ready when you are.',
     })
   ).toBeDefined();
   view.unmount();
