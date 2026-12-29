@@ -42,11 +42,13 @@ test('navigation follows the section order and uses directory READMEs as landing
       ],
     },
     {
-      label: 'Resources',
-      slug: 'resources',
+      label: 'Sample data',
+      slug: 'sample-data',
       children: [
-        { label: 'Sample catalogue', slug: 'resources/samples' },
-        { label: 'Using samples', slug: 'resources/using-samples' },
+        { label: 'Using sample data', slug: 'sample-data/using-samples' },
+        { label: 'Recordings', slug: 'sample-data/recordings' },
+        { label: 'Video links', slug: 'sample-data/video-links' },
+        { label: 'Research collections', slug: 'sample-data/research-collections' },
       ],
     },
     {

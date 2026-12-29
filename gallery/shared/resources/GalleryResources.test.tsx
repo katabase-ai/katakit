@@ -16,7 +16,7 @@ test('the gallery separates external links and filters excerpts by collection', 
   const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
   render(<GalleryResources catalog={catalog} />);
   for (const sample of catalog.samples) screen.getByRole('heading', { name: sample.title });
-  click('Watch clips');
+  click('Video links');
   expect(screen.getAllByText('Watch at source')).toHaveLength(catalog.clips.length);
   fireEvent.click(screen.getAllByText('Copy link')[0]!);
   await screen.findByText('Link copied.');

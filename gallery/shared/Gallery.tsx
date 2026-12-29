@@ -238,7 +238,7 @@ export const Gallery = ({
                 children: 'Welcome',
                 current: isWelcome,
               })}
-              {renderResourcesLink?.({ children: 'Resources', current: !!resourcesPage })}
+              {renderResourcesLink?.({ children: 'Sample data', current: !!resourcesPage })}
               {galleryDemoSections.map(section => {
                 const sectionDemos = demos.filter(demo => demo.section === section);
                 if (!sectionDemos.length) return null;

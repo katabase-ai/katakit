@@ -1,7 +1,9 @@
 # Preparing samples
 
-The [sample catalogue](../resources/samples.md) and [gallery](gallery.md)
-describe the same recordings. Edit the canonical entries in
+The [Recordings](../sample-data/recordings.md),
+[Video links](../sample-data/video-links.md) and
+[Research collections](../sample-data/research-collections.md) pages share
+their entries with the [gallery](gallery.md). Edit the canonical entries in
 `resources/samples/catalog.json`. A missing file or unverified passage should
 never appear as a public download.
 
@@ -11,9 +13,12 @@ From the repository root, regenerate both views after any catalogue edit:
 node scripts/generate-sample-catalogues.mjs
 ```
 
-Review and commit `gallery/shared/resources/catalog.generated.json` and
-`docs/pages/resources/samples.md` with the canonical change. The generator
-copies the catalogue and renders Markdown. It does not fetch or validate media.
+Review and commit `gallery/shared/resources/catalog.generated.json` and the
+three generated pages under `docs/pages/sample-data/` with the canonical
+change: `recordings.md`, `video-links.md` and `research-collections.md`.
+The generator copies the catalogue and renders Markdown. It does not fetch
+or validate media. The overview and usage guide are authored separately;
+update their availability notes when the first recordings are published.
 
 ## Classify the resource
 
@@ -66,7 +71,7 @@ recognition in a compatible demo. Compare the resulting text with the reference.
 Record browser and model details separately from build results.
 
 Mark only verified public files as published. Regenerate the gallery snapshot
-and catalogue page, then run these checks from the repository root:
+and catalogue pages, then run these checks from the repository root:
 
 ```sh
 node scripts/generate-sample-catalogues.mjs --check
@@ -76,7 +81,7 @@ pnpm -F @katakit/gallery test:ci
 pnpm gallery:copy-check
 ```
 
-Inspect the exported catalogue under `dist/docs/content/` and the copied
+Inspect the exported pages under `dist/docs/content/` and the copied
 gallery. Verify the consuming website adopts the matching pinned revision.
 These automated checks cannot establish media rights, alignment, live delivery
 or recognition accuracy. Retire withdrawn entries and remove their actions.

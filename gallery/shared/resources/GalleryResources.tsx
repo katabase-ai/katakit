@@ -133,7 +133,15 @@ const Excerpt = ({
   );
 };
 
-const views = ['Excerpts', 'Watch clips', 'Research collections'] as const;
+const views = ['Recordings', 'Video links', 'Research collections'] as const;
+const introductions = {
+  Recordings:
+    'Choose a short passage from a speech or conversation. Published excerpts offer matching media and reference text; candidates are still being prepared. Preview plays the recording without starting recognition.',
+  'Video links':
+    "Explore familiar conversations on official publisher channels. These links open the publisher's player; Katakit does not supply copies or transcripts, and the links cannot be used directly as demo audio input.",
+  'Research collections':
+    'Find larger datasets for testing across speakers and conversations. Compare language, real or role-played meetings, available audio, video and text, and access or reuse terms before downloading.',
+};
 
 export const GalleryResources = ({
   catalog,
@@ -142,7 +150,7 @@ export const GalleryResources = ({
   catalog: ResourceCatalog;
   destinations?: SampleDestinations;
 }) => {
-  const [view, setView] = useState<(typeof views)[number]>('Excerpts');
+  const [view, setView] = useState<(typeof views)[number]>('Recordings');
   const [collection, setCollection] = useState<Link>();
   const [preview, setPreview] = useState<string>();
   const sources = catalog.sources.filter(
@@ -153,12 +161,13 @@ export const GalleryResources = ({
   return (
     <GalleryDemoHeader
       demo={{
-        title: 'Resources',
-        description: 'Explore speech recordings, watch conversations and find meeting datasets.',
+        title: 'Sample data',
+        description:
+          'Find speech and conversations to try with Katakit or use in your own application.',
       }}
     >
       <div className="gallery-resources">
-        <div role="group" aria-label="Resource type" className="resource-views">
+        <div role="group" aria-label="Sample data type" className="resource-views">
           {views.map(label => (
             <button
               key={label}
@@ -174,7 +183,8 @@ export const GalleryResources = ({
             </button>
           ))}
         </div>
-        {view === 'Excerpts' && (
+        <p>{introductions[view]}</p>
+        {view === 'Recordings' && (
           <>
             {collection && (
               <div className="resource-actions">
@@ -212,7 +222,7 @@ export const GalleryResources = ({
             ))}
           </>
         )}
-        {view === 'Watch clips' && catalog.clips.map(clip => <Clip key={clip.id} clip={clip} />)}
+        {view === 'Video links' && catalog.clips.map(clip => <Clip key={clip.id} clip={clip} />)}
         {view === 'Research collections' &&
           catalog.collections.map(entry => (
             <article key={entry.id}>
@@ -228,7 +238,7 @@ export const GalleryResources = ({
                     type="button"
                     onClick={() => {
                       setCollection(entry);
-                      setView('Excerpts');
+                      setView('Recordings');
                     }}
                   >
                     View selected excerpts

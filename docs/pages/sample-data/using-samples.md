@@ -1,15 +1,20 @@
-# Using samples
+# Using sample data
 
-Start with the [sample catalogue](samples.md). A recording can have several
-excerpts. Each covers one uninterrupted passage and has its own ID, revision
-and matching reference text. Choose the passage you want before downloading.
+Use a short recording to try a demo or test your own application, then compare
+the recognized words with its reference transcript. Start with
+[Recordings](recordings.md) and choose a passage that fits your task: a single
+speaker for following a speech, or a conversation for following speaker turns.
 
-## In the gallery
+Previewing a recording only plays the media. It does not start recognition or
+send audio into a demo. [Video links](video-links.md) open another site's
+player; they are not directly usable audio inputs.
 
-Open **Resources**. A **candidate** is under consideration. **Prepared**
+## Try a recording
+
+Open **Sample data**. A **candidate** is under consideration. **Prepared**
 means the files have been made; **published** means they are available for
-distribution. **Retired** entries are kept for context. Check the actions on
-the individual entry:
+distribution. **Retired** entries are kept for context. The first recordings
+are still candidates. Once an excerpt is published, check its available actions:
 
 - **Preview** plays media in your browser. You can listen without running a
   recognizer or sending words to a demo.
@@ -26,7 +31,11 @@ preview won't connect it to the demo. **View prepared results** in a demo
 shows an existing example of the output. To evaluate recognition, compare
 fresh output against the reference after the run.
 
-## In your application
+One recording can have several excerpts. Each is an uninterrupted passage with
+its own ID, revision and matching reference text. Keep that revision with your
+test results so you can repeat the same test.
+
+## Use it in your application
 
 Use a downloaded audio file or extract it from a published bundle. Serve the
 file from your application during development. For hosted media, keep the
@@ -80,7 +89,7 @@ recognizes English locally and downloads its runtime and model on first use.
 Use HTTPS or localhost with cross-origin isolation. A separate media host
 must allow the application's origin to fetch the file.
 
-## Compare the same passage
+## Compare the transcript
 
 Use the reference for the **same revision**. Plain text helps check wording.
 Where available, timed segments or captions locate speech relative to the

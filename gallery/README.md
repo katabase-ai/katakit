@@ -37,7 +37,7 @@ pnpm -F @katakit/gallery dev
 ```
 
 Open <http://127.0.0.1:4347>. Welcome is `/`. Browse excerpts, official watch
-links and research collections at `/resources`. React demos are at `/demos/transcription`,
+links and research collections at `/sample-data`. React demos are at `/demos/transcription`,
 `/demos/side-by-side-transcription`, `/demos/bingo`, `/demos/notes`, `/demos/list-extraction`, `/demos/color-clash`, and
 `/demos/word-rush`. Color Clash uses local transcription
 and its Play button starts capture and a timed round; it needs no inference connection. Notes
@@ -45,10 +45,10 @@ transcription runs locally; generating notes requires
 a host-supplied model connection. Developer mode can instead use your own OpenRouter key. Extension setup pages are outside this catalogue. Direct links and unknown-demo
 responses are handled by Start. Browser-only demo modules mount after hydration, not during SSR.
 
-### Hosting Resources
+### Hosting Sample data
 
 Supply `renderResourcesLink` to `Gallery` and mount `GalleryResources` as
-`resourcesPage` on the host's resource route. Pass the matching
+`resourcesPage` on the host's sample-data route. Pass the matching
 `shared/resources/catalog.generated.json` as `catalog`. The snapshot travels
 with a gallery copy. Browsing requires no recording, model or microphone.
 

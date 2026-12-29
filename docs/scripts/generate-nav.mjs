@@ -12,7 +12,7 @@ const sectionOrder = [
   'event-sourcing',
   'developer-widgets.md',
   'starters',
-  'resources',
+  'sample-data',
   'contributing',
   'reference',
 ];
@@ -25,6 +25,12 @@ const conceptOrder = [
   'templates.md',
 ];
 const eventSourcingOrder = ['designing.md', 'implementation-standards.md', 'migration.md'];
+const sampleDataOrder = [
+  'using-samples.md',
+  'recordings.md',
+  'video-links.md',
+  'research-collections.md',
+];
 const contributingOrder = [
   'how-to-get-started.md',
   'how-we-design-features-and-changes.md',
@@ -97,6 +103,8 @@ export const buildNav = (directory = pages) => {
         return conceptOrder.indexOf(a.name) - conceptOrder.indexOf(b.name);
       if (directory === join(pages, 'event-sourcing'))
         return eventSourcingOrder.indexOf(a.name) - eventSourcingOrder.indexOf(b.name);
+      if (directory === join(pages, 'sample-data'))
+        return sampleDataOrder.indexOf(a.name) - sampleDataOrder.indexOf(b.name);
       if (directory === join(pages, 'contributing')) {
         const left = contributingOrder.indexOf(a.name);
         const right = contributingOrder.indexOf(b.name);

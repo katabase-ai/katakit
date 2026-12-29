@@ -42,7 +42,7 @@ export const GalleryPage = ({
       demos={galleryDemos}
       resourcesPage={resourcesPage}
       renderResourcesLink={({ children, current }) => (
-        <Link to="/resources" aria-current={current ? 'page' : undefined}>
+        <Link to="/sample-data" aria-current={current ? 'page' : undefined}>
           {children}
         </Link>
       )}
