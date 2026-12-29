@@ -54,6 +54,32 @@ test('microphone option starts capture by default; manual mode waits for Start',
   expect(auto.input.start).toHaveBeenCalledOnce();
 });
 
+test.each(['loading', 'starting'] as const)(
+  'automatic selection allows Cancel during %s while blocking another selection',
+  async phase => {
+    const { input } = fixture();
+    const pending = deferred<void>();
+    vi.mocked(input.start).mockImplementation(async () => {
+      input.state$.next({ ...input.state$.value, input: { phase } });
+      await pending.promise;
+    });
+    vi.mocked(input.stop).mockImplementation(async () => {
+      input.state$.next({ ...input.state$.value, input: { phase: 'ready' } });
+      pending.resolve();
+    });
+    render(<AudioControls input={input} />);
+    choose('Microphone');
+    const cancel = await screen.findByRole<HTMLButtonElement>('button', { name: 'Cancel' });
+    const picker = screen.getByRole<HTMLButtonElement>('combobox');
+    expect(picker.disabled).toBe(true);
+    expect(cancel.disabled).toBe(false);
+    await act(async () => fireEvent.click(cancel));
+    expect(input.stop).toHaveBeenCalledOnce();
+    expect(picker.disabled).toBe(false);
+    expect(screen.getByRole('button', { name: 'Start' })).toBeTruthy();
+  }
+);
+
 test('standalone local picker retains passive preview and manual Start', async () => {
   const { input } = fixture();
   render(<AudioControls input={input} startOnSelect={false} />);
