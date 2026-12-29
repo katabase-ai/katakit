@@ -240,7 +240,9 @@ secondary actions, and disabled buttons do not accept the notice. Hosts without 
 continue to show the notice on every primary action.
 
 Transcription, Side-by-side, Structured notes and List extraction use `mode="single-source"`.
-Choose a microphone, tab or local clip, then press Start or Play. Pause before changing inputs.
+In Structured notes and List extraction, choosing Tab audio opens the browser picker
+immediately (`startOnSelect="tab"`). For other selections, press Start or Play.
+Pause before changing inputs.
 For tab audio, share a browser tab with audio enabled. Hiding the gallery stops capture.
 Clip playback resumes from its paused position. Audio stays local; each demo's existing
 text processing policy still applies. Games and Welcome keep their microphone controls.

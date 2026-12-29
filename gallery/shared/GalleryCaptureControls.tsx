@@ -18,7 +18,8 @@ import './galleryCaptureControls.css';
 
 type SpeechCaptureProps = {
   mode?: 'microphone' | 'single-source';
-  startOnSelect?: boolean;
+  /** Start every source on selection, or only the named source. */
+  startOnSelect?: boolean | Source;
   label?: string;
   /** Replaces default errors; Welcome presents this guidance beside its action. */
   errorHelp?: ReactNode;
@@ -99,11 +100,12 @@ const SourcePicker = ({
   onChoose,
 }: {
   value?: Source;
-  automatic: boolean;
+  automatic: boolean | Source;
   disabled: boolean;
-  onChoose: (source: Source) => void;
+  onChoose: (source: Source, start: boolean) => void;
 }) => {
-  const consent = useCaptureConsent(automatic);
+  const consent = useCaptureConsent(!!automatic);
+  const starts = (source: Source) => automatic === true || automatic === source;
   const menu = useRef<HTMLDetailsElement>(null);
   const id = useId();
   const [preview, setPreview] = useState<Source>(value ?? 'microphone');
@@ -168,17 +170,20 @@ const SourcePicker = ({
               key={source}
               type="button"
               disabled={disabled}
-              aria-describedby={[`${id}-${source}`, consent.description].filter(Boolean).join(' ')}
+              aria-describedby={[`${id}-${source}`, starts(source) && consent.description]
+                .filter(Boolean)
+                .join(' ')}
               data-preview={preview === source}
               onPointerEnter={() => setPreview(source)}
               onFocus={() => setPreview(source)}
               onClick={() => {
-                if (automatic) {
+                const start = starts(source);
+                if (start) {
                   consent.accept(sources[source]);
                   report({ type: 'captureStartClicked' });
                 }
                 close();
-                onChoose(source);
+                onChoose(source, start);
               }}
             >
               {sources[source]}
@@ -268,11 +273,7 @@ export const GalleryCaptureControls = (
     return (
       <GalleryDemoCapture>
         <div className="gallery-capture-action gallery-multiple">
-          <SourcePicker
-            automatic={startOnAdd}
-            disabled={!!props.disabled}
-            onChoose={source => props.onAdd(source, startOnAdd)}
-          />
+          <SourcePicker automatic={startOnAdd} disabled={!!props.disabled} onChoose={props.onAdd} />
           {props.feedback}
           {props.instances.map(instance => (
             <div
@@ -327,6 +328,7 @@ const SpeechCaptureControls = ({
   const [source, setSource] = useState<Source>('microphone');
   const [clip, setClip] = useState<{ file: File; position: number }>();
   const chooser = useRef<HTMLInputElement>(null);
+  const startClip = useRef(false);
   const [mediaError, setMediaError] = useState('');
   const { report } = useGalleryEvents();
   const statusId = useId();
@@ -432,15 +434,16 @@ const SpeechCaptureControls = ({
                 value={source}
                 automatic={startOnSelect}
                 disabled={disabled || preparing || recording}
-                onChoose={next => {
+                onChoose={(next, automatic) => {
                   setMediaError('');
                   if (next === 'clip') {
+                    startClip.current = automatic;
                     chooser.current?.click();
                     return;
                   }
                   setClip(undefined);
                   setSource(next);
-                  if (startOnSelect) start(next);
+                  if (automatic) start(next);
                 }}
               />
               <input
@@ -456,7 +459,7 @@ const SpeechCaptureControls = ({
                   const selected = { file, position: 0 };
                   setClip(selected);
                   setSource('clip');
-                  if (startOnSelect) start('clip', selected);
+                  if (startClip.current) start('clip', selected);
                 }}
               />
             </>

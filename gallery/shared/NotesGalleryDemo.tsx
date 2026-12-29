@@ -23,7 +23,7 @@ export const NotesGalleryDemo = () => {
           listening={listening}
           // The Settings button explains a missing connection, where the remedy is one click away.
           connectionHelp={model.settingsNotice ? false : undefined}
-          controls={<GalleryCaptureControls mode="single-source" />}
+          controls={<GalleryCaptureControls mode="single-source" startOnSelect="tab" />}
           connect={model.connect}
           renderModelControls={model.renderControls}
         />
