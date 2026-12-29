@@ -66,7 +66,7 @@ and observables available to the rest of the application and subscribes to
 plugin effects. The application starts it when live work is eligible and stops
 it when that session ends. Register dependencies before their consumers so
 reverse-order shutdown leaves them available during cleanup. See the
-[core reference](../reference/core.md#makekatakit) for construction and
+[core reference](../reference/core/make-katakit.md) for construction and
 [ownership and shutdown](../reference/core.md#ownership-and-shutdown) for the
 lifecycle.
 
@@ -134,4 +134,4 @@ that content. These connections do not require a callback-heavy view or a
 separate controller that mirrors every observable. React views can use
 `useObservableLatest` for a current projected value or `useObservable` for
 deliveries since subscription; see the
-[React reference](../reference/react/README.md#observable-message-history).
+[React reference](../reference/react/README.md).
