@@ -1,4 +1,4 @@
-import { useRef, useState, useSyncExternalStore } from 'react';
+import { useRef, useSyncExternalStore } from 'react';
 import { MicrophoneIndicator } from '@katakit/react';
 import { SelectField } from '../ui/SelectField';
 import {
@@ -34,9 +34,11 @@ const sources = [
 export const MultipleAudioControls = ({
   owner,
   disabled = false,
+  startOnAdd = true,
 }: {
   owner: MultipleAudioInput;
   disabled?: boolean;
+  startOnAdd?: boolean;
 }) => {
   const state = useSyncExternalStore(
     listener => {
@@ -47,7 +49,6 @@ export const MultipleAudioControls = ({
   );
   const fileInput = useRef<HTMLInputElement>(null);
   const fileStarts = useRef(true);
-  const [startOnAdd, setStartOnAdd] = useState(true);
   const instances: AudioCaptureInstance<AudioSource>[] = state.instances.map(instance => {
     const { phase, error } = instance.state.input;
     const running = phase === 'running';
@@ -112,14 +113,6 @@ export const MultipleAudioControls = ({
   });
   return (
     <>
-      <label className={styles.modeLabel}>
-        <input
-          type="checkbox"
-          checked={startOnAdd}
-          onChange={event => setStartOnAdd(event.target.checked)}
-        />
-        Start on add
-      </label>
       <div className={styles.multiControls}>
         <ul className={styles.sourceList} aria-label="Audio sources">
           {instances.length ? (
