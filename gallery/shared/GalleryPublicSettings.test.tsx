@@ -1,10 +1,31 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { GalleryPublicSettings } from './GalleryPublicSettings';
+import { GallerySpeechProvider } from './GallerySpeechProvider';
 import { GalleryModelContext } from './galleryModel';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+test('an unknown saved model falls back to Small and the new default survives a reload', async () => {
+  localStorage.setItem('katakit.gallery.transcriptionModel', 'retired');
+  const settings = (
+    <GallerySpeechProvider>
+      <GalleryPublicSettings />
+    </GallerySpeechProvider>
+  );
+  const picker = () =>
+    screen.getByRole<HTMLSelectElement>('combobox', { name: 'Default transcription model' });
+  const view = render(settings);
+  expect(picker().value).toBe('moonshine-small');
+  await act(async () => fireEvent.change(picker(), { target: { value: 'vosk' } }));
+  view.unmount();
+  render(settings);
+  expect(picker().value).toBe('vosk');
+});
 
 test('the waitlist uses the host destination without offering signup or sign-in', () => {
   render(

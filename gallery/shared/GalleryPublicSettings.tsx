@@ -1,5 +1,6 @@
 import { useContext, useState } from 'react';
 import { GalleryModelContext } from './galleryModel';
+import { GalleryTranscriptionModel } from './GalleryTranscriptionModel';
 import { GalleryTokenCounter, GalleryUsageMeter, galleryUsagePercent } from './GalleryUsageMeter';
 import './galleryFooterControls.css';
 import './galleryPublicSettings.css';
@@ -31,6 +32,11 @@ export const GalleryPublicSettings = ({
   return (
     <article className="gallery-public-settings" aria-labelledby="gallery-settings-title">
       <h1 id="gallery-settings-title">Settings</h1>
+      <section className="gallery-settings-speech" aria-labelledby="gallery-speech-title">
+        <h2 id="gallery-speech-title">Speech recognition</h2>
+        <GalleryTranscriptionModel />
+        <p>This choice applies to all demos in this browser. Audio stays on your device.</p>
+      </section>
       <section
         className="gallery-settings-account"
         aria-labelledby="gallery-settings-account-title"

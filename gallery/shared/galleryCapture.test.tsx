@@ -7,6 +7,7 @@ import { vosk } from '@katakit/transcription/adapters/vosk';
 import { createMicrophoneStream } from '@katakit/transcription/browser';
 import { createGallerySpeech } from './createGallerySpeech';
 import { GallerySpeechProvider } from './GallerySpeechProvider';
+import { GalleryPublicSettings } from './GalleryPublicSettings';
 import { GalleryCaptureControls } from './GalleryCaptureControls';
 import { GalleryDemo } from './GalleryDemo';
 import { createGalleryCapture } from './galleryCapture';
@@ -21,7 +22,10 @@ vi.mock('@katakit/transcription/adapters/moonshine', { spy: true });
 vi.mock('@katakit/transcription/adapters/vosk', { spy: true });
 vi.mock('@katakit/transcription/browser', () => ({ createMicrophoneStream: vi.fn() }));
 
-afterEach(() => vi.resetAllMocks());
+afterEach(() => {
+  localStorage.clear();
+  vi.resetAllMocks();
+});
 
 const mockMicrophone = () => {
   const stream = {
@@ -199,7 +203,19 @@ test('a failed second worker can be replaced without starting a one-sided record
   view.unmount();
 });
 
-test('the public picker keeps Vosk across visits and replaces it without discarding a pending turn', async () => {
+test('changing Model A leaves the default intact for the next demo', async () => {
+  const { view, leave, start, small, tiny } = comparisonSetup();
+  const a = await screen.findByRole('combobox', { name: 'Model A' });
+  await act(async () => fireEvent.change(a, { target: { value: 'moonshine-tiny' } }));
+  await leave();
+  await start();
+  expect(small.start).toHaveBeenCalledOnce();
+  expect(tiny.start).not.toHaveBeenCalled();
+  await act(async () => small.startup.resolve());
+  view.unmount();
+});
+
+test('public settings keep Vosk across visits and replace it without discarding a pending turn', async () => {
   const microphone = mockMicrophone();
   const adapter = vosk();
   const { emitter } = adapter.create();
@@ -214,6 +230,7 @@ test('the public picker keeps Vosk across visits and replaces it without discard
   const sink = createSink();
   const content = (visit: number) => (
     <GallerySpeechProvider>
+      <GalleryPublicSettings />
       <GalleryDemo
         key={visit}
         create={() => (visit === 1 ? first : sink)}
@@ -223,7 +240,7 @@ test('the public picker keeps Vosk across visits and replaces it without discard
   );
   const view = render(content(1));
   const picker = () =>
-    screen.getByRole<HTMLSelectElement>('combobox', { name: 'Transcription model' });
+    screen.getByRole<HTMLSelectElement>('combobox', { name: 'Default transcription model' });
   await screen.findByRole('button', { name: 'Start listening' });
   expect(picker().value).toBe('moonshine-small');
   await act(async () => fireEvent.change(picker(), { target: { value: 'vosk' } }));
@@ -250,7 +267,7 @@ test('the public picker keeps Vosk across visits and replaces it without discard
   view.unmount();
 });
 
-test('Color clash can switch models between rounds without losing the score or starting early', async () => {
+test('Color clash reuses the configured model between rounds without a picker', async () => {
   const microphone = mockMicrophone();
   const small = moonshine({ arch: 'small' });
   const english = vosk();
@@ -282,28 +299,21 @@ test('Color clash can switch models between rounds without losing the score or s
       <Game />
     </GallerySpeechProvider>
   );
-  const picker = () =>
-    screen.getByRole<HTMLSelectElement>('combobox', { name: 'Transcription model' });
   const play = await screen.findByRole('button', { name: 'Play' });
+  expect(screen.queryByRole('combobox')).toBeNull();
   vi.useFakeTimers();
   try {
     await act(async () => fireEvent.click(play));
-    expect(picker().disabled).toBe(true);
     const text = screen.getByLabelText(/written in/).getAttribute('data-ink')!;
     act(() => small.create().emitter.emit('segment', { text, startMs: 0, endMs: 100 }));
     await act(async () => vi.advanceTimersByTimeAsync(20000));
-    expect(picker().disabled).toBe(false);
-    await act(async () => fireEvent.change(picker(), { target: { value: 'vosk' } }));
-    expect(microphone.stream.stop).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('combobox')).toBeNull();
     expect(screen.getByText('Time’s up')).toBeDefined();
     expect(screen.getByText('1', { selector: '.color-clash-score strong' })).toBeDefined();
     expect(vosk).not.toHaveBeenCalled();
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Play Again' })));
-    expect(microphone.open).toHaveBeenCalledTimes(2);
-    expect(vosk).toHaveBeenCalled();
+    expect(microphone.open).toHaveBeenCalledOnce();
     expect(screen.getByText('20s')).toBeDefined();
-    expect(picker().value).toBe('vosk');
-    expect(picker().disabled).toBe(true);
   } finally {
     view.unmount();
     vi.useRealTimers();
