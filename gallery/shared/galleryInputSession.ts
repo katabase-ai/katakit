@@ -44,7 +44,7 @@ const legacySession = (open: Open) => {
   };
 };
 
-export const createGalleryMicrophone = (open: Open = browser.createMicrophoneStream) => {
+export const createGalleryInputSession = (open: Open) => {
   const api: typeof browser & { createMicrophoneSession?: typeof legacySession } = browser;
   if ('createMicrophoneSession' in api && api.createMicrophoneSession)
     return api.createMicrophoneSession(open);

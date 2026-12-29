@@ -18,8 +18,9 @@ its own model and processes frames at its own pace.
 
 ## Speech recognition
 
-The browser [`createMicrophoneStream`](transcription/create-microphone-stream.md)
-and React [`useMicrophone`](transcription/use-microphone.md) provide a source;
+Use [browser audio inputs](transcription/create-microphone-stream.md#choose-an-audio-input)
+or React [`useAudioInput`](transcription/use-microphone.md#own-a-tab-file-or-microphone)
+to capture a microphone, a shared tab, or a local file;
 applications can supply their own PCM instead. A
 [`TranscriberAdapter`](transcription/transcriber-adapter.md) creates a
 recognizer session. Wait for its `start(signal)` promise before submitting

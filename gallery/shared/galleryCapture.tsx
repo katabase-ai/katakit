@@ -1,9 +1,9 @@
 import { useEffect, type ReactNode } from 'react';
-import { createGalleryMicrophone } from './galleryMicrophone';
+import { createGalleryInputSession } from './galleryInputSession';
 import { createMicrophoneStream } from '@katakit/transcription/browser';
+import * as transcriptionReact from '@katakit/transcription/react';
 import {
   type TranscriberState,
-  useMicrophoneLevel,
   useTranscriber,
   useTranscriberListeners,
 } from '@katakit/transcription/react';
@@ -15,7 +15,16 @@ import {
 } from '../../examples/demos/transcription/src/ui/TranscriptionModel';
 
 export { transcriptionModels };
-type Microphone = ReturnType<typeof createGalleryMicrophone>['current'];
+// The 0.3.0 level hook already accepts any stream with getLevel.
+const levels: typeof transcriptionReact & {
+  useAudioLevel?: typeof transcriptionReact.useMicrophoneLevel;
+} = transcriptionReact;
+const useAudioLevel =
+  'useAudioLevel' in levels && levels.useAudioLevel
+    ? levels.useAudioLevel
+    : levels.useMicrophoneLevel;
+type Stream = ReturnType<typeof createGalleryInputSession>['current'];
+type Drain = () => Promise<void>;
 export type TranscriptionModelId = TranscriptionModel['id'];
 export type CaptureError = Error & {
   code:
@@ -59,24 +68,40 @@ export const createGalleryCapture = (
   if (!model) throw new Error(`Unknown streaming model: ${options.model}`);
   let ready: ReturnType<typeof Promise.withResolvers<void>> | undefined;
   let media: GalleryMedia | undefined;
-  const microphone = createGalleryMicrophone(() =>
+  const session = createGalleryInputSession(() =>
     media ? media.open() : createMicrophoneStream()
   );
   let comparison: ComparisonInput | undefined;
+  const drains = new Set<Drain>();
   let sourceId: string | undefined;
   let disposed = false;
   const phase = options.onState;
-  const releaseMicrophone = () => {
+  const releaseInput = async () => {
+    const recording = sourceId;
     media = undefined;
-    sourceId = undefined;
-    return microphone.disable();
+    try {
+      const readers = [...drains];
+      try {
+        await session.disable();
+      } finally {
+        await Promise.all(readers.map(drain => drain()));
+      }
+    } finally {
+      if (sourceId === recording) sourceId = undefined;
+    }
   };
   const fail = (code: CaptureError['code'], reason: unknown) => {
     const error = Object.assign(
       new Error(reason instanceof Error ? reason.message : String(reason)),
       { code }
     );
-    void releaseMicrophone();
+    void (async () => {
+      try {
+        await releaseInput();
+      } catch {
+        // Preserve the original capture failure reported below.
+      }
+    })();
     options.onStop();
     options.onTurnEnd();
     comparison?.sink.completeTurn?.();
@@ -91,10 +116,15 @@ export const createGalleryCapture = (
     const other = transcriptionModels.find(choice => choice.id === second?.model);
     if (second && !other) throw new Error(`Unknown streaming model: ${second.model}`);
     const waiting = new Set([model.id, ...(other ? [other.id] : [])]);
-    const current = () => !disposed && comparison === second && !!ready;
+    const current = () => (!disposed || !!sourceId) && comparison === second && !!ready;
     const recognizer = (choice: TranscriptionModel, sink?: ComparisonInput['sink']) => ({
+      drains,
       model: choice,
       onState: (state: TranscriberState) => {
+        if (current() && sourceId && state.status === 'error') {
+          fail('recognition-failed', new Error(`Could not transcribe with ${choice.label}.`));
+          return;
+        }
         if (!current() || !loading || ready !== loading || !waiting.has(choice.id)) return;
         if (state.status === 'loading' && !second) {
           phase({ phase: 'loading', progress: state.progress });
@@ -132,7 +162,7 @@ export const createGalleryCapture = (
         key={model.id}
         primary={recognizer(model)}
         secondary={other && recognizer(other, second?.sink)}
-        microphone={microphone.current}
+        stream={session.current}
         onLevel={options.onLevel}
       />
     );
@@ -146,12 +176,14 @@ export const createGalleryCapture = (
     return ready.promise;
   };
   const stop = async () => {
-    if (!microphone.current && !microphone.opening) return;
-    const closing = releaseMicrophone();
-    if (!disposed) mount();
-    options.onProvisional('');
-    options.onStop();
-    await closing;
+    if (!session.current && !session.opening) return;
+    try {
+      await releaseInput();
+    } finally {
+      if (!disposed) mount();
+      options.onProvisional('');
+      options.onStop();
+    }
     phase({ phase: 'ready' });
   };
   return {
@@ -165,12 +197,12 @@ export const createGalleryCapture = (
     },
     start: async (input?: { sourceId?: string; media?: GalleryMedia }) => {
       await load();
-      if (disposed || !ready || microphone.current) return;
+      if (disposed || !ready || session.current) return;
       phase({ phase: 'starting' });
       media = input?.media;
       try {
-        const stream = await microphone.enable();
-        if (!stream || microphone.current !== stream) return;
+        const stream = await session.enable();
+        if (!stream || session.current !== stream) return;
       } catch (error) {
         if (disposed || !ready) return;
         throw fail(
@@ -200,6 +232,7 @@ export const createGalleryCapture = (
 };
 
 type RecognizerProps = {
+  drains: Set<Drain>;
   model: TranscriptionModel;
   onState: (state: TranscriberState) => void;
   onError: (reason: Error) => void;
@@ -211,38 +244,49 @@ type RecognizerProps = {
 const StreamingEngine = ({
   primary,
   secondary,
-  microphone,
+  stream,
   onLevel,
 }: {
   primary: RecognizerProps;
   secondary?: RecognizerProps;
-  microphone?: Microphone;
+  stream?: Stream;
   onLevel?: (level: number) => void;
 }) => {
-  const level = useMicrophoneLevel(microphone);
+  const level = useAudioLevel(stream);
   useEffect(() => onLevel?.(level ?? 0), [level, onLevel]);
   return (
     <>
-      <Recognizer {...primary} microphone={microphone} />
-      {secondary && <Recognizer key={secondary.model.id} {...secondary} microphone={microphone} />}
+      <Recognizer {...primary} stream={stream} />
+      {secondary && <Recognizer key={secondary.model.id} {...secondary} stream={stream} />}
     </>
   );
 };
 
 const Recognizer = ({
   model,
-  microphone,
+  stream,
+  drains,
   onState,
   onFinal,
   onTurnEnd,
   onDraft,
   onError,
-}: RecognizerProps & { microphone?: Microphone }) => {
+}: RecognizerProps & { stream?: Stream }) => {
   const transcriber = useTranscriber({
     adapter: model.adapter(),
-    input: microphone,
-    sampleRate: microphone?.sampleRate,
+    input: stream,
+    sampleRate: stream?.sampleRate,
   });
+  // The published 0.3.0 hook lacks drain. Keep both comparison readers attached
+  // through the final worklet messages when the installed hook supports it.
+  const { drain }: { drain?: Drain } & typeof transcriber = transcriber;
+  useEffect(() => {
+    if (!drain) return;
+    drains.add(drain);
+    return () => {
+      drains.delete(drain);
+    };
+  }, [drain, drains]);
   useEffect(() => onState(transcriber.state), [transcriber.state, onState]);
   useTranscriberListeners(transcriber, {
     segment: onFinal,

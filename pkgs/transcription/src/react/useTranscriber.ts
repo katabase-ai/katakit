@@ -4,7 +4,7 @@ import {
   TranscriberAdapter,
   TranscriberEvents,
 } from '../adapters/adapter';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { isAbortError } from '../adapters/AbortSignal';
 
 export type TranscriberState =
@@ -23,35 +23,23 @@ export type TranscriberState =
 export const useTranscriber = <T extends TranscriberEvents>({
   adapter,
   input,
-  sampleRate,
+  sampleRate = input?.sampleRate,
 }: {
   adapter: TranscriberAdapter<T>;
-  input?: { getStream: (() => ReadableStream<Float32Array>) | undefined };
+  input?: {
+    getStream: (() => ReadableStream<Float32Array>) | undefined;
+    sampleRate?: number | undefined;
+  };
   sampleRate?: number;
 }) => {
   const [emitter, setEmitter] = useState<Emitter<T> | null>(null);
   const startedAdapter = useRef<StartedTranscriberAdapter | null>(null);
+  const reading = useRef<Promise<void> | undefined>(undefined);
+  const drain = useCallback(async () => {
+    await reading.current;
+  }, []);
 
   const [state, setState] = useState<TranscriberState>({ status: 'idle' });
-
-  // TODO: Handle and report failures from start, audio submission, and stop.
-  // Moonshine can reject addAudioChunk even though TranscriberAdapter types it as void.
-  const attachStream = async (reader: ReadableStreamDefaultReader<Float32Array>) => {
-    if (!startedAdapter.current) {
-      throw new Error('adapter has not been started');
-    }
-    if (sampleRate === undefined) {
-      throw new Error('sampleRate is required');
-    }
-
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done || !startedAdapter.current) break;
-      if (value) {
-        await startedAdapter.current.addAudioChunk(value, sampleRate);
-      }
-    }
-  };
 
   const startAdapter = async (abortSignal: AbortSignal) => {
     const createdAdapter = adapter.create();
@@ -102,18 +90,34 @@ export const useTranscriber = <T extends TranscriberEvents>({
 
   const getStream = input?.getStream;
   useEffect(() => {
-    if (!getStream || state.status !== 'active' || !startedAdapter.current) return;
+    const started = startedAdapter.current;
+    if (!getStream || state.status !== 'active' || !started) return;
 
     const reader = getStream().getReader();
-    attachStream(reader);
+    let cancelled = false;
+    reading.current = (async () => {
+      try {
+        if (sampleRate === undefined) throw new Error('sampleRate is required');
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done || cancelled || startedAdapter.current !== started) break;
+          await started.addAudioChunk(value, sampleRate);
+        }
+      } catch {
+        if (!cancelled && startedAdapter.current === started) setState({ status: 'error' });
+      }
+    })();
 
     return () => {
-      reader.cancel();
+      cancelled = true;
+      void reader.cancel();
     };
   }, [getStream, sampleRate, state, adapter.key]);
 
   return {
     emitter,
     state,
+    /** After stopping capture, wait for EOF and all submitted PCM before detaching the input. */
+    drain,
   };
 };

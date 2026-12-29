@@ -112,7 +112,7 @@ test('tab samples reach both models and an ended track signals the lease', async
   expect((await b.read()).value).toEqual(data);
   expect(audio.getLevel()).toBe(0.25);
   track.onended!();
-  expect(media.onEnded).toHaveBeenCalledOnce();
+  await vi.waitFor(() => expect(media.onEnded).toHaveBeenCalledOnce());
   await audio.stop();
   await media.stop();
   expect((await b.read()).done).toBe(true);

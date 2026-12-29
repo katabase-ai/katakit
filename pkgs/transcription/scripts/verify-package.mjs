@@ -53,18 +53,18 @@ try {
     `
     import assert from 'node:assert/strict';
     import '@katakit/transcription';
-    import { createMicrophoneSession, createMicrophoneStream, createCameraStream } from '@katakit/transcription/browser';
+    import { createMicrophoneSession, createMicrophoneStream, createCameraStream, createMicrophoneInput, createFileAudioInput, createTabAudioInput } from '@katakit/transcription/browser';
     import { faceDetector, gestureRecognizer, poseLandmarker } from '@katakit/transcription/adapters/mediapipe';
     import { moonshine } from '@katakit/transcription/adapters/moonshine';
     import { vosk } from '@katakit/transcription/adapters/vosk';
-    import { useMicrophone, useMicrophoneLevel, useTranscriber } from '@katakit/transcription/react';
+    import { useAudioInput, useAudioLevel, useMicrophone, useMicrophoneLevel, useTranscriber } from '@katakit/transcription/react';
     assert.equal(typeof gestureRecognizer().create().start, 'function');
     assert.equal(typeof faceDetector().create().start, 'function');
     assert.equal(typeof poseLandmarker().create().start, 'function');
     assert.equal(new Set([faceDetector().key, gestureRecognizer().key, poseLandmarker().key]).size, 3);
     assert.equal(typeof moonshine({ arch: 'small' }).create().start, 'function');
     assert.equal(typeof vosk().create().start, 'function');
-    for (const fn of [createMicrophoneSession, createMicrophoneStream, createCameraStream, useMicrophone, useMicrophoneLevel, useTranscriber])
+    for (const fn of [createMicrophoneInput, createTabAudioInput, createFileAudioInput, useAudioInput, useAudioLevel, createMicrophoneSession, createMicrophoneStream, createCameraStream, useMicrophone, useMicrophoneLevel, useTranscriber])
       assert.equal(typeof fn, 'function');
   `
   );
@@ -80,14 +80,22 @@ try {
   await writeFile(
     join(fixture, 'browser.ts'),
     `
-    import { createMicrophoneSession, createMicrophoneStream, createCameraStream } from '@katakit/transcription/browser';
+    import { createMicrophoneSession, createMicrophoneStream, createCameraStream, createMicrophoneInput, createFileAudioInput, createTabAudioInput, type AudioInput, type AudioInputState, type AudioStream, type FileAudioInput } from '@katakit/transcription/browser';
     import {
       faceDetector, gestureRecognizer, poseLandmarker,
       type FaceDetectorEvents, type GestureRecognizerEvents, type PoseLandmarkerEvents,
     } from '@katakit/transcription/adapters/mediapipe';
     import { moonshine } from '@katakit/transcription/adapters/moonshine';
     import { vosk } from '@katakit/transcription/adapters/vosk';
-    import { useTranscriber } from '@katakit/transcription/react';
+    import { useAudioInput, useAudioLevel, useTranscriber } from '@katakit/transcription/react';
+    const clip: FileAudioInput = createFileAudioInput(new File([], 'clip.wav'));
+    clip.seek(1);
+    const sources: AudioInput[] = [clip, createTabAudioInput(), createMicrophoneInput()];
+    const capture = useAudioInput(createMicrophoneInput);
+    const audio: AudioStream | undefined = capture.current;
+    capture.subscribe((state: AudioInputState) => console.log(state.phase));
+    useAudioLevel(audio);
+    useTranscriber({ adapter: moonshine({ arch: 'small' }), input: audio });
     const camera = await createCameraStream();
     const frames: ReadableStream<VideoFrame> = camera.getStream();
     const gestures = gestureRecognizer().create();

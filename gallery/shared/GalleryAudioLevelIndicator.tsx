@@ -3,7 +3,7 @@ import { Mic, MicOff } from 'lucide-react';
 import './galleryMicrophone.css';
 
 /** Passive capture status. The speech owner supplies live levels; this view owns no audio. */
-export const GalleryMicrophoneIndicator = ({
+export const GalleryAudioLevelIndicator = ({
   recording,
   level,
   size = 'default',

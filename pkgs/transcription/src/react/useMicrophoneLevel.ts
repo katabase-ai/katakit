@@ -1,26 +1,28 @@
 import { useEffect, useState } from 'react';
-import { useMicrophone } from './useMicrophone';
+import type { AudioStream } from '../browser/audioInput';
 
-/** Sample the active microphone's RMS level for display. */
-export const useMicrophoneLevel = (
-  microphone: Pick<ReturnType<typeof useMicrophone>, 'getLevel'> | undefined
+/** Sample an active stream's RMS level for display without owning capture. */
+export const useAudioLevel = (
+  input: { getLevel: AudioStream['getLevel'] | undefined } | undefined
 ) => {
   const [level, setLevel] = useState<number | undefined>(undefined);
+  const getLevel = input?.getLevel;
 
   useEffect(() => {
-    if (!microphone?.getLevel) return;
+    if (!getLevel) return;
 
     const timer = window.setInterval(() => {
-      if (microphone?.getLevel) {
-        setLevel(microphone.getLevel());
-      }
+      setLevel(getLevel());
     }, 50);
 
     return () => {
       window.clearInterval(timer);
       setLevel(undefined);
     };
-  }, [microphone?.getLevel]);
+  }, [getLevel]);
 
-  return microphone?.getLevel ? level : undefined;
+  return getLevel ? level : undefined;
 };
+
+/** Sample a microphone's RMS level for display. */
+export const useMicrophoneLevel = useAudioLevel;

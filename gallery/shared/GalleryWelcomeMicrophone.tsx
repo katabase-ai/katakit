@@ -2,7 +2,7 @@ import { useObservableLatest } from '@katakit/react';
 import { createTranscriptionDemo } from '../../examples/demos/transcription/src/transcription/createTranscriptionDemo';
 import { GalleryDemo } from './GalleryDemo';
 import { GalleryCaptureControls } from './GalleryCaptureControls';
-import { GalleryMicrophoneIndicator } from './GalleryMicrophoneIndicator';
+import { GalleryAudioLevelIndicator } from './GalleryAudioLevelIndicator';
 import { useGallerySpeech } from './GallerySpeechProvider';
 
 const TestTranscript = ({ runtime }: { runtime: ReturnType<typeof createTranscriptionDemo> }) => {
@@ -98,7 +98,7 @@ export const GalleryWelcomeMicrophone = () => {
       </p>
       {snapshot?.blocked ? (
         <div className="gallery-capture-controls gallery-welcome-capture-actions">
-          <GalleryMicrophoneIndicator recording={false} level={0} />
+          <GalleryAudioLevelIndicator recording={false} level={0} />
           <button type="button" className="site-button" onClick={() => window.location.reload()}>
             Reload page
           </button>

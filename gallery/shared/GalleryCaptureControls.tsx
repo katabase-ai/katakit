@@ -10,7 +10,7 @@ import {
 import { GalleryDemoCapture } from './GalleryDemoHeader';
 import { useGalleryEvents } from './galleryEvents';
 import { useGallerySpeech } from './GallerySpeechProvider';
-import { GalleryMicrophoneIndicator } from './GalleryMicrophoneIndicator';
+import { GalleryAudioLevelIndicator } from './GalleryAudioLevelIndicator';
 import { GalleryTermsContext } from './GalleryTermsContext';
 import { galleryTermsNotice, useGalleryConsent } from './GalleryConsentProvider';
 import { prepareGalleryMedia } from './galleryMedia';
@@ -282,7 +282,7 @@ export const GalleryCaptureControls = (
               aria-label={instance.label}
               key={instance.id}
             >
-              <GalleryMicrophoneIndicator
+              <GalleryAudioLevelIndicator
                 size="small"
                 recording={!!instance.active}
                 source={instance.label}
@@ -370,7 +370,7 @@ const SpeechCaptureControls = ({
   if (presentation === 'welcome')
     return (
       <div className="gallery-capture-controls gallery-welcome-capture-actions">
-        <GalleryMicrophoneIndicator recording={recording} level={snapshot.level} />
+        <GalleryAudioLevelIndicator recording={recording} level={snapshot.level} />
         <CaptureButton
           secondary={preparing || recording}
           disabled={disabled}
@@ -423,7 +423,7 @@ const SpeechCaptureControls = ({
           <p id={statusId} role="status" className={status ? undefined : 'gallery-visually-hidden'}>
             {status ?? (recording ? 'Listening locally' : `${sources[source]} off`)}
           </p>
-          <GalleryMicrophoneIndicator
+          <GalleryAudioLevelIndicator
             recording={recording}
             level={shownLevel}
             source={sources[source]}
