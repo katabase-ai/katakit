@@ -76,6 +76,32 @@ const fixture = () => {
 };
 
 test.each(['clip', 'tab'] as const)(
+  'a second %s replaces the running source after drain',
+  async source => {
+    const f = fixture();
+    await f.input.select(source);
+    if (source === 'clip') f.input.setFile(new File(['one'], 'one.wav'));
+    f.input.prepare();
+    await f.input.start({ sourceId: 'one' });
+    const tab = source === 'tab' ? f.input.requestTab() : undefined;
+    await tab?.ready;
+    await f.input.select(source);
+    expect(f.final).toHaveBeenCalledWith(expect.objectContaining({ sourceId: 'one' }));
+    if (tab) tab.use();
+    else {
+      f.input.setFile(new File(['two'], 'two.wav'));
+      f.input.prepare();
+    }
+    expect(f.captures[1]?.file?.name).toBe(source === 'clip' ? 'two.wav' : undefined);
+    await f.input.start({ sourceId: 'two' });
+    expect(f.helpers).toHaveLength(1);
+    expect(f.helpers[0]?.id).toBe('two');
+    expect(f.input.state$.value.input.phase).toBe('running');
+    await f.input.dispose();
+  }
+);
+
+test.each(['clip', 'tab'] as const)(
   '%s drives the level indicator from PCM and clears it on stop',
   async source => {
     const f = fixture();

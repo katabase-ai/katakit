@@ -172,6 +172,7 @@ const Controls = ({
         className={styles.select}
         disabled={disabled || switching}
         value={selected}
+        repeatable="clip"
         options={sources}
         startOnSelect={startOnSelect}
         onChange={changeSource}

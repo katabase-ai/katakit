@@ -12,6 +12,7 @@ export const SelectField = <Value extends string>({
   options,
   onChange,
   startOnSelect = true,
+  repeatable,
 }: {
   label: string;
   className?: string;
@@ -20,6 +21,7 @@ export const SelectField = <Value extends string>({
   options: readonly Option<Value>[];
   onChange: (value: Value, options: { start: boolean }) => void;
   startOnSelect?: boolean;
+  repeatable?: Value;
 }) => {
   const id = useId();
   const field = useRef<HTMLDivElement>(null);
@@ -35,7 +37,8 @@ export const SelectField = <Value extends string>({
   const commit = (next: Value) => {
     setOpen(false);
     trigger.current?.focus();
-    if (startOnSelect || next !== value) onChange(next, { start: startOnSelect });
+    if (startOnSelect || next !== value || next === repeatable)
+      onChange(next, { start: startOnSelect });
   };
   const move = (direction: number) => {
     const index = options.findIndex(option => option.value === preview);
