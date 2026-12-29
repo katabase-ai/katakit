@@ -123,6 +123,7 @@ export const WordRushGalleryDemo = () => {
                     <GalleryMicrophoneIndicator
                       recording={input?.phase === 'running'}
                       level={session?.snapshot.level ?? 0}
+                      size="small"
                     />
                   </button>
                 ) : (

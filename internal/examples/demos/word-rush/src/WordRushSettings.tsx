@@ -14,7 +14,24 @@ const durationLabel = (seconds: number | null) =>
   seconds === null ? 'Unlimited' : seconds % 60 === 0 ? `${seconds / 60} min` : `${seconds} sec`;
 
 export const roundSettingsLabel = (category: string, seconds: number | null) =>
-  `${challengeCategories.find(item => item.id === category)?.title ?? 'All categories'} · ${durationLabel(seconds)}`;
+  `${category ? `${challengeCategories.find(item => item.id === category)?.title ?? category} · ` : ''}${durationLabel(seconds)}`;
+
+const GearIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    width="20"
+    height="20"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M10 2h4l.5 2.2a8 8 0 0 1 1.7 1l2.2-.7 2 3.5-1.7 1.5a8 8 0 0 1 0 2l1.7 1.5-2 3.5-2.2-.7a8 8 0 0 1-1.7 1L14 20h-4l-.5-2.2a8 8 0 0 1-1.7-1l-2.2.7-2-3.5 1.7-1.5a8 8 0 0 1 0-2L3.6 9l2-3.5 2.2.7a8 8 0 0 1 1.7-1L10 2Z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
 
 export const WordRushSettings = ({
   category,
@@ -39,35 +56,21 @@ export const WordRushSettings = ({
         disabled={disabled}
         aria-haspopup="dialog"
         aria-controls="word-rush-settings-dialog"
-        aria-label="Game settings"
-        title="Game settings"
+        aria-label="Word rush settings"
+        title="Word rush settings"
         onClick={() => {
           setDraftCategory(category);
           setDraftSeconds(seconds);
           dialog.current?.showModal();
         }}
       >
-        <svg
-          viewBox="0 0 24 24"
-          width="20"
-          height="20"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M10 2h4l.5 2.2a8 8 0 0 1 1.7 1l2.2-.7 2 3.5-1.7 1.5a8 8 0 0 1 0 2l1.7 1.5-2 3.5-2.2-.7a8 8 0 0 1-1.7 1L14 20h-4l-.5-2.2a8 8 0 0 1-1.7-1l-2.2.7-2-3.5 1.7-1.5a8 8 0 0 1 0-2L3.6 9l2-3.5 2.2.7a8 8 0 0 1 1.7-1L10 2Z" />
-          <circle cx="12" cy="12" r="3" />
-        </svg>
+        <GearIcon />
       </Button>
       <dialog
         ref={dialog}
         id="word-rush-settings-dialog"
         className="word-rush-settings-dialog"
         aria-labelledby="word-rush-settings-title"
-        aria-describedby="word-rush-settings-description"
       >
         <form
           onSubmit={event => {
@@ -78,11 +81,9 @@ export const WordRushSettings = ({
             dialog.current?.close();
           }}
         >
-          <h2 id="word-rush-settings-title">Game settings</h2>
-          <p id="word-rush-settings-description">
-            Category and length apply to a fresh round.
-            {children && ' The speech model changes as soon as you select it.'}
-          </p>
+          <h2 id="word-rush-settings-title">
+            <GearIcon /> Word rush settings
+          </h2>
           <div className="word-rush-settings-fields">
             <SelectField
               id="word-rush-category"

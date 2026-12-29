@@ -112,6 +112,12 @@ test('the real gallery adapter has one round action, waits for both services, an
   // Public gallery copies still use the previous promoted Word Rush view.
   expect(!!inGameStart).toBe(developmentDemoAlias.length > 0);
   expect(start.closest(inGameStart ? '.word-rush-board' : '.word-rush')).not.toBeNull();
+  expect(Boolean(screen.queryByRole('button', { name: 'Microphone off' }))).toBe(
+    Boolean(inGameStart)
+  );
+  expect(
+    Boolean(screen.queryByRole('button', { name: 'Microphone off' })?.querySelector('svg'))
+  ).toBe(Boolean(inGameStart));
   expect(
     within(screen.getByLabelText('Collected answers')).queryByRole('img', {
       name: 'Microphone off',
@@ -162,6 +168,7 @@ test('the real gallery adapter has one round action, waits for both services, an
   });
   const end = screen.getByRole('button', { name: 'Stop round' });
   expect(screen.getAllByRole('button', { name: 'Stop round' })).toHaveLength(1);
+  expect(end.querySelector('.gallery-microphone-indicator[data-size="small"]')).not.toBeNull();
   expect(end.closest(inGameStart ? '.word-rush-live-strip' : '.word-rush')).not.toBeNull();
   expect(screen.queryByRole('button', { name: /Pause/ })).toBeNull();
   expect(screen.getByRole('heading', { name: 'Name ocean animals.' })).toBeDefined();
@@ -169,6 +176,9 @@ test('the real gallery adapter has one round action, waits for both services, an
   await screen.findByRole('button', { name: 'Remove Seal' });
   expect(mic.stop).toHaveBeenCalledOnce();
   expect(screen.getByRole('button', { name: 'Next round' })).toBeDefined();
+  expect(Boolean(screen.queryByRole('button', { name: 'Microphone off' }))).toBe(
+    Boolean(inGameStart)
+  );
   view.unmount();
   await act(async () => {});
 });
@@ -200,9 +210,7 @@ test('the gallery requires a model connection and has no alternative input or ju
   );
   expect(
     screen.getByRole('heading', {
-      name: developmentDemoAlias.length
-        ? 'Start round to reveal the challenge'
-        : 'Ready when you are.',
+      name: developmentDemoAlias.length ? 'Name things in a category' : 'Ready when you are.',
     })
   ).toBeDefined();
   view.unmount();

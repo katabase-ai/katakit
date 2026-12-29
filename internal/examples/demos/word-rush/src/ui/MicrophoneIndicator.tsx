@@ -2,7 +2,15 @@ import type { CSSProperties } from 'react';
 import styles from './MicrophoneIndicator.module.css';
 
 /** Passive input feedback; the application owns its round action and capture lifecycle. */
-export const MicrophoneIndicator = ({ active, level = 0 }: { active: boolean; level?: number }) => {
+export const MicrophoneIndicator = ({
+  active,
+  level = 0,
+  size = 'default',
+}: {
+  active: boolean;
+  level?: number;
+  size?: 'default' | 'small';
+}) => {
   const response = Math.sqrt(
     active && Number.isFinite(level) ? Math.max(0, Math.min(1, level)) : 0
   );
@@ -24,6 +32,7 @@ export const MicrophoneIndicator = ({ active, level = 0 }: { active: boolean; le
       role="img"
       aria-label={active ? 'Microphone listening' : 'Microphone off'}
       data-recording={active}
+      data-size={size}
       style={{ '--microphone-response': response } as CSSProperties}
     >
       <span className={styles.glyph}>

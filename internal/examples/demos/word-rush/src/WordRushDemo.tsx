@@ -30,6 +30,8 @@ type WordRushDemoProps = {
   capture: WordRushCapture;
   connect?: (input: { signal: AbortSignal }) => Promise<WordRushConnection>;
   renderAction?: (action: RoundAction) => ReactNode;
+  /** Host-owned passive microphone presentation for the idle and finished transcript strip. */
+  renderMicrophone?: ReactNode;
   /** Host-only settings such as a standalone speech model picker. */
   renderSettings?: ReactNode;
   /** A standalone host can frame the game with its own page introduction. */
@@ -92,6 +94,7 @@ const WordRushApplication = ({
   capture,
   connect,
   renderAction,
+  renderMicrophone,
   renderSettings,
   renderPage,
   renderConnection = value => value,
@@ -200,13 +203,13 @@ const WordRushApplication = ({
         onConfigure={session.configure}
         connection={connection}
         settingsControls={renderSettings}
+        microphone={renderMicrophone}
         action={
           renderAction ? (
             renderAction(action)
           ) : action.label === 'End round' || action.label === 'Finishing…' ? (
-            <Button
-              variant="ghost"
-              size="icon"
+            <button
+              type="button"
               className="word-rush-mic-stop"
               aria-label={action.label === 'End round' ? 'Stop round' : 'Finishing round'}
               title={action.label === 'End round' ? 'Stop round' : 'Finishing round'}
@@ -215,8 +218,8 @@ const WordRushApplication = ({
             >
               <svg
                 viewBox="0 0 24 24"
-                width="22"
-                height="22"
+                width="18"
+                height="18"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2"
@@ -225,7 +228,7 @@ const WordRushApplication = ({
                 <rect x="9" y="2" width="6" height="12" rx="3" />
                 <path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8" />
               </svg>
-            </Button>
+            </button>
           ) : (
             <div className="word-rush-round-controls">
               <Button

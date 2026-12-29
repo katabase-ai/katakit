@@ -23,6 +23,7 @@ export const WordRushView = ({
   locked,
   onConfigure,
   action,
+  microphone,
   connection,
   settingsControls,
 }: {
@@ -31,6 +32,7 @@ export const WordRushView = ({
   locked: boolean;
   onConfigure: (settings: RoundSettings) => void;
   action: ReactNode;
+  microphone?: ReactNode;
   connection: ReactNode;
   settingsControls?: ReactNode;
 }) => {
@@ -88,9 +90,10 @@ export const WordRushView = ({
           </div>
           <div className="word-rush-play-area">
             <div className="word-rush-board" aria-label="Collected answers">
-              <h2 id="word-rush-prompt">
-                {game?.challenge.prompt ?? 'Start round to reveal the challenge'}
-              </h2>
+              <h2 id="word-rush-prompt">{game?.challenge.prompt ?? 'Name things in a category'}</h2>
+              {!game && (
+                <p className="word-rush-idle-instruction">Start the round to reveal the category</p>
+              )}
               {feedback && (
                 <p className="word-rush-feedback" role="status" aria-live="polite">
                   {feedback}
@@ -115,7 +118,6 @@ export const WordRushView = ({
               <ol className="word-rush-notes" aria-live="polite" aria-relevant="additions removals">
                 {notes.map((note, i) => (
                   <li key={note.id} className="word-rush-note" data-color={i % 4}>
-                    <span className="word-rush-note-number">{String(i + 1).padStart(2, '0')}</span>
                     <Button
                       variant="ghost"
                       size="icon"
@@ -143,9 +145,33 @@ export const WordRushView = ({
           </div>
           {connection}
           <div className="word-rush-live-strip">
-            {game && game.phase !== 'finished' && (
-              <div className="word-rush-transcript-action">{action}</div>
-            )}
+            <div className="word-rush-transcript-action">
+              {game && game.phase !== 'finished' ? (
+                action
+              ) : (
+                <button
+                  type="button"
+                  className={`word-rush-mic-stop${microphone ? '' : ' word-rush-mic-stop--fallback'}`}
+                  aria-label="Microphone off"
+                  title="Microphone off"
+                  disabled
+                >
+                  {microphone ?? (
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="18"
+                      height="18"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      aria-hidden="true"
+                    >
+                      <path d="M9 9v2a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.93-.65M5 10a7 7 0 0 0 12 4.9M19 10a7 7 0 0 1-.62 2.9M12 17v5m-4 0h8M2 2l20 20" />
+                    </svg>
+                  )}
+                </button>
+              )}
+            </div>
             <div
               ref={liveTranscript}
               className="word-rush-live-transcript"

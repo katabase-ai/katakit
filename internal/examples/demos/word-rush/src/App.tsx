@@ -80,6 +80,7 @@ const StandaloneGame = ({
           }}
         />
       }
+      renderMicrophone={<MicrophoneIndicator active={false} size="small" />}
       renderAction={action => (
         <div className="standalone-round-controls">
           <div className="standalone-capture">
@@ -92,7 +93,7 @@ const StandaloneGame = ({
                 disabled={action.disabled}
                 onClick={action.onClick}
               >
-                <MicrophoneIndicator active={microphone.enabled} level={level} />
+                <MicrophoneIndicator active={microphone.enabled} level={level} size="small" />
               </button>
             ) : (
               <button

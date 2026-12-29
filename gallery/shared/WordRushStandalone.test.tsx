@@ -76,6 +76,14 @@ test('cancelling standalone microphone permission leaves the timer untouched and
     inGameStart ? null : start()
   );
   expect(within(screen.getByLabelText('Collected answers')).queryByRole('img')).toBeNull();
+  expect(Boolean(screen.queryByRole('button', { name: 'Microphone off' }))).toBe(
+    Boolean(inGameStart)
+  );
+  expect(
+    Boolean(
+      screen.queryByRole('button', { name: 'Microphone off' })?.querySelector('[data-size="small"]')
+    )
+  ).toBe(Boolean(inGameStart));
   expect(start().hasAttribute('disabled')).toBe(true);
   await act(async () => startup.resolve());
   fireEvent.click(start());
@@ -86,8 +94,8 @@ test('cancelling standalone microphone permission leaves the timer untouched and
   expect(screen.queryByRole('timer')?.textContent ?? null).toBe(inGameStart ? null : '1:00');
   let modelPicker: HTMLElement | null = null;
   if (inGameStart) {
-    fireEvent.click(screen.getByRole('button', { name: 'Game settings' }));
-    const dialog = within(screen.getByRole('dialog', { name: 'Game settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Word rush settings' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Word rush settings' }));
     modelPicker = dialog.queryByLabelText('Transcription model');
     fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
   }
@@ -98,6 +106,7 @@ test('cancelling standalone microphone permission leaves the timer untouched and
   expect(
     end.closest(inGameStart ? '.word-rush-live-strip' : '.standalone-demo-header')
   ).not.toBeNull();
+  expect(Boolean(end.querySelector('[data-size="small"]'))).toBe(Boolean(inGameStart));
   expect(screen.queryByRole('button', { name: 'Remove Seal' })).toBeNull();
   fireEvent.click(end);
   await screen.findByRole('button', { name: 'Next round' });

@@ -91,7 +91,7 @@
   border-radius: var(--radius-input, 8px);
 }
 .word-rush-settings-dialog {
-  width: min(360px, calc(100% - 32px));
+  width: min(440px, calc(100% - 32px));
   max-height: calc(100% - 32px);
   margin: auto;
   padding: 20px;
@@ -106,21 +106,33 @@
   background: #0006;
 }
 .word-rush .word-rush-settings-dialog h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   font-size: 1.25rem;
   line-height: 1.3;
 }
-.word-rush-settings-dialog p {
-  margin: 8px 0 16px;
-  color: var(--color-muted, #60646c);
-  font-size: 0.875rem;
-}
 .word-rush-settings-fields {
   display: grid;
   gap: 16px;
+  margin-top: 20px;
+}
+.word-rush .word-rush-settings-fields .site-field,
+.word-rush .word-rush-settings-fields .standalone-model {
+  display: grid;
+  grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  gap: 12px;
 }
 .word-rush-settings-fields .site-select {
   width: 100%;
+  min-width: 0;
+}
+.word-rush-settings-fields .standalone-model select {
+  width: 100%;
+  min-width: 0;
 }
 .word-rush-settings-actions {
   display: flex;
@@ -203,6 +215,11 @@
   color: var(--color-ink, inherit);
   font-size: clamp(1.125rem, 2.5cqw, 1.5rem);
   line-height: 1.3;
+}
+.word-rush-idle-instruction {
+  margin: 0;
+  color: var(--color-muted, #60646c);
+  font-size: 0.875rem;
 }
 .word-rush-empty {
   min-height: 170px;
@@ -289,13 +306,6 @@
 .word-rush-note[data-color='3'] {
   background: #d7e5f2;
 }
-.word-rush-note-number {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  font-size: 0.75rem;
-  color: #55564b;
-}
 .word-rush-note p {
   font-family: inherit;
   font-size: 1rem;
@@ -345,6 +355,8 @@
 .word-rush-mic-stop {
   display: grid;
   place-items: center;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -353,6 +365,21 @@
 }
 .word-rush-mic-stop:disabled {
   cursor: default;
+  opacity: 0.65;
+}
+.word-rush-mic-stop--fallback {
+  position: relative;
+}
+.word-rush-mic-stop--fallback::before {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: var(--color-paper-3, #e8edf5);
+  box-shadow: 0 0 0 1px var(--color-rule, #e0e1e6);
+  content: '';
+}
+.word-rush-mic-stop--fallback svg {
+  position: relative;
 }
 .word-rush-mic-stop:hover:not(:disabled) {
   filter: brightness(1.1);

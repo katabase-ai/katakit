@@ -77,8 +77,9 @@ const end = async () => {
   await act(async () => {});
 };
 const settings = () => {
-  fireEvent.click(screen.getByRole('button', { name: 'Game settings' }));
-  return within(screen.getByRole('dialog', { name: 'Game settings' }));
+  const name = developmentDemoAlias.length ? 'Word rush settings' : 'Game settings';
+  fireEvent.click(screen.getByRole('button', { name }));
+  return within(screen.getByRole('dialog', { name }));
 };
 afterEach(() => {
   cleanup();
@@ -133,20 +134,33 @@ test.skipIf(!developmentDemoAlias.length)(
     const live = () => screen.getByRole('log', { name: 'Live transcript' });
     expect(live().textContent).toBe('');
     expect(live().getAttribute('aria-live')).toBe('off');
-    expect(
-      screen.getByRole('heading', { name: 'Start round to reveal the challenge' })
-    ).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Name things in a category' })).toBeDefined();
+    expect(screen.getByText('Start the round to reveal the category')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Microphone off' }).hasAttribute('disabled')).toBe(
+      true
+    );
     expect(screen.queryByText('Your answers will appear here.')).toBeNull();
     expect(screen.queryByRole('timer')).toBeNull();
     expect(
-      screen.getByText('All categories · 1 min').closest('.word-rush-game-header')
+      screen
+        .getByText('1 min', { selector: '.word-rush-settings-summary' })
+        .closest('.word-rush-game-header')
     ).not.toBeNull();
     const dialog = settings();
+    expect(
+      dialog.getByRole('heading', { name: 'Word rush settings' }).querySelector('svg')
+    ).not.toBeNull();
+    expect(dialog.queryByText('Category and length apply to a fresh round.')).toBeNull();
+    for (const label of ['Category', 'Round length']) {
+      const field = dialog.getByText(label).closest('.site-field');
+      expect(field?.querySelector('select')).not.toBeNull();
+    }
     for (const label of ['30 sec', '1 min', '2 min'])
       expect(dialog.getByRole('option', { name: label })).toBeDefined();
     expect(dialog.queryByRole('option', { name: 'Unlimited' })).toBeNull();
     fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
     await start();
+    expect(screen.queryByRole('button', { name: 'Microphone off' })).toBeNull();
     expect(screen.getByRole('timer').textContent).toBe('60s');
     expect(screen.getByRole('timer').closest('.word-rush-game-header')).not.toBeNull();
     expect(
@@ -176,7 +190,16 @@ test.skipIf(!developmentDemoAlias.length)(
     expect(live().textContent).toBe(' maybe a seal');
     await act(async () => hear(session, 'seal and a bicycle.'));
     expect(live().textContent).toBe('seal and a bicycle.');
+    expect(
+      screen
+        .getByRole('button', { name: 'Remove seal' })
+        .closest('.word-rush-note')
+        ?.querySelector('.word-rush-note-number')
+    ).toBeNull();
     await end();
+    expect(screen.getByRole('button', { name: 'Microphone off' }).hasAttribute('disabled')).toBe(
+      true
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Next round' }));
     await act(async () => {});
     expect(live().textContent).toBe('');
@@ -191,12 +214,20 @@ test.skipIf(!developmentDemoAlias.length)(
       ['30', '30 sec'],
       ['120', '2 min'],
       ['60', '1 min'],
-    ]) {
+    ] as const) {
       const dialog = settings();
       fireEvent.change(dialog.getByLabelText('Round length'), { target: { value } });
       fireEvent.click(dialog.getByRole('button', { name: 'Apply' }));
-      expect(screen.getByText(`All categories · ${label}`)).toBeDefined();
+      expect(
+        screen
+          .getByText(label, { selector: '.word-rush-settings-summary' })
+          .closest('.word-rush-game-header')
+      ).not.toBeNull();
     }
+    const dialog = settings();
+    fireEvent.change(dialog.getByLabelText('Category'), { target: { value: 'animals' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Apply' }));
+    expect(screen.getByText('Animals · 1 min')).toBeDefined();
   }
 );
 
@@ -222,9 +253,13 @@ test.each([
       .closest('.word-rush-game-header')
       ?.querySelector<HTMLElement>('.word-rush-time-bar > div');
     expect(timeBar?.style.width).toBe(developmentDemoAlias.length ? '100%' : undefined);
-    expect(screen.getByRole('button', { name: 'Game settings' }).hasAttribute('disabled')).toBe(
-      true
-    );
+    expect(
+      screen
+        .getByRole('button', {
+          name: developmentDemoAlias.length ? 'Word rush settings' : 'Game settings',
+        })
+        .hasAttribute('disabled')
+    ).toBe(true);
     await act(async () => vi.advanceTimersByTimeAsync((seconds - 1) * 1000));
     expect(screen.getByRole('timer').textContent).toBe(developmentDemoAlias.length ? '1s' : '0:01');
     expect(developmentDemoAlias.length ? parseFloat(timeBar?.style.width ?? '') : 0).toBeLessThan(
@@ -259,9 +294,7 @@ test('settings drafts can be cancelled, applying prepares an empty board, and th
   expect(session.round$.get()).toBeNull();
   expect(
     screen.getByRole('heading', {
-      name: developmentDemoAlias.length
-        ? 'Start round to reveal the challenge'
-        : 'Ready when you are.',
+      name: developmentDemoAlias.length ? 'Name things in a category' : 'Ready when you are.',
     })
   ).toBeDefined();
   vi.useFakeTimers();
