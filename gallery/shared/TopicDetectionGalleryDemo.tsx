@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useRef, useSyncExternalStore } from 'react';
 import { createTopicVisit } from './createTopicVisit';
 import { TopicDemo } from '../../examples/demos/topic-detection/src/topic/TopicDemo';
 import { TopicRequestError } from '../../examples/demos/topic-detection/src/topic/model';
@@ -21,7 +21,6 @@ const TopicVisit = ({ visit }: { visit: ReturnType<typeof createTopicVisit> }) =
   const session = useGallerySpeech()!;
   useSyncExternalStore(visit.subscribe, visit.getSnapshot);
   const instances = visit.controls();
-  const [automatic, setAutomatic] = useState(true);
   const file = useRef<HTMLInputElement>(null);
   const fileStarts = useRef(true);
   const preparing = !instances.length && session.snapshot.input.phase === 'loading';
@@ -37,8 +36,6 @@ const TopicVisit = ({ visit }: { visit: ReturnType<typeof createTopicVisit> }) =
           <GalleryCaptureControls
             mode="multiple-sources"
             instances={instances}
-            startOnAdd={automatic}
-            onStartOnAddChange={setAutomatic}
             disabled={preparing || session.snapshot.blocked}
             feedback={
               preparing ? (

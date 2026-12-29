@@ -12,11 +12,9 @@ test('standalone multi-source picker adds independent idle tiles without a card 
     typeof createTopicDemo
   >;
   const owner = createMultipleAudioInput(runtime);
-  const view = render(<MultipleAudioControls owner={owner} />);
+  const view = render(<MultipleAudioControls owner={owner} startOnAdd={false} />);
   const input = view.container.querySelector<HTMLInputElement>('input[type="file"]')!;
-  const checkbox = view.container.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
-  fireEvent.click(checkbox);
-  expect(checkbox.checked).toBe(false);
+  expect(screen.queryByRole('checkbox')).toBeNull();
   const trigger = screen.getByRole('combobox', { name: 'Add audio source' });
   const option = (label: string) => screen.getByRole('option', { name: label });
   fireEvent.click(trigger);

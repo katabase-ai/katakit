@@ -246,7 +246,8 @@ Clip playback resumes from its paused position. Audio stays local; each demo's e
 text processing policy still applies. Games and Welcome keep their microphone controls.
 
 `topicDetectionGalleryDemo` uses `mode="multiple-sources"`. Add microphones, clips or tabs
-to one conversation. Turn off Start on add to prepare idle sources. Each additional source
+to one conversation. Sources start by default. Pass `startOnAdd={false}` to
+`GalleryCaptureControls` to prepare idle sources. Each additional source
 loads a separate recognizer using the selected speech model. Pause or remove one input
 without interrupting the others. Hiding the gallery stops all inputs. The demo sends completed turns
 to the host's model for a short conversation title. Confirm or edit the title to hold it

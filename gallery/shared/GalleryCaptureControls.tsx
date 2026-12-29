@@ -35,8 +35,8 @@ const sources = {
 type Source = keyof typeof sources;
 export type MultipleProps = {
   mode: 'multiple-sources';
-  startOnAdd: boolean;
-  onStartOnAddChange?: (checked: boolean) => void;
+  /** Defaults to true. Pass false to wait for each source's Start or Play action. */
+  startOnAdd?: boolean;
   feedback?: ReactNode;
   disabled?: boolean;
   onAdd: (source: Source, start: boolean) => void;
@@ -222,25 +222,16 @@ export const GalleryCaptureControls = (
       </CaptureButton>
     );
   }
-  if (props.mode === 'multiple-sources')
+  if (props.mode === 'multiple-sources') {
+    const { startOnAdd = true } = props;
     return (
       <GalleryDemoCapture>
         <div className="gallery-capture-action gallery-multiple">
           <SourcePicker
-            automatic={props.startOnAdd}
+            automatic={startOnAdd}
             disabled={!!props.disabled}
-            onChoose={source => props.onAdd(source, props.startOnAdd)}
+            onChoose={source => props.onAdd(source, startOnAdd)}
           />
-          {props.onStartOnAddChange && (
-            <label>
-              <input
-                type="checkbox"
-                checked={props.startOnAdd}
-                onChange={event => props.onStartOnAddChange?.(event.target.checked)}
-              />{' '}
-              Start on add
-            </label>
-          )}
           {props.feedback}
           {props.instances.map(instance => (
             <div
@@ -279,6 +270,7 @@ export const GalleryCaptureControls = (
         </div>
       </GalleryDemoCapture>
     );
+  }
   return <SpeechCaptureControls {...props} />;
 };
 

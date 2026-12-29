@@ -47,6 +47,7 @@ test('gallery turns drive topic updates through the host and leaving cancels adm
     </GallerySpeechProvider>
   );
   await waitFor(() => expect(load).toHaveBeenCalledOnce());
+  expect(screen.queryByRole('checkbox', { name: /start on add/i })).toBeNull();
   expect(connect).not.toHaveBeenCalled();
   const add = () => {
     fireEvent.click(screen.getByLabelText('Add audio source'));

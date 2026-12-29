@@ -29,7 +29,7 @@ Choose an audio source in the **Choose audio source** picker. By default the opt
 The standalone page starts in **One source** mode. Switch to **Multiple sources** to add
 independent microphones, files, or shared browser tabs to one transcript and topic.
 Click an **Add audio source** option to add and start it; preview is passive.
-Turn off **Start on add** for idle tiles: a microphone awaits Start, a chosen clip
+Pass `startOnAdd={false}` to `MultipleAudioControls` for idle tiles: a microphone awaits Start, a chosen clip
 awaits Play, and a tab reads **Not shared yet** until Start requests sharing.
 A cancelled file or auto-start tab chooser adds nothing; cancelling an idle tab's
 chooser leaves its tile for retry. Each tile controls only its own input. Ignore
@@ -118,8 +118,8 @@ page visit has its own history; reloading starts fresh. Nothing is saved across 
 
 In the gallery, open Meetings → Topic detection. The host prepares its selected
 speech model on entry and owns capture, consent, admission, credentials, and allowance.
-Add microphones, clips or tabs to the same conversation. Turn off Start on add to
-prepare idle sources. Pause or remove a source independently. Hiding the gallery
+Add microphones, clips or tabs to the same conversation. Sources start by default.
+Pause or remove a source independently. Hiding the gallery
 stops all inputs. Leaving closes the conversation after the gallery releases its inputs.
 
 ## Events and replay
