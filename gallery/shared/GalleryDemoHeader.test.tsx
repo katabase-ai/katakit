@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { Gallery } from './Gallery';
 import { GallerySpeechProvider } from './GallerySpeechProvider';
@@ -13,7 +13,52 @@ vi.mock('./galleryCapture', async original => ({
   createGalleryCapture: vi.fn(),
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+test.each(['notes', 'list-extraction'])(
+  '%s opens the browser chooser on the Tab audio click',
+  async id => {
+    const { default: Demo } = await galleryDemos.find(demo => demo.id === id)!.load();
+    const getDisplayMedia = vi.fn(() => new Promise<MediaStream>(() => {}));
+    vi.stubGlobal('navigator', { mediaDevices: { getDisplayMedia } });
+    vi.stubGlobal(
+      'AudioContext',
+      class {
+        resume = async () => {};
+        close = async () => {};
+      }
+    );
+    const start = vi.fn(async () => {});
+    vi.mocked(createGalleryCapture).mockReturnValue({
+      load: async () => {},
+      start,
+      stop: async () => {},
+      dispose: async () => {},
+    });
+    render(
+      <GallerySpeechProvider>
+        <Demo />
+      </GallerySpeechProvider>
+    );
+    const picker = await screen.findByLabelText('Choose audio source: Microphone');
+    fireEvent.click(picker);
+    fireEvent.click(screen.getByRole('button', { name: 'Microphone' }));
+    expect(start).not.toHaveBeenCalled();
+    fireEvent.click(picker);
+    const tab = screen.getByRole('button', { name: 'Tab audio' });
+    fireEvent.pointerEnter(tab);
+    expect(getDisplayMedia).not.toHaveBeenCalled();
+    fireEvent.click(tab);
+    expect(getDisplayMedia).toHaveBeenCalledOnce();
+    expect(getDisplayMedia).toHaveBeenCalledWith(expect.objectContaining({ audio: true }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    await screen.findByRole('button', { name: 'Start listening' });
+    expect(start).not.toHaveBeenCalled();
+  }
+);
 
 test.each(galleryDemos)(
   '$title keeps one real header before and after its lazy view and runtime are ready',
@@ -51,14 +96,16 @@ test.each(galleryDemos)(
       })
     ).toBeDefined();
     await act(() => vi.dynamicImportSettled());
-    await screen.findByRole('button', {
-      name:
-        demo.id === 'color-clash' || (demo.id === 'bingo' && developmentDemoAlias.length > 0)
-          ? 'Play'
-          : demo.id === 'word-rush'
-            ? 'Start round'
-            : 'Start listening',
-    });
+    if (demo.id === 'topic-detection') await screen.findByLabelText('Add audio source');
+    else
+      await screen.findByRole('button', {
+        name:
+          demo.id === 'color-clash' || (demo.id === 'bingo' && developmentDemoAlias.length > 0)
+            ? 'Play'
+            : demo.id === 'word-rush'
+              ? 'Start round'
+              : 'Start listening',
+      });
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('heading', { level: 1 })).toBe(heading);
     expect(screen.getByText(demo.description)).toBe(description);

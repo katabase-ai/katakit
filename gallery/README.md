@@ -37,7 +37,7 @@ pnpm -F @katakit/gallery dev
 ```
 
 Open <http://127.0.0.1:4347>. Welcome is `/`; React demos are at `/demos/transcription`,
-`/demos/side-by-side-transcription`, `/demos/bingo`, `/demos/notes`, `/demos/list-extraction`, `/demos/color-clash`, and
+`/demos/side-by-side-transcription`, `/demos/bingo`, `/demos/notes`, `/demos/list-extraction`, `/demos/topic-detection`, `/demos/color-clash`, and
 `/demos/word-rush`. Color Clash uses local transcription
 and its Play button starts capture and a timed round; it needs no inference connection. Notes
 transcription runs locally; generating notes requires
@@ -45,7 +45,7 @@ a host-supplied model connection. Developer mode can instead use your own OpenRo
 responses are handled by Start. Browser-only demo modules mount after hydration, not during SSR.
 
 The [Side-by-side transcription demo](../examples/demos/side-by-side-transcription/README.md) is at
-`/demos/side-by-side-transcription`. Start once to send the same microphone audio to
+`/demos/side-by-side-transcription`. Start once to send the same audio to
 two local recognizers. Model A follows the gallery selection. Model B starts with
 Vosk (Moonshine Small if A is Vosk) and belongs to the visit. Pause to change either
 model. Each panel keeps its own drafts and turns. Leaving the demo stops capture,
@@ -63,7 +63,7 @@ while the loaded speech model remains ready for the next demo. Named `colorClash
 is available from `shared/galleryDemos.tsx`; embedding hosts with an explicit selection must add
 that entry when adopting this source revision. This does not remove the website's homepage embed.
 
-`listExtractionGalleryDemo` adds dictation-only selective extraction. Configure one or more
+`listExtractionGalleryDemo` adds selective extraction. Configure one or more
 lists, use shared Start/Pause listening, then choose **Extract lists** to send the complete
 finalized transcript to the selected model. Audio remains local. The demo supports source excerpts,
 quote mode, item corrections/removal/undo, Markdown copying, and a labeled offline sample.
@@ -240,6 +240,29 @@ is stored in `sessionStorage` for this tab's visit and survives navigation and r
 is blocked, the mounted provider remembers it until the page reloads. Opening the Terms link,
 secondary actions, and disabled buttons do not accept the notice. Hosts without this provider
 continue to show the notice on every primary action.
+
+Transcription, Side-by-side, Structured notes and List extraction use `mode="single-source"`.
+In Structured notes and List extraction, choosing Tab audio opens the browser picker
+immediately (`startOnSelect="tab"`). For other selections, press Start or Play.
+Pause before changing inputs.
+For tab audio, share a browser tab with audio enabled. Hiding the gallery stops capture.
+Clip playback resumes from its paused position. Audio stays local; each demo's existing
+text processing policy still applies. Games and Welcome keep their microphone controls.
+
+`topicDetectionGalleryDemo` uses `mode="multiple-sources"`. Add microphones, clips or tabs
+to one conversation. Sources start by default. Pass `startOnAdd={false}` to
+`GalleryCaptureControls` to prepare idle sources. Each additional source
+loads a separate recognizer using the selected speech model. Pause or remove one input
+without interrupting the others. Hiding the gallery stops all inputs. The demo sends completed turns
+to the host's model for a short conversation title. Confirm or edit the title to hold it
+while transcription continues. Resume updates to reconsider the full conversation.
+The [standalone demo](../examples/demos/topic-detection/README.md) also offers single-source mode.
+
+With `startOnSelect` or `startOnAdd`, the source option itself displays the notice and
+accepts Terms on activation, even if the browser chooser is later cancelled. Browsing options
+and choosing an idle source never accept Terms. In `mode="multiple-sources"`, the host owns
+independent streams and supplies their actions. Mark Start and Play with `kind: 'start'`;
+pause, cancellation and removal are secondary. Keep file and tab requests in the click handler.
 Each host owns its URLs, title metadata, not-found/loading/error handling, and router registration.
 Adding an entry here makes it eligible; each consuming website still chooses what to include.
 Examples continue to own their code and never import private website components.

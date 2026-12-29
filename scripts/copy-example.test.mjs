@@ -77,6 +77,7 @@ for (const example of ['starters/react-web', 'demos/transcription', 'gallery']) 
         );
         assert.ok(existsSync(join(target, 'sources/notes/src/NotesDemo.tsx')));
         assert.ok(existsSync(join(target, 'sources/list-extraction/src/ListExtractionDemo.tsx')));
+        assert.ok(existsSync(join(target, 'sources/topic-detection/src/topic/TopicDemo.tsx')));
         assert.match(
           readFileSync(join(target, 'shared/ListExtractionGalleryDemo.tsx'), 'utf8'),
           /\.\.\/sources\/list-extraction\//

@@ -446,7 +446,16 @@ test('preload keeps capture off; pause and navigation route streaming segments t
   });
   await loaded;
   expect(microphone.open).not.toHaveBeenCalled();
+  const clip = { ...microphone.stream, stop: vi.fn(async () => {}) };
+  const open = vi.fn(async () => clip);
+  await act(() => owner.start({ ready: Promise.resolve(), open, stop: vi.fn() }));
+  expect(open).toHaveBeenCalledOnce();
+  expect(microphone.open).not.toHaveBeenCalled();
+  expect(owner.getSnapshot().microphoneVerified).toBe(false);
+  await act(() => owner.stop());
+  expect(clip.stop).toHaveBeenCalledOnce();
   await act(() => owner.start());
+  expect(microphone.open).toHaveBeenCalledOnce();
   const segment = { text: 'first', startMs: 200, endMs: 500 };
   act(() => emitter.emit('segment', segment));
   expect(first.ingestSegment).toHaveBeenCalledWith({
