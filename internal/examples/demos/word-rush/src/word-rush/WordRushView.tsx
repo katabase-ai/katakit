@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useObservableLatest } from '@katakit/react';
 import { of } from 'rxjs';
 import { Button } from '../ui/controls';
@@ -39,21 +39,34 @@ export const WordRushView = ({
     round?.provisionalTranscriptionSegment$ ?? emptyProvisional$
   )?.text;
   const notes = game?.notes ?? [];
+  const liveTranscript = useRef<HTMLDivElement>(null);
+  const completed = segments.map(segment => segment.text).join(' ');
+  useLayoutEffect(() => {
+    if (liveTranscript.current)
+      liveTranscript.current.scrollLeft = liveTranscript.current.scrollWidth;
+  }, [completed, provisional]);
+  const feedback = judge.busy
+    ? 'Checking your latest answers…'
+    : game?.phase === 'finishing'
+      ? 'Finishing the last words…'
+      : game?.phase === 'finished'
+        ? `Round complete. ${notes.length} ${notes.length === 1 ? 'answer' : 'answers'} collected.`
+        : judge.feedback || (game?.phase === 'running' ? 'Listening for your ideas…' : '');
 
   return (
     <section className="word-rush" aria-label="Word rush game">
       <div className="word-rush-layout">
-        <div className="word-rush-main">
-          <WordRushSettings
-            category={settings.category}
-            seconds={settings.seconds}
-            disabled={locked}
-            onApply={(category, seconds) => {
-              onConfigure({ category, seconds });
-            }}
-          />
-
-          <section className="site-notice word-rush-challenge" aria-labelledby="word-rush-prompt">
+        <div className="word-rush-game">
+          <div className="word-rush-game-header">
+            {game && <div className="word-rush-round-controls">{action}</div>}
+            <WordRushSettings
+              category={settings.category}
+              seconds={settings.seconds}
+              disabled={locked}
+              onApply={(category, seconds) => onConfigure({ category, seconds })}
+            />
+          </div>
+          <div className="word-rush-hud">
             <div className="word-rush-challenge-copy">
               <h2 id="word-rush-prompt">{game?.challenge.prompt ?? 'Ready when you are.'}</h2>
               <p>{game?.challenge.judgingRule ?? 'Start round to reveal the challenge.'}</p>
@@ -65,58 +78,61 @@ export const WordRushView = ({
                 <span>{notes.length === 1 ? 'answer' : 'answers'}</span>
               </div>
             </div>
-            {action}
-          </section>
-
-          <div className="word-rush-board-heading">
-            <h2>The shared board</h2>
-            <p role="status" aria-live="polite">
-              {judge.busy
-                ? 'Judging your latest answers…'
-                : game?.phase === 'finishing'
-                  ? 'Finishing the last words…'
-                  : game?.phase === 'finished'
-                    ? `Round complete. ${notes.length} ${notes.length === 1 ? 'answer' : 'answers'} collected.`
-                    : judge.feedback ||
-                      (game?.phase === 'running' ? 'Listening for your ideas…' : '')}
+            <p className="word-rush-feedback" role="status" aria-live="polite">
+              {feedback}
             </p>
           </div>
-          <div className="word-rush-board" aria-label="Collected answers">
-            {!notes.length && (
-              <div className="word-rush-empty">
-                <p>Your answers will appear here.</p>
-              </div>
-            )}
-            <ol className="word-rush-notes" aria-live="polite" aria-relevant="additions removals">
-              {notes.map((note, i) => (
-                <li key={note.id} className="word-rush-note" data-color={i % 4}>
-                  <span className="word-rush-note-number">{String(i + 1).padStart(2, '0')}</span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Remove ${note.text}`}
-                    className="word-rush-note-remove"
-                    onClick={() => round?.game.remove(note.id)}
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      width="16"
-                      height="16"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      aria-hidden="true"
+          <div className="word-rush-play-area">
+            <div className="word-rush-board-heading">
+              <h2>The shared board</h2>
+            </div>
+            <div className="word-rush-board" aria-label="Collected answers">
+              {!notes.length && (
+                <div className="word-rush-empty">
+                  {!game && <div className="word-rush-start-control">{action}</div>}
+                  <p>Your answers will appear here.</p>
+                </div>
+              )}
+              <ol className="word-rush-notes" aria-live="polite" aria-relevant="additions removals">
+                {notes.map((note, i) => (
+                  <li key={note.id} className="word-rush-note" data-color={i % 4}>
+                    <span className="word-rush-note-number">{String(i + 1).padStart(2, '0')}</span>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Remove ${note.text}`}
+                      className="word-rush-note-remove"
+                      onClick={() => round?.game.remove(note.id)}
                     >
-                      <path d="m6 6 12 12M6 18 18 6" />
-                    </svg>
-                  </Button>
-                  <p title={`Heard: ${note.evidence}`}>{note.text}</p>
-                </li>
-              ))}
-            </ol>
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="16"
+                        height="16"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        aria-hidden="true"
+                      >
+                        <path d="m6 6 12 12M6 18 18 6" />
+                      </svg>
+                    </Button>
+                    <p title={`Heard: ${note.evidence}`}>{note.text}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
           </div>
-
           {connection}
+          <div
+            ref={liveTranscript}
+            className="word-rush-live-transcript"
+            role="log"
+            aria-label="Live transcript"
+            aria-live="off"
+          >
+            {completed}
+            {provisional && <em> {provisional}</em>}
+          </div>
         </div>
         <aside className="word-rush-transcript" aria-label="Transcript">
           <h2>Transcript</h2>

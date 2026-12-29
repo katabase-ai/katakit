@@ -30,8 +30,8 @@ type WordRushDemoProps = {
   capture: WordRushCapture;
   connect?: (input: { signal: AbortSignal }) => Promise<WordRushConnection>;
   renderAction?: (action: RoundAction) => ReactNode;
-  /** A standalone host can place the action in its page header instead of the board. */
-  renderPage?: (action: RoundAction, game: ReactNode) => ReactNode;
+  /** A standalone host can frame the game with its own page introduction. */
+  renderPage?: (game: ReactNode) => ReactNode;
   renderConnection?: (content: ReactNode) => ReactNode;
 };
 
@@ -198,7 +198,7 @@ const WordRushApplication = ({
         onConfigure={session.configure}
         connection={connection}
         action={
-          renderPage ? null : renderAction ? (
+          renderAction ? (
             renderAction(action)
           ) : (
             <div className="word-rush-round-controls">
@@ -216,5 +216,5 @@ const WordRushApplication = ({
       />
     </>
   );
-  return renderPage ? renderPage(action, view) : view;
+  return renderPage ? renderPage(view) : view;
 };

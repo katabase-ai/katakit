@@ -9,6 +9,7 @@ import {
   type WordRushConnection,
 } from '../../examples/demos/word-rush/src/wordRushModel';
 import type { WordRushCapture } from '../../examples/demos/word-rush/src/WordRushReadiness';
+import { developmentDemoAlias } from '../demoSourceAlias';
 
 const completion = (text = 'seal') => ({
   choices: [
@@ -122,6 +123,25 @@ test('the transcript retains rejected text, shows provisional input, and a new r
   expect(next.events$.getAll()).toHaveLength(1);
   expect(transcript().queryAllByRole('article')).toHaveLength(0);
 });
+
+test.skipIf(!developmentDemoAlias.length)(
+  'the compact live transcript follows provisional and finalized speech without duplicating announcements',
+  async () => {
+    const { session } = fixture();
+    const live = () => screen.getByRole('log', { name: 'Live transcript' });
+    expect(live().textContent).toBe('');
+    expect(live().getAttribute('aria-live')).toBe('off');
+    await start();
+    act(() => session.updateProvisional('maybe a seal'));
+    expect(live().textContent).toBe(' maybe a seal');
+    await act(async () => hear(session, 'seal and a bicycle.'));
+    expect(live().textContent).toBe('seal and a bicycle.');
+    await end();
+    fireEvent.click(screen.getByRole('button', { name: 'Next round' }));
+    await act(async () => {});
+    expect(live().textContent).toBe('');
+  }
+);
 
 test.each([
   ['30', 30],

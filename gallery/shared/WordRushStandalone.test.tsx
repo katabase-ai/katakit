@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { expect, test, vi } from 'vitest';
 import { moonshine } from '@katakit/transcription/adapters/moonshine';
 import { useMicrophone } from '@katakit/transcription/react';
+import { developmentDemoAlias } from '../demoSourceAlias';
 
 vi.mock('@katakit/transcription/adapters/moonshine', { spy: true });
 vi.mock('@katakit/transcription/react', async original => ({
@@ -63,11 +64,21 @@ test('cancelling standalone microphone permission leaves the timer untouched and
   });
   const start = () => screen.getByRole('button', { name: 'Start round' });
   const header = () => within(screen.getByRole('banner'));
-  expect(header().getByRole('button', { name: 'Start round' })).toBe(start());
+  const inGameStart = within(screen.getByLabelText('Collected answers')).queryByRole('button', {
+    name: 'Start round',
+  });
+  // Public gallery copies use the previous promoted Word Rush snapshot.
+  expect(!!inGameStart).toBe(developmentDemoAlias.length > 0);
+  expect(
+    start().closest(inGameStart ? '.word-rush-board' : '.standalone-demo-header')
+  ).not.toBeNull();
+  expect(header().queryByRole('button', { name: 'Start round' })).toBe(
+    inGameStart ? null : start()
+  );
   expect(start().hasAttribute('disabled')).toBe(true);
   await act(async () => startup.resolve());
   fireEvent.click(start());
-  fireEvent.click(await header().findByRole('button', { name: 'Cancel setup' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Cancel setup' }));
   await screen.findByRole('button', { name: 'Start round' });
   await act(async () => permission.resolve());
   expect(disable).toHaveBeenCalledOnce();
@@ -75,7 +86,9 @@ test('cancelling standalone microphone permission leaves the timer untouched and
   act(() => session.emitter.emit('segment', { text: 'seal', startMs: 0, endMs: 350 }));
   fireEvent.click(start());
   const end = await screen.findByRole('button', { name: 'End round' });
-  expect(header().getByRole('button', { name: 'End round' })).toBe(end);
+  expect(
+    end.closest(inGameStart ? '.word-rush-game-header' : '.standalone-demo-header')
+  ).not.toBeNull();
   expect(screen.queryByRole('button', { name: 'Remove Seal' })).toBeNull();
   fireEvent.click(end);
   await screen.findByRole('button', { name: 'Next round' });

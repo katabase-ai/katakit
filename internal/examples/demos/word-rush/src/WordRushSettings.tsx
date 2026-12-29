@@ -29,11 +29,18 @@ export const WordRushSettings = ({
   return (
     <>
       <div className="word-rush-settings-bar">
+        <span>
+          {challengeCategories.find(item => item.id === category)?.title ?? 'All categories'}
+          {' · '}
+          {durationLabel(seconds)}
+        </span>
         <Button
           variant="border"
           disabled={disabled}
           aria-haspopup="dialog"
           aria-controls="word-rush-settings-dialog"
+          aria-label="Game settings"
+          title="Game settings"
           onClick={() => {
             setDraftCategory(category);
             setDraftSeconds(seconds);
@@ -53,13 +60,7 @@ export const WordRushSettings = ({
             <circle cx="9" cy="7" r="3" fill="var(--color-paper-2, Canvas)" />
             <circle cx="15" cy="17" r="3" fill="var(--color-paper-2, Canvas)" />
           </svg>
-          Game settings
         </Button>
-        <span>
-          {challengeCategories.find(item => item.id === category)?.title ?? 'All categories'}
-          {' · '}
-          {durationLabel(seconds)}
-        </span>
       </div>
       <dialog
         ref={dialog}

@@ -5,7 +5,7 @@ import { WordRushRequestError } from '../../examples/demos/word-rush/src/wordRus
 import { GalleryDemo } from './GalleryDemo';
 import { GalleryModelError, useGalleryModel } from './galleryModel';
 import { useGallerySpeech } from './GallerySpeechProvider';
-import { GalleryDemoCapture, useGalleryDemoHeader } from './GalleryDemoHeader';
+import { useGalleryDemoHeader } from './GalleryDemoHeader';
 import { GalleryMicrophoneIndicator } from './GalleryMicrophoneIndicator';
 import { GalleryCaptureControls } from './GalleryCaptureControls';
 
@@ -110,22 +110,20 @@ export const WordRushGalleryDemo = () => {
             connect={connectGallery && connect}
             renderConnection={model.renderControls}
             renderAction={action => (
-              <GalleryDemoCapture>
-                <div className="gallery-capture-controls gallery-capture-action">
-                  <GalleryMicrophoneIndicator
-                    recording={input?.phase === 'running'}
-                    level={session?.snapshot.level ?? 0}
-                  />
-                  <GalleryCaptureControls
-                    action={{ ...action, className: 'gallery-capture-toggle' }}
-                  />
-                  {input?.phase === 'loading' && !action.status ? (
-                    <span role="status">Downloading speech model…</span>
-                  ) : (
-                    action.status && <span role="status">{action.status}</span>
-                  )}
-                </div>
-              </GalleryDemoCapture>
+              <div className="gallery-capture-controls gallery-capture-action">
+                <GalleryMicrophoneIndicator
+                  recording={input?.phase === 'running'}
+                  level={session?.snapshot.level ?? 0}
+                />
+                <GalleryCaptureControls
+                  action={{ ...action, className: 'gallery-capture-toggle' }}
+                />
+                {input?.phase === 'loading' && !action.status ? (
+                  <span role="status">Downloading speech model…</span>
+                ) : (
+                  action.status && <span role="status">{action.status}</span>
+                )}
+              </div>
             )}
           />
         )}

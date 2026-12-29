@@ -5,6 +5,7 @@ import type { CaptureOptions } from './galleryCapture';
 import { Gallery } from './Gallery';
 import { GallerySpeechProvider } from './GallerySpeechProvider';
 import { WordRushGalleryDemo } from './WordRushGalleryDemo';
+import { developmentDemoAlias } from '../demoSourceAlias';
 import { wordRushDemoDetails } from './galleryDemoDetails';
 import { GalleryConsentProvider } from './GalleryConsentProvider';
 
@@ -105,11 +106,15 @@ test('the real gallery adapter has one round action, waits for both services, an
   );
   const start = await screen.findByRole('button', { name: 'Start round' });
   expect(screen.getAllByRole('button', { name: 'Start round' })).toHaveLength(1);
+  const inGameStart = within(screen.getByLabelText('Collected answers')).queryByRole('button', {
+    name: 'Start round',
+  });
+  // Public gallery copies still use the previous promoted Word Rush view.
+  expect(!!inGameStart).toBe(developmentDemoAlias.length > 0);
+  expect(start.closest(inGameStart ? '.word-rush-board' : '.word-rush')).not.toBeNull();
   expect(
-    within(screen.getByRole('group', { name: 'Demo controls' })).getByRole('button', {
-      name: 'Start round',
-    })
-  ).toBe(start);
+    within(screen.getByRole('group', { name: 'Demo controls' })).queryByRole('button')
+  ).toBeNull();
   expect(screen.queryByRole('button', { name: 'Start listening' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Connect judge' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Configure inference' })).toBeNull();
@@ -146,6 +151,7 @@ test('the real gallery adapter has one round action, waits for both services, an
   });
   const end = screen.getByRole('button', { name: 'End round' });
   expect(screen.getAllByRole('button', { name: 'End round' })).toHaveLength(1);
+  expect(end.closest(inGameStart ? '.word-rush-game-header' : '.word-rush')).not.toBeNull();
   expect(screen.queryByRole('button', { name: /Pause/ })).toBeNull();
   expect(screen.getByRole('heading', { name: 'Name ocean animals.' })).toBeDefined();
   fireEvent.click(end);
