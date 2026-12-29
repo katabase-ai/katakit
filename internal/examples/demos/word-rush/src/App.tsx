@@ -16,7 +16,7 @@ import {
 import { WordRushDemo } from './WordRushDemo';
 import { createWordRushSession, type WordRushSession } from './word-rush/session';
 import { MicrophoneIndicator } from './ui/MicrophoneIndicator';
-import { DemoPageWrapper, StandaloneCapture } from './ui/DemoPageWrapper';
+import { DemoPageWrapper } from './ui/DemoPageWrapper';
 import './standalone.css';
 
 const App = ({ connect }: Pick<ComponentProps<typeof WordRushDemo>, 'connect'>) => {
@@ -56,52 +56,55 @@ const StandaloneGame = ({
   }, [captureRequested, microphone]);
   const loading = transcriber.state.status !== 'active';
   return (
-    <DemoPageWrapper
-      title="Word rush"
-      description="Race the clock and collect spoken answers on a shared sticky-note board."
-    >
-      <WordRushDemo
-        session={session}
-        capture={{
-          state: { phase: microphone.enabled ? 'running' : 'idle' },
-          disabled: loading,
-          start: async signal => {
-            setCaptureRequested(true);
-            await microphone.enable();
-            return !signal.aborted;
-          },
-          stop: () => setCaptureRequested(false),
-        }}
-        connect={connect}
-        renderAction={action => (
-          <StandaloneCapture>
-            <div className="standalone-capture">
-              <MicrophoneIndicator active={microphone.enabled} level={level} />
-              <button
-                type="button"
-                className="standalone-capture-button"
-                disabled={action.disabled}
-                onClick={action.onClick}
-              >
-                {action.label}
-              </button>
-              {action.status && <span role="status">{action.status}</span>}
-              <ModelStatus state={transcriber.state} />
-            </div>
-            <TranscriptionModelPicker
-              model={model}
-              disabled={captureRequested || microphone.enabled}
-              onChange={next => {
-                session.completeTurn();
-                setSpeechError('');
-                setModel(next);
-              }}
-            />
-          </StandaloneCapture>
-        )}
-      />
-      {speechError && <p role="alert">{speechError}</p>}
-    </DemoPageWrapper>
+    <WordRushDemo
+      session={session}
+      capture={{
+        state: { phase: microphone.enabled ? 'running' : 'idle' },
+        disabled: loading,
+        start: async signal => {
+          setCaptureRequested(true);
+          await microphone.enable();
+          return !signal.aborted;
+        },
+        stop: () => setCaptureRequested(false),
+      }}
+      connect={connect}
+      renderPage={(action, game) => (
+        <DemoPageWrapper
+          title="Word rush"
+          description="Race the clock and collect spoken answers on a shared sticky-note board."
+          controls={
+            <>
+              <div className="standalone-capture">
+                <MicrophoneIndicator active={microphone.enabled} level={level} />
+                <button
+                  type="button"
+                  className="standalone-capture-button"
+                  disabled={action.disabled}
+                  onClick={action.onClick}
+                >
+                  {action.label}
+                </button>
+                {action.status && <span role="status">{action.status}</span>}
+                <ModelStatus state={transcriber.state} />
+              </div>
+              <TranscriptionModelPicker
+                model={model}
+                disabled={captureRequested || microphone.enabled}
+                onChange={next => {
+                  session.completeTurn();
+                  setSpeechError('');
+                  setModel(next);
+                }}
+              />
+            </>
+          }
+        >
+          {game}
+          {speechError && <p role="alert">{speechError}</p>}
+        </DemoPageWrapper>
+      )}
+    />
   );
 };
 

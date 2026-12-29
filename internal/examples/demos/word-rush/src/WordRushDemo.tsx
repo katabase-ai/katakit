@@ -30,6 +30,8 @@ type WordRushDemoProps = {
   capture: WordRushCapture;
   connect?: (input: { signal: AbortSignal }) => Promise<WordRushConnection>;
   renderAction?: (action: RoundAction) => ReactNode;
+  /** A standalone host can place the action in its page header instead of the board. */
+  renderPage?: (action: RoundAction, game: ReactNode) => ReactNode;
   renderConnection?: (content: ReactNode) => ReactNode;
 };
 
@@ -88,6 +90,7 @@ const WordRushApplication = ({
   capture,
   connect,
   renderAction,
+  renderPage,
   renderConnection = value => value,
   readiness: setup,
 }: WordRushDemoProps & { readiness: WordRushReadinessControls }) => {
@@ -182,7 +185,7 @@ const WordRushApplication = ({
       )}
     </section>
   );
-  return (
+  const view = (
     <>
       {capture.state.error && <p role="alert">{capture.state.error.message}</p>}
       {capture.state.error?.code === 'microphone-permission-denied' && (
@@ -195,7 +198,7 @@ const WordRushApplication = ({
         onConfigure={session.configure}
         connection={connection}
         action={
-          renderAction ? (
+          renderPage ? null : renderAction ? (
             renderAction(action)
           ) : (
             <div className="word-rush-round-controls">
@@ -213,4 +216,5 @@ const WordRushApplication = ({
       />
     </>
   );
+  return renderPage ? renderPage(action, view) : view;
 };

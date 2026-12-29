@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, test, vi } from 'vitest';
@@ -62,16 +62,22 @@ test('cancelling standalone microphone permission leaves the timer untouched and
     await import('../../examples/demos/word-rush/src/App');
   });
   const start = () => screen.getByRole('button', { name: 'Start round' });
+  const header = () => within(screen.getByRole('banner'));
+  expect(header().getByRole('button', { name: 'Start round' })).toBe(start());
   expect(start().hasAttribute('disabled')).toBe(true);
   await act(async () => startup.resolve());
   fireEvent.click(start());
-  fireEvent.click(await screen.findByRole('button', { name: 'Cancel setup' }));
+  fireEvent.click(await header().findByRole('button', { name: 'Cancel setup' }));
   await screen.findByRole('button', { name: 'Start round' });
   await act(async () => permission.resolve());
   expect(disable).toHaveBeenCalledOnce();
   expect(screen.getByRole('timer').textContent).toBe('1:00');
   act(() => session.emitter.emit('segment', { text: 'seal', startMs: 0, endMs: 350 }));
   fireEvent.click(start());
-  await screen.findByRole('button', { name: 'End round' });
+  const end = await screen.findByRole('button', { name: 'End round' });
+  expect(header().getByRole('button', { name: 'End round' })).toBe(end);
   expect(screen.queryByRole('button', { name: 'Remove Seal' })).toBeNull();
+  fireEvent.click(end);
+  await screen.findByRole('button', { name: 'Next round' });
+  expect(disable).toHaveBeenCalledTimes(2);
 });

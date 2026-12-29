@@ -57,8 +57,9 @@ stable challenges across 20 categories and `src/challenges.ts` selects them. Gen
 selects and their CSS live in `src/ui/`; feature styles stay in `src/style.css`, while
 the standalone page loads `src/standalone.css` for its global defaults.
 The standalone page header and passive microphone indicator are local presentation files;
-the round button is shown below the page description while its setup and timing remain
-owned by the game. Neither file connects to the gallery.
+`App.tsx` uses `renderPage` to put the round action in `DemoPageWrapper.controls`
+below the description. The game still owns setup and timing. Gallery hosts use
+`renderAction` to place the same action in the gallery header.
 Behavior tests live in `tests/`. Keep model transport/admission in the host and gallery-only
 adapters in `gallery/`, never in the copied demo.
 

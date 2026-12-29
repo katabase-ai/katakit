@@ -1,17 +1,18 @@
 // @vitest-environment happy-dom
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
-import { StandaloneCapture, DemoPageWrapper } from '../src/ui/DemoPageWrapper';
+import { DemoPageWrapper } from '../src/ui/DemoPageWrapper';
 
 afterEach(cleanup);
 
-test('a game-owned action can render under the standalone title', () => {
+test('the host can render its action under the standalone title', () => {
   const view = render(
-    <DemoPageWrapper title="Game" description="Speak to play.">
+    <DemoPageWrapper
+      title="Game"
+      description="Speak to play."
+      controls={<button type="button">Play</button>}
+    >
       <section>
-        <StandaloneCapture>
-          <button type="button">Play</button>
-        </StandaloneCapture>
         <p>Game board</p>
       </section>
     </DemoPageWrapper>
