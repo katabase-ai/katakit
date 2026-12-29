@@ -143,7 +143,7 @@
   gap: 2px;
   white-space: nowrap;
 }
-.word-rush-score {
+.word-rush-game-header[data-in-round='true'] .word-rush-clock {
   text-align: center;
 }
 .word-rush-clock span,

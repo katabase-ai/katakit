@@ -62,7 +62,10 @@ export const WordRushView = ({
           <div className="word-rush-game-header" data-in-round={!!game}>
             {game && (
               <div className="word-rush-header-start">
-                <Countdown game={game} seconds={game.seconds} />
+                <div className="word-rush-score">
+                  <span>Score</span>
+                  <strong aria-live="polite">{notes.length}</strong>
+                </div>
                 {game.phase === 'finished' && (
                   <div className="word-rush-round-controls">{action}</div>
                 )}
@@ -73,12 +76,7 @@ export const WordRushView = ({
                 {roundSettingsLabel(settings.category, settings.seconds)}
               </span>
             )}
-            {game && (
-              <div className="word-rush-score">
-                <span>Score</span>
-                <strong aria-live="polite">{notes.length}</strong>
-              </div>
-            )}
+            {game && <Countdown game={game} seconds={game.seconds} />}
             <WordRushSettings
               category={settings.category}
               seconds={settings.seconds}

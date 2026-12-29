@@ -153,7 +153,9 @@ test.skipIf(!developmentDemoAlias.length)(
       screen.getByRole('button', { name: 'Stop round' }).closest('.word-rush-live-strip')
     ).not.toBeNull();
     expect(screen.queryByRole('button', { name: 'End round' })).toBeNull();
-    expect(screen.getByText('Score').closest('.word-rush-game-header')).not.toBeNull();
+    const header = screen.getByText('Score').closest('.word-rush-game-header');
+    expect(header?.querySelector('.word-rush-header-start .word-rush-score')).not.toBeNull();
+    expect(header?.querySelector('.word-rush-clock')?.parentElement).toBe(header);
     expect(
       screen.getByText(/Listening\.\.\.Your answers will appear here\./).querySelector('br')
     ).not.toBeNull();
