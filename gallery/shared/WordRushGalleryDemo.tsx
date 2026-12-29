@@ -91,6 +91,7 @@ export const WordRushGalleryDemo = () => {
         </>
       )}
       <GalleryDemo
+        preload={!!connectGallery}
         create={createWordRushSession}
         render={runtime => (
           <WordRushDemo
@@ -118,7 +119,11 @@ export const WordRushGalleryDemo = () => {
                   <GalleryCaptureControls
                     action={{ ...action, className: 'gallery-capture-toggle' }}
                   />
-                  {action.status && <span role="status">{action.status}</span>}
+                  {input?.phase === 'loading' && !action.status ? (
+                    <span role="status">Downloading speech model…</span>
+                  ) : (
+                    action.status && <span role="status">{action.status}</span>
+                  )}
                 </div>
               </GalleryDemoCapture>
             )}

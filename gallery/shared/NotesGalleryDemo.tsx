@@ -40,6 +40,7 @@ export const NotesGalleryDemo = () => {
   );
   return (
     <GalleryDemo
+      preload
       create={createNotesDemo}
       render={runtime => (
         <NotesDemo

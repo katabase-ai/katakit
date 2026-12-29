@@ -158,7 +158,7 @@ export const createGalleryCapture = (
     setComparison: (next: ComparisonInput | undefined) => {
       if (next?.sink === comparison?.sink && next?.model === comparison?.model) return;
       comparison = next;
-      // Adding B defers its download to Start. Removing B leaves the loaded A in place.
+      // Adding B requires a fresh readiness check. Removing B keeps the loaded A.
       if (next) ready = undefined;
       else if (ready) mount();
     },
