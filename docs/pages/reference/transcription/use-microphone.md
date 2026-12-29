@@ -7,6 +7,12 @@ requests permission and creates a new capture handle; `disable()` stops capture.
 Capture can outlive a transcriber component, or the transcriber can load a
 model before capture is enabled.
 
+Repeated `enable()` calls share a pending permission request. Disabling capture
+or unmounting while the prompt is open cancels the wait. If the browser later
+grants permission, the hook releases that microphone. See
+[microphone sessions](create-microphone-stream.md#cancel-a-pending-microphone-request)
+for the same behavior outside React.
+
 ```tsx
 import { useMicrophone, useMicrophoneLevel } from '@katakit/transcription/react';
 

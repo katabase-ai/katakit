@@ -303,7 +303,10 @@ the lease is granted and does not delay revealing the page or start capture or i
 
 Mount `GallerySpeechProvider` once above the route outlet. It owns capture, recognition,
 and the inference-settings provider. `shared/galleryCapture.tsx` connects the demos
-to Moonshine and Vosk through `createMicrophoneStream` and `useTranscriber`.
+to Moonshine and Vosk through a microphone session and `useTranscriber`.
+Workspace builds use `createMicrophoneSession` from `@katakit/transcription/browser`.
+Copies pinned to 0.3.0 use `shared/galleryMicrophone.ts` to handle late grants
+with `createMicrophoneStream` until the package pin advances.
 The gallery owns the stream and stops it if permission arrives after cancellation
 or navigation. Choose **Default transcription model** in Settings (Configure models
 in developer mode). Welcome and all demos start with that choice. The gallery saves

@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { createGalleryMicrophone } from './galleryMicrophone';
 import { createMicrophoneStream } from '@katakit/transcription/browser';
 import {
   type TranscriberState,
@@ -14,7 +15,7 @@ import {
 } from '../../examples/demos/transcription/src/ui/TranscriptionModel';
 
 export { transcriptionModels };
-type Microphone = Awaited<ReturnType<typeof createMicrophoneStream>>;
+type Microphone = ReturnType<typeof createGalleryMicrophone>['current'];
 export type TranscriptionModelId = TranscriptionModel['id'];
 export type CaptureError = Error & {
   code:
@@ -57,19 +58,18 @@ export const createGalleryCapture = (
   const model = transcriptionModels.find(choice => choice.id === options.model);
   if (!model) throw new Error(`Unknown streaming model: ${options.model}`);
   let ready: ReturnType<typeof Promise.withResolvers<void>> | undefined;
-  let microphone: Microphone | undefined;
+  let media: GalleryMedia | undefined;
+  const microphone = createGalleryMicrophone(() =>
+    media ? media.open() : createMicrophoneStream()
+  );
   let comparison: ComparisonInput | undefined;
   let sourceId: string | undefined;
   let disposed = false;
-  let opening: ReturnType<typeof Promise.withResolvers<void>> | undefined;
   const phase = options.onState;
   const releaseMicrophone = () => {
-    opening?.resolve();
-    opening = undefined;
+    media = undefined;
     sourceId = undefined;
-    const stream = microphone;
-    microphone = undefined;
-    return stream?.stop();
+    return microphone.disable();
   };
   const fail = (code: CaptureError['code'], reason: unknown) => {
     const error = Object.assign(
@@ -132,7 +132,7 @@ export const createGalleryCapture = (
         key={model.id}
         primary={recognizer(model)}
         secondary={other && recognizer(other, second?.sink)}
-        microphone={microphone}
+        microphone={microphone.current}
         onLevel={options.onLevel}
       />
     );
@@ -146,7 +146,7 @@ export const createGalleryCapture = (
     return ready.promise;
   };
   const stop = async () => {
-    if (!microphone && !opening) return;
+    if (!microphone.current && !microphone.opening) return;
     const closing = releaseMicrophone();
     if (!disposed) mount();
     options.onProvisional('');
@@ -165,24 +165,14 @@ export const createGalleryCapture = (
     },
     start: async (input?: { sourceId?: string; media?: GalleryMedia }) => {
       await load();
-      if (disposed || !ready || microphone) return;
+      if (disposed || !ready || microphone.current) return;
       phase({ phase: 'starting' });
-      const request = Promise.withResolvers<void>();
-      opening = request;
-      // The browser permission prompt can outlive the visit. Keep ownership here so
-      // a late grant can be stopped even after the React engine has unmounted.
-      const open = async () => {
-        const stream = input?.media ? await input.media.open() : await createMicrophoneStream();
-        if (opening !== request) return stream.stop();
-        microphone = stream;
-        sourceId = input?.sourceId ?? crypto.randomUUID();
-        mount();
-        phase({ phase: 'running' });
-      };
+      media = input?.media;
       try {
-        await Promise.race([open(), request.promise]);
+        const stream = await microphone.enable();
+        if (!stream || microphone.current !== stream) return;
       } catch (error) {
-        if (opening !== request) return;
+        if (disposed || !ready) return;
         throw fail(
           input?.media
             ? 'recognition-failed'
@@ -191,9 +181,10 @@ export const createGalleryCapture = (
               : 'microphone-unavailable',
           error
         );
-      } finally {
-        if (opening === request) opening = undefined;
       }
+      sourceId = input?.sourceId ?? crypto.randomUUID();
+      mount();
+      phase({ phase: 'running' });
     },
     stop,
     dispose: async () => {
