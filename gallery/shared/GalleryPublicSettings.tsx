@@ -30,12 +30,12 @@ export const GalleryPublicSettings = ({
     action?.();
   };
   return (
-    <article className="gallery-public-settings" aria-labelledby="gallery-settings-title">
+    <article
+      className="gallery-settings gallery-public-settings"
+      aria-labelledby="gallery-settings-title"
+    >
       <h1 id="gallery-settings-title">Settings</h1>
-      <section
-        className="gallery-settings-account"
-        aria-labelledby="gallery-settings-account-title"
-      >
+      <section aria-labelledby="gallery-settings-account-title">
         <h2 id="gallery-settings-account-title">Katabase</h2>
         {account?.user ? (
           <>
@@ -44,7 +44,7 @@ export const GalleryPublicSettings = ({
             </p>
             <button
               type="button"
-              className="gallery-settings-account-link"
+              className="gallery-text-link"
               onClick={() =>
                 activate(account.onOpenAccount, 'Account settings aren’t available here yet.')
               }
@@ -58,15 +58,9 @@ export const GalleryPublicSettings = ({
             {account?.waitlistUrl && <a href={account.waitlistUrl}>Join the waitlist</a>}
           </>
         )}
-        <p className="gallery-settings-account-notice" role="status">
-          {notice}
-        </p>
+        {notice && <p role="status">{notice}</p>}
       </section>
-      <section
-        className="gallery-settings-allowance"
-        data-usage-phase={phase}
-        aria-labelledby="gallery-settings-allowance-title"
-      >
+      <section data-usage-phase={phase} aria-labelledby="gallery-settings-allowance-title">
         <h2 id="gallery-settings-allowance-title">Usage</h2>
         {tokenUsage ? (
           <GalleryTokenCounter usage={tokenUsage} presentation="settings" />

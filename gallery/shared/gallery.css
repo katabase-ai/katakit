@@ -303,21 +303,33 @@
   color: var(--color-accent);
   border-bottom-color: var(--color-accent);
 }
-.katakit-gallery :is(.gallery-developer-page, .gallery-public-settings) h1 {
+.katakit-gallery .gallery-public-settings a,
+.katakit-gallery .gallery-text-link {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.katakit-gallery button.gallery-text-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.katakit-gallery .gallery-settings h1 {
   font-size: var(--text-3xl);
 }
-.katakit-gallery .gallery-developer-page > p {
+.katakit-gallery .gallery-settings > p {
   color: var(--color-muted);
 }
-.katakit-gallery :is(.gallery-developer-page, .gallery-public-settings) h2 {
+.katakit-gallery .gallery-settings h2 {
   font-size: var(--text-xl);
 }
-.katakit-gallery .gallery-developer-page h3 {
+.katakit-gallery .gallery-settings h3 {
   font-size: 1rem;
   margin-bottom: 0.5rem;
 }
-.katakit-gallery .gallery-operation-section,
-.katakit-gallery .gallery-public-settings > :is(section, .gallery-transcription-field) {
+.katakit-gallery .gallery-settings > section {
   margin-top: 2.5rem;
   scroll-margin-top: 1.5rem;
 }
@@ -342,8 +354,7 @@
   overflow-wrap: anywhere;
 }
 .katakit-gallery .gallery-inference-form label,
-.katakit-gallery .gallery-setup-row label,
-.katakit-gallery .gallery-transcription-field {
+.katakit-gallery .gallery-setup-row label {
   display: grid;
   gap: 0.5rem;
   min-width: 0;
@@ -352,10 +363,10 @@
   display: block;
   margin-bottom: 0.5rem;
 }
-.katakit-gallery .gallery-operation-section input,
-.katakit-gallery .gallery-operation-section select,
-.katakit-gallery .gallery-transcription-field select {
+.katakit-gallery .gallery-settings input,
+.katakit-gallery .gallery-settings select {
   box-sizing: border-box;
+  min-width: 0;
   width: 100%;
   min-height: 44px;
   padding: 0.625rem;

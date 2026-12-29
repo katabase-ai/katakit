@@ -11,13 +11,20 @@ export const GalleryTranscriptionModel = ({ heading = false }: { heading?: boole
     snapshot.blocked ||
     snapshot.transitioning ||
     ['loading', 'starting', 'stopping', 'running'].includes(snapshot.input.phase);
-  const label = <label htmlFor={id}>Default transcription model</label>;
+  const label = 'Default transcription model';
+  const Field = heading ? 'section' : 'label';
   return (
-    <div className="gallery-transcription-field">
-      {heading ? <h2>{label}</h2> : label}
+    <Field>
+      {heading ? (
+        <h2>
+          <label htmlFor={id}>{label}</label>
+        </h2>
+      ) : (
+        label
+      )}
       <select
         id={id}
-        className="site-select"
+        className={heading ? undefined : 'site-select'}
         value={snapshot.model}
         disabled={locked}
         onChange={event => {
@@ -32,6 +39,6 @@ export const GalleryTranscriptionModel = ({ heading = false }: { heading?: boole
           </option>
         ))}
       </select>
-    </div>
+    </Field>
   );
 };

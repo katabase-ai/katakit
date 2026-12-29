@@ -3,45 +3,25 @@
   -webkit-user-select: text;
   user-select: text;
 }
-.katakit-gallery .gallery-public-settings h1 {
-  margin-bottom: 0;
+.katakit-gallery .gallery-public-settings > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 0.5rem;
+}
+.katakit-gallery .gallery-public-settings :is(h1, h2, p) {
+  margin: 0;
 }
 .katakit-gallery .gallery-public-settings h2 {
   line-height: 1.3;
-  margin: 0 0 0.5rem;
 }
 .katakit-gallery .gallery-public-settings p {
   color: var(--color-muted);
   line-height: 1.5;
-  margin: 0.5rem 0 0;
 }
-.katakit-gallery .gallery-public-settings a,
-.katakit-gallery .gallery-settings-account-link {
-  color: var(--color-accent);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-.katakit-gallery .gallery-settings-account-link {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  cursor: pointer;
-}
-.katakit-gallery .gallery-settings-account > :is(a, button) {
-  display: inline-block;
-  margin-top: 0.5rem;
-}
-.katakit-gallery .gallery-settings-account-notice:empty {
-  display: none;
-}
-.katakit-gallery .gallery-settings-allowance {
-  --gallery-usage-color: var(--color-accent);
-}
-.katakit-gallery .gallery-settings-allowance .gallery-usage-meter {
+.katakit-gallery .gallery-public-settings .gallery-usage-meter {
   max-width: 24rem;
   font-size: 0.875rem;
-  cursor: auto;
 }
 .katakit-gallery .gallery-settings-privacy {
   display: flex;
@@ -49,12 +29,6 @@
   gap: 0.5rem 1.25rem;
   font-size: 0.875rem;
 }
-.katakit-gallery .gallery-public-settings .gallery-transcription-field {
-  gap: 0;
-  grid-template-columns: minmax(0, 1fr);
-}
-.katakit-gallery .gallery-public-settings .gallery-transcription-field select {
+.katakit-gallery .gallery-public-settings select {
   max-width: 19rem;
-  min-width: 0;
-  box-shadow: none;
 }
