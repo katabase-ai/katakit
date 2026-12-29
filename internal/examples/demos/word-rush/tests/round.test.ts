@@ -69,9 +69,9 @@ test('an explicit admitted start owns a deadline; final input drains before seal
     cursor: 1,
   });
   expect(value.collectedTranscriptionSegments$.get()).toHaveLength(1);
-  // Judging finishes before ingestion's independent silence-based turn grouping.
+  // Judging can finish before the adapter delivers a turn boundary.
   expect(value.collectedConversationTurns$.get()).toEqual([]);
-  await vi.advanceTimersByTimeAsync(1400);
+  value.completeTurn();
   expect(value.collectedConversationTurns$.get()).toHaveLength(1);
   expect(vi.getTimerCount()).toBe(0);
 });
@@ -100,7 +100,7 @@ test('complete history restores before and after START without work, including e
   await settled(live);
   live.game.remove(live.content$.get()!.notes[0]!.id);
   live.game.sealInput();
-  await vi.advanceTimersByTimeAsync(1400);
+  live.completeTurn();
   const history = live.events$.getAll();
   const id = vi.spyOn(crypto, 'randomUUID');
   const timer = vi.spyOn(globalThis, 'setTimeout');

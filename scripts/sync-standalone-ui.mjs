@@ -1,26 +1,30 @@
-import {
-  lstatSync,
-  mkdirSync,
-  readFileSync,
-  readlinkSync,
-  symlinkSync,
-  unlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { lstatSync, mkdirSync, readFileSync, readlinkSync, symlinkSync, unlinkSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative, resolve } from 'node:path';
 
 const repository = fileURLToPath(new URL('../', import.meta.url));
-const demos = ['bingo', 'transcription', 'color-clash', 'notes', 'list-extraction', 'word-rush'];
-const sharedFiles = ['DemoPageWrapper.tsx', 'AudioCaptureControls.tsx', 'standalone.css'];
+const demos = [
+  'bingo',
+  'transcription',
+  'side-by-side-transcription',
+  'color-clash',
+  'notes',
+  'list-extraction',
+  'word-rush',
+];
+const sharedFiles = [
+  'DemoPageWrapper.tsx',
+  'AudioCaptureControls.tsx',
+  'TranscriptionModel.tsx',
+  'standalone.css',
+];
 const transcriptColumns = [
   ['bingo', 'TranscriptColumn.tsx', 'TranscriptColumn.tsx'],
   ['bingo', 'transcript-column.css', 'transcript-column.css'],
   ['notes', 'TranscriptColumn.tsx', 'TranscriptColumnFrame.tsx'],
   ['notes', 'transcript-column.css', 'transcript-column.css'],
 ];
-// Public snapshots still pin a version of @katakit/react without TranscriptTurns.
-const publicFiles = ['TranscriptTurns.tsx', 'transcript-turns.css'];
+
 export const syncStandaloneUi = (root = repository, check = false) => {
   const differences = [];
   const syncLink = (sourceFile, relativePath) => {
@@ -49,22 +53,6 @@ export const syncStandaloneUi = (root = repository, check = false) => {
         continue;
       const relativePath = `internal/examples/demos/${name}/src/${file === 'standalone.css' ? '' : 'ui/'}${file}`;
       syncLink(file, relativePath);
-    }
-  }
-  for (const name of ['bingo', 'transcription', 'notes', 'list-extraction']) {
-    for (const file of publicFiles) {
-      const source = readFileSync(join(root, 'internal/examples/shared', file));
-      const relativePath = `examples/demos/${name}/src/ui/${file}`;
-      const target = join(root, relativePath);
-      const existing = lstatSync(target, { throwIfNoEntry: false });
-      if (existing?.isFile() && readFileSync(target).equals(source)) continue;
-      differences.push(relativePath);
-      if (!check) {
-        if (existing && !existing.isFile())
-          throw new Error(`Not a regular public demo file: ${relativePath}`);
-        mkdirSync(dirname(target), { recursive: true });
-        writeFileSync(target, source);
-      }
     }
   }
   return differences;

@@ -1,8 +1,7 @@
 import { Bingo as PublicBingo } from '../../examples/demos/bingo/src/bingo/bingo';
 import type { ComponentType, ReactNode } from 'react';
-import { GalleryDemo } from './GalleryDemo';
+import { createGalleryDemo, type GalleryDemoViewProps } from './createGalleryDemo';
 import { GalleryCaptureControls } from './GalleryCaptureControls';
-import { useGalleryDemoHeader } from './GalleryDemoHeader';
 import { useGalleryEvents } from './galleryEvents';
 import {
   createGalleryMicrophoneInput,
@@ -11,13 +10,26 @@ import {
 import { useGallerySpeech } from './GallerySpeechProvider';
 
 // The checked-in public example is promoted after npm release. Local Vite resolves
-// this source import to the editable Bingo with the current host-neutral action API.
-// The legacy controls prop keeps the pinned public snapshot playable until promotion.
+// this source import to editable Bingo; the controls prop serves the pinned snapshot.
 const Bingo = PublicBingo as ComponentType<{
   controls?: ReactNode;
   showIntroduction?: boolean;
-  onCancel?: () => void;
-  captureError?: string;
+  capture?: {
+    phase:
+      | 'idle'
+      | 'loading'
+      | 'ready'
+      | 'starting'
+      | 'running'
+      | 'stopping'
+      | 'error'
+      | 'disposed';
+    busy?: boolean;
+    error?: string;
+    start: () => void;
+    pause: () => void;
+    cancel: () => void;
+  };
   renderAction?: (action: {
     kind: 'start' | 'capture';
     label: string;
@@ -28,23 +40,30 @@ const Bingo = PublicBingo as ComponentType<{
   onWordListChange?: () => Promise<void>;
 }>;
 
-const BingoView = ({ runtime }: { runtime: ReturnType<typeof createGalleryMicrophoneInput> }) => {
+const BingoView = ({
+  runtime,
+  ...props
+}: GalleryDemoViewProps<ReturnType<typeof createGalleryMicrophoneInput>>) => {
   const session = useGallerySpeech();
-  const hasHeader = useGalleryDemoHeader();
   const { report } = useGalleryEvents();
   if (!session) return null;
   const { owner, snapshot } = session;
   return (
     <GalleryMicrophoneProvider emitter={runtime.emitter}>
       <Bingo
-        controls={<GalleryCaptureControls />}
-        showIntroduction={!hasHeader}
-        captureError={
-          snapshot.error && snapshot.error !== snapshot.input.error?.message
-            ? snapshot.error
-            : undefined
-        }
-        onCancel={() => void owner.cancel()}
+        {...props}
+        capture={{
+          phase: snapshot.input.phase,
+          busy:
+            snapshot.starting || snapshot.transitioning || snapshot.blocked || !snapshot.attached,
+          error:
+            snapshot.error && snapshot.error !== snapshot.input.error?.message
+              ? snapshot.error
+              : snapshot.input.error?.message,
+          start: () => void owner.start(),
+          pause: () => void owner.stop(),
+          cancel: () => void owner.cancel(),
+        }}
         renderAction={action => (
           <GalleryCaptureControls
             action={{
@@ -74,9 +93,7 @@ const BingoView = ({ runtime }: { runtime: ReturnType<typeof createGalleryMicrop
   );
 };
 
-export const BingoGalleryDemo = () => (
-  <GalleryDemo
-    create={createGalleryMicrophoneInput}
-    render={runtime => <BingoView runtime={runtime} />}
-  />
-);
+export const BingoGalleryDemo = createGalleryDemo({
+  createRuntime: createGalleryMicrophoneInput,
+  View: BingoView,
+});

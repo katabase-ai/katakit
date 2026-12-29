@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Connect an input and a view
 
 The [message-list plugin](plugins.md) exposes an action and a stream. A text form, a speech recognizer, or another input can call the action. A view subscribes to the stream. Neither needs to maintain a second copy of the message list.

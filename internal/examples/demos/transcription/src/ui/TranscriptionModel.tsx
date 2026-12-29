@@ -1,0 +1,1 @@
+../../../../shared/TranscriptionModel.tsx

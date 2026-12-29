@@ -10,6 +10,7 @@ test('navigation follows the section order and uses directory READMEs as landing
       label: 'Tutorial',
       slug: 'concepts',
       children: [
+        { label: 'Anatomy of a Katakit App', slug: 'concepts/anatomy-of-a-katakit-app' },
         { label: 'Start a runtime', slug: 'concepts/runtime' },
         { label: 'Derive state from events', slug: 'concepts/event-history' },
         { label: 'Add a plugin and an effect', slug: 'concepts/plugins' },
@@ -55,11 +56,16 @@ test('navigation follows the section order and uses directory READMEs as landing
           slug: 'contributing/how-we-document-this-project',
         },
         {
+          label: 'How we track maturity levels',
+          slug: 'contributing/how-we-track-maturity-levels',
+        },
+        {
           label: 'Development',
           slug: 'contributing/development',
           children: [
             { label: 'Agent skills', slug: 'contributing/development/agent-skills' },
             { label: 'Code organization', slug: 'contributing/development/code-organization' },
+            { label: 'React package styling', slug: 'contributing/development/react-styling' },
             {
               label: 'Scripts and Commands',
               slug: 'contributing/development/scripts-and-commands',
@@ -69,13 +75,26 @@ test('navigation follows the section order and uses directory READMEs as landing
         },
         { label: 'Example demos', slug: 'contributing/example-demos' },
         { label: 'Gallery', slug: 'contributing/gallery' },
+        {
+          label: 'Packaging and environments',
+          slug: 'contributing/packaging-and-environments',
+        },
       ],
     },
     {
       label: 'Reference',
       slug: 'reference',
       children: [
-        { label: '@katakit/core', slug: 'reference/core' },
+        {
+          label: '@katakit/core',
+          slug: 'reference/core',
+          children: [
+            { label: 'makeKatakit', slug: 'reference/core/make-katakit' },
+            { label: 'makeKatakitPlugin', slug: 'reference/core/plugins' },
+            { label: 'makeEffect', slug: 'reference/core/effects' },
+            { label: 'Reactive helpers', slug: 'reference/core/reactive-helpers' },
+          ],
+        },
         { label: '@katakit/persistence', slug: 'reference/plugins/persistence' },
         {
           label: '@katakit/react',
@@ -91,8 +110,55 @@ test('navigation follows the section order and uses directory READMEs as landing
             { label: 'TranscriptTurns', slug: 'reference/react/transcript-turns' },
           ],
         },
-        { label: '@katakit/transcript-ingestion', slug: 'reference/plugins/transcript-ingestion' },
-        { label: '@katakit/transcription', slug: 'reference/transcription' },
+        {
+          label: '@katakit/transcript-ingestion',
+          slug: 'reference/plugins/transcript-ingestion',
+          children: [
+            {
+              label: 'makeTranscriptIngestionPlugin',
+              slug: 'reference/plugins/transcript-ingestion/make-transcript-ingestion-plugin',
+            },
+            {
+              label: 'TranscriptionSegment',
+              slug: 'reference/plugins/transcript-ingestion/transcription-segment',
+            },
+            {
+              label: 'ConversationTurn',
+              slug: 'reference/plugins/transcript-ingestion/conversation-turn',
+            },
+            {
+              label: 'extractWordsFromSegment',
+              slug: 'reference/plugins/transcript-ingestion/extract-words-from-segment',
+            },
+            {
+              label: 'chunkifyTranscript',
+              slug: 'reference/plugins/transcript-ingestion/chunkify-transcript',
+            },
+          ],
+        },
+        {
+          label: '@katakit/transcription',
+          slug: 'reference/transcription',
+          children: [
+            {
+              label: 'createMicrophoneStream',
+              slug: 'reference/transcription/create-microphone-stream',
+            },
+            { label: 'useMicrophone', slug: 'reference/transcription/use-microphone' },
+            { label: 'TranscriberAdapter', slug: 'reference/transcription/transcriber-adapter' },
+            { label: 'useTranscriber', slug: 'reference/transcription/use-transcriber' },
+            {
+              label: 'useTranscriberListeners',
+              slug: 'reference/transcription/use-transcriber-listeners',
+            },
+            { label: 'moonshine', slug: 'reference/transcription/moonshine' },
+            { label: 'vosk', slug: 'reference/transcription/vosk' },
+            { label: 'createCameraStream', slug: 'reference/transcription/create-camera-stream' },
+            { label: 'gestureRecognizer', slug: 'reference/transcription/gesture-recognizer' },
+            { label: 'faceDetector', slug: 'reference/transcription/face-detector' },
+            { label: 'poseLandmarker', slug: 'reference/transcription/pose-landmarker' },
+          ],
+        },
       ],
     },
   ]);

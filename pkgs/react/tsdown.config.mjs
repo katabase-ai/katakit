@@ -29,11 +29,15 @@ const embedStylesheet = {
       const css = Object.values(bundle).find(
         file => file.type === 'asset' && file.names.includes('uno.css')
       );
-      const entry = bundle['index.js'];
-      if (!css || entry?.type !== 'chunk' || !entry.code.includes(marker))
-        this.error('Missing UnoCSS stylesheet or its reference');
+      // Shared widget and DevTools imports can put the virtual module in a shared chunk.
+      const stylesheetChunk = Object.values(bundle).find(
+        file => file.type === 'chunk' && file.code.includes(marker)
+      );
+      if (!css || !stylesheetChunk) this.error('Missing UnoCSS stylesheet or its reference');
       const url = `data:text/css;base64,${Buffer.from(css.source).toString('base64')}`;
-      entry.code = entry.code.replace(marker, url) + '//# sourceMappingURL=index.js.map\n';
+      stylesheetChunk.code =
+        stylesheetChunk.code.replace(marker, url) +
+        `//# sourceMappingURL=${stylesheetChunk.fileName}.map\n`;
       delete bundle[css.fileName];
     },
   },

@@ -64,7 +64,31 @@ button, input, select, textarea { font: inherit; }
   letter-spacing: var(--tracking-display);
 }
 .standalone-demo-header > p { max-width: 65ch; margin: 0; color: var(--color-muted); }
-.standalone-demo-controls { margin-top: 16px; }
+.standalone-demo-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 16px;
+}
+.standalone-model {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  max-width: 100%;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.standalone-model select {
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--color-rule-2);
+  border-radius: var(--radius-input);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+}
 .standalone-demo-controls:empty { display: none; }
 .standalone-demo :is(.browser-bingo, .transcription-demo, .structured-notes, .list-extraction, .word-rush) { max-width: none; }
 .standalone-demo .transcription-demo { padding: 0; }

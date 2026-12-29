@@ -34,6 +34,8 @@
   --color-accent: light-dark(oklch(52% 0.19 258), oklch(72% 0.15 258));
   --color-accent-deep: light-dark(oklch(43% 0.2 262), oklch(80% 0.12 262));
   --color-accent-wash: light-dark(oklch(95% 0.028 256), oklch(26% 0.045 256));
+  --color-error: light-dark(oklch(44% 0.16 25), oklch(76% 0.13 25));
+  --color-success: light-dark(oklch(42% 0.12 155), oklch(75% 0.12 155));
   --color-focus: light-dark(oklch(52% 0.19 258), oklch(76% 0.15 258));
   --color-graphite: oklch(21% 0.024 262);
   --color-graphite-ink: oklch(93% 0.01 250);

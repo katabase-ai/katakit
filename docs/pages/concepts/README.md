@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Tutorial
 
 Build a small message list to learn how Katakit's pieces work together. You'll record messages as events, derive the displayed list from that history, and add behavior that responds to new messages. Then you'll save the history and connect the same behavior to an interface.
@@ -8,6 +13,9 @@ This walkthrough builds a new feature. Next, use [Event Sourcing](../event-sourc
 to design your own application, review its implementation, or migrate existing mutable state.
 
 ## Follow the walkthrough
+
+First, read [Anatomy of a Katakit App](anatomy-of-a-katakit-app.md) for an
+overview of the parts and how they connect. Then build the message list:
 
 1. [Start a runtime](runtime.md): configure an event log and emit a message.
 2. [Derive state from events](event-history.md): turn the event stream into a list and rebuild it from history.

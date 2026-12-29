@@ -1,46 +1,48 @@
 // @vitest-environment happy-dom
-import { existsSync, readFileSync } from 'node:fs';
 import { StrictMode } from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import { useObservableLatest } from '@katakit/react';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { makeKatakit, property } from '@katakit/core';
 import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, expect, test } from 'vitest';
 import { createTranscriptionDemo } from '../src/transcription/createTranscriptionDemo';
 import { TranscriptView } from '../src/transcription/TranscriptView';
 
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-});
+const transcript = (container: HTMLElement) =>
+  container.querySelector('[data-katakit-transcript-turns]')!.shadowRoot!;
+const rowWith = (container: HTMLElement, text: string) =>
+  [...transcript(container).querySelectorAll('article')].find(row =>
+    row.textContent?.includes(text)
+  );
+
+afterEach(cleanup);
 
 test('the demo view follows its runtime through updates, remount and replacement', () => {
-  vi.useFakeTimers();
   const first = createTranscriptionDemo();
   first.ingestSegment({ id: 'one', sourceId: 'first', text: 'First visit' });
-  vi.advanceTimersByTime(1400);
+  first.completeTurn();
   const view = render(
     <StrictMode>
       <TranscriptView runtime={first} />
     </StrictMode>
   );
-  expect(view.getByText('First visit')).toBeTruthy();
+  expect(rowWith(view.container, 'First visit')).toBeTruthy();
   act(() => first.updateProvisional('Draft'));
-  expect(view.getByText('Draft')).toBeTruthy();
+  expect(rowWith(view.container, 'Draft')).toBeTruthy();
   view.unmount();
 
   const replay = createTranscriptionDemo({ initialEvents: first.events$.getAll() });
   const remount = render(<TranscriptView runtime={replay} />);
-  expect(remount.getByText('First visit')).toBeTruthy();
-  expect(remount.getByText('Draft')).toBeTruthy();
+  expect(rowWith(remount.container, 'First visit')).toBeTruthy();
+  expect(rowWith(remount.container, 'Draft')).toBeTruthy();
   const next = createTranscriptionDemo();
   remount.rerender(<TranscriptView runtime={next} />);
-  expect(remount.queryByText('First visit')).toBeNull();
+  expect(rowWith(remount.container, 'First visit')).toBeUndefined();
   act(() => replay.updateProvisional('Old visit'));
-  expect(remount.queryByText('Old visit')).toBeNull();
+  expect(rowWith(remount.container, 'Old visit')).toBeUndefined();
   act(() => next.ingestSegment({ id: 'one', sourceId: 'next', text: 'Next visit' }));
-  expect(remount.getByText('Next visit')).toBeTruthy();
+  expect(rowWith(remount.container, 'Next visit')).toBeTruthy();
   remount.unmount();
   first.close();
   replay.close();
@@ -48,27 +50,26 @@ test('the demo view follows its runtime through updates, remount and replacement
 });
 
 test('provisional, pending, completed and replayed turns keep their row treatment', () => {
-  vi.useFakeTimers();
   const demo = createTranscriptionDemo();
   const view = render(<TranscriptView runtime={demo} />);
-  expect(view.getByText('Start listening to see your transcript.')).toBeTruthy();
+  expect(transcript(view.container).textContent).toContain(
+    'Start listening to see your transcript.'
+  );
 
   act(() => demo.updateProvisional('Draft words'));
-  expect(view.getByText('Draft words').closest('article')?.getAttribute('data-interim')).toBe(
-    'true'
-  );
+  expect(rowWith(view.container, 'Draft words')?.getAttribute('data-state')).toBe('provisional');
   expect(view.queryByText('Listening')).toBeNull();
 
   act(() => demo.ingestSegment({ id: 'one', sourceId: 'mic', text: 'Final words', startMs: 2000 }));
-  const pending = view.getByText('Final words').closest('article')!;
-  expect(pending.getAttribute('data-live')).toBe('true');
+  const pending = rowWith(view.container, 'Final words')!;
+  expect(pending.getAttribute('data-state')).toBe('current');
   expect(pending.textContent).toBe('0100:02Final words');
   expect(view.queryByText('Turn in progress')).toBeNull();
   const savedPending = demo.events$.getAll();
 
-  act(() => vi.advanceTimersByTime(1400));
-  const completed = view.getByText('Final words').closest('article')!;
-  expect(completed.getAttribute('data-live')).toBe('false');
+  act(() => demo.completeTurn());
+  const completed = rowWith(view.container, 'Final words')!;
+  expect(completed.getAttribute('data-state')).toBe('completed');
   expect(completed.textContent).toBe('0100:02Final words');
   const savedCompleted = demo.events$.getAll();
   view.unmount();
@@ -80,8 +81,8 @@ test('provisional, pending, completed and replayed turns keep their row treatmen
   ] as const) {
     const replay = createTranscriptionDemo({ initialEvents: events });
     const restored = render(<TranscriptView runtime={replay} />);
-    expect(restored.getByText('Final words').closest('article')?.getAttribute('data-live')).toBe(
-      String(live)
+    expect(rowWith(restored.container, 'Final words')?.getAttribute('data-state')).toBe(
+      live ? 'current' : 'completed'
     );
     expect(restored.queryByText('Turn in progress')).toBeNull();
     restored.unmount();
@@ -89,21 +90,13 @@ test('provisional, pending, completed and replayed turns keep their row treatmen
   }
 });
 
-test('turn styles keep time before text, dim live text and avoid padded divider rows', () => {
-  const path = 'src/ui/transcript-turns.css';
-  const css = readFileSync(
-    existsSync(path) ? path : `examples/demos/transcription/${path}`,
-    'utf8'
-  );
-  const row = css.match(
-    /\.transcript-entries\[data-layout='full'\] \.transcript-entry \{([^}]+)\}/
-  )?.[1];
-  expect(row).toMatch(/grid-template-columns: 2\.5rem 3\.5rem minmax\(0, 1fr\)/);
-  expect(row).toContain('padding: 0.65rem 0');
-  expect(row).not.toContain('border-bottom');
-  expect(css).toMatch(
-    /\.transcript-entry\[data-live='true'\] p,\s*\.transcript-entry\[data-interim='true'\] p \{\s*color: var\(--color-muted/
-  );
+test('the full transcript keeps its own bundled styles', () => {
+  const demo = createTranscriptionDemo();
+  const view = render(<TranscriptView runtime={demo} />);
+  expect(transcript(view.container).querySelector('style')?.textContent).toContain('.entry');
+  expect(view.container.querySelector('style')).toBeNull();
+  view.unmount();
+  demo.close();
 });
 
 test('mounted views follow property updates and release their subscriptions', () => {
@@ -166,21 +159,30 @@ test('transcription bindings render empty, pending and completed turns across re
   const kit = makeKatakit({ plugins: [TranscriptIngestionPlugin.configure({})] });
   const runtime = kit.start();
   const methods = runtime.getMethods(TranscriptIngestionPlugin);
-  const { collectedConversationTurns$, pendingConversationTurn$, provisionalUtterance$ } =
-    kit.getObservables(TranscriptIngestionPlugin);
+  const {
+    collectedConversationTurns$,
+    pendingConversationTurn$,
+    provisionalTranscriptionSegment$,
+  } = kit.getObservables(TranscriptIngestionPlugin);
   const View = () => {
     const turns = useObservableLatest(collectedConversationTurns$);
     const current = useObservableLatest(pendingConversationTurn$);
-    const provisional = useObservableLatest(provisionalUtterance$);
+    const provisional = useObservableLatest(provisionalTranscriptionSegment$);
     return <output>{`${turns.length}|${current?.text ?? '-'}|${provisional?.text ?? '-'}`}</output>;
   };
   const view = render(<View />);
 
   expect(view.getByRole('status').textContent).toBe('0|-|-');
-  act(() => methods.updateProvisionalUtterance({ text: 'Hello', speaker: 'mic' }));
+  act(() => methods.updateProvisionalTranscriptionSegment({ text: 'Hello', speaker: 'mic' }));
   expect(view.getByRole('status').textContent).toBe('0|-|Hello');
   act(() =>
-    methods.ingestUtterance({ id: '1', speaker: 'mic', text: 'Hello.', startMs: 0, endMs: 100 })
+    methods.ingestTranscriptionSegment({
+      id: '1',
+      speaker: 'mic',
+      text: 'Hello.',
+      startMs: 0,
+      endMs: 100,
+    })
   );
   expect(view.getByRole('status').textContent).toBe('0|Hello.|-');
   act(() => runtime.stop());

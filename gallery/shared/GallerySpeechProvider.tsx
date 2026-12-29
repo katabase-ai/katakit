@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createGallerySpeech } from './createGallerySpeech';
+import { createGalleryCapture, transcriptionModels } from './galleryCapture';
 import { GalleryInferenceProvider } from './GalleryInferenceProvider';
 import { GalleryEventsContext, type GalleryEvent } from './galleryEvents';
 
@@ -16,6 +17,15 @@ type Session = {
   snapshot: ReturnType<ReturnType<typeof createGallerySpeech>['getSnapshot']>;
 };
 const GallerySpeechContext = createContext<Session | undefined>(undefined);
+const modelKey = 'katakit.gallery.transcriptionModel';
+const readDefaultModel = () => {
+  try {
+    const saved = localStorage.getItem(modelKey);
+    return transcriptionModels.find(model => model.id === saved)?.id;
+  } catch {
+    return undefined;
+  }
+};
 
 /**
  * Each mounted host gets an inert owner after hydration; no visitor state lives in a module.
@@ -29,6 +39,7 @@ export const GallerySpeechProvider = ({
   onEvent?: (event: GalleryEvent) => void;
 }) => {
   const [session, setSession] = useState<Session>();
+  const [engine, renderEngine] = useState<ReactNode>(null);
   // The speech owner outlives renders, so it reads the host's current handler and demo here.
   const host = useRef<{ onEvent?: (event: GalleryEvent) => void; demoId?: string }>({});
   useEffect(() => {
@@ -51,6 +62,15 @@ export const GallerySpeechProvider = ({
   );
   useEffect(() => {
     const owner = createGallerySpeech({
+      defaultModel: readDefaultModel(),
+      onDefaultModelChange: model => {
+        try {
+          localStorage.setItem(modelKey, model);
+        } catch {
+          // The speech owner retains the choice for this visit when storage is blocked.
+        }
+      },
+      createTranscriber: options => createGalleryCapture(options, renderEngine),
       onEvent: events.report,
       getDemoId: () => host.current.demoId,
     });
@@ -70,6 +90,7 @@ export const GallerySpeechProvider = ({
   return (
     <GalleryEventsContext value={events}>
       <GalleryInferenceProvider>
+        {engine}
         <GallerySpeechContext value={session}>{children}</GallerySpeechContext>
       </GalleryInferenceProvider>
     </GalleryEventsContext>

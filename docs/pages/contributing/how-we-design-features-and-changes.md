@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # How we design features and changes
 
 We practice a loose form of spec-driven development. We make the intended change clear before building it, then keep our documentation in step with what we learn. These are the usual steps, not a required checklist for every fix.

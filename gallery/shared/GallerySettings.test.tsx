@@ -141,10 +141,8 @@ const View = ({
   </GallerySpeechProvider>
 );
 const turn = (runtime: ReturnType<typeof createNotesDemo>, text: string) => {
-  vi.useFakeTimers();
   runtime.ingestSegment({ id: crypto.randomUUID(), sourceId: 'test', text });
-  vi.advanceTimersByTime(1400);
-  vi.useRealTimers();
+  runtime.completeTurn();
 };
 const hostConnection = (
   requestCompletion: NotesConnection['requestCompletion']

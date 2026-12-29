@@ -66,7 +66,8 @@ test('only a completed turn marks matching squares; Bingo events alone replay th
   });
   await vi.advanceTimersByTimeAsync(0);
   expect(board.marked$.get()).toMatchObject({ 0: false, 1: false });
-  await vi.advanceTimersByTimeAsync(1400);
+  input.completeTurn();
+  await vi.advanceTimersByTimeAsync(0);
   expect(board.marked$.get()).toMatchObject({ 0: true, 1: true });
   expect(
     history
@@ -83,7 +84,8 @@ test('only a completed turn marks matching squares; Bingo events alone replay th
     startMs: 300,
     endMs: 500,
   });
-  await vi.advanceTimersByTimeAsync(1400);
+  input.completeTurn();
+  await vi.advanceTimersByTimeAsync(0);
   expect(board.marked$.get()).toMatchObject({ 0: true, 1: true, 5: true, 6: true });
   expect(
     history

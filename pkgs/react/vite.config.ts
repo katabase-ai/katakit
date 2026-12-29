@@ -1,19 +1,20 @@
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  esbuild: { jsx: 'automatic' },
+  // The package build replaces this module with the bundled stylesheet URL.
   plugins: [
     {
-      name: 'test-devtools-stylesheet',
+      name: 'test:katakit-stylesheet',
       resolveId(id) {
-        if (id === 'virtual:katakit-stylesheet') return '\0test-devtools-stylesheet';
+        if (id === 'virtual:katakit-stylesheet') return '\0virtual:katakit-stylesheet';
       },
       load(id) {
-        if (id === '\0test-devtools-stylesheet')
-          return 'export default "data:text/css,"; export const fontStylesheet = "data:text/css,";';
+        if (id === '\0virtual:katakit-stylesheet')
+          return "export default 'data:text/css,'; export const fontStylesheet = ''";
       },
     },
   ],
-  esbuild: { jsx: 'automatic' },
   resolve: { conditions: ['source'] },
   ssr: { resolve: { conditions: ['source'] } },
   test: {

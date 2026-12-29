@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Restore and save history
 
 The list can now rebuild itself, but its history still disappears on reload. Supply a batch writer to the persistence plugin. Here the application owns a browser storage key and its JSON format.

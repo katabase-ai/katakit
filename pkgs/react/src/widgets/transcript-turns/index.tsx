@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useState } from 'react';
+import { ShadowRootHost } from '../../shadow-root-host';
 import { transcriptTurnsStyles } from './styles';
+import stylesheet from 'virtual:katakit-stylesheet';
 
 /** A completed turn, supplied in chronological order with a stable ID. */
 export type TranscriptTurn = {
@@ -88,26 +89,33 @@ const TranscriptTurnsView = ({
   currentLabel,
   provisionalLabel,
 }: TranscriptTurnsProps) => {
-  const previousCompletedIds = useRef(completedTurns.map(turn => turn.id));
-  const [announcement, setAnnouncement] = useState('');
-  useEffect(() => {
-    const previous = previousCompletedIds.current;
+  const [announcement, setAnnouncement] = useState(() => ({
+    ids: completedTurns.map(turn => turn.id),
+    text: '',
+  }));
+  const previous = announcement.ids;
+  if (
+    previous.length !== completedTurns.length ||
+    previous.some((id, index) => id !== completedTurns[index]?.id)
+  ) {
     const appended =
-      previous.length <= completedTurns.length &&
+      previous.length < completedTurns.length &&
       previous.every((id, index) => id === completedTurns[index]?.id);
-    if (appended && completedTurns.length > previous.length)
-      setAnnouncement(
-        completedTurns
-          .slice(previous.length)
-          .map(
-            (turn, index) =>
-              `Turn ${previous.length + index + 1}: ${showParticipants && turn.participantName ? `${turn.participantName}: ` : ''}${turn.text}`
-          )
-          .join(' ')
-      );
-    else if (!appended || completedTurns.length < previous.length) setAnnouncement('');
-    previousCompletedIds.current = completedTurns.map(turn => turn.id);
-  }, [completedTurns, showParticipants]);
+    // React retries this component before committing, so the live region never
+    // commits an announcement for a superseded render or stale turn list.
+    setAnnouncement({
+      ids: completedTurns.map(turn => turn.id),
+      text: appended
+        ? completedTurns
+            .slice(previous.length)
+            .map(
+              (turn, index) =>
+                `Turn ${previous.length + index + 1}: ${showParticipants && turn.participantName ? `${turn.participantName}: ` : ''}${turn.text}`
+            )
+            .join(' ')
+        : '',
+    });
+  }
   const turns: {
     turn: TranscriptTurn | CurrentTranscriptTurn;
     number: number;
@@ -122,25 +130,35 @@ const TranscriptTurnsView = ({
   const turnLimit = Math.max(0, rowLimit - Number(showDraft));
   const visibleTurns = turnLimit ? turns.slice(-turnLimit) : [];
   const ordered = order === 'newest-first' ? visibleTurns.toReversed() : visibleTurns;
+  const entryClasses = `entry grid col-span-full grid-cols-subgrid items-baseline border-b px-[.8rem] py-[.6rem] last:border-b-0 ${layout === 'full' ? 'px-4 py-[.8rem]' : 'max-[420px]:px-[.55rem]'}`;
   const draft = showDraft && provisionalText && (
-    <article className="entry" data-state="provisional">
-      {showIndices && <span className="index" aria-hidden="true" />}
-      {showTimestamps && <span className="time" aria-hidden="true" />}
-      {showDuration && <span className="duration" aria-hidden="true" />}
+    <article className={entryClasses} data-state="provisional">
+      {showIndices && <span className="index min-w-[2ch] tabular-nums" aria-hidden="true" />}
+      {showTimestamps && <span className="time min-w-[5ch] tabular-nums" aria-hidden="true" />}
+      {showDuration && (
+        <span className="duration min-w-[4ch] text-right tabular-nums" aria-hidden="true" />
+      )}
       {showParticipants && (
-        <span className="participant" aria-hidden={!provisionalParticipantName}>
+        <span
+          className="participant min-w-0 max-w-32 truncate"
+          aria-hidden={!provisionalParticipantName}
+        >
           {provisionalParticipantName}
         </span>
       )}
-      <div className="body">
-        <p>{provisionalText}</p>
-        {provisionalLabel && <span className="meta">{provisionalLabel}</span>}
+      <div className="body min-w-0">
+        <p className="m-0 break-anywhere">{provisionalText}</p>
+        {provisionalLabel && (
+          <span className="meta mt-[.3rem] flex flex-wrap gap-2 text-[11px]">
+            {provisionalLabel}
+          </span>
+        )}
       </div>
     </article>
   );
   return (
     <section
-      className="transcript"
+      className={`transcript grid min-w-0 border rounded-lg ${layout === 'full' ? 'gap-x-4' : 'gap-x-[.6rem] max-[420px]:gap-x-[.4rem] max-h-96 overflow-y-auto [scrollbar-width:thin]'}`}
       data-layout={layout}
       aria-label={label}
       style={{
@@ -156,9 +174,11 @@ const TranscriptTurnsView = ({
       }}
     >
       <span className="sr-only" role="status" aria-live="polite">
-        {announcement}
+        {announcement.text}
       </span>
-      {!turns.length && !provisionalText && <p className="empty">{emptyMessage}</p>}
+      {!turns.length && !provisionalText && (
+        <p className="empty col-span-full m-0 px-4 py-[.9rem]">{emptyMessage}</p>
+      )}
       {order === 'newest-first' && draft}
       {ordered.map(({ turn, number, state }) => {
         const startMs = validTime(turn.startMs);
@@ -167,23 +187,23 @@ const TranscriptTurnsView = ({
         const duration = showDuration ? durationLabel(startMs, endMs) : undefined;
         return (
           <article
-            className="entry"
+            className={entryClasses}
             data-state={state}
             key={state === 'current' ? 'current' : 'id' in turn ? turn.id : number}
           >
             {showIndices && (
-              <span className="index" aria-label={`Turn ${number}`}>
+              <span className="index min-w-[2ch] tabular-nums" aria-label={`Turn ${number}`}>
                 {String(number).padStart(2, '0')}
               </span>
             )}
             {showTimestamps && (
-              <span className="time" aria-hidden={start === undefined}>
+              <span className="time min-w-[5ch] tabular-nums" aria-hidden={start === undefined}>
                 {start}
               </span>
             )}
             {showDuration && (
               <span
-                className="duration"
+                className="duration min-w-[4ch] text-right tabular-nums"
                 aria-label={duration ? `Duration ${duration}` : undefined}
                 aria-hidden={duration === undefined}
               >
@@ -191,13 +211,20 @@ const TranscriptTurnsView = ({
               </span>
             )}
             {showParticipants && (
-              <span className="participant" aria-hidden={!turn.participantName}>
+              <span
+                className="participant min-w-0 max-w-32 truncate"
+                aria-hidden={!turn.participantName}
+              >
                 {turn.participantName}
               </span>
             )}
-            <div className="body">
-              <p>{turn.text}</p>
-              {state === 'current' && currentLabel && <span className="meta">{currentLabel}</span>}
+            <div className="body min-w-0">
+              <p className="m-0 break-anywhere">{turn.text}</p>
+              {state === 'current' && currentLabel && (
+                <span className="meta mt-[.3rem] flex flex-wrap gap-2 text-[11px]">
+                  {currentLabel}
+                </span>
+              )}
             </div>
           </article>
         );
@@ -214,20 +241,11 @@ const TranscriptTurnsView = ({
  * Draft revisions are intentionally not live-announced on every update.
  */
 export const TranscriptTurns = (props: TranscriptTurnsProps) => {
-  const [root, setRoot] = useState<ShadowRoot | null>(null);
-  const host = useCallback((node: HTMLDivElement | null) => {
-    if (node) setRoot(node.shadowRoot ?? node.attachShadow({ mode: 'open' }));
-  }, []);
   return (
-    <div ref={host} data-katakit-transcript-turns="">
-      {root &&
-        createPortal(
-          <>
-            <style>{transcriptTurnsStyles}</style>
-            <TranscriptTurnsView {...props} />
-          </>,
-          root
-        )}
-    </div>
+    <ShadowRootHost data-katakit-transcript-turns="">
+      <link rel="stylesheet" href={stylesheet} />
+      <style>{transcriptTurnsStyles}</style>
+      <TranscriptTurnsView {...props} />
+    </ShadowRootHost>
   );
 };

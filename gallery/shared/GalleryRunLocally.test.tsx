@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest';
 import {
   bingoDemoDetails,
+  sideBySideDemoDetails,
   colorClashDemoDetails,
   notesDemoDetails,
   listExtractionDemoDetails,
@@ -34,6 +35,9 @@ test('the source link and commands use public main and start a standalone copy',
   );
   expect(runLocallyCommand(bingoDemoDetails)).toMatch(
     /^npx degit katabase-ai\/katakit\/examples\/demos\/bingo conversation-bingo\n/
+  );
+  expect(runLocallyCommand(sideBySideDemoDetails)).toContain(
+    'npx degit katabase-ai/katakit/examples/demos/side-by-side-transcription side-by-side-transcription'
   );
   expect(runLocallyCommand(colorClashDemoDetails)).toContain(
     'npx degit katabase-ai/katakit/examples/demos/color-clash color-clash'

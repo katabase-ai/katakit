@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Migrate an existing application
 
 Use this walkthrough to migrate an application that currently keeps mutable state in React,

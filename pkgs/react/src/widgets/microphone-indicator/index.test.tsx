@@ -9,6 +9,9 @@ test('shows caller-owned microphone state, with bounded visual response', () => 
   const host = view.container.firstElementChild as HTMLElement;
   expect(host.getAttribute('aria-label')).toBe('Microphone off');
   expect(host.style.getPropertyValue('--microphone-response')).toBe('0');
+  expect(host.shadowRoot?.querySelector('link[rel="stylesheet"]')?.getAttribute('href')).toBe(
+    'data:text/css,'
+  );
   expect(host.shadowRoot?.querySelectorAll('svg')).toHaveLength(1);
   view.rerender(<MicrophoneIndicator active level={0.25} size="small" />);
   expect(host.getAttribute('aria-label')).toBe('Microphone listening');

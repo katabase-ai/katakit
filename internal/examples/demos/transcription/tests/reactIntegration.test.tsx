@@ -5,7 +5,7 @@ import { useObservableLatest } from '@katakit/react';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { makeKatakit, property } from '@katakit/core';
 import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, expect, test } from 'vitest';
 import { createTranscriptionDemo } from '../src/transcription/createTranscriptionDemo';
 import { TranscriptView } from '../src/transcription/TranscriptView';
 
@@ -16,16 +16,12 @@ const rowWith = (container: HTMLElement, text: string) =>
     row.textContent?.includes(text)
   );
 
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-});
+afterEach(cleanup);
 
 test('the demo view follows its runtime through updates, remount and replacement', () => {
-  vi.useFakeTimers();
   const first = createTranscriptionDemo();
   first.ingestSegment({ id: 'one', sourceId: 'first', text: 'First visit' });
-  vi.advanceTimersByTime(1400);
+  first.completeTurn();
   const view = render(
     <StrictMode>
       <TranscriptView runtime={first} />
@@ -54,7 +50,6 @@ test('the demo view follows its runtime through updates, remount and replacement
 });
 
 test('provisional, pending, completed and replayed turns keep their row treatment', () => {
-  vi.useFakeTimers();
   const demo = createTranscriptionDemo();
   const view = render(<TranscriptView runtime={demo} />);
   expect(transcript(view.container).textContent).toContain(
@@ -72,7 +67,7 @@ test('provisional, pending, completed and replayed turns keep their row treatmen
   expect(view.queryByText('Turn in progress')).toBeNull();
   const savedPending = demo.events$.getAll();
 
-  act(() => vi.advanceTimersByTime(1400));
+  act(() => demo.completeTurn());
   const completed = rowWith(view.container, 'Final words')!;
   expect(completed.getAttribute('data-state')).toBe('completed');
   expect(completed.textContent).toBe('0100:02Final words');

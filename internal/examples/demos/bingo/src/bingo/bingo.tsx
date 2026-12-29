@@ -4,12 +4,10 @@ import { useObservableLatest } from '@katakit/react';
 import { TranscriptColumn } from '../ui/TranscriptColumn';
 import { useBingoKatakit } from './useBingoKatakit';
 import './style.css';
-import {
-  MicrophoneTranscriberContext,
-  useMicrophoneTranscriberCallbacks,
-} from '@katakit/transcription/react';
+import { useTranscriberListeners } from '@katakit/transcription/react';
 import { BingoPlugin } from './plugin';
 import { BingoWordListId, wordLists, drawBingoWordList } from './wordLists';
+import { TranscriberContext } from './TranscriberContext';
 
 type BingoAction = {
   kind: 'start' | 'capture';
@@ -19,22 +17,28 @@ type BingoAction = {
   onClick: () => void;
 };
 
+type BingoCapture = {
+  phase: 'idle' | 'loading' | 'ready' | 'starting' | 'running' | 'stopping' | 'error' | 'disposed';
+  busy?: boolean;
+  error?: string;
+  start: () => void;
+  pause: () => void;
+  cancel?: () => void;
+};
+
 export const Bingo = ({
   renderAction,
-  onCancel,
-  captureError,
+  capture,
   showIntroduction = true,
   onWordListChange,
 }: {
   renderAction?: (action: BingoAction) => ReactNode;
-  /** Gallery capture can cancel model loading; the standalone hook cannot. */
-  onCancel?: () => void;
-  /** Host-owned capture failures that are not present on the microphone state. */
-  captureError?: string;
+  /** The input owner supplies capture state and commands; the game owns only its round. */
+  capture: BingoCapture;
   /** Embedded hosts can supply their own page header. */
   showIntroduction?: boolean;
   /** The input owner can stop and drain capture before dealing the next card. */
-  onWordListChange?: () => Promise<void>;
+  onWordListChange?: () => void | Promise<void>;
 }) => {
   const [wordList, setWordList] = useState<BingoWordListId>(wordLists[0].id);
   const [round, setRound] = useState<{ id: BingoWordListId; squares: string[] }>();
@@ -44,8 +48,6 @@ export const Bingo = ({
   const settings = useRef<HTMLDetailsElement>(null);
   const [wordListBusy, setWordListBusy] = useState(false);
   const [wordListError, setWordListError] = useState<string>();
-  const microphone = use(MicrophoneTranscriberContext);
-  if (!microphone) throw new Error('MicrophoneTranscriberContext is not available');
   const closeSettings = () => {
     if (!settings.current) return;
     settings.current.open = false;
@@ -64,25 +66,25 @@ export const Bingo = ({
 
   // A card is dealt only after the visitor's Play has obtained live capture.
   useEffect(() => {
-    if (!playRequested || microphone.state.phase !== 'running') return;
+    if (!playRequested || capture.phase !== 'running') return;
     setRound(previous => previous ?? { id: wordList, squares: drawBingoWordList(wordList) });
     setPlayRequested(false);
-  }, [playRequested, microphone.state.phase, wordList]);
+  }, [playRequested, capture.phase, wordList]);
 
-  const preparing = microphone.state.phase === 'loading' || microphone.state.phase === 'starting';
-  const playing = microphone.state.phase === 'running';
-  const preparingAction = onCancel
+  const preparing = capture.phase === 'loading' || capture.phase === 'starting';
+  const playing = capture.phase === 'running';
+  const preparingAction = capture.cancel
     ? {
         label: 'Cancel',
         secondary: true,
         onClick: () => {
           setPlayRequested(false);
-          onCancel();
+          capture.cancel?.();
         },
       }
     : { label: 'Preparing…', disabled: true, onClick: () => {} };
   const startAction: BingoAction =
-    preparing || (playRequested && playing)
+    playRequested && (preparing || playing)
       ? {
           kind: 'start',
           ...(playing
@@ -92,10 +94,10 @@ export const Bingo = ({
       : {
           kind: 'start',
           label: 'Play',
-          disabled: microphone.busy || wordListBusy,
+          disabled: capture.busy || wordListBusy,
           onClick: () => {
             setPlayRequested(true);
-            void microphone.toggle();
+            capture.start();
           },
         };
   const captureAction: BingoAction = preparing
@@ -106,13 +108,13 @@ export const Bingo = ({
           label: 'Pause',
           secondary: true,
           disabled: wordListBusy,
-          onClick: () => void microphone.toggle(),
+          onClick: capture.pause,
         }
       : {
           kind: 'capture',
           label: 'Resume',
-          disabled: microphone.busy || wordListBusy,
-          onClick: () => void microphone.toggle(),
+          disabled: capture.busy || wordListBusy,
+          onClick: capture.start,
         };
   const renderButton = (action: BingoAction) =>
     renderAction ? (
@@ -169,7 +171,7 @@ export const Bingo = ({
           <div className="bingo-settings-menu" role="group" aria-label="Word list">
             <WordListChoices
               value={wordList}
-              disabled={wordListBusy || (preparing && !onCancel)}
+              disabled={wordListBusy || (preparing && !capture.cancel)}
               onCurrentChoice={closeSettings}
               onChange={async id => {
                 if (changingWordList.current) return;
@@ -194,19 +196,19 @@ export const Bingo = ({
           </div>
         </details>
       </div>
-      {microphone.state.phase === 'loading' && (
+      {capture.phase === 'loading' && (
         <p role="status" className="bingo-feedback">
           Downloading speech model…
         </p>
       )}
-      {microphone.state.phase === 'starting' && (
+      {capture.phase === 'starting' && (
         <p role="status" className="bingo-feedback">
           Allow microphone access to play…
         </p>
       )}
-      {(captureError || microphone.state.error?.message) && (
+      {capture.error && (
         <p role="alert" className="bingo-feedback">
-          {captureError ?? microphone.state.error?.message}
+          {capture.error}
         </p>
       )}
       <div className="bingo-game-info" aria-hidden="true" />
@@ -336,14 +338,18 @@ const BingoBody = ({
   const current = useObservableLatest(transcript.pendingConversationTurn$);
   const provisional = useObservableLatest(transcript.provisionalTranscriptionSegment$);
 
-  const microphone = use(MicrophoneTranscriberContext);
-  if (!microphone) {
-    throw new Error('MicrophoneTranscriberContext is not available');
-  }
-
-  useMicrophoneTranscriberCallbacks(microphone, {
-    onTranscriptionSegment: bingoKatakit.ingestTranscriptionSegment,
-    onProvisionalTranscriptionSegment: bingoKatakit.updateProvisionalTranscriptionSegment,
+  const transcriber = use(TranscriberContext);
+  useEffect(() => {
+    // A replacement recognizer cannot deliver the old one's pending silence boundary.
+    if (!transcriber.emitter) return;
+    bingoKatakit.completeTurn();
+    if (transcript.provisionalTranscriptionSegment$.get()?.text)
+      bingoKatakit.updateProvisionalTranscriptionSegment({ text: '' });
+  }, [bingoKatakit, transcript, transcriber.emitter]);
+  useTranscriberListeners(transcriber, {
+    segment: bingoKatakit.ingestTranscriptionSegment,
+    turnEnd: bingoKatakit.completeTurn,
+    provisionalSegment: bingoKatakit.updateProvisionalTranscriptionSegment,
   });
 
   if (!squares || !marked) {

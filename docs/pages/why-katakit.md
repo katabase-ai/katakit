@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Why Katakit?
 
 What if AI could join a conversation and contribute to what people are making together? In

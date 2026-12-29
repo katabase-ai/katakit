@@ -7,7 +7,6 @@ import {
   writeFileSync,
   mkdirSync,
   lstatSync,
-  symlinkSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, normalize } from 'node:path';
@@ -37,15 +36,21 @@ test('links shared files without overwriting locally edited files', () => {
     for (const file of [
       'DemoPageWrapper.tsx',
       'AudioCaptureControls.tsx',
+      'TranscriptionModel.tsx',
       'standalone.css',
-      'TranscriptTurns.tsx',
-      'transcript-turns.css',
       'TranscriptColumn.tsx',
       'transcript-column.css',
     ])
       writeFileSync(join(canonical, file), `local ${file}`);
-    assert.equal(syncStandaloneUi(root, true).length, 28);
-    assert.equal(syncStandaloneUi(root).length, 28);
+    const missing = syncStandaloneUi(root, true);
+    assert.equal(missing.length, 30);
+    assert.ok(missing.every(path => path.startsWith('internal/examples/demos/')));
+    assert.ok(
+      missing.includes(
+        'internal/examples/demos/side-by-side-transcription/src/ui/TranscriptionModel.tsx'
+      )
+    );
+    assert.deepEqual(syncStandaloneUi(root), missing);
     assert.equal(
       lstatSync(join(root, 'internal/examples/demos/word-rush/src/ui/AudioCaptureControls.tsx'), {
         throwIfNoEntry: false,
@@ -72,23 +77,7 @@ test('links shared files without overwriting locally edited files', () => {
     assert.equal(readFileSync(target, 'utf8'), 'edited copy');
     rmSync(target);
     assert.equal(syncStandaloneUi(root).length, 1);
-    const transcriptCss = join(root, 'examples/demos/notes/src/ui/transcript-turns.css');
-    writeFileSync(transcriptCss, 'edited styles');
-    assert.deepEqual(syncStandaloneUi(root, true), [
-      'examples/demos/notes/src/ui/transcript-turns.css',
-    ]);
-    assert.equal(readFileSync(transcriptCss, 'utf8'), 'edited styles');
-    assert.equal(syncStandaloneUi(root).length, 1);
-    assert.equal(readFileSync(transcriptCss, 'utf8'), 'local transcript-turns.css');
-    rmSync(transcriptCss);
-    const outside = join(root, 'outside.css');
-    writeFileSync(outside, 'do not edit');
-    symlinkSync(outside, transcriptCss);
-    assert.deepEqual(syncStandaloneUi(root, true), [
-      'examples/demos/notes/src/ui/transcript-turns.css',
-    ]);
-    assert.throws(() => syncStandaloneUi(root), /Not a regular public demo file/);
-    assert.equal(readFileSync(outside, 'utf8'), 'do not edit');
+    assert.equal(lstatSync(join(root, 'examples'), { throwIfNoEntry: false }), undefined);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

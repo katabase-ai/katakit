@@ -16,8 +16,14 @@ const turn = { id: v.string(), ...text, startMs: v.number(), endMs: v.number() }
 const HistoryPayload = v.variant('type', [
   v.strictObject({ type: v.literal('notesUpdated'), notes: v.array(NoteSchema), cursor }),
   v.strictObject({ type: v.literal('notesCleared'), cursor }),
+  v.strictObject({ type: v.literal('transcriptionSegmentAdded'), ...turn, speaker: v.string() }),
   v.strictObject({ type: v.literal('utteranceAdded'), ...turn, speaker: v.string() }),
   v.strictObject({ type: v.literal('conversationTurnAdded'), ...turn }),
+  v.strictObject({
+    type: v.literal('provisionalTranscriptionSegmentAdded'),
+    ...text,
+    speaker: v.string(),
+  }),
   v.strictObject({ type: v.literal('provisionalUtteranceAdded'), ...text, speaker: v.string() }),
   v.strictObject({
     type: v.literal('transcriptTurn'),
@@ -59,6 +65,12 @@ export const readNotesEvent = (
       startMs: event.turn.startMs ?? -1,
       endMs: event.turn.endMs ?? -1,
     };
+  }
+  if (event.type === 'utteranceAdded') {
+    return { ...event, type: 'transcriptionSegmentAdded', meta };
+  }
+  if (event.type === 'provisionalUtteranceAdded') {
+    return { ...event, type: 'provisionalTranscriptionSegmentAdded', meta };
   }
   return { ...event, meta };
 };

@@ -1,3 +1,8 @@
+---
+featureMaturity:
+  level: experimental
+---
+
 # Application starters
 
 Start an application with Katakit using one of these copyable projects. Each starter connects platform-specific input to Katakit and displays the resulting conversation turns. Choose your platform below, then follow the starter's README to install and run it.

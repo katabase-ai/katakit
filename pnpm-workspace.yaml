@@ -15,6 +15,9 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   - '@types/node@24.13.3'
+  - '@katakit/react@0.4.0'
+  - '@katakit/transcript-ingestion@0.4.0'
+  - '@katakit/transcription@0.3.0'
 
 # Only explicit workspace: dependencies should resolve to the checkout.
 linkWorkspacePackages: false

@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Event-sourcing implementation standards
 
 After the [message-list tutorial](../concepts/README.md), use these standards to review a new
@@ -30,7 +35,7 @@ look for in the implementation.
 5. **Separate reconstruction from live effects.** Restoring `existingEvents` must
    reconstruct content without starting external work. Every effect that calls a model,
    starts input, or emits a result needs an explicit live trigger and replay policy.
-   [`skipReplay()`](../reference/core.md#makeeffect) suppresses synchronous
+   [`skipReplay()`](../reference/core/reactive-helpers.md) suppresses synchronous
    subscription-time history on an event-log effect; it is not a global replay mode for
    effects driven by projected state. Resuming unprocessed input after an explicit
    connection is new live work, not replay.

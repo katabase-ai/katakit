@@ -45,6 +45,11 @@ unrelated work.
   or platform APIs where suitable; if the work requires a new dependency, ask first.
   Do not import undeclared transitive dependencies as a workaround. See
   [dependency decisions](docs/pages/contributing/development/code-organization.md#dependency-decisions).
+- Agents must not edit an authored documentation page marked
+  `documentationMaturity.level: carefully edited` unless the user explicitly approves
+  editing that page. A general request to update docs, including as part of a feature
+  change, is not permission; ask first and leave the page unchanged until approved.
+  See [documentation maturity](docs/pages/contributing/how-we-track-maturity-levels.md#documentation-maturity).
 - Import public APIs through declared package entry points. Do not introduce source-path
   aliases or imports into another public package's implementation.
 - Put public API descriptions in source JSDoc; guides belong in `docs/pages/`. Update
@@ -60,6 +65,9 @@ unrelated work.
 - Run the focused behavior checks for changed code and the affected contributor checks.
   Verify copyability and published-package behavior outside the workspace where relevant.
   Report commands, outcomes, skipped checks, and limits of mocked or build-only evidence.
+- Attach screenshots made only for PR review to the PR description, not to the branch.
+  Version images only when the repository itself uses them (for example, in a README
+  or published guide). See [visual review evidence](docs/pages/contributing/how-we-review-prs.md#visual-review-evidence).
 - Fix substantive review findings before repeating the affected pattern. Defer cosmetic
   cleanup explicitly rather than folding speculative extractions into unrelated changes.
 

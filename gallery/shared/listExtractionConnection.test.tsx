@@ -24,17 +24,12 @@ const create = () => {
   return runtime;
 };
 const turn = (runtime: ListExtractionRuntime, text = 'I will email Sam tomorrow.') => {
-  vi.useFakeTimers();
   runtime.ingestSegment({ id: crypto.randomUUID(), sourceId: 'mic', text });
-  vi.advanceTimersByTime(1400);
-  vi.useRealTimers();
+  runtime.completeTurn();
 };
 const transcriptRows = () => {
   const transcript = screen.getByRole('complementary', { name: 'Transcript' });
-  // Editable demos use the shadow widget; public copies still use the local
-  // renderer until their pinned @katakit/react release includes the widget.
-  const content =
-    transcript.querySelector('[data-katakit-transcript-turns]')?.shadowRoot ?? transcript;
+  const content = transcript.querySelector('[data-katakit-transcript-turns]')!.shadowRoot!;
   return [...content.querySelectorAll('article')];
 };
 const connection = (
@@ -195,7 +190,8 @@ test('exiting the sample restores the gallery header capture action without star
   fireEvent.click(screen.getByRole('button', { name: 'Use my own dictation' }));
   await within(header).findByRole('button', { name: 'Start listening' });
   expect(screen.queryByRole('button', { name: 'Use my own dictation' })).toBeNull();
-  expect(screen.getAllByRole('combobox')).toHaveLength(2);
+  expect(screen.getByRole('combobox', { name: 'Collect' })).toBeDefined();
+  expect(screen.getByRole('combobox', { name: 'Also collect' })).toBeDefined();
   expect(transcriptRows()).toHaveLength(0);
   expect(screen.getByText('Your extracted items will appear here.')).toBeDefined();
   expect(connect).not.toHaveBeenCalled();

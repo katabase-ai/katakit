@@ -25,11 +25,12 @@ it again; dependencies and runtime asset setup are declared locally.
 
 ## Use the demo
 
-Choose Play and grant microphone permission. Moonshine Small streaming recognition
-downloads its model on first use. The card is dealt only after capture starts. Audio
-stays in the browser. The board and transcript are held in memory and reset on reload.
-Play is centered in the empty play area; once dealt, a separate control above the card
-pauses and resumes listening without replacing the card.
+Choose a **Transcription model** (Moonshine Small Streaming by default, other Moonshine
+sizes or Vosk Small US English), then choose Play and grant microphone permission.
+Models download on first use. The card is dealt only after capture starts. Audio stays
+in the browser. Play is centered in the empty play area; once dealt, a separate
+control above the card pauses and resumes listening without replacing the card.
+Pause to change models without clearing the board or transcript. Both reset on reload.
 
 Choose a word list in Settings to prepare a new round; changing lists stops and drains
 active microphone capture before clearing the old card. Play deals the new card. Finalized speech feeds transcript ingestion
@@ -50,9 +51,9 @@ Click a square to mark or unmark it, including to correct recognition mistakes.
 - `src/bingo/` also contains events, the plugin, word lists, and `useBingoKatakit.ts`.
 - `tests/` covers the plugin and word lists.
 - `src/ui/TranscriptColumn.tsx` frames the side panel outside the game box and
-  renders the shared transcript widget from `@katakit/react` with Bingo's
-  completed and live turns. The bar below the card is a compact live view of
-  the same data and does not announce speech twice.
+  links the shared plain-props sidebar frame and renders the `@katakit/react`
+  Transcript Turns widget. The bar below the card is a compact live view of the
+  same data and does not announce speech twice.
 - `src/ui/` contains local controls, the standalone page header and passive microphone
   display. The latter two are complete local copies shared with other demos; they do not
   own capture or depend on the gallery. Keep domain components outside this directory.
@@ -97,15 +98,15 @@ for the general design method and resource-ownership requirements.
 Microphone access needs a secure, cross-origin-isolated context. Vite supplies the
 headers on localhost. Static hosting must serve `Cross-Origin-Opener-Policy: same-origin`
 on the document and `Cross-Origin-Embedder-Policy: require-corp` on the document and
-runtime assets. The Vite `transcriptionAssetsPlugin` copies installed speech runtime
-files into `dist/transcription-assets/`; deploy those assets with the page.
+runtime assets. Deploy the Vite output including the Moonshine worker and Vosk SDK.
+Moonshine loads its SDK from jsDelivr; Vosk downloads its model from `ccoreilly.github.io`.
 
 After changes, run `pnpm tsc`, `pnpm test:ci`, and `pnpm build`. Test deliberately at
 behavior boundaries rather than mirroring implementation details. For UI or capture
 changes, also check in a browser:
 
 - Start/stop capture, model loading, and denied microphone permission.
-- Speak a card phrase, wait for transcript ingestion, and verify the matching square.
+- Speak a card phrase with each engine and verify the matching square and retained marks.
 - Click squares and change word lists; check the new round and transcript reset.
 - Check narrow layouts and keyboard access; inspect the DevTools timeline in development.
 

@@ -1,3 +1,8 @@
+---
+featureMaturity:
+  level: experimental
+---
+
 # Obsidian application starter
 
 The [Obsidian starter](https://github.com/katabase-ai/katakit/tree/main/examples/starters/obsidian) is a desktop plugin that records a short microphone clip and transcribes it locally with Whisper Tiny English after **Stop**. Recognized text enters Katakit and appears as a completed conversation turn in a plugin view.

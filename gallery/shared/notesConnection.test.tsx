@@ -21,10 +21,8 @@ const connection = (requestCompletion: NotesConnection['requestCompletion']): No
   requestCompletion,
 });
 const turn = (runtime: ReturnType<typeof createNotesDemo>, text: string) => {
-  vi.useFakeTimers();
   runtime.ingestSegment({ id: crypto.randomUUID(), sourceId: 'microphone', text });
-  vi.advanceTimersByTime(1400);
-  vi.useRealTimers();
+  runtime.completeTurn();
 };
 afterEach(cleanup);
 
@@ -53,10 +51,7 @@ test('focused views switch runtimes immediately and provisional input only updat
   controls.mockClear();
   act(() => first.updateProvisional('A developing thought'));
   const transcriptText = () =>
-    (
-      view.container.querySelector('[data-katakit-transcript-turns]')?.shadowRoot ??
-      screen.getByLabelText('Transcript')
-    ).textContent;
+    view.container.querySelector('[data-katakit-transcript-turns]')!.shadowRoot!.textContent;
   expect(transcriptText()).toContain('A developing thought');
   expect(controls).not.toHaveBeenCalled();
   view.rerender(<NotesDemo runtime={second} renderModelControls={controls} />);

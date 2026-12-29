@@ -16,6 +16,7 @@ const sectionOrder = [
   'reference',
 ];
 const conceptOrder = [
+  'anatomy-of-a-katakit-app.md',
   'runtime.md',
   'event-history.md',
   'plugins.md',
@@ -28,6 +29,7 @@ const contributingOrder = [
   'how-we-design-features-and-changes.md',
   'how-we-review-prs.md',
   'how-we-document-this-project.md',
+  'how-we-track-maturity-levels.md',
   'development',
   'example-demos.md',
   'gallery.md',
@@ -38,6 +40,33 @@ const clientStarters = [
   { label: 'Electron', slug: 'starters/electron' },
   { label: 'Obsidian', slug: 'starters/obsidian' },
 ];
+// These package overviews retain their existing .md URLs while their reference
+// details live in a same-named directory. Order the details by learning path.
+const referenceDetailsOrder = {
+  transcription: [
+    'create-microphone-stream.md',
+    'use-microphone.md',
+    'transcriber-adapter.md',
+    'use-transcriber.md',
+    'use-transcriber-listeners.md',
+    'moonshine.md',
+    'vosk.md',
+    'create-camera-stream.md',
+    'gesture-recognizer.md',
+    'face-detector.md',
+    'pose-landmarker.md',
+  ],
+  'transcript-ingestion': [
+    'make-transcript-ingestion-plugin.md',
+    'transcription-segment.md',
+    'conversation-turn.md',
+    'extract-words-from-segment.md',
+    'chunkify-transcript.md',
+  ],
+};
+const hasReferenceDetails = (directory, name) =>
+  (directory === join(pages, 'reference') && name === 'transcription') ||
+  (directory === join(pages, 'reference/plugins') && name === 'transcript-ingestion');
 
 const titleOf = path => {
   const title = readFileSync(path, 'utf8').match(/^# (.+)$/m)?.[1];
@@ -50,7 +79,7 @@ export const buildNav = (directory = pages) => {
   const isRoot = directory === pages;
   const items = readdirSync(directory, { withFileTypes: true })
     .filter(entry => {
-      if (entry.isDirectory()) return true;
+      if (entry.isDirectory()) return !hasReferenceDetails(directory, entry.name);
       if (!entry.isFile() || !entry.name.endsWith('.md') || entry.name === 'README.md')
         return false;
       return true;
@@ -71,6 +100,12 @@ export const buildNav = (directory = pages) => {
         const right = contributingOrder.indexOf(b.name);
         if (left !== right) return (left < 0 ? Infinity : left) - (right < 0 ? Infinity : right);
       }
+      const detailOrder = referenceDetailsOrder[directory.split(sep).at(-1)];
+      if (detailOrder) {
+        const left = detailOrder.indexOf(a.name);
+        const right = detailOrder.indexOf(b.name);
+        if (left !== right) return (left < 0 ? Infinity : left) - (right < 0 ? Infinity : right);
+      }
       return (
         Number(a.isDirectory()) - Number(b.isDirectory()) || a.name.localeCompare(b.name, 'en')
       );
@@ -85,9 +120,14 @@ export const buildNav = (directory = pages) => {
           children: buildNav(path),
         };
       }
+      const childDirectory = join(directory, entry.name.replace(/\.md$/, ''));
+      const details = hasReferenceDetails(directory, entry.name.replace(/\.md$/, ''))
+        ? buildNav(childDirectory)
+        : [];
       return {
         label: titleOf(path),
         slug: relative(pages, path).split(sep).join('/').replace(/\.md$/, ''),
+        ...(details.length ? { children: details } : {}),
       };
     })
     .filter(item => item.slug || item.children.length);
@@ -127,11 +167,22 @@ export const buildNav = (directory = pages) => {
     });
   }
 
-  // Package pages are peers in Reference; existing plugin URLs remain valid.
-  if (directory === join(pages, 'reference'))
+  // Keep the Core overview URL while nesting authored API pages below it.
+  if (directory === join(pages, 'reference')) {
+    const core = items.find(item => item.label === 'core' && !item.slug);
+    if (!core) throw new Error('Missing core reference topics');
     return items
+      .filter(item => item !== core)
       .flatMap(item => (item.slug === 'reference/plugins' ? item.children : [item]))
+      .map(item => (item.slug === 'reference/core' ? { ...item, children: core.children } : item))
       .toSorted((a, b) => a.label.localeCompare(b.label, 'en'));
+  }
+  if (directory === join(pages, 'reference/core')) {
+    const order = ['make-katakit', 'plugins', 'effects', 'reactive-helpers'];
+    return items.toSorted(
+      (a, b) => order.indexOf(a.slug.split('/').at(-1)) - order.indexOf(b.slug.split('/').at(-1))
+    );
+  }
   return items;
 };
 

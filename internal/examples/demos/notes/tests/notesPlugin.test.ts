@@ -37,10 +37,8 @@ const setup = (
     runtime,
     ...runtime,
     turn: (text: string, id: string = crypto.randomUUID()) => {
-      vi.useFakeTimers();
       input.ingestSegment({ sourceId: 'test', id, text });
-      vi.advanceTimersByTime(1400);
-      vi.useRealTimers();
+      input.completeTurn();
     },
     close: runtime.close,
   };
@@ -330,7 +328,8 @@ describe('structured notes', () => {
       .mockRejectedValue(new NotesRequestError('Busy', { retryAfterMs: 5_000, retryLimit: 1 }));
     const demo = setup(request);
     demo.ingestSegment({ id: 'one', sourceId: 'test', text: 'A useful idea' });
-    await vi.advanceTimersByTimeAsync(1400);
+    demo.completeTurn();
+    await vi.advanceTimersByTimeAsync(0);
     expect(demo.request$.get().status).toBe('waiting');
 
     if (action === 'clear') demo.methods.clear();
@@ -354,11 +353,13 @@ describe('structured notes', () => {
       .mockResolvedValueOnce(completion({ additions: [{ text: 'Second note' }], rewords: [] }));
     const demo = setup(request);
     demo.ingestSegment({ sourceId: 'test', id: 'first', text: 'First thought' });
-    await vi.advanceTimersByTimeAsync(1420);
+    demo.completeTurn();
+    await vi.advanceTimersByTimeAsync(20);
     expect(request).toHaveBeenCalledTimes(2);
     expect(demo.cursor$.get()).toBe(1);
     demo.ingestSegment({ sourceId: 'test', id: 'second', text: 'Second thought' });
-    await vi.advanceTimersByTimeAsync(1420);
+    demo.completeTurn();
+    await vi.advanceTimersByTimeAsync(20);
     expect(request).toHaveBeenCalledTimes(4);
     expect(demo.outline$.get().map(note => note.text)).toEqual(['First note', 'Second note']);
     expect(demo.cursor$.get()).toBe(2);
