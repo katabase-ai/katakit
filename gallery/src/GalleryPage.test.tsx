@@ -18,7 +18,9 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('../shared/Gallery', () => ({ Gallery: vi.fn(() => null) }));
 vi.mock('./localInference', () => ({ useLocalInference: vi.fn() }));
 vi.mock('./previewInference', () => ({ usePreviewInference: vi.fn() }));
-vi.mock('@katakit/react', () => ({ KatakitDevTools: () => <button>Katakit devtools</button> }));
+vi.mock('@katakit/react', () => ({
+  KatakitDevTools: () => <button>Katakit devtools</button>,
+}));
 
 afterEach(() => {
   cleanup();

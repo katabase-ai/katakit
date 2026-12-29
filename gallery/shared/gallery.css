@@ -110,6 +110,21 @@
   box-shadow: var(--shadow-key, none);
   border-radius: var(--radius-input);
 }
+/* Inset the chevron without replacing native list boxes or forced-colors controls. */
+@media (forced-colors: none) {
+  .katakit-gallery select:not([multiple]):not([size]) {
+    appearance: none;
+    padding-right: 2.25rem;
+    background-image:
+      linear-gradient(45deg, transparent 38%, currentColor 40% 60%, transparent 62%),
+      linear-gradient(-45deg, transparent 38%, currentColor 40% 60%, transparent 62%);
+    background-position:
+      right calc(0.75rem + 5px) center,
+      right 0.75rem center;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+  }
+}
 /* Stretch the divider alongside the entire page, even when demo content outgrows the viewport. */
 .katakit-gallery .gallery-sidebar {
   grid-column: 1;
