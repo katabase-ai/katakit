@@ -2,12 +2,12 @@ import { createRoot } from 'react-dom/client';
 import { useState } from 'react';
 import './standalone.css';
 import { KatakitDevTools } from '@katakit/react';
-import { useMicrophone, useMicrophoneLevel, useTranscriber } from '@katakit/transcription/react';
-import { AudioCaptureControls } from './ui/AudioCaptureControls';
+import { useMicrophone, useTranscriber } from '@katakit/transcription/react';
 import { DemoPageWrapper } from './ui/DemoPageWrapper';
 import { Bingo as BingoView } from './bingo/bingo';
 import {
   defaultModel,
+  ModelStatus,
   TranscriptionModelPicker,
   type TranscriptionModel,
 } from './ui/TranscriptionModel';
@@ -19,7 +19,6 @@ const BrowserBingoDemo = () => {
   const [model, setModel] = useState<TranscriptionModel>(defaultModel);
   const [requesting, setRequesting] = useState(false);
   const [error, setError] = useState('');
-  const microphoneLevel = useMicrophoneLevel(microphone);
 
   const transcriber = useTranscriber({
     adapter: model.adapter(),
@@ -46,14 +45,7 @@ const BrowserBingoDemo = () => {
         description="Say it in the conversation. See it on the card. Five in a row wins!"
         controls={
           <>
-            <AudioCaptureControls
-              state={transcriber.state}
-              requesting={requesting}
-              active={microphone.enabled}
-              level={microphoneLevel}
-              onEnable={start}
-              onDisable={microphone.disable}
-            />
+            <ModelStatus state={transcriber.state} />
             <TranscriptionModelPicker
               model={model}
               disabled={requesting || microphone.enabled}
@@ -68,6 +60,16 @@ const BrowserBingoDemo = () => {
         {error && <p role="alert">{error}</p>}
         <BingoView
           showIntroduction={false}
+          capture={{
+            phase: requesting ? 'starting' : microphone.enabled ? 'running' : 'ready',
+            busy: transcriber.state.status !== 'active',
+            start: () => void start(),
+            pause: microphone.disable,
+            cancel: () => {
+              microphone.disable();
+              setRequesting(false);
+            },
+          }}
           onWordListChange={() => {
             microphone.disable();
           }}

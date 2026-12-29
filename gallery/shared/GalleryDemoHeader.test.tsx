@@ -6,6 +6,7 @@ import { GallerySpeechProvider } from './GallerySpeechProvider';
 import { galleryDemos } from './galleryDemos';
 import { galleryDataHandling } from './galleryDemoDetails';
 import { createGalleryCapture } from './galleryCapture';
+import { developmentDemoAlias } from '../demoSourceAlias';
 
 vi.mock('./galleryCapture', async original => ({
   ...(await original<typeof import('./galleryCapture')>()),
@@ -52,7 +53,7 @@ test.each(galleryDemos)(
     await act(() => vi.dynamicImportSettled());
     await screen.findByRole('button', {
       name:
-        demo.id === 'color-clash'
+        demo.id === 'color-clash' || (demo.id === 'bingo' && developmentDemoAlias.length > 0)
           ? 'Play'
           : demo.id === 'word-rush'
             ? 'Start round'

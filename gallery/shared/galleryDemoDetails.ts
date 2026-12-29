@@ -150,8 +150,8 @@ export const listExtractionDemoDetails = {
 export const galleryDemoDetails = /* @__PURE__ */ [
   transcriptionDemoDetails,
   sideBySideDemoDetails,
-  bingoDemoDetails,
   colorClashDemoDetails,
+  bingoDemoDetails,
   wordRushDemoDetails,
   notesDemoDetails,
   listExtractionDemoDetails,

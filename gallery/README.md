@@ -54,6 +54,8 @@ closes both transcripts, and releases the second worker.
 Open **Katakit devtools** in the lower-right corner of any demo to inspect its
 observable deliveries. Each demo visit starts a fresh timeline. It is available
 in production and stays active when switching between Developer mode and Public preview.
+The independent gallery copy still uses pinned public demo snapshots; Bingo's updated
+layout reaches it when those sources are promoted after release.
 
 `shared/ColorClashGalleryDemo.tsx` adapts the existing game to the shared speech owner and runtime
 lease. The game directory is unchanged. Navigation stops/drains capture and releases the game,
