@@ -20,7 +20,10 @@ import {
 
 vi.mock('@katakit/transcription/adapters/moonshine', { spy: true });
 vi.mock('@katakit/transcription/adapters/vosk', { spy: true });
-vi.mock('@katakit/transcription/browser', () => ({ createMicrophoneStream: vi.fn() }));
+vi.mock('@katakit/transcription/browser', async original => ({
+  ...(await original<typeof import('@katakit/transcription/browser')>()),
+  createMicrophoneStream: vi.fn(),
+}));
 
 afterEach(() => {
   cleanup();
