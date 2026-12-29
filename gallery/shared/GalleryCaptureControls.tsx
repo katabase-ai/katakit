@@ -255,7 +255,7 @@ export const GalleryCaptureControls = (
                 source={instance.label}
                 level={instance.level ?? 0}
               />
-              <div>
+              <div className="gallery-source-label">
                 <strong>{instance.label}</strong>
                 <small>{instance.status}</small>
               </div>
