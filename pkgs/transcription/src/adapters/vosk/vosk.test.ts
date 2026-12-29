@@ -32,6 +32,41 @@ const setup = (adapter = vosk()) => {
   return { session, controller, postMessage, send, ready };
 };
 
+it('waits for queued replies before the final result and reuses the model', async () => {
+  const { controller, postMessage, send, ready, session } = setup();
+  const input = await ready();
+  const events: string[] = [];
+  session.emitter.on('*', type => events.push(type));
+  const chunk = new Float32Array([0.5]);
+  input.addAudioChunk(chunk, 16000);
+  input.addAudioChunk(chunk, 16000);
+  const { recognizerId } = postMessage.mock.calls.find(([m]) => m.action === 'create')![0];
+  const finished = input.finish!();
+  expect(input.finish!()).toBe(finished);
+  send({ event: 'partialresult', recognizerId, result: { partial: 'draft' } });
+  send({ event: 'result', recognizerId, result: { text: '' } });
+  expect(postMessage.mock.calls.at(-1)![0].action).toBe('retrieveFinalResult');
+  send({ event: 'result', recognizerId, result: { result: [{ word: 'tail', start: 0, end: 1 }] } });
+  await finished;
+  expect(events).toEqual(['provisionalSegment', 'segment', 'turnEnd']);
+  expect(postMessage.mock.calls.at(-1)![0].action).toBe('remove');
+  input.addAudioChunk(chunk, 48000);
+  expect(postMessage.mock.calls.filter(([m]) => m.action === 'create')).toHaveLength(2);
+  const pending = input.finish!();
+  controller.abort();
+  await expect(pending).rejects.toBe(controller.signal.reason);
+});
+
+it('rejects finish on a failed audio command rather than waiting for a missing result', async () => {
+  const { controller, postMessage, send, ready } = setup();
+  const input = await ready();
+  input.addAudioChunk(new Float32Array([0.5]), 16000);
+  const { recognizerId } = postMessage.mock.calls.find(([m]) => m.action === 'create')![0];
+  send({ event: 'error', recognizerId, error: 'audio failed' });
+  await expect(input.finish!()).rejects.toThrow('audio failed');
+  controller.abort();
+});
+
 it('loads the fixed model and releases it even if no audio arrives', async () => {
   const { controller, postMessage, ready } = setup();
   await ready();

@@ -4,7 +4,7 @@ import {
   TranscriberAdapter,
   TranscriberEvents,
 } from '../adapters/adapter';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { isAbortError } from '../adapters/AbortSignal';
 
 export type TranscriberState =
@@ -31,27 +31,17 @@ export const useTranscriber = <T extends TranscriberEvents>({
 }) => {
   const [emitter, setEmitter] = useState<Emitter<T> | null>(null);
   const startedAdapter = useRef<StartedTranscriberAdapter | null>(null);
+  const reading = useRef<Promise<{ error: unknown } | undefined> | undefined>(undefined);
 
   const [state, setState] = useState<TranscriberState>({ status: 'idle' });
 
-  // TODO: Handle and report failures from start, audio submission, and stop.
-  // Moonshine can reject addAudioChunk even though TranscriberAdapter types it as void.
-  const attachStream = async (reader: ReadableStreamDefaultReader<Float32Array>) => {
-    if (!startedAdapter.current) {
-      throw new Error('adapter has not been started');
-    }
-    if (sampleRate === undefined) {
-      throw new Error('sampleRate is required');
-    }
-
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done || !startedAdapter.current) break;
-      if (value) {
-        await startedAdapter.current.addAudioChunk(value, sampleRate);
-      }
-    }
-  };
+  const finish = useCallback(async () => {
+    const current = startedAdapter.current;
+    const result = await reading.current;
+    if (!current || current !== startedAdapter.current) return;
+    if (result) throw result.error;
+    await current.finish?.();
+  }, []);
 
   const startAdapter = async (abortSignal: AbortSignal) => {
     const createdAdapter = adapter.create();
@@ -97,6 +87,7 @@ export const useTranscriber = <T extends TranscriberEvents>({
       abortController.abort();
       setEmitter(null);
       startedAdapter.current = null;
+      reading.current = undefined;
     };
   }, [adapter.key]);
 
@@ -104,16 +95,35 @@ export const useTranscriber = <T extends TranscriberEvents>({
   useEffect(() => {
     if (!getStream || state.status !== 'active' || !startedAdapter.current) return;
 
+    const current = startedAdapter.current;
     const reader = getStream().getReader();
-    attachStream(reader);
+    let detached = false;
+    reading.current = (async () => {
+      try {
+        if (sampleRate === undefined) throw new Error('sampleRate is required');
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done || detached || current !== startedAdapter.current) break;
+          await current.addAudioChunk(value, sampleRate);
+        }
+        return undefined;
+      } catch (error) {
+        if (!detached && current === startedAdapter.current) setState({ status: 'error' });
+        return { error };
+      }
+    })();
 
     return () => {
-      reader.cancel();
+      detached = true;
+      void reader.cancel();
     };
   }, [getStream, sampleRate, state, adapter.key]);
 
   return {
     emitter,
     state,
+    /** Close the PCM producer first, then await this before detaching input.
+     * Present when the active adapter supports graceful finalization. */
+    finish: startedAdapter.current?.finish ? finish : undefined,
   };
 };

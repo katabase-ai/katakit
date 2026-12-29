@@ -64,6 +64,8 @@ export const createGalleryCapture = (
   );
   let comparison: ComparisonInput | undefined;
   let sourceId: string | undefined;
+  let generation = 0;
+  const finishers = new Map<TranscriptionModelId, () => Promise<void>>();
   let disposed = false;
   const phase = options.onState;
   const releaseMicrophone = () => {
@@ -91,11 +93,19 @@ export const createGalleryCapture = (
     const other = transcriptionModels.find(choice => choice.id === second?.model);
     if (second && !other) throw new Error(`Unknown streaming model: ${second.model}`);
     const waiting = new Set([model.id, ...(other ? [other.id] : [])]);
-    const current = () => !disposed && comparison === second && !!ready;
+    const instance = generation;
+    const current = () => !disposed && instance === generation && comparison === second && !!ready;
     const recognizer = (choice: TranscriptionModel, sink?: ComparisonInput['sink']) => ({
       model: choice,
-      onState: (state: TranscriberState) => {
-        if (!current() || !loading || ready !== loading || !waiting.has(choice.id)) return;
+      onState: (state: TranscriberState, finish?: () => Promise<void>) => {
+        if (!current()) return;
+        if (finish) finishers.set(choice.id, finish);
+        else finishers.delete(choice.id);
+        if (state.status === 'error' && sourceId) {
+          fail('recognition-failed', new Error(`Could not transcribe with ${choice.label}.`));
+          return;
+        }
+        if (!loading || ready !== loading || !waiting.has(choice.id)) return;
         if (state.status === 'loading' && !second) {
           phase({ phase: 'loading', progress: state.progress });
         } else if (state.status === 'active') {
@@ -129,7 +139,7 @@ export const createGalleryCapture = (
     });
     render(
       <StreamingEngine
-        key={model.id}
+        key={`${model.id}-${generation}`}
         primary={recognizer(model)}
         secondary={other && recognizer(other, second?.sink)}
         microphone={microphone.current}
@@ -147,6 +157,36 @@ export const createGalleryCapture = (
   };
   const stop = async () => {
     if (!microphone.current && !microphone.opening) return;
+    const activeModels = comparison ? [model.id, comparison.model] : [model.id];
+    const finish = activeModels.map(id => finishers.get(id));
+    if (sourceId && (media || finish.some(Boolean))) {
+      phase({ phase: 'stopping' });
+      let reuse = false;
+      try {
+        // Close the producer, but keep readers and the outgoing source ID attached
+        // until both recognizers have delivered their final segments.
+        await microphone.disable();
+        const results = await Promise.allSettled(finish.map(done => done?.()));
+        for (const result of results) if (result.status === 'rejected') throw result.reason;
+        reuse = !!ready && finish.every(Boolean);
+      } finally {
+        media = undefined;
+        sourceId = undefined;
+        if (!reuse) {
+          // Published 0.3.0 has no finish. Retire its worker to isolate the next source.
+          generation++;
+          finishers.clear();
+          ready = undefined;
+          render(null);
+        } else if (!disposed && ready) mount();
+        options.onProvisional('');
+        options.onStop();
+        options.onTurnEnd();
+        comparison?.sink.completeTurn?.();
+        phase({ phase: reuse ? 'ready' : 'idle' });
+      }
+      return;
+    }
     const closing = releaseMicrophone();
     if (!disposed) mount();
     options.onProvisional('');
@@ -201,7 +241,7 @@ export const createGalleryCapture = (
 
 type RecognizerProps = {
   model: TranscriptionModel;
-  onState: (state: TranscriberState) => void;
+  onState: (state: TranscriberState, finish?: () => Promise<void>) => void;
   onError: (reason: Error) => void;
   onFinal: (segment: { text: string; startMs: number; endMs: number }) => void;
   onTurnEnd?: () => void;
@@ -243,7 +283,8 @@ const Recognizer = ({
     input: microphone,
     sampleRate: microphone?.sampleRate,
   });
-  useEffect(() => onState(transcriber.state), [transcriber.state, onState]);
+  const { finish }: { finish?: () => Promise<void> } & typeof transcriber = transcriber;
+  useEffect(() => onState(transcriber.state, finish), [transcriber.state, finish, onState]);
   useTranscriberListeners(transcriber, {
     segment: onFinal,
     turnEnd: onTurnEnd,

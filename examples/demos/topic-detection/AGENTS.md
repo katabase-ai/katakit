@@ -20,7 +20,7 @@ Choose an audio source in the **Choose audio source** picker. By default the opt
 - **Microphone:** grant microphone permission and speak.
 - **Uploaded clip:** choose browser-supported audio/video (for example WAV, MP3,
   MP4 or WebM). The clip plays audibly and transcribes at playback speed. Pause/Play continues
-  from its position; completion drains the last words. File selection stays local.
+  from its position; adapters with `finish()` finalize the last words. File selection stays local.
 - **Tab audio:** in desktop Chrome/Edge, select a tab playing spoken audio and
   enable **Share tab audio**. YouTube videos and livestreams work through playback in that tab;
   there is no channel/URL downloader. Cancellation keeps the conversation; sharing without
@@ -61,9 +61,10 @@ page visit has its own history; reloading starts fresh. Nothing is saved across 
   fresh source IDs per capture. Switching drains and disposes the previous recognizer.
 - `src/audio/transcriber.ts` adapts the public Moonshine PCM recognizer and browser
   microphone session to this demo's callbacks. It prepares recognition before requesting
-  permission and uses a local fallback on transcription 0.3.0. Each recording has its own worker;
-  stop releases capture, drains submitted PCM and final callbacks, then closes the
-  session. Moonshine's turn-end signal completes accepted speech after delivery silence.
+  permission. Stop releases capture and drains submitted PCM before awaiting `finish()`
+  with listeners attached. Each recording gets a fresh stream while the model stays loaded.
+  Transcription 0.3.0 lacks `finish()`: the fallback replaces the worker to prevent
+  carryover, but unfinished words may be lost. Moonshine's turn-end signal completes accepted speech after delivery silence.
   Cancelling setup never waits for a browser permission dialog; a late
   microphone grant is released.
 - `src/audio/createMultipleAudioInput.ts` owns one input per tile, pending browser

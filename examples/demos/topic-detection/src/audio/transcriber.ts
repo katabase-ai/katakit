@@ -114,7 +114,7 @@ const createTranscriber = (options: MicrophoneOptions, microphone: boolean) => {
     return loading;
   };
   const write = (samples: Float32Array, rate: number) => {
-    if (stopped || !started) return;
+    if (disposed || (stopped && !session) || !started) return;
     const previous = pendingAudio;
     const current = (async () => {
       await previous;
@@ -154,7 +154,7 @@ const createTranscriber = (options: MicrophoneOptions, microphone: boolean) => {
           try {
             while (true) {
               const { value, done } = await reader.read();
-              if (done || stopped) break;
+              if (done || disposed) break;
               write(value, current.sampleRate);
               options.onLevel?.(Math.min(1, Math.max(0, (current.getLevel() - 0.003) / 0.12)));
             }
@@ -181,6 +181,7 @@ const createTranscriber = (options: MicrophoneOptions, microphone: boolean) => {
       if (stopped) return Promise.resolve();
       options.onState?.({ phase: 'stopping' });
       stopped = true;
+      let reuse = false;
       if (!loaded) controller.abort();
       stopping = (async () => {
         try {
@@ -189,20 +190,27 @@ const createTranscriber = (options: MicrophoneOptions, microphone: boolean) => {
           } finally {
             try {
               await pendingAudio;
+              // Older published adapters require a fresh worker for isolation.
+              if (started && 'finish' in started && typeof started.finish === 'function') {
+                await started.finish();
+                reuse = true;
+              }
             } finally {
-              controller.abort();
+              if (!reuse) controller.abort();
             }
           }
         } finally {
           accepting = false;
           if (!disposed) {
-            adapter = moonshine({ arch: 'small' }).create();
-            controller = new AbortController();
-            started = undefined;
+            if (!reuse) {
+              adapter = moonshine({ arch: 'small' }).create();
+              controller = new AbortController();
+              started = undefined;
+              loaded = false;
+              loading = undefined;
+              listen();
+            }
             pendingAudio = Promise.resolve();
-            loaded = false;
-            loading = undefined;
-            listen();
             options.onProvisional?.('');
             options.onStop?.();
             options.onState?.({ phase: 'ready' });

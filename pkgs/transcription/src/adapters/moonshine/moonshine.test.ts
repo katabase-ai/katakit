@@ -1,4 +1,4 @@
-import { expose, proxy } from 'comlink';
+import { expose } from 'comlink';
 import { afterEach, expect, it, vi } from 'vitest';
 import { moonshine, type MoonshineWorkerMessage } from './moonshine';
 import type { MoonshineWorkerApi } from './moonshine.worker';
@@ -18,7 +18,12 @@ it('does not construct a worker when cancelled during import', async () => {
   expect(constructed).not.toHaveBeenCalled();
 });
 
-const setup = (load: MoonshineWorkerApi['load'], turnSilenceMs?: number) => {
+const setup = (
+  load: MoonshineWorkerApi['load'],
+  turnSilenceMs?: number,
+  addAudioChunk = vi.fn(),
+  finish = vi.fn()
+) => {
   const { port1, port2 } = new MessageChannel();
   const terminate = vi.fn(() => port1.close());
   vi.doMock('./moonshine.worker?worker&inline', () => ({
@@ -28,7 +33,7 @@ const setup = (load: MoonshineWorkerApi['load'], turnSilenceMs?: number) => {
       }
     },
   }));
-  expose({ load }, port2);
+  expose({ load, addAudioChunk, finish }, port2);
   const controller = new AbortController();
   const session = moonshine({ arch: 'small', turnSilenceMs }).create();
   const send = (message: MoonshineWorkerMessage) => port2.postMessage(message);
@@ -43,7 +48,7 @@ const setup = (load: MoonshineWorkerApi['load'], turnSilenceMs?: number) => {
 it('ends a turn once after the last final line, ignoring drafts and audio gaps', async ({
   onTestFinished,
 }) => {
-  const load = async () => proxy({ addAudioChunk: vi.fn() });
+  const load = async () => {};
   const { session, controller, send, close } = setup(load, 500);
   onTestFinished(close);
   await session.start(controller.signal);
@@ -76,6 +81,18 @@ it('ends a turn once after the last final line, ignoring drafts and audio gaps',
   expect(end).toHaveBeenCalledOnce();
 });
 
+it('rejects outstanding audio submissions when abort terminates the worker', async ({
+  onTestFinished,
+}) => {
+  const write = vi.fn(() => new Promise(() => {}));
+  const { session, controller, close } = setup(async () => {}, undefined, write);
+  onTestFinished(close);
+  const input = await session.start(controller.signal);
+  const pending = input.addAudioChunk(new Float32Array(1), 16000);
+  controller.abort();
+  await expect(pending).rejects.toBe(controller.signal.reason);
+});
+
 it('cancels a pending download without waiting for load to return', async ({ onTestFinished }) => {
   const loading = Promise.withResolvers<void>();
   const { session, controller, terminate, close } = setup(() => {
@@ -106,9 +123,14 @@ it('sends ordered commands with the original sample rates and routes worker even
   const addAudioChunk = vi.fn();
   const load = vi.fn(async () => {
     send({ workerMessage: true, type: 'loading', loaded: 1, total: 2 });
-    return proxy({ addAudioChunk });
   });
-  const { session: transcriber, controller, terminate, send, close } = setup(load);
+  const {
+    session: transcriber,
+    controller,
+    terminate,
+    send,
+    close,
+  } = setup(load, undefined, addAudioChunk);
   onTestFinished(close);
   const events: string[] = [];
   transcriber.emitter.on('*', type => events.push(type));
@@ -144,4 +166,43 @@ it('sends ordered commands with the original sample rates and routes worker even
   expect(segment).toHaveBeenCalledWith({ text: 'Hi.', startMs: 500, endMs: 1250 });
   expect(terminate).toHaveBeenCalledOnce();
   expect(terminate).toHaveBeenCalledAfter(segment);
+});
+
+it('delivers the last line and one boundary before finish resolves, without terminating', async ({
+  onTestFinished,
+}) => {
+  const flush = vi.fn(() =>
+    send({ workerMessage: true, type: 'segment', text: 'tail', startMs: 0, endMs: 100 })
+  );
+  const { session, controller, terminate, send, close } = setup(
+    async () => {},
+    undefined,
+    vi.fn(),
+    flush
+  );
+  onTestFinished(close);
+  const events: string[] = [];
+  session.emitter.on('*', type => events.push(type));
+  const input = await session.start(controller.signal);
+  await Promise.all([input.finish!(), input.finish!()]);
+  expect(flush).toHaveBeenCalledOnce();
+  expect(events).toEqual(['segment', 'turnEnd']);
+  expect(terminate).not.toHaveBeenCalled();
+  await input.addAudioChunk(new Float32Array(1), 16000);
+});
+
+it('aborts a pending finish without waiting for a worker acknowledgement', async ({
+  onTestFinished,
+}) => {
+  const { session, controller, close } = setup(
+    async () => {},
+    undefined,
+    vi.fn(),
+    vi.fn(() => new Promise(() => {}))
+  );
+  onTestFinished(close);
+  const input = await session.start(controller.signal);
+  const pending = input.finish!();
+  controller.abort();
+  await expect(pending).rejects.toBe(controller.signal.reason);
 });

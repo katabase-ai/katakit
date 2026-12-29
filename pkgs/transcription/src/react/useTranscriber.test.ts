@@ -69,6 +69,36 @@ const liveInput = () => {
   return { source, input: { getStream } };
 };
 
+it('finishes after EOF and the last submission, retaining the session for another input', async () => {
+  const first = liveInput();
+  const second = liveInput();
+  const model = session();
+  const write = Promise.withResolvers<void>();
+  const finish = vi.fn(async () => {});
+  model.addAudioChunk.mockReturnValueOnce(write.promise);
+  model.start.mockResolvedValue({ addAudioChunk: model.addAudioChunk, finish });
+  const adapter = { key: 'small', create: () => model };
+  const { result, rerender } = renderHook(
+    (input: typeof first.input) => useTranscriber({ adapter, input, sampleRate: 16000 }),
+    { initialProps: first.input }
+  );
+  await act(async () => {});
+  first.source.enqueue(new Float32Array([1]));
+  first.source.close();
+  const done = result.current.finish!();
+  await vi.waitFor(() => expect(model.addAudioChunk).toHaveBeenCalledOnce());
+  expect(finish).not.toHaveBeenCalled();
+  write.resolve();
+  await done;
+  expect(finish).toHaveBeenCalledOnce();
+  rerender(second.input);
+  second.source.enqueue(new Float32Array([2]));
+  second.source.close();
+  await result.current.finish!();
+  expect(finish).toHaveBeenCalledTimes(2);
+  expect(model.start).toHaveBeenCalledOnce();
+});
+
 const streaming = () => {
   const first = session();
   const next = session();

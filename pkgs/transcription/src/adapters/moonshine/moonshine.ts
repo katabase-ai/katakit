@@ -10,7 +10,6 @@ import {
 import { createTurnEndTimer, resolveTurnSilenceMs } from '../endpointing';
 import { wrap } from 'comlink';
 import { type MoonshineWorkerApi } from './moonshine.worker';
-import { getAbortSignalPromise } from '../AbortSignal';
 
 type InternalModelArch = 2 | 4 | 5;
 
@@ -49,8 +48,6 @@ export const moonshine = ({
     const emitter = mitt<MoonshineEvents>();
 
     const start = async (abortSignal: AbortSignal) => {
-      const abortedPromise = getAbortSignalPromise(abortSignal);
-
       abortSignal.throwIfAborted();
 
       const { default: MoonshineWorker } = await import('./moonshine.worker?worker&inline');
@@ -58,17 +55,42 @@ export const moonshine = ({
       abortSignal.throwIfAborted();
 
       const worker = new MoonshineWorker();
+      // Terminating a worker doesn't settle Comlink calls. Reject only the
+      // outstanding ones, without retaining a promise reaction per PCM frame.
+      const pending = new Set<(reason: unknown) => void>();
+      const command = async (work: Promise<void>) => {
+        const interrupted = Promise.withResolvers<never>();
+        pending.add(interrupted.reject);
+        try {
+          await Promise.race([work, interrupted.promise]);
+        } finally {
+          pending.delete(interrupted.reject);
+        }
+      };
       const turnTimer = createTurnEndTimer(silenceMs, () => emitter.emit('turnEnd'));
+      let failure: Error | undefined;
+      let disposed = false;
       const dispose = () => {
+        if (disposed) return;
+        disposed = true;
+        abortSignal.removeEventListener('abort', dispose);
+        for (const reject of pending) reject(failure ?? abortSignal.reason);
         turnTimer.cancel();
         worker.terminate();
       };
+      abortSignal.addEventListener('abort', dispose, { once: true });
+      worker.addEventListener('error', event => {
+        if (disposed) return;
+        failure = new Error(event.message || 'Moonshine worker failed');
+        dispose();
+        emitter.emit('error', { error: failure });
+      });
 
       try {
         const onMessage = ({ data }: MessageEvent<MoonshineWorkerMessage>) => {
           const { type: _type, workerMessage, ...payload } = data;
           // workerMessage is false for messages sent by Comlink
-          if (!workerMessage || abortSignal.aborted) return;
+          if (!workerMessage || disposed) return;
           if (data.type === 'segment') turnTimer.reset();
           emitter.emit(data.type, payload);
         };
@@ -76,17 +98,32 @@ export const moonshine = ({
 
         const remote = wrap<MoonshineWorkerApi>(worker);
 
-        const { addAudioChunk } = await Promise.race([
-          remote.load(modelArch as any),
-          abortedPromise,
-        ]);
+        await command(remote.load(modelArch));
 
         abortSignal.throwIfAborted();
 
-        abortSignal.addEventListener('abort', dispose, { once: true });
-
+        let finishing: Promise<void> | undefined;
+        const finish = async () => {
+          try {
+            await command(remote.finish());
+            abortSignal.throwIfAborted();
+            turnTimer.finish();
+          } finally {
+            finishing = undefined;
+          }
+        };
         return {
-          addAudioChunk,
+          addAudioChunk(chunk: Float32Array, sampleRate: number) {
+            abortSignal.throwIfAborted();
+            if (failure) throw failure;
+            if (finishing) throw new Error('Await finish before starting another recording');
+            return command(remote.addAudioChunk(chunk, sampleRate));
+          },
+          finish() {
+            abortSignal.throwIfAborted();
+            if (failure) throw failure;
+            return (finishing ??= finish());
+          },
         };
       } catch (error) {
         dispose();

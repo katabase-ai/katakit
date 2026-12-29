@@ -74,7 +74,8 @@ try {
     `
     import type { TranscriberAdapter, TranscriberEvents } from '@katakit/transcription';
     declare const adapter: TranscriberAdapter<TranscriberEvents>;
-    await adapter.create().start(new AbortController().signal);
+    const started = await adapter.create().start(new AbortController().signal);
+    await started.finish?.();
   `
   );
   await writeFile(
@@ -137,6 +138,7 @@ try {
     emitter?.on('turnEnd', () => {});
     const speech = useTranscriber({ adapter: vosk({ turnSilenceMs: 500 }), input, sampleRate: input.sampleRate });
     speech.emitter?.on('turnEnd', () => {});
+    await speech.finish?.();
     speech.emitter?.on('segment', ({ text, startMs, endMs }) => [text.toUpperCase(), endMs - startMs]);
     // @ts-expect-error The model is fixed.
     vosk({ modelUrl: 'other.tar.gz' });

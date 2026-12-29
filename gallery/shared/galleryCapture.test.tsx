@@ -11,6 +11,7 @@ import { GalleryPublicSettings } from './GalleryPublicSettings';
 import { GalleryCaptureControls } from './GalleryCaptureControls';
 import { GalleryDemo } from './GalleryDemo';
 import { createGalleryCapture } from './galleryCapture';
+import { developmentDemoAlias } from '../demoSourceAlias';
 import { GalleryColorRound } from './GalleryColorRound';
 import { SideBySideGalleryDemo } from './SideBySideGalleryDemo';
 import {
@@ -430,6 +431,51 @@ test('a failed model start settles the gallery command and allows a retry', asyn
   view.unmount();
 });
 
+test.skipIf(!developmentDemoAlias.length)(
+  'native finish delivers the last segment to the outgoing source and keeps the worker',
+  async () => {
+    const adapter = moonshine({ arch: 'small' });
+    const { emitter } = adapter.create();
+    const finish = vi.fn(async () => {
+      emitter.emit('segment', { text: 'last words', startMs: 0, endMs: 200 });
+    });
+    const start = vi.fn(async (_signal: AbortSignal) => ({ addAudioChunk: vi.fn(), finish }));
+    adapter.create = () => ({ emitter, start });
+    vi.mocked(moonshine).mockReturnValue(adapter);
+    const { owner, sink, microphone } = setup();
+    const target = sink();
+    await owner.attach(() => target).ready;
+    const media = {
+      ready: Promise.resolve(),
+      open: async () => ({
+        ...microphone.stream,
+        getStream: () =>
+          new ReadableStream<Float32Array>({
+            start(controller) {
+              controller.close();
+            },
+          }),
+      }),
+      stop: vi.fn(),
+    };
+    let starting!: ReturnType<typeof owner.start>;
+    await act(async () => {
+      starting = owner.start(media);
+    });
+    await starting;
+    await act(() => owner.stop());
+    expect(target.ingestSegment).toHaveBeenCalledWith(
+      expect.objectContaining({ text: 'last words' })
+    );
+    expect(start.mock.calls[0]![0].aborted).toBe(false);
+    await act(() => owner.start(media));
+    expect(start).toHaveBeenCalledOnce();
+    await act(() => owner.stop());
+    expect(finish).toHaveBeenCalledTimes(2);
+    await act(() => owner.dispose());
+  }
+);
+
 test('preload keeps capture off; pause and navigation route streaming segments to the current lease', async () => {
   const adapter = moonshine({ arch: 'small' });
   const { emitter } = adapter.create();
@@ -454,7 +500,13 @@ test('preload keeps capture off; pause and navigation route streaming segments t
   expect(owner.getSnapshot().microphoneVerified).toBe(false);
   await act(() => owner.stop());
   expect(clip.stop).toHaveBeenCalledOnce();
-  await act(() => owner.start());
+  // Adapters without finish must retire the previous media worker.
+  expect(start.mock.calls[0]![0].aborted).toBe(true);
+  let restart!: ReturnType<typeof owner.start>;
+  await act(async () => {
+    restart = owner.start();
+  });
+  await restart;
   expect(microphone.open).toHaveBeenCalledOnce();
   const segment = { text: 'first', startMs: 200, endMs: 500 };
   act(() => emitter.emit('segment', segment));
@@ -480,9 +532,9 @@ test('preload keeps capture off; pause and navigation route streaming segments t
   expect(second.completeTurn).not.toHaveBeenCalled();
   act(() => emitter.emit('provisionalSegment', { text: 'second draft' }));
   expect(second.updateProvisional).toHaveBeenCalledWith('second draft');
-  expect(start).toHaveBeenCalledOnce();
-  expect(start.mock.calls[0]![0].aborted).toBe(false);
+  expect(start).toHaveBeenCalledTimes(2);
+  expect(start.mock.calls[1]![0].aborted).toBe(false);
   await act(() => owner.dispose());
-  expect(start.mock.calls[0]![0].aborted).toBe(true);
+  expect(start.mock.calls[1]![0].aborted).toBe(true);
   view.unmount();
 });

@@ -9,6 +9,12 @@ export const resolveTurnSilenceMs = (ms = 1400) => {
 export const createTurnEndTimer = (turnSilenceMs: number, onTurnEnd: () => void) => {
   let timer: ReturnType<typeof setTimeout> | undefined;
   return {
+    finish: () => {
+      if (timer === undefined) return;
+      clearTimeout(timer);
+      timer = undefined;
+      onTurnEnd();
+    },
     reset: () => {
       clearTimeout(timer);
       timer = setTimeout(() => {
@@ -16,6 +22,9 @@ export const createTurnEndTimer = (turnSilenceMs: number, onTurnEnd: () => void)
         onTurnEnd();
       }, turnSilenceMs);
     },
-    cancel: () => clearTimeout(timer),
+    cancel: () => {
+      clearTimeout(timer);
+      timer = undefined;
+    },
   };
 };
