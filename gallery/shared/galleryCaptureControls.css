@@ -87,11 +87,6 @@
 .katakit-gallery .gallery-source-picker button:focus-visible {
   background: var(--color-paper-2);
 }
-.katakit-gallery .gallery-source-picker small {
-  display: block;
-  padding: 8px;
-  color: var(--color-muted);
-}
 .katakit-gallery .gallery-clip-name {
   max-width: min(20rem, 100%);
   overflow: hidden;

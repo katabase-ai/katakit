@@ -132,7 +132,6 @@ const SourcePicker = ({
         {value ? sources[value] : 'Add audio source'}
       </summary>
       <div>
-        {automatic && <small>Choosing a source starts capture.</small>}
         {(Object.keys(sources) as Source[]).map(source => (
           <button
             key={source}
