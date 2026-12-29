@@ -107,7 +107,7 @@ test('cancelling standalone microphone permission leaves the timer untouched and
     end.closest(inGameStart ? '.word-rush-live-strip' : '.standalone-demo-header')
   ).not.toBeNull();
   expect(Boolean(end.querySelector('[data-size="small"]'))).toBe(Boolean(inGameStart));
-  expect(screen.queryByRole('button', { name: 'Remove Seal' })).toBeNull();
+  expect(screen.queryByText('Seal', { selector: '.word-rush-note p' })).toBeNull();
   fireEvent.click(end);
   await screen.findByRole('button', { name: 'Next round' });
   expect(disable).toHaveBeenCalledTimes(2);

@@ -173,7 +173,7 @@ test('the real gallery adapter has one round action, waits for both services, an
   expect(screen.queryByRole('button', { name: /Pause/ })).toBeNull();
   expect(screen.getByRole('heading', { name: 'Name ocean animals.' })).toBeDefined();
   fireEvent.click(end);
-  await screen.findByRole('button', { name: 'Remove Seal' });
+  await screen.findByText('Seal', { selector: '.word-rush-note p' });
   expect(mic.stop).toHaveBeenCalledOnce();
   expect(screen.getByRole('button', { name: 'Next round' })).toBeDefined();
   expect(Boolean(screen.queryByRole('button', { name: 'Microphone off' }))).toBe(

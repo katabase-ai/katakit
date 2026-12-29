@@ -330,17 +330,8 @@
   font-size: 1rem;
   font-weight: 500;
   line-height: 1.5;
-  margin: 32px 0 12px;
+  margin: 16px 0 12px;
   overflow-wrap: anywhere;
-}
-.word-rush .word-rush-note .word-rush-note-remove {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  color: #333126;
-}
-.word-rush .word-rush-note .word-rush-note-remove:hover:not(:disabled) {
-  background: #0000000d;
 }
 .word-rush-transcript {
   display: flex;

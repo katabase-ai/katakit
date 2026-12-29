@@ -66,6 +66,7 @@ const hear = (
   text = 'seal',
   id: string = crypto.randomUUID()
 ) => session.ingestSegment({ sourceId: 'mic', id, text });
+const note = (text: string) => screen.getByText(text, { selector: '.word-rush-note p' });
 const start = async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Start round' }));
   await act(async () => {});
@@ -103,14 +104,18 @@ test('the transcript retains rejected text, shows provisional input, and a new r
   expect(transcript().getByRole('article', { name: 'Entry 1' }).textContent).toContain(
     '  seal and a bicycle.  '
   );
-  expect(screen.getByRole('button', { name: 'Remove seal' })).toBeDefined();
+  expect(note('seal')).toBeDefined();
+  expect(Boolean(screen.queryByRole('button', { name: 'Remove seal' }))).toBe(
+    !developmentDemoAlias.length
+  );
   await act(async () => hear(session, 'seal again'));
   expect(
     transcript()
       .getAllByRole('article')
       .map(item => item.getAttribute('aria-label'))
   ).toEqual(['Entry 2', 'Entry 1']);
-  fireEvent.click(screen.getByRole('button', { name: 'Remove seal' }));
+  act(() => first.game.remove(first.content$.get()!.notes[0]!.id));
+  expect(screen.queryByText('seal', { selector: '.word-rush-note p' })).toBeNull();
   await end();
   expect(transcript().getAllByRole('article')).toHaveLength(2);
   const history = first.events$.getAll();
@@ -190,12 +195,7 @@ test.skipIf(!developmentDemoAlias.length)(
     expect(live().textContent).toBe(' maybe a seal');
     await act(async () => hear(session, 'seal and a bicycle.'));
     expect(live().textContent).toBe('seal and a bicycle.');
-    expect(
-      screen
-        .getByRole('button', { name: 'Remove seal' })
-        .closest('.word-rush-note')
-        ?.querySelector('.word-rush-note-number')
-    ).toBeNull();
+    expect(note('seal').closest('.word-rush-note')?.querySelector('button')).toBeNull();
     await end();
     expect(screen.getByRole('button', { name: 'Microphone off' }).hasAttribute('disabled')).toBe(
       true
@@ -269,7 +269,7 @@ test.each([
     expect(capture.stop).toHaveBeenCalledOnce();
     expect(screen.getByRole('timer').textContent).toBe(developmentDemoAlias.length ? '0s' : '0:00');
     expect(timeBar?.style.width).toBe(developmentDemoAlias.length ? '0%' : undefined);
-    expect(screen.getByRole('button', { name: 'Remove seal' })).toBeDefined();
+    expect(note('seal')).toBeDefined();
     expect(session.round$.get()?.content$.get()?.phase).toBe('finished');
     await act(async () => vi.advanceTimersByTimeAsync(1400));
     expect(vi.getTimerCount()).toBe(0);
@@ -286,7 +286,7 @@ test('settings drafts can be cancelled, applying prepares an empty board, and th
   fireEvent.change(dialog.getByLabelText('Category'), { target: { value: 'animals' } });
   fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
   expect(session.round$.get()).toBe(previous);
-  expect(screen.getByRole('button', { name: 'Remove seal' })).toBeDefined();
+  expect(note('seal')).toBeDefined();
   dialog = settings();
   fireEvent.change(dialog.getByLabelText('Category'), { target: { value: 'animals' } });
   fireEvent.change(dialog.getByLabelText('Round length'), { target: { value: '120' } });
@@ -442,7 +442,7 @@ test('a next round waits for both capture stop completion and in-flight judgment
   await act(async () => stopped.resolve());
   expect(screen.getByRole('button', { name: 'Next round' }).hasAttribute('disabled')).toBe(true);
   await act(async () => result.resolve(completion()));
-  expect(screen.getByRole('button', { name: 'Remove seal' })).toBeDefined();
+  expect(note('seal')).toBeDefined();
   expect(screen.getByRole('button', { name: 'Next round' }).hasAttribute('disabled')).toBe(false);
   fireEvent.click(screen.getByRole('button', { name: 'Next round' }));
   await act(async () => {});
@@ -489,7 +489,7 @@ test('a ready keyed mount starts once in Strict Mode and survives capture stoppi
   expect(session.round$.get()).toBe(round);
   expect(screen.getByRole('button', { name: 'Next round' }).hasAttribute('disabled')).toBe(true);
   await act(async () => judged.resolve(completion()));
-  expect(screen.getByRole('button', { name: 'Remove seal' })).toBeDefined();
+  expect(note('seal')).toBeDefined();
   expect(session.round$.get()).toBe(round);
   expect(screen.getByRole('button', { name: 'Next round' }).hasAttribute('disabled')).toBe(false);
   fireEvent.click(screen.getByRole('button', { name: 'Next round' }));
@@ -551,8 +551,8 @@ test('changing inference aborts old work and retains the board until an explicit
   await act(async () => {});
   expect(requestSignal.aborted).toBe(true);
   await act(async () => result.resolve(completion('orca')));
-  expect(screen.getByRole('button', { name: 'Remove seal' })).toBeDefined();
-  expect(screen.queryByRole('button', { name: 'Remove orca' })).toBeNull();
+  expect(note('seal')).toBeDefined();
+  expect(screen.queryByText('orca', { selector: '.word-rush-note p' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Next round' }).hasAttribute('disabled')).toBe(true);
   view.rerender(<WordRushDemo session={session} capture={capture} connect={connect} />);
   expect(connect).toHaveBeenCalledOnce();
@@ -574,7 +574,7 @@ test('retry retains failed input and terminal allowance survives settings and ro
   await act(async () => hear(session));
   fireEvent.click(screen.getByRole('button', { name: 'Retry judging' }));
   await act(async () => {});
-  expect(screen.getByRole('button', { name: 'Remove seal' })).toBeDefined();
+  expect(note('seal')).toBeDefined();
   await act(async () => hear(session));
   await end();
   const dialog = settings();
