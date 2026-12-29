@@ -54,7 +54,7 @@ export const transcriptionDemoDetails = {
   copyDirectory: 'local-transcription',
   title: 'Transcription',
   section: 'Basics',
-  description: 'Your browser turns microphone audio into text on this device.',
+  description: 'Transcribe your microphone, a shared tab, or a local clip on this device.',
   requiredCapabilities: { microphone: true, localTranscription: { audio: 'device' } },
   tags: ['transcription'],
   load: async () => ({

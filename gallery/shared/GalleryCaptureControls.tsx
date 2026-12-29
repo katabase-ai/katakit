@@ -2,6 +2,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useRef,
   useState,
   type ButtonHTMLAttributes,
   type ReactNode,
@@ -12,9 +13,12 @@ import { useGallerySpeech } from './GallerySpeechProvider';
 import { GalleryMicrophoneIndicator } from './GalleryMicrophoneIndicator';
 import { GalleryTermsContext } from './GalleryTermsContext';
 import { galleryTermsNotice, useGalleryConsent } from './GalleryConsentProvider';
+import { prepareGalleryMedia } from './galleryMedia';
 import './galleryCaptureControls.css';
 
 type SpeechCaptureProps = {
+  mode?: 'microphone' | 'single-source';
+  startOnSelect?: boolean;
   label?: string;
   /** Replaces default errors; Welcome presents this guidance beside its action. */
   errorHelp?: ReactNode;
@@ -23,16 +27,138 @@ type SpeechCaptureProps = {
   presentation?: 'default' | 'welcome';
 };
 
+const sources = {
+  microphone: 'Microphone',
+  tab: 'Tab audio',
+  clip: 'Uploaded clip',
+} as const;
+type Source = keyof typeof sources;
+type MultipleProps = {
+  mode: 'multiple-sources';
+  startOnAdd: boolean;
+  disabled?: boolean;
+  onAdd: (source: Source, start: boolean) => void;
+  instances: readonly {
+    id: string;
+    label: string;
+    actions: readonly {
+      label: string;
+      kind: 'start' | 'pause' | 'cancel' | 'remove';
+      disabled?: boolean;
+      onClick: () => void;
+    }[];
+  }[];
+};
+
+const useCaptureConsent = (primary: boolean) => {
+  const termsUrl = useContext(GalleryTermsContext);
+  const consent = useGalleryConsent();
+  const id = useId();
+  const show = primary && termsUrl && !consent?.accepted;
+  return {
+    description: show ? id : undefined,
+    accept: (buttonLabel: string) => {
+      if (show)
+        consent?.accept({
+          buttonLabel,
+          termsUrl,
+          noticeText: `${galleryTermsNotice.beforeLink}${galleryTermsNotice.linkText}${galleryTermsNotice.afterLink}`,
+        });
+    },
+    notice: show && (
+      <span id={id} className="gallery-capture-consent">
+        <span>{galleryTermsNotice.beforeLink}</span>
+        <span>
+          <a href={termsUrl} target="_blank" rel="noopener noreferrer">
+            {galleryTermsNotice.linkText}
+          </a>
+          {galleryTermsNotice.afterLink}
+        </span>
+      </span>
+    ),
+  };
+};
+
+/** Only explicit activation can start capture. Arrow keys, focus and opening the
+ * menu never accept Terms or request a browser grant. */
+const SourcePicker = ({
+  value,
+  automatic,
+  disabled,
+  onChoose,
+}: {
+  value?: Source;
+  automatic: boolean;
+  disabled: boolean;
+  onChoose: (source: Source) => void;
+}) => {
+  const consent = useCaptureConsent(automatic);
+  const menu = useRef<HTMLDetailsElement>(null);
+  const { report } = useGalleryEvents();
+  useEffect(() => {
+    const dismiss = (event: Event) => {
+      if (menu.current && !menu.current.contains(event.target as Node)) menu.current.open = false;
+    };
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('focusin', dismiss);
+    };
+  }, []);
+  const close = () => {
+    if (!menu.current) return;
+    menu.current.open = false;
+    menu.current.querySelector('summary')?.focus();
+  };
+  return (
+    <details
+      className="gallery-source-picker"
+      ref={menu}
+      onKeyDown={event => {
+        if (event.key === 'Escape') close();
+      }}
+    >
+      <summary
+        aria-label={value ? `Choose audio source: ${sources[value]}` : 'Add audio source'}
+        aria-describedby={consent.description}
+      >
+        {value ? sources[value] : 'Add audio source'}
+      </summary>
+      <div>
+        {automatic && <small>Choosing a source starts capture.</small>}
+        {(Object.keys(sources) as Source[]).map(source => (
+          <button
+            key={source}
+            type="button"
+            disabled={disabled}
+            aria-describedby={consent.description}
+            onClick={() => {
+              if (automatic) {
+                consent.accept(sources[source]);
+                report({ type: 'captureStartClicked' });
+              }
+              close();
+              onChoose(source);
+            }}
+          >
+            {sources[source]}
+          </button>
+        ))}
+        <small>For tab audio, enable “Share tab audio”. Clips play locally.</small>
+        {consent.notice}
+      </div>
+    </details>
+  );
+};
+
 /** One button presentation for shared speech capture and host-owned actions such as timed games. */
 const CaptureButton = ({
   secondary,
   className = '',
   ...button
 }: ButtonHTMLAttributes<HTMLButtonElement> & { secondary?: boolean; children: string }) => {
-  const termsUrl = useContext(GalleryTermsContext);
-  const consent = useGalleryConsent();
-  const consentId = useId();
-  const showConsent = !!termsUrl && !secondary && !consent?.accepted;
+  const consent = useCaptureConsent(!secondary);
   return (
     <>
       <button
@@ -40,32 +166,16 @@ const CaptureButton = ({
         type="button"
         onClick={event => {
           // The primary click accepts the notice even if model/microphone setup later fails.
-          if (showConsent)
-            consent?.accept({
-              buttonLabel: button.children,
-              termsUrl,
-              noticeText: `${galleryTermsNotice.beforeLink}${galleryTermsNotice.linkText}${galleryTermsNotice.afterLink}`,
-            });
+          if (button['aria-disabled'] !== true && button['aria-disabled'] !== 'true')
+            consent.accept(button.children);
           button.onClick?.(event);
         }}
         aria-describedby={
-          [button['aria-describedby'], showConsent ? consentId : undefined]
-            .filter(Boolean)
-            .join(' ') || undefined
+          [button['aria-describedby'], consent.description].filter(Boolean).join(' ') || undefined
         }
         className={`site-button ${secondary ? 'site-button--slate' : 'site-button--blue'} ${className}`.trim()}
       />
-      {showConsent && (
-        <span id={consentId} className="gallery-capture-consent">
-          <span>{galleryTermsNotice.beforeLink}</span>
-          <span>
-            <a href={termsUrl} target="_blank" rel="noopener noreferrer">
-              {galleryTermsNotice.linkText}
-            </a>
-            {galleryTermsNotice.afterLink}
-          </span>
-        </span>
-      )}
+      {consent.notice}
     </>
   );
 };
@@ -78,6 +188,7 @@ const CaptureButton = ({
 export const GalleryCaptureControls = (
   props:
     | SpeechCaptureProps
+    | MultipleProps
     | {
         action: {
           label: string;
@@ -106,16 +217,53 @@ export const GalleryCaptureControls = (
       </CaptureButton>
     );
   }
+  if (props.mode === 'multiple-sources')
+    return (
+      <GalleryDemoCapture>
+        <div className="gallery-capture-action">
+          {props.instances.map(instance => (
+            <div role="group" aria-label={instance.label} key={instance.id}>
+              <strong>{instance.label}</strong>
+              {instance.actions.map(action => (
+                <CaptureButton
+                  key={action.kind}
+                  disabled={props.disabled || action.disabled}
+                  secondary={action.kind !== 'start'}
+                  onClick={() => {
+                    if (action.kind === 'start') report({ type: 'captureStartClicked' });
+                    if (action.kind === 'pause') report({ type: 'capturePauseClicked' });
+                    action.onClick();
+                  }}
+                >
+                  {action.label}
+                </CaptureButton>
+              ))}
+            </div>
+          ))}
+          <SourcePicker
+            automatic={props.startOnAdd}
+            disabled={!!props.disabled}
+            onChoose={source => props.onAdd(source, props.startOnAdd)}
+          />
+        </div>
+      </GalleryDemoCapture>
+    );
   return <SpeechCaptureControls {...props} />;
 };
 
 const SpeechCaptureControls = ({
+  mode = 'microphone',
+  startOnSelect = false,
   label = 'Start listening',
   errorHelp,
   children,
   presentation = 'default',
 }: SpeechCaptureProps) => {
   const session = useGallerySpeech();
+  const [source, setSource] = useState<Source>('microphone');
+  const [clip, setClip] = useState<{ file: File; position: number }>();
+  const chooser = useRef<HTMLInputElement>(null);
+  const [mediaError, setMediaError] = useState('');
   const { report } = useGalleryEvents();
   const statusId = useId();
   // Raw levels jump between silence and full ten times a second. Rise at once but fall gradually,
@@ -133,13 +281,24 @@ const SpeechCaptureControls = ({
   const { owner, snapshot } = session;
   const recording = snapshot.input.phase === 'running';
   const preparing = ['loading', 'starting'].includes(snapshot.input.phase);
-  const failure = snapshot.error ?? snapshot.input.error?.message;
+  const failure = mediaError || snapshot.error || snapshot.input.error?.message;
   const disabled =
     snapshot.blocked || (!preparing && (snapshot.transitioning || !snapshot.attached));
+  const start = (next: Source, file = clip) => {
+    setMediaError('');
+    try {
+      if (next === 'microphone') void owner.start();
+      else if (next === 'clip' && !file) setMediaError('Choose a clip first.');
+      else void owner.start(prepareGalleryMedia(next === 'clip' ? file : undefined));
+    } catch (error) {
+      setMediaError(error instanceof Error ? error.message : String(error));
+    }
+  };
   const toggle = () => {
     if (preparing) return void owner.cancel();
     report({ type: recording ? 'capturePauseClicked' : 'captureStartClicked' });
-    void (recording ? owner.stop() : owner.start());
+    if (recording) void owner.stop();
+    else start(source);
   };
 
   if (presentation === 'welcome')
@@ -177,42 +336,97 @@ const SpeechCaptureControls = ({
   // in a moment, and naming them would flash text beside the button on every Start.
   const settingUp =
     snapshot.input.phase === 'loading' ||
-    (snapshot.input.phase === 'starting' && !snapshot.microphoneVerified);
+    (snapshot.input.phase === 'starting' &&
+      (source !== 'microphone' || !snapshot.microphoneVerified));
   const status =
     snapshot.input.phase === 'loading'
       ? comparing
         ? 'Preparing both speech models…'
         : `Downloading speech model…${progress === undefined ? '' : ` ${Math.round(progress * 100)}%`}`
       : settingUp
-        ? 'Allow microphone access in your browser.'
+        ? source === 'tab'
+          ? 'Choose a tab and share its audio.'
+          : source === 'clip'
+            ? 'Preparing clip…'
+            : 'Allow microphone access in your browser.'
         : undefined;
   return (
     <>
       <GalleryDemoCapture>
         <div className="gallery-capture-controls gallery-capture-action">
           <p id={statusId} role="status" className={status ? undefined : 'gallery-visually-hidden'}>
-            {status ?? (recording ? 'Listening locally' : 'Microphone off')}
+            {status ?? (recording ? 'Listening locally' : `${sources[source]} off`)}
           </p>
-          <GalleryMicrophoneIndicator recording={recording} level={shownLevel} />
+          <GalleryMicrophoneIndicator
+            recording={recording}
+            level={shownLevel}
+            source={sources[source]}
+          />
+          {mode === 'single-source' && (
+            <>
+              <SourcePicker
+                value={source}
+                automatic={startOnSelect}
+                disabled={disabled || preparing || recording}
+                onChoose={next => {
+                  setMediaError('');
+                  if (next === 'clip') {
+                    chooser.current?.click();
+                    return;
+                  }
+                  setClip(undefined);
+                  setSource(next);
+                  if (startOnSelect) start(next);
+                }}
+              />
+              <input
+                hidden
+                type="file"
+                accept="audio/*,video/*"
+                aria-label="Choose audio or video clip"
+                ref={chooser}
+                onChange={event => {
+                  const file = event.target.files?.[0];
+                  event.target.value = '';
+                  if (!file || disabled || preparing || recording) return;
+                  const selected = { file, position: 0 };
+                  setClip(selected);
+                  setSource('clip');
+                  if (startOnSelect) start('clip', selected);
+                }}
+              />
+            </>
+          )}
           <CaptureButton
             className="gallery-capture-toggle"
-            secondary={settingUp || recording}
+            secondary={preparing || recording}
             disabled={disabled}
             aria-describedby={statusId}
             // The button shows the short verb; its accessible name says what starts and pauses.
-            aria-label={settingUp ? undefined : recording ? 'Pause listening' : label}
+            aria-label={
+              preparing
+                ? undefined
+                : recording
+                  ? 'Pause listening'
+                  : source === 'clip'
+                    ? 'Play clip'
+                    : label
+            }
             onClick={toggle}
           >
-            {settingUp
+            {preparing
               ? 'Cancel'
               : recording
                 ? 'Pause'
-                : label !== 'Start listening'
-                  ? label
-                  : failure
-                    ? 'Try again'
-                    : 'Start'}
+                : source === 'clip'
+                  ? 'Play'
+                  : label !== 'Start listening'
+                    ? label
+                    : failure
+                      ? 'Try again'
+                      : 'Start'}
           </CaptureButton>
+          {clip && <span className="gallery-clip-name">{clip.file.name}</span>}
         </div>
       </GalleryDemoCapture>
       {children}

@@ -7,6 +7,7 @@ import {
   useTranscriberListeners,
 } from '@katakit/transcription/react';
 import type { ComparisonInput, GalleryTranscriber } from './createGallerySpeech';
+import type { GalleryMedia } from './galleryMedia';
 import {
   transcriptionModels,
   type TranscriptionModel,
@@ -162,7 +163,7 @@ export const createGalleryCapture = (
       if (next) ready = undefined;
       else if (ready) mount();
     },
-    start: async (input?: { sourceId?: string }) => {
+    start: async (input?: { sourceId?: string; media?: GalleryMedia }) => {
       await load();
       if (disposed || !ready || microphone) return;
       phase({ phase: 'starting' });
@@ -171,7 +172,7 @@ export const createGalleryCapture = (
       // The browser permission prompt can outlive the visit. Keep ownership here so
       // a late grant can be stopped even after the React engine has unmounted.
       const open = async () => {
-        const stream = await createMicrophoneStream();
+        const stream = input?.media ? await input.media.open() : await createMicrophoneStream();
         if (opening !== request) return stream.stop();
         microphone = stream;
         sourceId = input?.sourceId ?? crypto.randomUUID();
@@ -183,9 +184,11 @@ export const createGalleryCapture = (
       } catch (error) {
         if (opening !== request) return;
         throw fail(
-          error instanceof Error && error.name === 'NotAllowedError'
-            ? 'microphone-permission-denied'
-            : 'microphone-unavailable',
+          input?.media
+            ? 'recognition-failed'
+            : error instanceof Error && error.name === 'NotAllowedError'
+              ? 'microphone-permission-denied'
+              : 'microphone-unavailable',
           error
         );
       } finally {

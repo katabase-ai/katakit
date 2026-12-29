@@ -5,12 +5,120 @@ import { GalleryCaptureControls } from './GalleryCaptureControls';
 import { GalleryTermsContext } from './GalleryTermsContext';
 import { GalleryConsentProvider, type GalleryTermsAcceptance } from './GalleryConsentProvider';
 import { GalleryEventsContext } from './galleryEvents';
+import { GalleryDemo } from './GalleryDemo';
+import { GallerySpeechProvider } from './GallerySpeechProvider';
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   window.sessionStorage.clear();
 });
+
+const createSink = () => ({ ingestSegment: vi.fn(), updateProvisional: vi.fn(), close: vi.fn() });
+
+test.each([false, true])(
+  'single source: automatic start %s only accepts at activation',
+  async automatic => {
+    const events: string[] = [];
+    const close = vi.fn(async () => {});
+    vi.stubGlobal(
+      'AudioContext',
+      class {
+        resume = async () => {};
+        close = close;
+      }
+    );
+    vi.stubGlobal('navigator', {
+      mediaDevices: {
+        getDisplayMedia: () => {
+          events.push('chooser');
+          return new Promise<MediaStream>(() => {});
+        },
+      },
+    });
+    render(
+      <GalleryConsentProvider
+        onAccept={acceptance => {
+          events.push(acceptance.buttonLabel);
+        }}
+      >
+        <GalleryTermsContext value="/terms">
+          <GallerySpeechProvider>
+            <GalleryDemo
+              create={createSink}
+              render={() => (
+                <GalleryCaptureControls mode="single-source" startOnSelect={automatic} />
+              )}
+            />
+          </GallerySpeechProvider>
+        </GalleryTermsContext>
+      </GalleryConsentProvider>
+    );
+    fireEvent.click(await screen.findByText('Microphone', { selector: 'summary' }));
+    const option = screen.getByRole('button', { name: 'Tab audio' });
+    fireEvent.focus(option);
+    fireEvent.pointerEnter(option);
+    expect(events).toEqual([]);
+    expect(document.getElementById(option.getAttribute('aria-describedby')!)?.textContent).toBe(
+      automatic ? 'By continuing, you agree to our Terms of Service.' : undefined
+    );
+    fireEvent.click(option);
+    expect(events).toEqual(automatic ? ['Tab audio', 'chooser'] : []);
+    if (!automatic) {
+      fireEvent.click(screen.getByRole('button', { name: 'Start listening' }));
+    }
+    expect(events).toEqual([automatic ? 'Tab audio' : 'Start', 'chooser']);
+    expect(screen.queryByRole('link', { name: 'Terms of Service' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    await screen.findByRole('button', { name: 'Start listening' });
+    expect(close).toHaveBeenCalledOnce();
+  }
+);
+
+test.each([false, true])(
+  'multi-source: automatic add %s and per-source actions share consent',
+  automatic => {
+    const events: string[] = [];
+    render(
+      <GalleryConsentProvider
+        onAccept={({ buttonLabel }) => {
+          events.push(buttonLabel);
+        }}
+      >
+        <GalleryTermsContext value="/terms">
+          <GalleryCaptureControls
+            mode="multiple-sources"
+            startOnAdd={automatic}
+            onAdd={(source, start) => events.push(`${source}:${start}`)}
+            instances={[
+              {
+                id: '1',
+                label: 'Clip',
+                actions: [
+                  { kind: 'start', label: 'Play', onClick: () => events.push('play') },
+                  { kind: 'pause', label: 'Pause', onClick: vi.fn() },
+                  { kind: 'remove', label: 'Remove', onClick: vi.fn() },
+                  { kind: 'cancel', label: 'Cancel', onClick: vi.fn() },
+                ],
+              },
+            ]}
+          />
+        </GalleryTermsContext>
+      </GalleryConsentProvider>
+    );
+    for (const name of ['Pause', 'Remove', 'Cancel'])
+      fireEvent.click(screen.getByRole('button', { name }));
+    fireEvent.click(screen.getByText('Add audio source'));
+    expect(events).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Uploaded clip' }));
+    expect(events).toEqual(automatic ? ['Uploaded clip', 'clip:true'] : ['clip:false']);
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    expect(events).toEqual(
+      automatic ? ['Uploaded clip', 'clip:true', 'play'] : ['clip:false', 'Play', 'play']
+    );
+  }
+);
 
 const Harness = ({
   disabled = false,

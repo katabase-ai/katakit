@@ -41,7 +41,7 @@ export const SideBySideGalleryDemo = () => {
                 <p>{comparisonDescription}</p>
               </>
             )}
-            <GalleryCaptureControls />
+            <GalleryCaptureControls mode="single-source" />
             <ComparisonView
               runtime={runtime}
               a={{ model: a, select: model => void owner.select(model.id) }}

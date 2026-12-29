@@ -53,7 +53,7 @@ export const ListExtractionGalleryDemo = () => {
             phase === 'starting' ||
             phase === 'stopping'
           }
-          controls={<GalleryCaptureControls />}
+          controls={<GalleryCaptureControls mode="single-source" />}
           renderModelControls={model.renderControls}
           connectionHelp={
             model.settingsNotice ? (

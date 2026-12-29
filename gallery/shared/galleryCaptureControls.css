@@ -17,7 +17,9 @@
 .katakit-gallery .gallery-capture-action > .gallery-capture-consent {
   flex-basis: 100%;
   order: 2;
-  padding-inline-start: calc(var(--gallery-capture-icon-size, 44px) + var(--gallery-capture-gap, 12px));
+  padding-inline-start: calc(
+    var(--gallery-capture-icon-size, 44px) + var(--gallery-capture-gap, 12px)
+  );
 }
 .katakit-gallery .gallery-welcome-capture-actions > .gallery-capture-consent {
   grid-column: 2 / -1;
@@ -37,4 +39,63 @@
 }
 .katakit-gallery .color-clash-message > .gallery-capture-consent > span {
   display: block;
+}
+.katakit-gallery .gallery-source-picker {
+  position: relative;
+  font: 500 0.875rem/1.4 var(--font-body, system-ui, sans-serif);
+  color: var(--color-ink);
+  text-align: left;
+}
+.katakit-gallery .gallery-source-picker summary {
+  cursor: pointer;
+  padding: 8px 12px;
+  border: 1px solid var(--color-rule-2, var(--color-rule));
+  border-radius: var(--radius-input, 8px);
+  background: var(--color-paper-2);
+}
+.katakit-gallery .gallery-source-picker > div {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 6px);
+  left: 0;
+  box-sizing: border-box;
+  width: min(16rem, calc(100vw - 8rem));
+  padding: 8px;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-input, 8px);
+  background: var(--color-paper);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+.katakit-gallery .gallery-source-picker button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.katakit-gallery .gallery-source-picker button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.katakit-gallery .gallery-source-picker button:hover:not(:disabled),
+.katakit-gallery .gallery-source-picker button:focus-visible {
+  background: var(--color-paper-2);
+}
+.katakit-gallery .gallery-source-picker small {
+  display: block;
+  padding: 8px;
+  color: var(--color-muted);
+}
+.katakit-gallery .gallery-clip-name {
+  max-width: min(20rem, 100%);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.875rem;
 }
