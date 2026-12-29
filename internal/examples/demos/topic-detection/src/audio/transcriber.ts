@@ -1,6 +1,41 @@
 import { moonshine } from '@katakit/transcription/adapters/moonshine';
-import { createMicrophoneStream } from '@katakit/transcription/browser';
-import { abortable, observe } from './mediaCapture';
+import * as browser from '@katakit/transcription/browser';
+import { observe } from './mediaCapture';
+
+// npm 0.3.0 predates createMicrophoneSession. Standalone commands are serialized
+// except for cancellation, so the fallback only needs to own one pending grant.
+const microphoneSession = () => {
+  type Stream = Awaited<ReturnType<typeof browser.createMicrophoneStream>>;
+  let stream: Stream | undefined;
+  let pending: ReturnType<typeof Promise.withResolvers<undefined>> | undefined;
+  const fallback = {
+    enable: () => {
+      const request = Promise.withResolvers<undefined>();
+      pending = request;
+      const open = async () => {
+        const grant = await browser.createMicrophoneStream();
+        if (pending !== request) {
+          await grant.stop();
+          return undefined;
+        }
+        stream = grant;
+        return grant;
+      };
+      return Promise.race([open(), request.promise]);
+    },
+    disable: async () => {
+      pending?.resolve(undefined);
+      pending = undefined;
+      const current = stream;
+      stream = undefined;
+      await current?.stop();
+    },
+  };
+  const api: typeof browser & { createMicrophoneSession?: () => typeof fallback } = browser;
+  return 'createMicrophoneSession' in api && api.createMicrophoneSession
+    ? api.createMicrophoneSession()
+    : fallback;
+};
 
 export type TranscriptionState = {
   phase: 'idle' | 'loading' | 'ready' | 'starting' | 'running' | 'stopping' | 'error';
@@ -31,9 +66,7 @@ const createTranscriber = (options: MicrophoneOptions, microphone: boolean) => {
   let stopping: Promise<void> | undefined;
   let disposed = false;
   let loading: Promise<void> | undefined;
-  let capture: Awaited<ReturnType<typeof createMicrophoneStream>> | undefined;
-  let pendingCapture: Promise<Awaited<ReturnType<typeof createMicrophoneStream>>> | undefined;
-  let waitController: AbortController | undefined;
+  const session = microphone ? microphoneSession() : undefined;
   let reading: Promise<void> | undefined;
   let sourceId = '';
   let adapter = moonshine({ arch: 'small' }).create();
@@ -97,24 +130,9 @@ const createTranscriber = (options: MicrophoneOptions, microphone: boolean) => {
     });
   };
   const stopCapture = async () => {
-    const current = capture;
-    capture = undefined;
-    // Browser permission dialogs cannot be cancelled. Release a late grant without waiting for it.
-    if (pendingCapture && !current) {
-      const pending = pendingCapture;
-      void (async () => {
-        try {
-          const grant = await pending;
-          await grant.stop();
-        } catch {
-          // A denied or cancelled browser picker has no grant to release.
-        }
-      })();
-    }
-    if (current) await current.stop();
+    await session?.disable();
     await reading;
     reading = undefined;
-    pendingCapture = undefined;
   };
   return {
     load,
@@ -124,20 +142,13 @@ const createTranscriber = (options: MicrophoneOptions, microphone: boolean) => {
       if (stopping) await stopping;
       stopped = false;
       accepting = true;
-      waitController = new AbortController();
       sourceId = id ?? crypto.randomUUID();
-      // Request microphone permission in the originating user gesture, before model loading.
-      if (microphone) pendingCapture = createMicrophoneStream();
       options.onState?.({ phase: 'starting' });
       await load();
       if (stopped) return;
-      if (microphone) {
-        const current = await abortable(pendingCapture!, waitController.signal);
-        capture = current;
-        if (stopped) {
-          await current.stop();
-          return;
-        }
+      if (session) {
+        const current = await session.enable();
+        if (!current || stopped) return;
         const reader = current.getStream().getReader();
         reading = (async () => {
           try {
@@ -170,7 +181,6 @@ const createTranscriber = (options: MicrophoneOptions, microphone: boolean) => {
       if (stopped) return Promise.resolve();
       options.onState?.({ phase: 'stopping' });
       stopped = true;
-      waitController?.abort();
       if (!loaded) controller.abort();
       stopping = (async () => {
         try {
@@ -205,7 +215,6 @@ const createTranscriber = (options: MicrophoneOptions, microphone: boolean) => {
     dispose: async () => {
       disposed = true;
       stopped = true;
-      waitController?.abort();
       try {
         await stopCapture();
       } finally {

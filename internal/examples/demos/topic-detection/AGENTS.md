@@ -4,11 +4,9 @@ The [README](README.md) introduces the demo. Use Node.js 24+ and pnpm 11.9.0.
 
 ## Setup
 
-Topic Detection is currently an editable demo, not a public snapshot. In a Katakit checkout,
+Copy `examples/demos/topic-detection` from a checkout containing the demo, then run
+`pnpm install` and `pnpm dev` in that directory. To work on the editable demo in Katakit,
 run `pnpm build:pkgs`, then `pnpm -F @katakit/demo-topic-detection dev`.
-To test an independent copy against freshly packed local packages, run
-`pnpm demos:copy-check topic-detection`. After the required packages are published, promote
-and verify a public snapshot before offering a `degit` copy.
 
 For local standalone inference, configure `VITE_TOPIC_ENDPOINT` and
 `VITE_TOPIC_CREDENTIAL` in an ignored `.env.local`. The endpoint must accept browser CORS
@@ -42,7 +40,7 @@ tiles, but previously shared tabs require a new grant.
 
 For hosts that pass `startOnSelect={false}`, selection waits for a separate Start click.
 Hover and keyboard preview do not start capture. File/tab cancellation keeps the old source.
-Future gallery hosts must handle consent on activation, even if the browser picker is cancelled.
+The gallery handles consent on Start or Play.
 Changing sources in One source stops and drains the previous one after a valid chooser result, while preserving the
 same transcript and topic. Only one source runs at a time in that mode. The speech model downloads on first
 use. Audio stays on-device; finalized text is sent to the configured model. Topic prompts
@@ -62,7 +60,8 @@ page visit has its own history; reloading starts fresh. Nothing is saved across 
   clip position, and cancellable setup. Sources use the same final-segment contract and
   fresh source IDs per capture. Switching drains and disposes the previous recognizer.
 - `src/audio/transcriber.ts` adapts the public Moonshine PCM recognizer and browser
-  microphone stream to this demo's callbacks. Each recording has its own worker;
+  microphone session to this demo's callbacks. It prepares recognition before requesting
+  permission and uses a local fallback on transcription 0.3.0. Each recording has its own worker;
   stop releases capture, drains submitted PCM and final callbacks, then closes the
   session. Moonshine's turn-end signal completes accepted speech after delivery silence.
   Cancelling setup never waits for a browser permission dialog; a late
@@ -74,14 +73,14 @@ page visit has its own history; reloading starts fresh. Nothing is saved across 
   separately labeled in the view; they do not create a second transcript history.
   Mode switches and unmount drain inputs before closing the shared runtime. The
   standalone multi-source view uses local `MultipleAudioControls` and `SourceInstance`.
-  Gallery integration is deferred and should use a single-input lease when added.
+  The gallery uses a single-input lease.
 - `src/audio/mediaCapture.ts` owns tab tracks or a local media element, object URL, AudioContext,
   audio nodes and worklet for one capture. Preparation runs in the user gesture (before model
   downloads). Late grants are released after cancellation. Stop pauses media, disconnects input,
   flushes the worklet's final buffer, releases tracks/nodes/URL/context, then recognition drains.
   Clip resume creates a fresh graph at the retained playback position. Video frames are unused.
 - `src/audio/AudioControls.tsx` composes a local picker, indicator, and action in standalone mode.
-  A future gallery adapter can provide a consent-aware action without coupling the demo to the gallery.
+  The gallery supplies its own controls through the view's controls slot.
   The microphone-shaped level indicator works for every source.
   Clip/tab levels come from the captured PCM, using the microphone's RMS scale at roughly ten
   updates per second; pause/stop clears the level. Option activation requests browser
@@ -117,12 +116,10 @@ page visit has its own history; reloading starts fresh. Nothing is saved across 
   The standalone page/control/theme files are real local copies, synchronized by Katakit's
   contributor tooling. No demo file imports sibling examples or the gallery.
 
-Gallery integration is deferred until a public snapshot can be verified against its
-published dependencies. A future gallery adapter should own the input lease and host
-credentials, service URLs, admission, and allowance, while using the demo-local
-controls from the public snapshot. Core provides no universal runtime
-disposal API; ingestion's internal eager projections remain reachable while the runtime
-itself is retained.
+In the gallery, open Meetings → Topic detection. The host prepares its selected
+speech model on entry and owns capture, consent, admission, credentials, and allowance.
+Choose a microphone, clip or tab, then Start or Play. Pause before changing sources.
+Leaving the demo closes the conversation after the gallery releases its input.
 
 ## Events and replay
 
@@ -168,7 +165,7 @@ host must allow those requests. Serve document COOP `same-origin` and document
 and worker COEP `require-corp` in production.
 
 Run focused tests/types/build, `pnpm check`, and `pnpm demos:copy-check topic-detection`
-from Katakit. When gallery consumption is added, run `pnpm gallery:copy-check` and
+from Katakit. For gallery changes, run `pnpm gallery:copy-check` and
 align the gallery manifest with the demo's runtime dependencies.
 
 Tests use controlled speech/model responses for replay, unknown results, catch-up, stale

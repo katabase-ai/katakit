@@ -83,6 +83,10 @@ export const createTopicDemo = ({
     updateProvisional: (text: string) => {
       if (!closed) input.updateProvisionalTranscriptionSegment({ text, speaker: 'input' });
     },
+    /** A single recognizer owns all turns when attached to a single-source host. */
+    completeTurn: () => {
+      if (!closed) input.completeTurn();
+    },
     /** A stale boundary from another recognizer must not split this source's pending turn. */
     completeTurnForSource: (sourceId: string) => {
       if (
