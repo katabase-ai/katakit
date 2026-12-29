@@ -71,7 +71,9 @@ const start = async () => {
   await act(async () => {});
 };
 const end = async () => {
-  fireEvent.click(screen.getByRole('button', { name: 'End round' }));
+  fireEvent.click(
+    screen.getByRole('button', { name: developmentDemoAlias.length ? 'Stop round' : 'End round' })
+  );
   await act(async () => {});
 };
 const settings = () => {
@@ -142,11 +144,28 @@ test.skipIf(!developmentDemoAlias.length)(
     const dialog = settings();
     for (const label of ['30 sec', '1 min', '2 min'])
       expect(dialog.getByRole('option', { name: label })).toBeDefined();
+    expect(dialog.queryByRole('option', { name: 'Unlimited' })).toBeNull();
     fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
     await start();
+    expect(screen.getByRole('timer').textContent).toBe('60s');
     expect(screen.getByRole('timer').closest('.word-rush-game-header')).not.toBeNull();
     expect(
-      screen.getByRole('button', { name: 'End round' }).closest('.word-rush-game-header')
+      screen.getByRole('button', { name: 'Stop round' }).closest('.word-rush-live-strip')
+    ).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'End round' })).toBeNull();
+    expect(screen.getByText('Score').closest('.word-rush-game-header')).not.toBeNull();
+    expect(
+      screen.getByText(/Listening\.\.\.Your answers will appear here\./).querySelector('br')
+    ).not.toBeNull();
+    expect(screen.queryByText('Listening for your ideas…')).toBeNull();
+    expect(screen.queryByText('Judge connected.')).toBeNull();
+    expect(screen.queryByText(/Accept plants with true bulbs/)).toBeNull();
+    expect(screen.queryByText('Name ocean animals.', { selector: '.word-rush-rule' })).toBeNull();
+    expect(
+      screen
+        .getByRole('timer')
+        .closest('.word-rush-game-header')
+        ?.querySelector('.word-rush-time-bar > div')
     ).not.toBeNull();
     expect(
       screen.getByRole('heading', { name: 'Name ocean animals.' }).closest('.word-rush-board')
@@ -196,14 +215,21 @@ test.each([
     fireEvent.change(dialog.getByLabelText('Round length'), { target: { value: selection } });
     fireEvent.click(dialog.getByRole('button', { name: 'Apply' }));
     await start();
+    const timeBar = screen
+      .getByRole('timer')
+      .closest('.word-rush-game-header')
+      ?.querySelector<HTMLElement>('.word-rush-time-bar > div');
+    if (developmentDemoAlias.length) expect(timeBar?.style.width).toBe('100%');
     expect(screen.getByRole('button', { name: 'Game settings' }).hasAttribute('disabled')).toBe(
       true
     );
     await act(async () => vi.advanceTimersByTimeAsync((seconds - 1) * 1000));
-    expect(screen.getByRole('timer').textContent).toBe('0:01');
+    expect(screen.getByRole('timer').textContent).toBe(developmentDemoAlias.length ? '1s' : '0:01');
+    if (developmentDemoAlias.length) expect(parseFloat(timeBar?.style.width ?? '')).toBeLessThan(4);
     await act(async () => vi.advanceTimersByTimeAsync(1000));
     expect(capture.stop).toHaveBeenCalledOnce();
-    expect(screen.getByRole('timer').textContent).toBe('0:00');
+    expect(screen.getByRole('timer').textContent).toBe(developmentDemoAlias.length ? '0s' : '0:00');
+    if (developmentDemoAlias.length) expect(timeBar?.style.width).toBe('0%');
     expect(screen.getByRole('button', { name: 'Remove seal' })).toBeDefined();
     expect(session.round$.get()?.content$.get()?.phase).toBe('finished');
     await act(async () => vi.advanceTimersByTimeAsync(1400));
@@ -211,7 +237,7 @@ test.each([
   }
 );
 
-test('settings drafts can be cancelled, applying prepares an empty board, and unlimited rounds need an explicit end', async () => {
+test('settings drafts can be cancelled, applying prepares an empty board, and the mic can stop a timed round', async () => {
   const { session } = fixture();
   await start();
   await act(async () => hear(session));
@@ -224,7 +250,7 @@ test('settings drafts can be cancelled, applying prepares an empty board, and un
   expect(screen.getByRole('button', { name: 'Remove seal' })).toBeDefined();
   dialog = settings();
   fireEvent.change(dialog.getByLabelText('Category'), { target: { value: 'animals' } });
-  fireEvent.change(dialog.getByLabelText('Round length'), { target: { value: 'unlimited' } });
+  fireEvent.change(dialog.getByLabelText('Round length'), { target: { value: '120' } });
   fireEvent.click(dialog.getByRole('button', { name: 'Apply' }));
   expect(session.round$.get()).toBeNull();
   expect(
@@ -236,8 +262,8 @@ test('settings drafts can be cancelled, applying prepares an empty board, and un
   ).toBeDefined();
   vi.useFakeTimers();
   await start();
-  await act(async () => vi.advanceTimersByTimeAsync(600000));
-  expect(screen.getByRole('timer').textContent).toBe('Unlimited');
+  await act(async () => vi.advanceTimersByTimeAsync(30000));
+  expect(screen.getByRole('timer').textContent).toBe(developmentDemoAlias.length ? '90s' : '1:30');
   expect(session.round$.get()?.content$.get()?.phase).toBe('running');
   await end();
   expect(vi.getTimerCount()).toBe(0);
@@ -371,7 +397,11 @@ test('a next round waits for both capture stop completion and in-flight judgment
   await start();
   await act(async () => hear(session));
   await end();
-  expect(screen.getByRole('button', { name: 'Finishing…' }).hasAttribute('disabled')).toBe(true);
+  expect(
+    screen
+      .getByRole('button', { name: developmentDemoAlias.length ? 'Finishing round' : 'Finishing…' })
+      .hasAttribute('disabled')
+  ).toBe(true);
   await act(async () => stopped.resolve());
   expect(screen.getByRole('button', { name: 'Next round' }).hasAttribute('disabled')).toBe(true);
   await act(async () => result.resolve(completion()));
@@ -540,7 +570,7 @@ test('restart-required judging failures reconnect on the next Start, and manual 
   await act(async () => vi.advanceTimersByTimeAsync(10000));
   await end();
   await act(async () => vi.advanceTimersByTimeAsync(10000));
-  expect(screen.getByRole('timer').textContent).toBe('0:50');
+  expect(screen.getByRole('timer').textContent).toBe(developmentDemoAlias.length ? '50s' : '0:50');
   fireEvent.click(screen.getByRole('button', { name: 'Next round' }));
   await act(async () => {});
   expect(connect).toHaveBeenCalledTimes(2);

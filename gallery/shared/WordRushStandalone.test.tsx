@@ -94,9 +94,9 @@ test('cancelling standalone microphone permission leaves the timer untouched and
   expect(modelPicker !== null).toBe(Boolean(inGameStart));
   act(() => session.emitter.emit('segment', { text: 'seal', startMs: 0, endMs: 350 }));
   fireEvent.click(start());
-  const end = await screen.findByRole('button', { name: 'End round' });
+  const end = await screen.findByRole('button', { name: inGameStart ? 'Stop round' : 'End round' });
   expect(
-    end.closest(inGameStart ? '.word-rush-game-header' : '.standalone-demo-header')
+    end.closest(inGameStart ? '.word-rush-live-strip' : '.standalone-demo-header')
   ).not.toBeNull();
   expect(screen.queryByRole('button', { name: 'Remove Seal' })).toBeNull();
   fireEvent.click(end);

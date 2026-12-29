@@ -83,17 +83,27 @@ const StandaloneGame = ({
       renderAction={action => (
         <div className="standalone-round-controls">
           <div className="standalone-capture">
-            {action.label !== 'Start round' && (
-              <MicrophoneIndicator active={microphone.enabled} level={level} />
+            {action.label === 'End round' || action.label === 'Finishing…' ? (
+              <button
+                type="button"
+                className="word-rush-mic-stop"
+                aria-label={action.label === 'End round' ? 'Stop round' : 'Finishing round'}
+                title={action.label === 'End round' ? 'Stop round' : 'Finishing round'}
+                disabled={action.disabled}
+                onClick={action.onClick}
+              >
+                <MicrophoneIndicator active={microphone.enabled} level={level} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="standalone-capture-button"
+                disabled={action.disabled}
+                onClick={action.onClick}
+              >
+                {action.label}
+              </button>
             )}
-            <button
-              type="button"
-              className="standalone-capture-button"
-              disabled={action.disabled}
-              onClick={action.onClick}
-            >
-              {action.label}
-            </button>
             {action.status && <span role="status">{action.status}</span>}
             <ModelStatus state={transcriber.state} />
           </div>

@@ -111,7 +111,6 @@ export const WordRushSettings = ({
               <option value={30}>30 sec</option>
               <option value={60}>1 min</option>
               <option value={120}>2 min</option>
-              <option value="unlimited">Unlimited</option>
             </SelectField>
           </div>
           <div className="word-rush-settings-actions">

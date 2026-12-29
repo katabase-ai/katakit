@@ -53,30 +53,32 @@ export const WordRushView = ({
       ? 'Finishing the last words…'
       : game?.phase === 'finished'
         ? `Round complete. ${notes.length} ${notes.length === 1 ? 'answer' : 'answers'} collected.`
-        : judge.feedback || (game?.phase === 'running' ? 'Listening for your ideas…' : '');
+        : judge.feedback;
 
   return (
     <section className="word-rush" aria-label="Word rush game">
       <div className="word-rush-layout">
         <div className="word-rush-game">
-          <div className="word-rush-game-header">
-            {game && <div className="word-rush-round-controls">{action}</div>}
+          <div className="word-rush-game-header" data-in-round={!!game}>
+            {game && (
+              <div className="word-rush-header-start">
+                <Countdown game={game} seconds={game.seconds} />
+                {game.phase === 'finished' && (
+                  <div className="word-rush-round-controls">{action}</div>
+                )}
+              </div>
+            )}
             {!game && (
               <span className="word-rush-settings-summary">
                 {roundSettingsLabel(settings.category, settings.seconds)}
               </span>
             )}
-            <div className="word-rush-round-bar">
-              {game && (
-                <>
-                  <Countdown game={game} seconds={settings.seconds} />
-                  <div className="word-rush-score">
-                    <strong>{notes.length}</strong>
-                    <span>{notes.length === 1 ? 'answer' : 'answers'}</span>
-                  </div>
-                </>
-              )}
-            </div>
+            {game && (
+              <div className="word-rush-score">
+                <span>Score</span>
+                <strong aria-live="polite">{notes.length}</strong>
+              </div>
+            )}
             <WordRushSettings
               category={settings.category}
               seconds={settings.seconds}
@@ -91,7 +93,6 @@ export const WordRushView = ({
               <h2 id="word-rush-prompt">
                 {game?.challenge.prompt ?? 'Start round to reveal the challenge'}
               </h2>
-              {game && <p className="word-rush-rule">{game.challenge.judgingRule}</p>}
               {feedback && (
                 <p className="word-rush-feedback" role="status" aria-live="polite">
                   {feedback}
@@ -100,7 +101,17 @@ export const WordRushView = ({
               {!notes.length && (
                 <div className="word-rush-empty">
                   {!game && <div className="word-rush-start-control">{action}</div>}
-                  {game && <p>Your answers will appear here.</p>}
+                  {game && (
+                    <p>
+                      {game.phase === 'running' && (
+                        <>
+                          Listening...
+                          <br />
+                        </>
+                      )}
+                      Your answers will appear here.
+                    </p>
+                  )}
                 </div>
               )}
               <ol className="word-rush-notes" aria-live="polite" aria-relevant="additions removals">
@@ -133,15 +144,20 @@ export const WordRushView = ({
             </div>
           </div>
           {connection}
-          <div
-            ref={liveTranscript}
-            className="word-rush-live-transcript"
-            role="log"
-            aria-label="Live transcript"
-            aria-live="off"
-          >
-            {completed}
-            {provisional && <em> {provisional}</em>}
+          <div className="word-rush-live-strip">
+            {game && game.phase !== 'finished' && (
+              <div className="word-rush-transcript-action">{action}</div>
+            )}
+            <div
+              ref={liveTranscript}
+              className="word-rush-live-transcript"
+              role="log"
+              aria-label="Live transcript"
+              aria-live="off"
+            >
+              {completed}
+              {provisional && <em> {provisional}</em>}
+            </div>
           </div>
         </div>
         <aside className="word-rush-transcript" aria-label="Transcript">

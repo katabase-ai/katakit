@@ -177,7 +177,6 @@ const WordRushApplication = ({
   const failure = setup.error ?? service.failure ?? judge.failure;
   const connection = renderConnection(
     <section className="word-rush-connection" aria-label="Answer judging">
-      {service.connected && !failure && <p role="status">Judge connected.</p>}
       {!connect && !service.connected && <p>Configure a judging connection to play.</p>}
       {failure && <p role="alert">{failure.message}</p>}
       {judge.failure && !judge.failure.policy.terminal && !judge.failure.policy.restart && (
@@ -204,6 +203,29 @@ const WordRushApplication = ({
         action={
           renderAction ? (
             renderAction(action)
+          ) : action.label === 'End round' || action.label === 'Finishing…' ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="word-rush-mic-stop"
+              aria-label={action.label === 'End round' ? 'Stop round' : 'Finishing round'}
+              title={action.label === 'End round' ? 'Stop round' : 'Finishing round'}
+              disabled={action.disabled}
+              onClick={action.onClick}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="22"
+                height="22"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+              >
+                <rect x="9" y="2" width="6" height="12" rx="3" />
+                <path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8" />
+              </svg>
+            </Button>
           ) : (
             <div className="word-rush-round-controls">
               <Button

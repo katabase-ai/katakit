@@ -111,15 +111,25 @@ export const WordRushGalleryDemo = () => {
             renderConnection={model.renderControls}
             renderAction={action => (
               <div className="gallery-capture-controls gallery-capture-action">
-                {action.label !== 'Start round' && (
-                  <GalleryMicrophoneIndicator
-                    recording={input?.phase === 'running'}
-                    level={session?.snapshot.level ?? 0}
+                {action.label === 'End round' || action.label === 'Finishing…' ? (
+                  <button
+                    type="button"
+                    className="word-rush-mic-stop"
+                    aria-label={action.label === 'End round' ? 'Stop round' : 'Finishing round'}
+                    title={action.label === 'End round' ? 'Stop round' : 'Finishing round'}
+                    disabled={action.disabled}
+                    onClick={action.onClick}
+                  >
+                    <GalleryMicrophoneIndicator
+                      recording={input?.phase === 'running'}
+                      level={session?.snapshot.level ?? 0}
+                    />
+                  </button>
+                ) : (
+                  <GalleryCaptureControls
+                    action={{ ...action, className: 'gallery-capture-toggle' }}
                   />
                 )}
-                <GalleryCaptureControls
-                  action={{ ...action, className: 'gallery-capture-toggle' }}
-                />
                 {input?.phase === 'loading' && !action.status ? (
                   <span role="status">Downloading speech model…</span>
                 ) : (
