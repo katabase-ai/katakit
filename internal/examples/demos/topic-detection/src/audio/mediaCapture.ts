@@ -1,5 +1,23 @@
 import workletUrl from './pcm-worklet.ts?worker&url';
 
+// A controller is single-use. Set the preference before the browser opens its picker.
+const tabFocusOptions = () => {
+  const { CaptureController } = globalThis as typeof globalThis & {
+    CaptureController?: new () => {
+      setFocusBehavior: (behavior: 'focus-capturing-application') => void;
+    };
+  };
+  if (!CaptureController?.prototype.setFocusBehavior) return {};
+  try {
+    const controller = new CaptureController();
+    controller.setFocusBehavior('focus-capturing-application');
+    return { controller };
+  } catch {
+    // Partial browser support must not prevent sharing.
+    return {};
+  }
+};
+
 /** Reject on cancellation without waiting for an uncancellable browser permission dialog. */
 export const abortable = <T>(promise: Promise<T>, signal: AbortSignal): Promise<T> =>
   new Promise((resolve, reject) => {
@@ -79,14 +97,16 @@ export const prepareMediaCapture = ({
         throw new Error(
           'Tab audio sharing is unavailable here. Use desktop Chrome or Edge, or upload a clip.'
         );
-      const request = navigator.mediaDevices.getDisplayMedia({
+      const options = {
+        ...tabFocusOptions(),
         video: true,
         audio: true,
         // Browser hints, not constraints: the returned audio track is checked below.
         preferCurrentTab: false,
         selfBrowserSurface: 'exclude',
         systemAudio: 'exclude',
-      } as DisplayMediaStreamOptions);
+      } as const;
+      const request = navigator.mediaDevices.getDisplayMedia(options);
       permission = (async () => {
         const grant = await request;
         if (signal.aborted || stopping) {
