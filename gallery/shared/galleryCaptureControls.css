@@ -53,18 +53,36 @@
   border-radius: var(--radius-input, 8px);
   background: var(--color-paper-2);
 }
-.katakit-gallery .gallery-source-picker > div {
+.katakit-gallery .gallery-source-panel {
+  display: grid;
+  grid-template-columns: 38% 1fr;
+  gap: 10px;
   position: absolute;
   z-index: 10;
   top: calc(100% + 6px);
   left: 0;
   box-sizing: border-box;
-  width: min(16rem, calc(100vw - 8rem));
+  width: min(33rem, calc(100vw - 24px));
   padding: 8px;
   border: 1px solid var(--color-rule);
   border-radius: var(--radius-input, 8px);
   background: var(--color-paper);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+.katakit-gallery .gallery-source-panel > .gallery-capture-consent {
+  grid-column: 1 / -1;
+  padding: 0 8px 4px;
+}
+.katakit-gallery .gallery-source-preview {
+  padding: 14px;
+  border-radius: 7px;
+  border: 1px solid var(--color-rule);
+  background: var(--color-paper-2);
+}
+.katakit-gallery .gallery-source-preview p {
+  margin: 6px 0 0;
+  color: var(--color-muted);
+  font: 400 0.875rem/1.5 var(--font-body, system-ui, sans-serif);
 }
 .katakit-gallery .gallery-source-picker button {
   display: block;
@@ -83,9 +101,25 @@
   opacity: 0.5;
   cursor: default;
 }
-.katakit-gallery .gallery-source-picker button:hover:not(:disabled),
+.katakit-gallery .gallery-source-picker button[data-preview='true'] {
+  background: color-mix(in srgb, var(--color-accent) 17%, var(--color-paper));
+  color: var(--color-accent);
+}
 .katakit-gallery .gallery-source-picker button:focus-visible {
-  background: var(--color-paper-2);
+  outline: 2px solid var(--color-focus);
+}
+@media (max-width: 440px) {
+  .katakit-gallery .gallery-source-panel {
+    gap: 6px;
+    padding: 6px;
+  }
+  .katakit-gallery .gallery-source-preview {
+    padding: 10px;
+  }
+  .katakit-gallery .gallery-source-picker button,
+  .katakit-gallery .gallery-source-preview p {
+    font-size: 0.8125rem;
+  }
 }
 .katakit-gallery .gallery-clip-name {
   max-width: min(20rem, 100%);

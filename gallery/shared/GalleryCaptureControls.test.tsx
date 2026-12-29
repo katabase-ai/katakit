@@ -60,9 +60,17 @@ test.each([false, true])(
     fireEvent.focus(option);
     fireEvent.pointerEnter(option);
     expect(events).toEqual([]);
-    expect(document.getElementById(option.getAttribute('aria-describedby')!)?.textContent).toBe(
+    const descriptions = option
+      .getAttribute('aria-describedby')!
+      .split(' ')
+      .map(id => document.getElementById(id)?.textContent);
+    expect(descriptions[0]).toBe(
+      "Transcribe speech from another browser tab. You'll need to choose the tab and confirm “Share with audio”."
+    );
+    expect(descriptions[1]).toBe(
       automatic ? 'By continuing, you agree to our Terms of Service.' : undefined
     );
+    expect(screen.getByText(/Share with audio/, { selector: 'p' })).toBeDefined();
     fireEvent.click(option);
     expect(events).toEqual(automatic ? ['Tab audio', 'chooser'] : []);
     if (!automatic) {
@@ -110,6 +118,13 @@ test.each([false, true])(
     for (const name of ['Pause', 'Remove', 'Cancel'])
       fireEvent.click(screen.getByRole('button', { name }));
     fireEvent.click(screen.getByText('Add audio source'));
+    expect(screen.getByText(/Transcribe your voice/, { selector: 'p' })).toBeDefined();
+    const tab = screen.getByRole('button', { name: 'Tab audio' });
+    fireEvent.pointerEnter(tab);
+    expect(screen.getByText(/Share with audio/, { selector: 'p' })).toBeDefined();
+    fireEvent.keyDown(tab, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Uploaded clip' }));
+    expect(screen.getByText(/The file stays on your device/, { selector: 'p' })).toBeDefined();
     expect(events).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Uploaded clip' }));
     expect(events).toEqual(automatic ? ['Uploaded clip', 'clip:true'] : ['clip:false']);

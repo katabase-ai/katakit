@@ -33,6 +33,11 @@ const sources = {
   clip: 'Uploaded clip',
 } as const;
 type Source = keyof typeof sources;
+const descriptions: Record<Source, string> = {
+  microphone: 'Transcribe your voice or a conversation in the room using your microphone.',
+  tab: "Transcribe speech from another browser tab. You'll need to choose the tab and confirm “Share with audio”.",
+  clip: 'Choose an audio or video file from your device. It plays aloud as it’s transcribed. The file stays on your device.',
+};
 export type MultipleProps = {
   mode: 'multiple-sources';
   /** Defaults to true. Pass false to wait for each source's Start or Play action. */
@@ -100,14 +105,28 @@ const SourcePicker = ({
 }) => {
   const consent = useCaptureConsent(automatic);
   const menu = useRef<HTMLDetailsElement>(null);
+  const id = useId();
+  const [preview, setPreview] = useState<Source>(value ?? 'microphone');
   const { report } = useGalleryEvents();
   useEffect(() => {
     const dismiss = (event: Event) => {
       if (menu.current && !menu.current.contains(event.target as Node)) menu.current.open = false;
     };
+    const position = () => {
+      const picker = menu.current;
+      if (!picker?.open) return;
+      const panel = picker.querySelector<HTMLElement>('.gallery-source-panel')!;
+      const left = picker.getBoundingClientRect().left;
+      panel.style.left = `${Math.min(0, window.innerWidth - left - panel.offsetWidth - 12)}px`;
+    };
+    const picker = menu.current!;
+    picker.addEventListener('toggle', position);
+    window.addEventListener('resize', position);
     document.addEventListener('pointerdown', dismiss);
     document.addEventListener('focusin', dismiss);
     return () => {
+      picker.removeEventListener('toggle', position);
+      window.removeEventListener('resize', position);
       document.removeEventListener('pointerdown', dismiss);
       document.removeEventListener('focusin', dismiss);
     };
@@ -121,8 +140,19 @@ const SourcePicker = ({
     <details
       className="gallery-source-picker"
       ref={menu}
+      onToggle={event => {
+        if (!event.currentTarget.open) setPreview(value ?? 'microphone');
+      }}
       onKeyDown={event => {
         if (event.key === 'Escape') close();
+        if (!event.currentTarget.open || !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+        const options = Array.from(event.currentTarget.querySelectorAll('button'));
+        if (disabled || !options.length) return;
+        event.preventDefault();
+        const index = options.findIndex(option => option === event.target);
+        const next =
+          event.key === 'ArrowDown' ? index + 1 : index <= 0 ? options.length - 1 : index - 1;
+        options[next % options.length]?.focus();
       }}
     >
       <summary
@@ -131,25 +161,37 @@ const SourcePicker = ({
       >
         {value ? sources[value] : 'Add audio source'}
       </summary>
-      <div>
-        {(Object.keys(sources) as Source[]).map(source => (
-          <button
-            key={source}
-            type="button"
-            disabled={disabled}
-            aria-describedby={consent.description}
-            onClick={() => {
-              if (automatic) {
-                consent.accept(sources[source]);
-                report({ type: 'captureStartClicked' });
-              }
-              close();
-              onChoose(source);
-            }}
-          >
-            {sources[source]}
-          </button>
-        ))}
+      <div className="gallery-source-panel">
+        <div className="gallery-source-options">
+          {(Object.keys(sources) as Source[]).map(source => (
+            <button
+              key={source}
+              type="button"
+              disabled={disabled}
+              aria-describedby={[`${id}-${source}`, consent.description].filter(Boolean).join(' ')}
+              data-preview={preview === source}
+              onPointerEnter={() => setPreview(source)}
+              onFocus={() => setPreview(source)}
+              onClick={() => {
+                if (automatic) {
+                  consent.accept(sources[source]);
+                  report({ type: 'captureStartClicked' });
+                }
+                close();
+                onChoose(source);
+              }}
+            >
+              {sources[source]}
+              <span hidden id={`${id}-${source}`}>
+                {descriptions[source]}
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="gallery-source-preview" aria-hidden="true">
+          <strong>{sources[preview]}</strong>
+          <p>{descriptions[preview]}</p>
+        </div>
         {consent.notice}
       </div>
     </details>
