@@ -32,24 +32,19 @@ export const GalleryPublicSettings = ({
   return (
     <article className="gallery-public-settings" aria-labelledby="gallery-settings-title">
       <h1 id="gallery-settings-title">Settings</h1>
-      <section className="gallery-settings-speech" aria-labelledby="gallery-speech-title">
-        <h2 id="gallery-speech-title">Speech recognition</h2>
-        <GalleryTranscriptionModel />
-        <p>This choice applies to all demos in this browser. Audio stays on your device.</p>
-      </section>
       <section
         className="gallery-settings-account"
         aria-labelledby="gallery-settings-account-title"
       >
+        <h2 id="gallery-settings-account-title">Katabase</h2>
         {account?.user ? (
           <>
-            <h2 id="gallery-settings-account-title">Your Katabase account</h2>
             <p>
               Signed in as <strong>{account.user.name}</strong>.
             </p>
             <button
               type="button"
-              className="site-button"
+              className="gallery-settings-account-link"
               onClick={() =>
                 activate(account.onOpenAccount, 'Account settings aren’t available here yet.')
               }
@@ -59,16 +54,8 @@ export const GalleryPublicSettings = ({
           </>
         ) : (
           <>
-            <h2 id="gallery-settings-account-title">Take your ideas further with Katabase</h2>
-            <p>We’re building tools to understand how people use your applications.</p>
-            <p>Learn what works and improve what matters as you grow.</p>
-            <div className="gallery-settings-account-actions">
-              {account?.waitlistUrl && (
-                <a className="site-button" href={account.waitlistUrl}>
-                  Join the waitlist
-                </a>
-              )}
-            </div>
+            <p>See how people use your application.</p>
+            {account?.waitlistUrl && <a href={account.waitlistUrl}>Join the waitlist</a>}
           </>
         )}
         <p className="gallery-settings-account-notice" role="status">
@@ -82,32 +69,34 @@ export const GalleryPublicSettings = ({
       >
         <h2 id="gallery-settings-allowance-title">Usage</h2>
         {tokenUsage ? (
-          <>
-            <GalleryTokenCounter usage={tokenUsage} />
-            <p>Personal-key tokens used this session. Reloading starts a new count.</p>
-          </>
+          <GalleryTokenCounter usage={tokenUsage} presentation="settings" />
         ) : (
           <>
-            <GalleryUsageMeter percent={percent} unavailableReason={usageUnavailableReason} />
-            <p>Free usage is limited. Some demos may stop when you run out.</p>
+            <GalleryUsageMeter
+              percent={percent}
+              unavailableReason={usageUnavailableReason}
+              presentation="settings"
+            />
+            {phase === 'warning' && <p>You’re close to your free usage limit.</p>}
+            {phase === 'exhausted' && <p>You’ve reached your free usage limit.</p>}
           </>
         )}
+        {(privacyUrl || termsUrl) && (
+          <p className="gallery-settings-privacy">
+            {privacyUrl && (
+              <a href={privacyUrl} target="_blank" rel="noopener noreferrer">
+                Privacy Policy
+              </a>
+            )}
+            {termsUrl && (
+              <a href={termsUrl} target="_blank" rel="noopener noreferrer">
+                Terms of Service
+              </a>
+            )}
+          </p>
+        )}
       </section>
-      {(privacyUrl || termsUrl) && (
-        <p className="gallery-settings-privacy">
-          {privacyUrl && (
-            <a href={privacyUrl} target="_blank" rel="noopener noreferrer">
-              Privacy Policy
-            </a>
-          )}
-          {privacyUrl && termsUrl && ' and '}
-          {termsUrl && (
-            <a href={termsUrl} target="_blank" rel="noopener noreferrer">
-              Terms of Service
-            </a>
-          )}
-        </p>
-      )}
+      <GalleryTranscriptionModel heading />
     </article>
   );
 };

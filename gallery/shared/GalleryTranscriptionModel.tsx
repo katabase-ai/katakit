@@ -1,7 +1,9 @@
+import { useId } from 'react';
 import { transcriptionModels } from './galleryCapture';
 import { useGallerySpeech } from './GallerySpeechProvider';
 
-export const GalleryTranscriptionModel = () => {
+export const GalleryTranscriptionModel = ({ heading = false }: { heading?: boolean }) => {
+  const id = useId();
   const session = useGallerySpeech();
   if (!session) return null;
   const { snapshot, owner } = session;
@@ -9,10 +11,12 @@ export const GalleryTranscriptionModel = () => {
     snapshot.blocked ||
     snapshot.transitioning ||
     ['loading', 'starting', 'stopping', 'running'].includes(snapshot.input.phase);
+  const label = <label htmlFor={id}>Default transcription model</label>;
   return (
-    <label>
-      Default transcription model
+    <div className="gallery-transcription-field">
+      {heading ? <h2>{label}</h2> : label}
       <select
+        id={id}
         className="site-select"
         value={snapshot.model}
         disabled={locked}
@@ -28,6 +32,6 @@ export const GalleryTranscriptionModel = () => {
           </option>
         ))}
       </select>
-    </label>
+    </div>
   );
 };

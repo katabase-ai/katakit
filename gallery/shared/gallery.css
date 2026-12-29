@@ -303,20 +303,21 @@
   color: var(--color-accent);
   border-bottom-color: var(--color-accent);
 }
-.katakit-gallery .gallery-developer-page h1 {
+.katakit-gallery :is(.gallery-developer-page, .gallery-public-settings) h1 {
   font-size: var(--text-3xl);
 }
 .katakit-gallery .gallery-developer-page > p {
   color: var(--color-muted);
 }
-.katakit-gallery .gallery-developer-page h2 {
+.katakit-gallery :is(.gallery-developer-page, .gallery-public-settings) h2 {
   font-size: var(--text-xl);
 }
 .katakit-gallery .gallery-developer-page h3 {
   font-size: 1rem;
   margin-bottom: 0.5rem;
 }
-.katakit-gallery .gallery-operation-section {
+.katakit-gallery .gallery-operation-section,
+.katakit-gallery .gallery-public-settings > :is(section, .gallery-transcription-field) {
   margin-top: 2.5rem;
   scroll-margin-top: 1.5rem;
 }
@@ -341,7 +342,8 @@
   overflow-wrap: anywhere;
 }
 .katakit-gallery .gallery-inference-form label,
-.katakit-gallery .gallery-setup-row label {
+.katakit-gallery .gallery-setup-row label,
+.katakit-gallery .gallery-transcription-field {
   display: grid;
   gap: 0.5rem;
   min-width: 0;
@@ -351,7 +353,8 @@
   margin-bottom: 0.5rem;
 }
 .katakit-gallery .gallery-operation-section input,
-.katakit-gallery .gallery-operation-section select {
+.katakit-gallery .gallery-operation-section select,
+.katakit-gallery .gallery-transcription-field select {
   box-sizing: border-box;
   width: 100%;
   min-height: 44px;
