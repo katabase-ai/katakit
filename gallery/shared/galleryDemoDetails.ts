@@ -146,6 +146,24 @@ export const listExtractionDemoDetails = {
   }),
 } as const satisfies GalleryDemoMetadata;
 
+export const topicDetectionDemoDetails = {
+  id: 'topic-detection',
+  sourcePath: 'examples/demos/topic-detection',
+  title: 'Topic detection',
+  section: 'Meetings',
+  description:
+    'Watch a title take shape as you talk. Confirm or edit it while the transcript continues.',
+  requiredCapabilities: {
+    microphone: true,
+    localTranscription: { audio: 'device' },
+    remoteModel: { transcribedText: 'cloud' },
+  },
+  tags: ['productivity'],
+  load: async () => ({
+    default: (await import('./TopicDetectionGalleryDemo')).TopicDetectionGalleryDemo,
+  }),
+} as const satisfies GalleryDemoMetadata;
+
 /** Ordered directory for gallery hosts; the named loaders do not depend on these positions. */
 export const galleryDemoDetails = /* @__PURE__ */ [
   transcriptionDemoDetails,
@@ -155,4 +173,5 @@ export const galleryDemoDetails = /* @__PURE__ */ [
   wordRushDemoDetails,
   notesDemoDetails,
   listExtractionDemoDetails,
+  topicDetectionDemoDetails,
 ] satisfies readonly GalleryDemoMetadata[];

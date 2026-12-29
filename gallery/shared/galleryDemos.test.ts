@@ -8,6 +8,7 @@ import {
   notesDemoDetails,
   colorClashDemoDetails,
   listExtractionDemoDetails,
+  topicDetectionDemoDetails,
   wordRushDemoDetails,
 } from './galleryDemoDetails';
 import {
@@ -17,6 +18,7 @@ import {
   notesGalleryDemo,
   colorClashGalleryDemo,
   listExtractionGalleryDemo,
+  topicDetectionGalleryDemo,
   wordRushGalleryDemo,
 } from './galleryDemos';
 
@@ -39,6 +41,7 @@ test('each named loader carries its matching metadata independent of catalogue p
     [notesGalleryDemo, notesDemoDetails],
     [colorClashGalleryDemo, colorClashDemoDetails],
     [listExtractionGalleryDemo, listExtractionDemoDetails],
+    [topicDetectionGalleryDemo, topicDetectionDemoDetails],
     [wordRushGalleryDemo, wordRushDemoDetails],
   ] as const) {
     expect(entry).toMatchObject(details);

@@ -37,7 +37,7 @@ pnpm -F @katakit/gallery dev
 ```
 
 Open <http://127.0.0.1:4347>. Welcome is `/`; React demos are at `/demos/transcription`,
-`/demos/side-by-side-transcription`, `/demos/bingo`, `/demos/notes`, `/demos/list-extraction`, `/demos/color-clash`, and
+`/demos/side-by-side-transcription`, `/demos/bingo`, `/demos/notes`, `/demos/list-extraction`, `/demos/topic-detection`, `/demos/color-clash`, and
 `/demos/word-rush`. Color Clash uses local transcription
 and its Play button starts capture and a timed round; it needs no inference connection. Notes
 transcription runs locally; generating notes requires
@@ -239,11 +239,16 @@ is blocked, the mounted provider remembers it until the page reloads. Opening th
 secondary actions, and disabled buttons do not accept the notice. Hosts without this provider
 continue to show the notice on every primary action.
 
-Transcription, Side-by-side, Structured notes and List extraction use `mode="single-source"`.
+Transcription, Side-by-side, Structured notes, List extraction and Topic detection use `mode="single-source"`.
 Choose a microphone, tab or local clip, then press Start or Play. Pause before changing inputs.
 For tab audio, share a browser tab with audio enabled. Hiding the gallery stops capture.
 Clip playback resumes from its paused position. Audio stays local; each demo's existing
 text processing policy still applies. Games and Welcome keep their microphone controls.
+
+`topicDetectionGalleryDemo` uses the selected speech model and sends completed turns
+to the host's model for a short conversation title. Confirm or edit the title to hold it
+while transcription continues. Resume updates to reconsider the full conversation.
+The [standalone demo](../examples/demos/topic-detection/README.md) also supports simultaneous inputs.
 
 With `startOnSelect` or `startOnAdd`, the source option itself displays the notice and
 accepts Terms on activation, even if the browser chooser is later cancelled. Browsing options
