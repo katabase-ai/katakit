@@ -49,17 +49,21 @@ type Snapshot = {
  */
 export const createGallerySpeech = ({
   createTranscriber,
+  defaultModel = 'moonshine-small',
+  onDefaultModelChange,
   onEvent,
   getDemoId,
 }: {
   createTranscriber: (options: CaptureOptions) => GalleryTranscriber;
+  defaultModel?: TranscriptionModelId;
+  onDefaultModelChange?: (model: TranscriptionModelId) => void;
   /** Reports model load, microphone, and recording outcomes; never recognized text. */
   onEvent?: (event: GalleryEvent) => void;
   /** The demo a recording belongs to, read when it starts so a later navigation cannot relabel it. */
   getDemoId?: () => string | undefined;
 }) => {
   let snapshot: Snapshot = {
-    model: 'moonshine-small',
+    model: defaultModel,
     input: { phase: 'idle' },
     level: 0,
     transitioning: false,
@@ -239,6 +243,23 @@ export const createGallerySpeech = ({
       update({ level: 0 });
     }
   };
+  const replaceModel = async (model: TranscriptionModelId) => {
+    try {
+      await helper?.dispose();
+    } catch (error) {
+      update({ blocked: true });
+      throw error;
+    }
+    helper = undefined;
+    update({
+      model,
+      input: { phase: 'idle' },
+      level: 0,
+      error: undefined,
+      microphoneVerified: false,
+      modelDownloaded: false,
+    });
+  };
   const leave = async () => {
     const outgoing = active;
     try {
@@ -249,6 +270,9 @@ export const createGallerySpeech = ({
       outgoing?.sink.close();
       active = undefined;
       update({ attached: false, comparisonModel: undefined });
+      // Model A is an experiment scoped to the comparison visit.
+      if (!disposed && outgoing?.sink.comparison && snapshot.model !== defaultModel)
+        await replaceModel(defaultModel);
     }
   };
 
@@ -381,21 +405,11 @@ export const createGallerySpeech = ({
           return;
         }
         completeTurn();
-        try {
-          await helper?.dispose();
-        } catch (error) {
-          update({ blocked: true });
-          throw error;
+        await replaceModel(model);
+        if (!active?.sink.comparison) {
+          defaultModel = model;
+          onDefaultModelChange?.(model);
         }
-        helper = undefined;
-        update({
-          model,
-          input: { phase: 'idle' },
-          level: 0,
-          error: undefined,
-          microphoneVerified: false,
-          modelDownloaded: false,
-        });
         onEvent?.({ type: 'speechModelChanged', model, demoId: getDemoId?.() });
       }),
     dispose: () => {

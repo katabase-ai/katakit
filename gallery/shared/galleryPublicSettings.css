@@ -1,3 +1,16 @@
+.katakit-gallery .gallery-settings-speech {
+  margin-bottom: 2.5rem;
+}
+.katakit-gallery .gallery-settings-speech label {
+  display: grid;
+  gap: 0.5rem;
+  width: fit-content;
+  max-width: 100%;
+}
+.katakit-gallery .gallery-settings-speech select {
+  min-width: 0;
+  max-width: 100%;
+}
 .katakit-gallery .gallery-public-settings {
   max-width: 50rem;
 }
@@ -49,7 +62,8 @@
   display: flex;
   max-width: 24rem;
 }
-.katakit-gallery .gallery-settings-allowance > p {
+.katakit-gallery .gallery-settings-allowance > p,
+.katakit-gallery .gallery-settings-speech > p {
   margin: 0.75rem 0 0;
   color: var(--color-muted);
 }

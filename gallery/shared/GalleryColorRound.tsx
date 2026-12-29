@@ -2,8 +2,6 @@ import { useContext, useState, type ReactNode } from 'react';
 import { ColorClash } from '../../examples/demos/color-clash/src/color-clash/ColorClash';
 import { TranscriberContext } from '../../examples/demos/bingo/src/bingo/TranscriberContext';
 import { useGallerySpeech } from './GallerySpeechProvider';
-import { GalleryDemoCapture } from './GalleryDemoHeader';
-import { GalleryTranscriptionModel } from './GalleryTranscriptionModel';
 
 export const GalleryColorRound = ({
   onPlayAgain,
@@ -20,30 +18,20 @@ export const GalleryColorRound = ({
     owner,
     snapshot: { input },
   } = session;
-  const picker = (
-    <GalleryDemoCapture>
-      <GalleryTranscriptionModel stopBeforeChange={finished} />
-    </GalleryDemoCapture>
-  );
-  // Keep the score visible across model changes. An unchanged model can reuse active capture.
   if (input.phase === 'running' || finished)
     return (
-      <>
-        {picker}
-        <ColorClash
-          transcriber={transcriber}
-          onFinish={() => setFinished(true)}
-          onPlayAgain={() => {
-            onPlayAgain();
-            if (input.phase !== 'running') void owner.start();
-          }}
-          renderAction={renderAction}
-        />
-      </>
+      <ColorClash
+        transcriber={transcriber}
+        onFinish={() => setFinished(true)}
+        onPlayAgain={() => {
+          onPlayAgain();
+          if (input.phase !== 'running') void owner.start();
+        }}
+        renderAction={renderAction}
+      />
     );
   return (
     <section className="color-clash-stage">
-      {picker}
       <div className="color-clash-message">
         <h3>Color clash</h3>
         <p>Say the ink color, not the word. You have 20 seconds.</p>

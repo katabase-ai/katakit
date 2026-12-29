@@ -291,12 +291,12 @@ Mount `GallerySpeechProvider` once above the route outlet. It owns capture, reco
 and the inference-settings provider. `shared/galleryCapture.tsx` connects the demos
 to Moonshine and Vosk through `createMicrophoneStream` and `useTranscriber`.
 The gallery owns the stream and stops it if permission arrives after cancellation
-or navigation. In both developer and public views, **Transcription model** appears
-on Welcome and every demo. The choice carries across visits and matches Configure
-models. Moonshine Small Streaming is the default. Choose Tiny, Small, Medium or Vosk
-Small US English before starting, while paused or between rounds. Changing models
-completes pending words and releases the previous worker. It keeps the current demo's
-content and leaves the microphone off until the next explicit start.
+or navigation. Choose **Default transcription model** in Settings (Configure models
+in developer mode). Welcome and all demos start with that choice. The gallery saves
+the model ID in this browser when local storage is available. A missing or unknown
+ID falls back to Moonshine Small Streaming. Changing the default releases the old
+worker without downloading a model or opening the microphone. Side-by-side model
+changes last only until you leave that demo.
 
 Moonshine reports download progress. Vosk loads its SDK on demand and downloads the
 English model from `ccoreilly.github.io` without reporting byte counts. The hook's
@@ -306,8 +306,8 @@ from words it already finalized.
 
 The same footer sits at the bottom
 of the shared sidebar in both modes, outside demo navigation, and becomes a measured bottom strip on phones.
-Both modes include a round Settings button. Public Settings (`/settings`) focuses on signup/account
-access, demo allowance, and privacy. Developer Settings opens Configure models; Configuration/Grid route
+Both modes include a round Settings button. Public Settings (`/settings`) includes the default
+transcription model, account access, demo allowance, and privacy. Developer Settings opens Configure models; Configuration/Grid route
 tabs above those pages switch between the two developer views.
 The footer has no microphone status. The live audio level fills the microphone glyph beside a demo's Start button and
 Welcome's microphone glyph. Download, cancel,
