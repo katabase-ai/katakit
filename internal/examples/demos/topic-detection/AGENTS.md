@@ -73,15 +73,15 @@ page visit has its own history; reloading starts fresh. Nothing is saved across 
   signal (or that input's stop) completes its pending turn. Interim drafts stay transient and
   separately labeled in the view; they do not create a second transcript history.
   Mode switches and unmount drain inputs before closing the shared runtime. The
-  standalone multi-source view uses public `AudioCaptureControls`. Gallery integration
-  is deferred and should use a single-input lease when added.
+  standalone multi-source view uses local `MultipleAudioControls` and `SourceInstance`.
+  Gallery integration is deferred and should use a single-input lease when added.
 - `src/audio/mediaCapture.ts` owns tab tracks or a local media element, object URL, AudioContext,
   audio nodes and worklet for one capture. Preparation runs in the user gesture (before model
   downloads). Late grants are released after cancellation. Stop pauses media, disconnects input,
   flushes the worklet's final buffer, releases tracks/nodes/URL/context, then recognition drains.
   Clip resume creates a fresh graph at the retained playback position. Video frames are unused.
-- `src/audio/AudioControls.tsx` wires the public single-source widget in standalone mode.
-  Its local picker and action can be used by a future consent-aware gallery adapter.
+- `src/audio/AudioControls.tsx` composes a local picker, indicator, and action in standalone mode.
+  A future gallery adapter can provide a consent-aware action without coupling the demo to the gallery.
   The microphone-shaped level indicator works for every source.
   Clip/tab levels come from the captured PCM, using the microphone's RMS scale at roughly ten
   updates per second; pause/stop clears the level. Option activation requests browser
@@ -89,8 +89,11 @@ page visit has its own history; reloading starts fresh. Nothing is saved across 
   state; replay never reopens a file or sharing dialog.
 - `src/ui/SelectField.tsx` opens a single-choice card with a description preview. Hover
   and keyboard navigation change only the preview; activating an option delegates
-  capture and the controlled selection to the host. Escape, moving focus outside, and outside clicks dismiss the card. The widget owns its
+  capture or addition to the host. The multi-source view leaves its value null so
+  every activation adds a new instance. Escape, moving focus outside, and outside clicks dismiss the card. The widget owns its
   temporary preview and positioning listeners.
+- `src/ui/SourceInstance.tsx` owns each source's transient action card, accessible
+  statuses, and positioning; the audio owner supplies actions and keeps capture independent.
 - `src/topic/createTopicDemo.ts` owns one conversation's core runtime, transcript admission,
   source/segment deduplication, and the observable view. Ingestion and topic detection share
   core's built-in log. Its close method cancels remote work and completes
@@ -116,7 +119,8 @@ page visit has its own history; reloading starts fresh. Nothing is saved across 
 
 Gallery integration is deferred until a public snapshot can be verified against its
 published dependencies. A future gallery adapter should own the input lease and host
-credentials, service URLs, admission, and allowance. Core provides no universal runtime
+credentials, service URLs, admission, and allowance, while using the demo-local
+controls from the public snapshot. Core provides no universal runtime
 disposal API; ingestion's internal eager projections remain reachable while the runtime
 itself is retained.
 

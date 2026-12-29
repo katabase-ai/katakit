@@ -1,5 +1,4 @@
 import { useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { AudioCaptureControls } from '@katakit/react';
 import { MicrophoneIndicator } from '../ui/CaptureControls';
 import { SelectField } from '../ui/SelectField';
 import { type AudioInput, type AudioSource } from './createAudioInput';
@@ -26,8 +25,6 @@ type Props = {
   startOnSelect?: boolean;
   /** Gallery records consent when an option itself begins a new capture. */
   onStartSelection?: (label: string) => void;
-  /** Standalone host uses the public single-source widget; gallery retains its consent-aware view. */
-  publicWidget?: boolean;
 };
 
 const sources: readonly { value: AudioSource; label: string; description: string }[] = [
@@ -67,7 +64,6 @@ const Controls = ({
   renderControls,
   startOnSelect = true,
   onStartSelection,
-  publicWidget = false,
 }: Props) => {
   const state = useSyncExternalStore(
     listener => {
@@ -207,23 +203,7 @@ const Controls = ({
   }`;
   return (
     <div className={styles.controls}>
-      {publicWidget ? (
-        <AudioCaptureControls
-          mode="single-source"
-          sources={sources}
-          sourceLabel="Choose audio source"
-          value={selected}
-          startOnSelect={startOnSelect}
-          onSourceChange={changeSource}
-          active={running}
-          level={state.level}
-          buttonText={action.label}
-          status={status}
-          onToggle={action.onClick}
-          disabled={action.disabled}
-          error={actionError || error || state.input.error?.message}
-        />
-      ) : renderControls ? (
+      {renderControls ? (
         renderControls(sourceControls, button)
       ) : (
         <div className={styles.row}>
@@ -258,11 +238,9 @@ const Controls = ({
           }
         }}
       />
-      {!publicWidget && (
-        <p id={statusId} className={styles.status} role="status">
-          {status}
-        </p>
-      )}
+      <p id={statusId} className={styles.status} role="status">
+        {status}
+      </p>
       {state.source === 'clip' && state.filename && (
         <p className={styles.clipInfo}>
           {state.filename} · {time(state.position)}
@@ -270,7 +248,7 @@ const Controls = ({
           {state.finished ? ' · Complete' : ''}
         </p>
       )}
-      {!publicWidget && (state.input.error || actionError || error) && (
+      {(state.input.error || actionError || error) && (
         <p className={styles.error} role="alert">
           {actionError || error || state.input.error?.message}
         </p>

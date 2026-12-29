@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { MicrophoneIndicator } from '../microphone-indicator';
+import { MicrophoneIndicator } from '@katakit/react';
+import styles from './sourceInstance.module.css';
 
 /** Lucide glyph for a source action; supply one for actions with custom labels. */
 export type AudioCaptureActionIcon =
@@ -156,14 +157,14 @@ export const SourceInstance = <Value extends string>({
   return (
     <li
       ref={container}
-      className="source-instance"
+      className={styles.instance}
       data-source-id={instance.id}
       data-ignored={!!instance.ignored}
     >
       <button
         ref={trigger}
         type="button"
-        className="source-trigger"
+        className={styles.trigger}
         aria-label={`${instance.label}, ${instance.status}${instance.error ? ', error' : ''}, controls`}
         aria-expanded={expanded}
         aria-controls={expanded ? id : undefined}
@@ -177,7 +178,7 @@ export const SourceInstance = <Value extends string>({
           />
         </span>
         {instance.error && (
-          <span className="source-error-marker" aria-hidden="true">
+          <span className={styles.errorMarker} aria-hidden="true">
             !
           </span>
         )}
@@ -186,7 +187,7 @@ export const SourceInstance = <Value extends string>({
         <div
           ref={card}
           id={id}
-          className="source-card"
+          className={styles.card}
           role="group"
           aria-label={`${instance.label} controls`}
           data-above={above}
@@ -199,28 +200,28 @@ export const SourceInstance = <Value extends string>({
             }
           }}
         >
-          <strong className="source-card-name">{instance.label}</strong>
+          <strong className={styles.name}>{instance.label}</strong>
           <span
-            className="source-activity"
+            className={styles.activity}
             data-transcribing={transcribing}
             role="img"
             aria-label={transcribing ? 'Transcribing' : 'Not Transcribing'}
             tabIndex={0}
           >
-            <span className="source-activity-dot" aria-hidden="true" />
-            <span className="source-activity-tooltip" aria-hidden="true">
+            <span className={styles.activityDot} aria-hidden="true" />
+            <span className={styles.activityTooltip} aria-hidden="true">
               {transcribing ? 'Transcribing' : 'Not Transcribing'}
             </span>
           </span>
           {(!transcribing || instance.status !== 'Transcribing') && (
-            <span className="source-card-status">{instance.status}</span>
+            <span className={styles.status}>{instance.status}</span>
           )}
-          <div className="source-card-actions">
+          <div className={styles.actions}>
             {instance.actions.map((action, index) => (
-              <span className="source-action-wrap" key={index}>
+              <span className={styles.actionWrap} key={index}>
                 <button
                   type="button"
-                  className="source-card-action"
+                  className={styles.action}
                   aria-label={action.label}
                   data-destructive={!!action.destructive}
                   disabled={action.disabled}
@@ -238,17 +239,17 @@ export const SourceInstance = <Value extends string>({
                     }
                   />
                 </button>
-                <span className="source-action-tooltip" aria-hidden="true">
+                <span className={styles.actionTooltip} aria-hidden="true">
                   {action.label}
                 </span>
               </span>
             ))}
           </div>
-          {instance.error && <p className="source-error">{instance.error}</p>}
+          {instance.error && <p className={styles.error}>{instance.error}</p>}
         </div>
       )}
       {instance.error && (
-        <span role="alert" className="source-visually-hidden">
+        <span role="alert" className={styles.visuallyHidden}>
           {instance.label}: {instance.error}
         </span>
       )}

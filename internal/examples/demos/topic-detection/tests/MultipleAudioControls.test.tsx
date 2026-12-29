@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { MultipleAudioControls } from '../src/audio/MultipleAudioControls';
 import { createMultipleAudioInput } from '../src/audio/createMultipleAudioInput';
@@ -17,17 +17,12 @@ test('standalone multi-source picker adds independent idle tiles without a card 
   const checkbox = view.container.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
   fireEvent.click(checkbox);
   expect(checkbox.checked).toBe(false);
-  const root = view.container.querySelector('[data-katakit-audio-capture-controls]')!.shadowRoot!;
-  const shadow = root.querySelector('[data-katakit-source-picker]')!.shadowRoot!;
-  const trigger = shadow.querySelector<HTMLButtonElement>('[role="combobox"]')!;
-  const option = (label: string) =>
-    [...shadow.querySelectorAll<HTMLButtonElement>('[role="option"]')].find(
-      node => node.getAttribute('aria-label') === label
-    )!;
+  const trigger = screen.getByRole('combobox', { name: 'Add audio source' });
+  const option = (label: string) => screen.getByRole('option', { name: label });
   fireEvent.click(trigger);
   fireEvent.pointerEnter(option('Uploaded clip'));
   expect(owner.state$.value.instances).toHaveLength(0);
-  expect(shadow.querySelector('.source-action')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Play' })).toBeNull();
   const chooser = vi.spyOn(input, 'click');
   fireEvent.click(option('Uploaded clip'));
   expect(chooser).toHaveBeenCalledOnce();
@@ -37,16 +32,19 @@ test('standalone multi-source picker adds independent idle tiles without a card 
   fireEvent.click(trigger);
   fireEvent.click(option('Microphone'));
   expect(owner.state$.value.instances).toHaveLength(2);
-  expect(root.querySelectorAll('.source-instance')).toHaveLength(2);
-  const mic = root.querySelector('[data-source-id="' + owner.state$.value.instances[1]!.id + '"]')!;
-  fireEvent.click(mic.querySelector('.source-trigger')!);
-  expect(mic.querySelector('.source-card-status')?.textContent).toBe('Ready');
+  expect(view.container.querySelectorAll('[data-source-id]')).toHaveLength(2);
+  const mic = view.container.querySelector(
+    '[data-source-id="' + owner.state$.value.instances[1]!.id + '"]'
+  )!;
+  fireEvent.click(within(mic as HTMLElement).getByRole('button', { name: /Microphone.*controls/ }));
+  const card = within(mic as HTMLElement).getByRole('group', { name: /Microphone.*controls/ });
+  expect(within(card).getByText('Ready')).toBeTruthy();
   expect(
-    [...mic.querySelectorAll('.source-card-action')].map(action =>
-      action.getAttribute('aria-label')
-    )
+    within(card)
+      .getAllByRole('button')
+      .map(button => button.getAttribute('aria-label'))
   ).toEqual(['Start', 'Remove']);
-  fireEvent.click([...mic.querySelectorAll('.source-card-action')][1]!);
+  fireEvent.click(within(card).getByRole('button', { name: 'Remove' }));
   await vi.waitFor(() => expect(owner.state$.value.instances).toHaveLength(1));
   expect(owner.state$.value.instances[0]!.label).toBe('speech.wav');
   await owner.dispose();

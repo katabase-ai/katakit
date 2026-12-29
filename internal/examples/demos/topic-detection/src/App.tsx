@@ -132,12 +132,7 @@ const StandaloneTopic = ({
                 />
                 Start on selection
               </label>
-              <AudioControls
-                input={audio}
-                disabled={switching}
-                startOnSelect={startOnSelect}
-                publicWidget
-              />
+              <AudioControls input={audio} disabled={switching} startOnSelect={startOnSelect} />
             </>
           ) : (
             <MultipleAudioControls owner={multiple} disabled={switching} />

@@ -54,25 +54,21 @@ test('microphone option starts capture by default; manual mode waits for Start',
   expect(auto.input.start).toHaveBeenCalledOnce();
 });
 
-test('standalone public single-source widget retains direct activation and manual Start', async () => {
+test('standalone local picker retains passive preview and manual Start', async () => {
   const { input } = fixture();
-  const view = render(<AudioControls input={input} startOnSelect={false} publicWidget />);
-  const root = view.container.querySelector('[data-katakit-audio-capture-controls]')!.shadowRoot!;
-  const shadow = root.querySelector('[data-katakit-source-picker]')!.shadowRoot!;
-  const trigger = shadow.querySelector<HTMLButtonElement>('[role="combobox"]')!;
-  expect(root.querySelector<HTMLButtonElement>('.capture-action')?.disabled).toBe(true);
+  render(<AudioControls input={input} startOnSelect={false} />);
+  const trigger = screen.getByRole('combobox', { name: 'Choose audio source' });
+  expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
   fireEvent.click(trigger);
-  const option = [...shadow.querySelectorAll<HTMLButtonElement>('[role="option"]')].find(
-    node => node.getAttribute('aria-label') === 'Microphone'
-  )!;
+  const option = screen.getByRole('option', { name: 'Microphone' });
   fireEvent.pointerEnter(option);
   expect(input.select).not.toHaveBeenCalled();
-  expect(shadow.querySelector('.source-action')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
   fireEvent.click(option);
   await act(async () => {});
   expect(input.select).toHaveBeenCalledOnce();
   expect(input.start).not.toHaveBeenCalled();
-  fireEvent.click(root.querySelector('.capture-action')!);
+  fireEvent.click(screen.getByRole('button', { name: 'Start' }));
   await vi.waitFor(() => expect(input.start).toHaveBeenCalledOnce());
 });
 

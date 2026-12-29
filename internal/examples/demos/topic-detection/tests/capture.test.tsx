@@ -59,12 +59,10 @@ test('pause and unmount drain final callbacks into the conversation before closi
     typeof createTopicDemo
   >;
   const firstClose = vi.spyOn(first, 'close');
-  const widget = container.querySelector('[data-katakit-audio-capture-controls]')!.shadowRoot!;
-  const picker = widget.querySelector('[data-katakit-source-picker]')!.shadowRoot!;
-  fireEvent.click(picker.querySelector('[role="combobox"]')!);
-  fireEvent.click(picker.querySelector('[role="option"][aria-label="Microphone"]')!);
+  fireEvent.click(screen.getByRole('combobox', { name: 'Choose audio source' }));
+  fireEvent.click(screen.getByRole('option', { name: 'Microphone' }));
   await act(async () => {});
-  await act(async () => fireEvent.click(widget.querySelector('.capture-action')!));
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Pause' })));
   expect(input.stop).toHaveBeenCalledOnce();
   expect(firstClose).not.toHaveBeenCalled();
   act(() => callbacks.onFinal({ sourceId, id: 'final', text: 'Last words before pause.' }));
@@ -72,7 +70,7 @@ test('pause and unmount drain final callbacks into the conversation before closi
   expect(first.state$.get().completed[0]?.text).toBe('Last words before pause.');
   expect(firstClose).not.toHaveBeenCalled();
   expect(screen.getByText('Last words before pause.')).toBeTruthy();
-  await act(async () => fireEvent.click(widget.querySelector('.capture-action')!));
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Start' })));
   act(() => callbacks.onFinal({ sourceId, id: 'initial', text: 'More conversation.' }));
   act(() => capture.roots[0]!.unmount());
   expect(firstClose).not.toHaveBeenCalled();

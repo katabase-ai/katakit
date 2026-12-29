@@ -1,9 +1,11 @@
 import { useRef, useState, useSyncExternalStore } from 'react';
+import { MicrophoneIndicator } from '@katakit/react';
+import { SelectField } from '../ui/SelectField';
 import {
-  AudioCaptureControls,
+  SourceInstance,
   type AudioCaptureInstance,
   type AudioCaptureInstanceAction,
-} from '@katakit/react';
+} from '../ui/SourceInstance';
 import type { AudioSource } from './createAudioInput';
 import type { MultipleAudioInput } from './createMultipleAudioInput';
 import styles from './audio.module.css';
@@ -118,21 +120,40 @@ export const MultipleAudioControls = ({
         />
         Start on add
       </label>
-      <AudioCaptureControls
-        mode="multiple-sources"
-        sources={sources}
-        sourceLabel="Add audio source"
-        instances={instances}
-        startOnAdd={startOnAdd}
-        disabled={disabled}
-        error={state.error}
-        onAddSource={(source, { start }) => {
-          if (source === 'clip') {
-            fileStarts.current = start;
-            fileInput.current?.click(); // File chooser must open in the activation gesture.
-          } else owner.add(source, start);
-        }}
-      />
+      <div className={styles.multiControls}>
+        <ul className={styles.sourceList} aria-label="Audio sources">
+          {instances.length ? (
+            instances.map(instance => (
+              <SourceInstance key={instance.id} instance={instance} disabled={disabled} />
+            ))
+          ) : (
+            <li className={styles.emptyIndicator} role="status" aria-label="No audio sources added">
+              <span aria-hidden="true">
+                <MicrophoneIndicator active={false} />
+              </span>
+            </li>
+          )}
+        </ul>
+        <SelectField
+          label="Add audio source"
+          className={styles.select}
+          options={sources}
+          value={null}
+          startOnSelect={startOnAdd}
+          disabled={disabled}
+          onChange={(source, { start }) => {
+            if (source === 'clip') {
+              fileStarts.current = start;
+              fileInput.current?.click(); // File chooser must open in the activation gesture.
+            } else owner.add(source, start);
+          }}
+        />
+      </div>
+      {state.error && (
+        <p className={styles.error} role="alert">
+          {state.error}
+        </p>
+      )}
       <input
         ref={fileInput}
         type="file"
