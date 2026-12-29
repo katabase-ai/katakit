@@ -126,13 +126,19 @@ test('the real gallery adapter has one round action, waits for both services, an
   expect(screen.queryByRole('checkbox')).toBeNull();
   expect(screen.queryByRole('textbox')).toBeNull();
   expect(screen.getByText('Get the code')).toBeDefined();
-  expect(screen.getByText(/By continuing, you agree/)).toBeDefined();
+  const consent = screen.getByText(/By continuing, you agree/);
+  expect(consent.closest('.gallery-capture-action')).toBe(start.closest('.gallery-capture-action'));
+  expect(consent.closest('.word-rush-start-control') !== null).toBe(Boolean(inGameStart));
   expect(screen.getByRole('link', { name: 'Terms of Service' }).getAttribute('href')).toBe(
     'https://example.com/terms'
   );
   fireEvent.click(start);
   expect(screen.queryByText(/By continuing, you agree/)).toBeNull();
-  await screen.findByText('Downloading speech model… 50%');
+  const downloading = await screen.findByText('Downloading speech model… 50%');
+  expect(downloading.closest('.gallery-capture-action')).toBe(
+    start.closest('.gallery-capture-action')
+  );
+  expect(downloading.closest('.word-rush-start-control') !== null).toBe(Boolean(inGameStart));
   expect(connect).not.toHaveBeenCalled();
   expect(screen.queryByRole('timer')?.textContent ?? null).toBe(inGameStart ? null : '1:00');
   expect(screen.queryByText('Name ocean animals.')).toBeNull();

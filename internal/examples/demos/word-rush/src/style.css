@@ -222,8 +222,20 @@
   justify-content: center;
   margin-block: 0;
 }
+.word-rush .word-rush-start-control .gallery-capture-action > [role='status'] {
+  flex-basis: 100%;
+  order: 3;
+  text-align: center;
+}
 .word-rush .word-rush-start-control .gallery-capture-consent {
   padding-inline-start: 0;
+  text-align: center;
+}
+.word-rush .word-rush-start-control .standalone-capture {
+  justify-content: center;
+}
+.word-rush .word-rush-start-control .standalone-capture > [role='status'] {
+  flex-basis: 100%;
   text-align: center;
 }
 .word-rush .word-rush-round-controls .gallery-capture-action {

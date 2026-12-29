@@ -219,17 +219,19 @@ test.each([
       .getByRole('timer')
       .closest('.word-rush-game-header')
       ?.querySelector<HTMLElement>('.word-rush-time-bar > div');
-    if (developmentDemoAlias.length) expect(timeBar?.style.width).toBe('100%');
+    expect(timeBar?.style.width).toBe(developmentDemoAlias.length ? '100%' : undefined);
     expect(screen.getByRole('button', { name: 'Game settings' }).hasAttribute('disabled')).toBe(
       true
     );
     await act(async () => vi.advanceTimersByTimeAsync((seconds - 1) * 1000));
     expect(screen.getByRole('timer').textContent).toBe(developmentDemoAlias.length ? '1s' : '0:01');
-    if (developmentDemoAlias.length) expect(parseFloat(timeBar?.style.width ?? '')).toBeLessThan(4);
+    expect(developmentDemoAlias.length ? parseFloat(timeBar?.style.width ?? '') : 0).toBeLessThan(
+      4
+    );
     await act(async () => vi.advanceTimersByTimeAsync(1000));
     expect(capture.stop).toHaveBeenCalledOnce();
     expect(screen.getByRole('timer').textContent).toBe(developmentDemoAlias.length ? '0s' : '0:00');
-    if (developmentDemoAlias.length) expect(timeBar?.style.width).toBe('0%');
+    expect(timeBar?.style.width).toBe(developmentDemoAlias.length ? '0%' : undefined);
     expect(screen.getByRole('button', { name: 'Remove seal' })).toBeDefined();
     expect(session.round$.get()?.content$.get()?.phase).toBe('finished');
     await act(async () => vi.advanceTimersByTimeAsync(1400));
