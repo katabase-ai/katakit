@@ -145,7 +145,6 @@ const SourcePicker = ({
             {sources[source]}
           </button>
         ))}
-        <small>For tab audio, enable “Share tab audio”. Clips play locally.</small>
         {consent.notice}
       </div>
     </details>
