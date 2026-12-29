@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "id": "ami-es2002a",
+      "title": "AMI design meeting ES2002a",
+      "sourceUrl": "https://groups.inf.ed.ac.uk/ami/AMICorpusMirror/amicorpus/ES2002a/",
+      "credit": "AMI Meeting Corpus, recording ES2002a. CC BY 4.0.",
+      "collectionId": "ami"
+    },
+    {
+      "id": "jfk-rice-1962",
+      "title": "John F. Kennedy — Address at Rice University",
+      "sourceUrl": "https://www.jfklibrary.org/asset-viewer/archives/jfkwha-127-002",
+      "credit": "John F. Kennedy Presidential Library and Museum."
+    },
+    {
+      "id": "hillary-beijing-1995",
+      "title": "Hillary Rodham Clinton — Beijing women's conference",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/51868297",
+      "credit": "Courtesy: William J. Clinton Presidential Library."
+    }
+  ],
+  "samples": [
+    {
+      "id": "ami-design-kickoff",
+      "revision": "1",
+      "sourceId": "ami-es2002a",
+      "title": "Design-team kickoff",
+      "description": "A planned excerpt from a role-played product-design meeting. Intended for exploring topics, decisions and speaker turns; overlapping speech may make recognition harder. The exchange and its boundaries still need review.",
+      "readiness": "candidate"
+    },
+    {
+      "id": "jfk-moon",
+      "revision": "1",
+      "sourceId": "jfk-rice-1962",
+      "title": "The Moon speech",
+      "description": "A planned passage from Kennedy's Rice University address for streaming recognition and reading along. Emphatic delivery, applause and archival sound offer a contrast to meeting speech. The exact cut still needs review.",
+      "readiness": "candidate"
+    },
+    {
+      "id": "hillary-beijing",
+      "revision": "1",
+      "sourceId": "hillary-beijing-1995",
+      "title": "Women's rights are human rights",
+      "description": "A planned passage from Clinton's Beijing address for recognizing a sustained argument by a single speaker. Preparation will use the government recording OA17926 rather than the restricted CNN copy. The exact cut still needs review.",
+      "readiness": "candidate"
+    }
+  ],
+  "clips": [
+    {
+      "id": "snl-more-cowbell",
+      "title": "SNL — More Cowbell",
+      "description": "An ensemble recording-session sketch. Watch on the official channel; this is an external link, not a downloadable sample.",
+      "sourceUrl": "https://www.youtube.com/watch?v=cVsQLlk-T0s"
+    },
+    {
+      "id": "snl-matt-foley",
+      "title": "SNL — Matt Foley",
+      "description": "An energetic motivational speech with conversational reactions. Watch on the official channel.",
+      "sourceUrl": "https://www.youtube.com/watch?v=Xv2VIEY9-A8"
+    },
+    {
+      "id": "snl-debbie-downer",
+      "title": "SNL — Debbie Downer: Disney World",
+      "description": "A group conversation with interruptions and cast laughter. Watch on the official channel.",
+      "sourceUrl": "https://www.youtube.com/watch?v=TfE93xON8jk"
+    },
+    {
+      "id": "snl-close-encounter",
+      "title": "SNL — Close Encounter",
+      "description": "Contrasting accounts of an encounter, with distinct speaking styles and comic timing. Watch on the official channel.",
+      "sourceUrl": "https://www.youtube.com/watch?v=PfPdYYsEfAE"
+    },
+    {
+      "id": "friends-pivot",
+      "title": "Friends — Pivot",
+      "description": "An escalating three-person exchange while moving a couch. Watch on the official channel.",
+      "sourceUrl": "https://www.youtube.com/watch?v=UJHa8Bjjy1k"
+    },
+    {
+      "id": "friends-unagi",
+      "title": "Friends — Unagi",
+      "description": "An explanation turns into a disagreement. Watch through the official TBS channel.",
+      "sourceUrl": "https://www.youtube.com/watch?v=A2ijjjk2kEQ"
+    },
+    {
+      "id": "friends-trifle",
+      "title": "Friends — Rachel's trifle",
+      "description": "Several characters react to an unusual dessert. Watch through the official TBS channel.",
+      "sourceUrl": "https://www.youtube.com/watch?v=ky3KiiUK_D0"
+    },
+    {
+      "id": "friends-chandlers-job",
+      "title": "Friends — Chandler's job",
+      "description": "Rapid question-and-answer turns during a quiz. Watch on the official channel.",
+      "sourceUrl": "https://www.youtube.com/watch?v=fXpVEwEhamw"
+    }
+  ],
+  "collections": [
+    {
+      "id": "ami",
+      "title": "AMI Meeting Corpus",
+      "description": "About 100 hours of English meetings with audio, video and annotations, distributed under CC BY 4.0. Approximately two-thirds are role-played design meetings; the remainder are naturally occurring meetings. The planned ES2002a excerpt comes from the role-played portion.",
+      "sourceUrl": "https://groups.inf.ed.ac.uk/ami/corpus/"
+    },
+    {
+      "id": "icsi",
+      "title": "ICSI Meeting Corpus",
+      "description": "About 70 hours of naturally occurring research meetings, with audio and transcripts available through a CC BY 4.0 distribution. Useful for studying informal discussion and overlapping speech. No prepared Katakit excerpt is included in the initial launch.",
+      "sourceUrl": "https://groups.inf.ed.ac.uk/ami/icsi/"
+    },
+    {
+      "id": "alimeeting",
+      "title": "AliMeeting",
+      "description": "118.75 hours of Mandarin meeting recordings with two to four participants and transcripts, distributed under CC BY-SA 4.0. Check recognition-language support and share-alike requirements before preparing an excerpt.",
+      "sourceUrl": "https://openslr.org/119"
+    },
+    {
+      "id": "qmsum",
+      "title": "QMSum",
+      "description": "A text benchmark covering 232 meetings and 1,808 query-summary pairs. Useful for exploring questions and summaries over meeting transcripts; it is not a standalone audio collection. Consult the underlying datasets for media and reuse terms.",
+      "sourceUrl": "https://github.com/Yale-LILY/QMSum"
+    }
+  ]
+}

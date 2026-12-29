@@ -36,13 +36,27 @@ pnpm build:pkgs
 pnpm -F @katakit/gallery dev
 ```
 
-Open <http://127.0.0.1:4347>. Welcome is `/`; React demos are at `/demos/transcription`,
+Open <http://127.0.0.1:4347>. Welcome is `/`. Browse excerpts, official watch
+links and research collections at `/resources`. React demos are at `/demos/transcription`,
 `/demos/side-by-side-transcription`, `/demos/bingo`, `/demos/notes`, `/demos/list-extraction`, `/demos/color-clash`, and
 `/demos/word-rush`. Color Clash uses local transcription
 and its Play button starts capture and a timed round; it needs no inference connection. Notes
 transcription runs locally; generating notes requires
 a host-supplied model connection. Developer mode can instead use your own OpenRouter key. Extension setup pages are outside this catalogue. Direct links and unknown-demo
 responses are handled by Start. Browser-only demo modules mount after hydration, not during SSR.
+
+### Hosting Resources
+
+Supply `renderResourcesLink` to `Gallery` and mount `GalleryResources` as
+`resourcesPage` on the host's resource route. Pass the matching
+`shared/resources/catalog.generated.json` as `catalog`. The snapshot travels
+with a gallery copy. Browsing requires no recording, model or microphone.
+
+`GalleryResources` accepts optional `destinations`. Supply `compatibleDemos(sample)`
+with the IDs and titles of hosted demos that support that published media.
+`onSelect(demoId, sampleId)` navigates to the selected demo; leave consent
+and starting recognition to the destination. The microphone-only host omits
+`destinations`. Preview uses a separate media element and never selects a demo.
 
 The [Side-by-side transcription demo](../examples/demos/side-by-side-transcription/README.md) is at
 `/demos/side-by-side-transcription`. Start once to send the same microphone audio to

@@ -54,6 +54,14 @@ For catalogue fields, adapter contracts, and integration steps, follow the
 [gallery contributor guidance](https://github.com/katabase-ai/katakit/blob/main/gallery/shared/AGENTS.md)
 and [gallery README](https://github.com/katabase-ai/katakit/blob/main/gallery/README.md).
 
+## Sample resources
+
+The gallery's [sample catalogue](../resources/samples.md) is independent of
+demo registration. A host can offer discovery and preview without enabling
+recorded input. Only offer a destination when that demo can accept the
+published media. The demo still owns its Start action and consent flow.
+See [Preparing samples](samples.md) for source review and publication checks.
+
 ## Adding and verifying a demo
 
 1. Build the independently runnable demo, then register its description, requirements,

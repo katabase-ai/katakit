@@ -42,6 +42,14 @@ test('navigation follows the section order and uses directory READMEs as landing
       ],
     },
     {
+      label: 'Resources',
+      slug: 'resources',
+      children: [
+        { label: 'Sample catalogue', slug: 'resources/samples' },
+        { label: 'Using samples', slug: 'resources/using-samples' },
+      ],
+    },
+    {
       label: 'Contributing',
       slug: 'contributing',
       children: [
@@ -75,6 +83,7 @@ test('navigation follows the section order and uses directory READMEs as landing
         },
         { label: 'Example demos', slug: 'contributing/example-demos' },
         { label: 'Gallery', slug: 'contributing/gallery' },
+        { label: 'Preparing samples', slug: 'contributing/samples' },
         {
           label: 'Packaging and environments',
           slug: 'contributing/packaging-and-environments',

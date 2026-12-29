@@ -12,6 +12,7 @@ const sectionOrder = [
   'event-sourcing',
   'developer-widgets.md',
   'starters',
+  'resources',
   'contributing',
   'reference',
 ];
@@ -33,6 +34,7 @@ const contributingOrder = [
   'development',
   'example-demos.md',
   'gallery.md',
+  'samples.md',
 ];
 const clientStarters = [
   { label: 'React', slug: 'starters/react-web' },

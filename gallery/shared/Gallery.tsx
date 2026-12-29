@@ -57,6 +57,8 @@ export const Gallery = ({
   activeDemo,
   activeSection,
   renderSectionLink,
+  renderResourcesLink,
+  resourcesPage,
   renderLink,
   children,
   input,
@@ -76,6 +78,9 @@ export const Gallery = ({
   activeDemo?: (typeof galleryDemoDetails)[number];
   /** Show an overview of the host's selected demos in this section. */
   activeSection?: GalleryDemoSection;
+  /** Hosts can mount the resource browser on a dedicated route. */
+  resourcesPage?: ReactNode;
+  renderResourcesLink?: (link: { children: ReactNode; current: boolean }) => ReactNode;
   /** Hosts supply section routes; without this callback section labels remain plain text. */
   renderSectionLink?: (link: {
     section: GalleryDemoSection;
@@ -116,6 +121,8 @@ export const Gallery = ({
   account?: GalleryAccount;
 }) => {
   const navigationId = useId();
+  const isWelcome =
+    !activeDemo && !activeSection && !developerPage && !settingsPage && !resourcesPage;
   // Disclosure state belongs to this mounted gallery, not a demo runtime or its event log.
   const [collapsedSections, setCollapsedSections] = useState<readonly GalleryDemoSection[]>([]);
   const inheritedTermsUrl = useContext(GalleryTermsContext);
@@ -229,8 +236,9 @@ export const Gallery = ({
             <nav className="gallery-nav" aria-label="React demos">
               {renderLink({
                 children: 'Welcome',
-                current: !activeDemo && !activeSection && !developerPage && !settingsPage,
+                current: isWelcome,
               })}
+              {renderResourcesLink?.({ children: 'Resources', current: !!resourcesPage })}
               {galleryDemoSections.map(section => {
                 const sectionDemos = demos.filter(demo => demo.section === section);
                 if (!sectionDemos.length) return null;
@@ -302,10 +310,10 @@ export const Gallery = ({
               })}
             </nav>
           </aside>
-          <div
-            className={`gallery-content${!activeDemo && !activeSection && !developerPage && !settingsPage ? ' gallery-content--welcome' : ''}`}
-          >
-            {settingsPage ? (
+          <div className={`gallery-content${isWelcome ? ' gallery-content--welcome' : ''}`}>
+            {resourcesPage ? (
+              resourcesPage
+            ) : settingsPage ? (
               <Suspense fallback={<p role="status">Loading Settings…</p>}>
                 <PublicSettings privacyUrl={privacyUrl} termsUrl={effectiveTermsUrl} />
               </Suspense>
