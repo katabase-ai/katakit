@@ -225,6 +225,17 @@ export const createGallerySpeech = ({
     helper = current;
     return current;
   };
+  const forVisit = () => {
+    const current = getHelper();
+    if (active?.sink.comparison && snapshot.comparisonModel) {
+      if (!current.setComparison) throw new Error('This host cannot run two speech models.');
+      current.setComparison({
+        model: snapshot.comparisonModel,
+        sink: active.sink.comparison,
+      });
+    }
+    return current;
+  };
   // stop() queues behind loading in the utility. Dispose cancels a pending start immediately,
   // so navigating away during model download cannot later request microphone permission.
   const cancelLoading = () => {
@@ -331,7 +342,7 @@ export const createGallerySpeech = ({
             active.cancelled = true;
             update({ attached: false });
             wantsRecording = false;
-            if (snapshot.starting) cancelLoading();
+            cancelLoading();
           }
           return enqueue(async () => {
             if (lease.sink && active?.sink === lease.sink) await leave();
@@ -339,11 +350,12 @@ export const createGallerySpeech = ({
         },
       };
     },
-    load: () =>
+    load: (visit?: GalleryInputSink) =>
       enqueue(async () => {
         if (disposed || snapshot.blocked) return;
+        if (visit && (active?.sink !== visit || active.cancelled)) return;
         update({ error: undefined });
-        const current = getHelper();
+        const current = forVisit();
         try {
           await current.load();
         } catch (error) {
@@ -387,13 +399,14 @@ export const createGallerySpeech = ({
         if (snapshot.input.phase === 'running') return;
         update({ error: undefined });
         if (source) {
+          const previousInput = snapshot.input;
           const mediaCancelled = Promise.withResolvers<void>();
           waitingForMedia = mediaCancelled.resolve;
           update({ starting: true, input: { phase: 'starting' } });
           try {
             await Promise.race([source.ready, mediaCancelled.promise]);
           } catch (error) {
-            update({ starting: false, input: { phase: 'idle' } });
+            update({ starting: false, input: previousInput });
             await releaseMedia();
             if (error instanceof Error && error.name === 'NotAllowedError') return;
             throw error;
@@ -401,19 +414,12 @@ export const createGallerySpeech = ({
             waitingForMedia = undefined;
           }
           if (!wantsRecording || requested.cancelled || disposed || media !== source) {
-            update({ starting: false, input: { phase: 'idle' } });
+            update({ starting: false, input: previousInput });
             return;
           }
         }
         try {
-          const current = getHelper();
-          if (requested.sink.comparison && snapshot.comparisonModel) {
-            if (!current.setComparison) throw new Error('This host cannot run two speech models.');
-            current.setComparison({
-              model: snapshot.comparisonModel,
-              sink: requested.sink.comparison,
-            });
-          }
+          const current = forVisit();
           capture = { sink: requested.sink, sourceId: crypto.randomUUID() };
           update({ starting: true });
           await current.start({ sourceId: capture.sourceId, ...(source && { media: source }) });
@@ -441,7 +447,7 @@ export const createGallerySpeech = ({
       if (snapshot.starting) cancelLoading();
       return enqueue(finish);
     },
-    // Explicit cancellation also covers preload; ordinary navigation may retain a preload.
+    // Explicit cancellation also covers a download from developer settings.
     cancel: () => {
       wantsRecording = false;
       cancelLoading();

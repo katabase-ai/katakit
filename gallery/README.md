@@ -150,8 +150,10 @@ The `pnpm-workspace.yaml` build allowance for `workerd` installs the local runti
 Both dev and built responses set COOP `same-origin` and COEP `require-corp`. These apply to the
 first document, including the directory. Vite bundles the Moonshine worker and Vosk SDK
 under `dist/client/assets/`. Serve both as JavaScript and allow the Moonshine worker to load
-its SDK from jsDelivr. Models download on Download model or an explicit microphone action;
-microphone audio stays local.
+its SDK from jsDelivr. Opening a speech demo prepares the selected model, including both
+models in Side-by-side. Word rush waits for a configured judge connection. Welcome and
+List extraction wait for a microphone action. Developer settings also offers Download model.
+Only an explicit microphone action can request permission; audio stays local.
 
 ## Reuse from another host
 
@@ -294,8 +296,8 @@ status message is separate from the busy/hidden incoming content so assistive te
 Incoming content stays hidden until its lease settles. Once ready, the reservation is removed and
 the body takes its natural responsive height. Resize observers disconnect on transition/unmount.
 Only the outgoing dimensions are retained: the old component unmounts and its runtime still stops,
-drains, and closes before the incoming runtime is created. This does not preload speech models,
-start capture/inference, retain inactive demos, or change individual games.
+drains, and closes before the incoming runtime is created. Speech preparation begins after
+the lease is granted and does not delay revealing the page or start capture or inference.
 
 ## Shared input and separate demo runtimes
 

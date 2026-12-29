@@ -26,6 +26,7 @@ export const SideBySideGalleryDemo = () => {
   const session = useGallerySpeech();
   return (
     <GalleryDemo
+      preload
       create={createVisit}
       render={runtime => {
         if (!session) return null;

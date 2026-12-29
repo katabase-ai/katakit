@@ -25,6 +25,7 @@ export const createGalleryDemo = <T extends GalleryInputSink>({
     const hasHeader = useGalleryDemoHeader();
     return (
       <GalleryDemo
+        preload
         create={createRuntime}
         render={runtime => (
           <View

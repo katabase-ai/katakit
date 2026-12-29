@@ -28,6 +28,7 @@ export const ColorClashGalleryDemo = () => {
         </>
       )}
       <GalleryDemo
+        preload
         create={createGalleryMicrophoneInput}
         render={({ emitter }) => (
           <GalleryMicrophoneProvider emitter={emitter}>
