@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createGallerySpeech } from './createGallerySpeech';
-import { createGalleryCapture } from './galleryCapture';
+import { createGalleryCapture, transcriptionModels } from './galleryCapture';
 import { GalleryInferenceProvider } from './GalleryInferenceProvider';
 import { GalleryEventsContext, type GalleryEvent } from './galleryEvents';
 
@@ -17,6 +17,15 @@ type Session = {
   snapshot: ReturnType<ReturnType<typeof createGallerySpeech>['getSnapshot']>;
 };
 const GallerySpeechContext = createContext<Session | undefined>(undefined);
+const modelKey = 'katakit.gallery.transcriptionModel';
+const readDefaultModel = () => {
+  try {
+    const saved = localStorage.getItem(modelKey);
+    return transcriptionModels.find(model => model.id === saved)?.id;
+  } catch {
+    return undefined;
+  }
+};
 
 /**
  * Each mounted host gets an inert owner after hydration; no visitor state lives in a module.
@@ -53,6 +62,14 @@ export const GallerySpeechProvider = ({
   );
   useEffect(() => {
     const owner = createGallerySpeech({
+      defaultModel: readDefaultModel(),
+      onDefaultModelChange: model => {
+        try {
+          localStorage.setItem(modelKey, model);
+        } catch {
+          // The speech owner retains the choice for this visit when storage is blocked.
+        }
+      },
       createTranscriber: options => createGalleryCapture(options, renderEngine),
       onEvent: events.report,
       getDemoId: () => host.current.demoId,

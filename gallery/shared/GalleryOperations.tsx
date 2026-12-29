@@ -64,7 +64,7 @@ export const GalleryOperationSetup = () => {
             <span className="gallery-field-label">Provider</span>
             <p>Local</p>
           </div>
-          <GalleryTranscriptionModel setup />
+          <GalleryTranscriptionModel />
         </div>
         <button
           type="button"

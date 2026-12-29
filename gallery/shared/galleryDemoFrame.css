@@ -105,22 +105,6 @@
   max-width: 100%;
   margin: 0;
 }
-.katakit-gallery .gallery-transcription-model {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  max-width: 100%;
-  font: 400 0.875rem/1.5 var(--font-body, system-ui, sans-serif);
-  color: var(--color-muted);
-}
-.katakit-gallery .gallery-transcription-model select {
-  min-width: 0;
-  font: inherit;
-}
-.katakit-gallery .gallery-microphone-test .gallery-transcription-model {
-  margin-block: 16px;
-}
 .katakit-gallery .gallery-capture-action [role='status'] {
   /* Setup messages follow the action so Start stays anchored to the left edge. */
   order: 1;
@@ -137,9 +121,6 @@
 @media (min-width: 651px) and (pointer: fine) {
   .katakit-gallery .gallery-demo-header-controls .gallery-capture-toggle {
     min-width: 5rem;
-    min-height: 36px;
-  }
-  .katakit-gallery .gallery-demo-header-controls .gallery-transcription-model select {
     min-height: 36px;
   }
   .katakit-gallery .gallery-demo-header-controls .gallery-microphone-indicator {
@@ -186,22 +167,29 @@
   animation: gallery-demo-spin 800ms linear infinite;
 }
 @keyframes gallery-demo-spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .katakit-gallery .gallery-demo-spinner { animation: none; }
+  .katakit-gallery .gallery-demo-spinner {
+    animation: none;
+  }
 }
 @media (max-width: 650px) {
-  .katakit-gallery .gallery-demo-header > h1 { font-size: 28px; }
+  .katakit-gallery .gallery-demo-header > h1 {
+    font-size: 28px;
+  }
   /* A narrow header has no right column to spare: the badges follow the description instead. */
-  .katakit-gallery .gallery-demo-header { grid-template-rows: auto; }
-  .katakit-gallery .gallery-demo-header > :is(h1, p) { grid-column: 1 / -1; }
+  .katakit-gallery .gallery-demo-header {
+    grid-template-rows: auto;
+  }
+  .katakit-gallery .gallery-demo-header > :is(h1, p) {
+    grid-column: 1 / -1;
+  }
   /* The title keeps the full width; Start takes its own row under the badges. */
   .katakit-gallery .gallery-demo-header-controls {
     grid-row: 4;
-  }
-  .katakit-gallery .gallery-capture-action > .gallery-transcription-model {
-    order: 3;
   }
   .katakit-gallery .gallery-demo-header-badge {
     grid-column: 1 / -1;
