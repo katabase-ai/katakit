@@ -8,7 +8,7 @@ export type GalleryInputSink = {
   updateProvisional: CaptureOptions['onProvisional'];
   completeTurn?: () => void;
   flush?: () => void;
-  close: () => void;
+  close: () => void | Promise<void>;
   /** Optional second transcript for the same recording. The visit closes both logs. */
   comparison?: Pick<GalleryInputSink, 'ingestSegment' | 'updateProvisional' | 'completeTurn'>;
 };
@@ -299,7 +299,7 @@ export const createGallerySpeech = ({
     } finally {
       pendingTurn = undefined;
       if (outgoing?.sink.comparison) helper?.setComparison?.(undefined);
-      outgoing?.sink.close();
+      await outgoing?.sink.close();
       active = undefined;
       update({ attached: false, comparisonModel: undefined });
       // Model A is an experiment scoped to the comparison visit.

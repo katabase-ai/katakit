@@ -152,7 +152,7 @@ export const topicDetectionDemoDetails = {
   title: 'Topic detection',
   section: 'Meetings',
   description:
-    'Watch a title take shape as you talk. Confirm or edit it while the transcript continues.',
+    'Combine microphones, clips, and shared tabs in one transcript. Confirm or edit the topic as the conversation develops.',
   requiredCapabilities: {
     microphone: true,
     localTranscription: { audio: 'device' },

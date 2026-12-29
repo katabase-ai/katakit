@@ -239,16 +239,19 @@ is blocked, the mounted provider remembers it until the page reloads. Opening th
 secondary actions, and disabled buttons do not accept the notice. Hosts without this provider
 continue to show the notice on every primary action.
 
-Transcription, Side-by-side, Structured notes, List extraction and Topic detection use `mode="single-source"`.
+Transcription, Side-by-side, Structured notes and List extraction use `mode="single-source"`.
 Choose a microphone, tab or local clip, then press Start or Play. Pause before changing inputs.
 For tab audio, share a browser tab with audio enabled. Hiding the gallery stops capture.
 Clip playback resumes from its paused position. Audio stays local; each demo's existing
 text processing policy still applies. Games and Welcome keep their microphone controls.
 
-`topicDetectionGalleryDemo` uses the selected speech model and sends completed turns
+`topicDetectionGalleryDemo` uses `mode="multiple-sources"`. Add microphones, clips or tabs
+to one conversation. Turn off Start on add to prepare idle sources. Each additional source
+loads a separate recognizer using the selected speech model. Pause or remove one input
+without interrupting the others. Hiding the gallery stops all inputs. The demo sends completed turns
 to the host's model for a short conversation title. Confirm or edit the title to hold it
 while transcription continues. Resume updates to reconsider the full conversation.
-The [standalone demo](../examples/demos/topic-detection/README.md) also supports simultaneous inputs.
+The [standalone demo](../examples/demos/topic-detection/README.md) also offers single-source mode.
 
 With `startOnSelect` or `startOnAdd`, the source option itself displays the notice and
 accepts Terms on activation, even if the browser chooser is later cancelled. Browsing options

@@ -50,14 +50,16 @@ test.each(galleryDemos)(
       })
     ).toBeDefined();
     await act(() => vi.dynamicImportSettled());
-    await screen.findByRole('button', {
-      name:
-        demo.id === 'color-clash'
-          ? 'Play'
-          : demo.id === 'word-rush'
-            ? 'Start round'
-            : 'Start listening',
-    });
+    if (demo.id === 'topic-detection') await screen.findByLabelText('Add audio source');
+    else
+      await screen.findByRole('button', {
+        name:
+          demo.id === 'color-clash'
+            ? 'Play'
+            : demo.id === 'word-rush'
+              ? 'Start round'
+              : 'Start listening',
+      });
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('heading', { level: 1 })).toBe(heading);
     expect(screen.getByText(demo.description)).toBe(description);

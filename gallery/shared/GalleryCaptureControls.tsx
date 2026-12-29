@@ -33,14 +33,20 @@ const sources = {
   clip: 'Uploaded clip',
 } as const;
 type Source = keyof typeof sources;
-type MultipleProps = {
+export type MultipleProps = {
   mode: 'multiple-sources';
   startOnAdd: boolean;
+  onStartOnAddChange?: (checked: boolean) => void;
+  feedback?: ReactNode;
   disabled?: boolean;
   onAdd: (source: Source, start: boolean) => void;
   instances: readonly {
     id: string;
     label: string;
+    status?: string;
+    error?: string;
+    level?: number;
+    active?: boolean;
     actions: readonly {
       label: string;
       kind: 'start' | 'pause' | 'cancel' | 'remove';
@@ -219,10 +225,40 @@ export const GalleryCaptureControls = (
   if (props.mode === 'multiple-sources')
     return (
       <GalleryDemoCapture>
-        <div className="gallery-capture-action">
+        <div className="gallery-capture-action gallery-multiple">
+          <SourcePicker
+            automatic={props.startOnAdd}
+            disabled={!!props.disabled}
+            onChoose={source => props.onAdd(source, props.startOnAdd)}
+          />
+          {props.onStartOnAddChange && (
+            <label>
+              <input
+                type="checkbox"
+                checked={props.startOnAdd}
+                onChange={event => props.onStartOnAddChange?.(event.target.checked)}
+              />{' '}
+              Start on add
+            </label>
+          )}
+          {props.feedback}
           {props.instances.map(instance => (
-            <div role="group" aria-label={instance.label} key={instance.id}>
-              <strong>{instance.label}</strong>
+            <div
+              className="gallery-source-row"
+              role="group"
+              aria-label={instance.label}
+              key={instance.id}
+            >
+              <GalleryMicrophoneIndicator
+                size="small"
+                recording={!!instance.active}
+                source={instance.label}
+                level={instance.level ?? 0}
+              />
+              <div>
+                <strong>{instance.label}</strong>
+                <small>{instance.status}</small>
+              </div>
               {instance.actions.map(action => (
                 <CaptureButton
                   key={action.kind}
@@ -237,13 +273,9 @@ export const GalleryCaptureControls = (
                   {action.label}
                 </CaptureButton>
               ))}
+              {instance.error && <span role="alert">{instance.error}</span>}
             </div>
           ))}
-          <SourcePicker
-            automatic={props.startOnAdd}
-            disabled={!!props.disabled}
-            onChoose={source => props.onAdd(source, props.startOnAdd)}
-          />
         </div>
       </GalleryDemoCapture>
     );
