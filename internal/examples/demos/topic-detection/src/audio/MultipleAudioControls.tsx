@@ -8,28 +8,8 @@ import {
 } from '../ui/SourceInstance';
 import type { AudioSource } from './createAudioInput';
 import type { MultipleAudioInput } from './createMultipleAudioInput';
+import { sources } from './sources';
 import styles from './audio.module.css';
-
-const sources = [
-  {
-    value: 'microphone',
-    label: 'Microphone',
-    description:
-      'Add another live microphone. Starting requests browser permission; Pause stops listening without removing other sources.',
-  },
-  {
-    value: 'tab',
-    label: 'Tab audio',
-    description:
-      'Share a tab playing speech. Enable Share tab audio in the browser picker. Ignore stops transcription but keeps this tab shared; Remove ends sharing.',
-  },
-  {
-    value: 'clip',
-    label: 'Uploaded clip',
-    description:
-      'Choose a file from your device. Each clip plays and transcribes independently at playback speed; the file stays on your device.',
-  },
-] as const;
 
 export const MultipleAudioControls = ({
   owner,

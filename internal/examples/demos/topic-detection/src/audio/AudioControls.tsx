@@ -2,6 +2,7 @@ import { useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'r
 import { MicrophoneIndicator } from '../ui/CaptureControls';
 import { SelectField } from '../ui/SelectField';
 import { type AudioInput, type AudioSource } from './createAudioInput';
+import { sources } from './sources';
 import styles from './audio.module.css';
 
 export type AudioAction = {
@@ -26,27 +27,6 @@ type Props = {
   /** Gallery records consent when an option itself begins a new capture. */
   onStartSelection?: (label: string) => void;
 };
-
-const sources: readonly { value: AudioSource; label: string; description: string }[] = [
-  {
-    value: 'microphone',
-    label: 'Microphone',
-    description:
-      'Speak live through your microphone. Starting capture requests browser permission and begins transcription. Pause stops listening; Start resumes.',
-  },
-  {
-    value: 'tab',
-    label: 'Tab audio',
-    description:
-      'Share a browser tab playing speech, such as a video or livestream. Choose the tab and enable Share tab audio in the browser picker. Cancelling the picker keeps your current source.',
-  },
-  {
-    value: 'clip',
-    label: 'Uploaded clip',
-    description:
-      'Choose an audio or video file from your device. It plays aloud while transcribing at playback speed; Pause and Play continue from your position. The file stays on your device.',
-  },
-];
 
 export const AudioControls = (props: Props) => <Controls {...props} />;
 

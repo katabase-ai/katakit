@@ -72,17 +72,15 @@ test('standalone local picker retains passive preview and manual Start', async (
   await vi.waitFor(() => expect(input.start).toHaveBeenCalledOnce());
 });
 
-test('source cards explain permission, tab cancellation and local clip playback', () => {
+test('source cards explain microphone use, sharing tab audio and local clip playback', () => {
   const { input } = fixture();
   render(<AudioControls input={input} />);
   fireEvent.click(screen.getByRole('combobox', { name: 'Choose audio source' }));
   expect(
-    screen.getByText(/Starting capture requests browser permission/, { selector: 'p' })
+    screen.getByText(/Transcribe your voice or a conversation/, { selector: 'p' })
   ).toBeTruthy();
   fireEvent.pointerEnter(screen.getByRole('option', { name: 'Tab audio' }));
-  expect(
-    screen.getByText(/Cancelling the picker keeps your current source/, { selector: 'p' })
-  ).toBeTruthy();
+  expect(screen.getByText(/confirm “Share with audio”/, { selector: 'p' })).toBeTruthy();
   fireEvent.pointerEnter(screen.getByRole('option', { name: 'Uploaded clip' }));
   expect(screen.getByText(/The file stays on your device/, { selector: 'p' })).toBeTruthy();
 });
