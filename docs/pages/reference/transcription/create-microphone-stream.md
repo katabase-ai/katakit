@@ -33,3 +33,32 @@ For component-owned capture, use [`useMicrophone`](use-microphone.md). In
 React, pass a handle with `getStream` and its `sampleRate` to
 [`useTranscriber`](use-transcriber.md). The application owns permission
 prompts, capture controls, and any other audio sources.
+
+## Cancel a pending microphone request
+
+Use `createMicrophoneSession()` from `@katakit/transcription/browser` when a
+page can close or switch recordings while the permission dialog is still open.
+Create one session per capture owner. Creating it does not request permission.
+
+```ts
+import { createMicrophoneSession } from '@katakit/transcription/browser';
+
+const microphone = createMicrophoneSession();
+
+async function start() {
+  const stream = await microphone.enable();
+  if (!stream || stream !== microphone.current) return;
+  // Connect stream.getStream() and stream.sampleRate to the recognizer.
+}
+
+async function leave() {
+  await microphone.disable();
+}
+```
+
+Concurrent calls to `enable()` share a request. `opening` is true while
+waiting, and `current` holds the active stream. Permission errors reject
+`enable()`. Disabling while waiting resolves it with `undefined`. The browser
+can keep showing the prompt; a late grant is stopped without replacing a newer
+stream. For active capture, `disable()` waits for the handle to stop before
+another recording can open.
