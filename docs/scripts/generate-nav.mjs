@@ -16,6 +16,7 @@ const sectionOrder = [
   'reference',
 ];
 const conceptOrder = [
+  'anatomy-of-a-katakit-app.md',
   'runtime.md',
   'event-history.md',
   'plugins.md',
