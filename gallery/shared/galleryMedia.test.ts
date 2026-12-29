@@ -38,11 +38,55 @@ const setup = () => {
       disconnect = vi.fn();
     }
   );
-  vi.stubGlobal('navigator', { mediaDevices: { getDisplayMedia: () => grant.promise } });
+  const getDisplayMedia = vi.fn((_options: DisplayMediaStreamOptions) => grant.promise);
+  vi.stubGlobal('navigator', { mediaDevices: { getDisplayMedia } });
   vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:gallery-test');
   const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
-  return { close, grant, track, stream, port, source, revoke };
+  return { close, grant, track, stream, port, source, revoke, getDisplayMedia };
 };
+
+test('each chooser requests focus retention on its own controller before sharing', async () => {
+  const { getDisplayMedia, grant, stream } = setup();
+  class Controller {
+    focus?: string;
+    setFocusBehavior(value: string) {
+      this.focus = value;
+    }
+  }
+  vi.stubGlobal('CaptureController', Controller);
+  const controllers: Controller[] = [];
+  getDisplayMedia.mockImplementation(options => {
+    const { controller } = options as DisplayMediaStreamOptions & { controller: Controller };
+    expect(controller.focus).toBe('focus-capturing-application');
+    controllers.push(controller);
+    return grant.promise;
+  });
+  const first = prepareGalleryMedia();
+  const second = prepareGalleryMedia();
+  expect(controllers).toHaveLength(2);
+  expect(controllers[0]).not.toBe(controllers[1]);
+  grant.resolve(stream);
+  await Promise.all([first.ready, second.ready]);
+  await Promise.all([first.stop(), second.stop()]);
+});
+
+test('a rejected focus preference still opens the normal chooser once', async () => {
+  const { getDisplayMedia, grant, stream } = setup();
+  vi.stubGlobal(
+    'CaptureController',
+    class {
+      setFocusBehavior() {
+        throw new Error('Unsupported focus behavior');
+      }
+    }
+  );
+  const media = prepareGalleryMedia();
+  expect(getDisplayMedia).toHaveBeenCalledOnce();
+  expect(getDisplayMedia.mock.calls[0]![0]).not.toHaveProperty('controller');
+  grant.resolve(stream);
+  await media.ready;
+  await media.stop();
+});
 
 test('a late grant releases its tracks even after navigation', async () => {
   const { grant, track, stream, close } = setup();

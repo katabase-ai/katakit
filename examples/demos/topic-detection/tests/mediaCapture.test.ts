@@ -27,6 +27,22 @@ const fixture = () => {
     });
   return { context, getDisplayMedia, signal, create, onError };
 };
+test('tab sharing requests focus retention before opening the chooser', async () => {
+  const f = fixture();
+  class Controller {
+    focus?: string;
+    setFocusBehavior(value: string) {
+      this.focus = value;
+    }
+  }
+  vi.stubGlobal('CaptureController', Controller);
+  f.getDisplayMedia.mockRejectedValue(new DOMException('Cancelled', 'NotAllowedError'));
+  const capture = f.create();
+  const controller = f.getDisplayMedia.mock.calls[0]![0].controller;
+  expect(controller).toBeInstanceOf(Controller);
+  expect(controller.focus).toBe('focus-capturing-application');
+  await expect(capture.start(vi.fn())).rejects.toThrow('Cancelled');
+});
 test('Share tab requests the chooser synchronously; cancelling releases its audio context', async () => {
   const f = fixture();
   f.getDisplayMedia.mockRejectedValue(new DOMException('Cancelled', 'NotAllowedError'));

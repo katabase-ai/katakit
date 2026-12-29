@@ -1,6 +1,25 @@
 import type { createMicrophoneStream } from '@katakit/transcription/browser';
 
 export type GalleryStream = Awaited<ReturnType<typeof createMicrophoneStream>>;
+
+// A controller is single-use. Set the preference before the browser opens its picker.
+const tabFocusOptions = () => {
+  const { CaptureController } = globalThis as typeof globalThis & {
+    CaptureController?: new () => {
+      setFocusBehavior: (behavior: 'focus-capturing-application') => void;
+    };
+  };
+  if (!CaptureController?.prototype.setFocusBehavior) return {};
+  try {
+    const controller = new CaptureController();
+    controller.setFocusBehavior('focus-capturing-application');
+    return { controller };
+  } catch {
+    // Partial browser support must not prevent sharing.
+    return {};
+  }
+};
+
 export type GalleryMedia = {
   ready: Promise<unknown>;
   onEnded?: (error?: Error) => void;
@@ -27,12 +46,14 @@ export const prepareGalleryMedia = (clip?: { file: File; position: number }): Ga
     if (clip) return;
     if (!navigator.mediaDevices?.getDisplayMedia)
       throw new Error('Tab audio is unavailable. Try desktop Chrome or Edge.');
-    const stream = await navigator.mediaDevices.getDisplayMedia({
+    const options = {
+      ...tabFocusOptions(),
       video: true,
       audio: true,
       selfBrowserSurface: 'exclude',
       systemAudio: 'exclude',
-    } as DisplayMediaStreamOptions);
+    } as const;
+    const stream = await navigator.mediaDevices.getDisplayMedia(options);
     if (stopped) {
       stream.getTracks().forEach(track => track.stop());
       return;
