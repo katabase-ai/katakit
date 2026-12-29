@@ -30,6 +30,8 @@ type WordRushDemoProps = {
   capture: WordRushCapture;
   connect?: (input: { signal: AbortSignal }) => Promise<WordRushConnection>;
   renderAction?: (action: RoundAction) => ReactNode;
+  /** Host-only settings such as a standalone speech model picker. */
+  renderSettings?: ReactNode;
   /** A standalone host can frame the game with its own page introduction. */
   renderPage?: (game: ReactNode) => ReactNode;
   renderConnection?: (content: ReactNode) => ReactNode;
@@ -90,6 +92,7 @@ const WordRushApplication = ({
   capture,
   connect,
   renderAction,
+  renderSettings,
   renderPage,
   renderConnection = value => value,
   readiness: setup,
@@ -197,6 +200,7 @@ const WordRushApplication = ({
         locked={active || draining || !!setup.step}
         onConfigure={session.configure}
         connection={connection}
+        settingsControls={renderSettings}
         action={
           renderAction ? (
             renderAction(action)

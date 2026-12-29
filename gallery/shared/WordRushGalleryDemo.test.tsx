@@ -131,7 +131,18 @@ test.skipIf(!developmentDemoAlias.length)(
     const live = () => screen.getByRole('log', { name: 'Live transcript' });
     expect(live().textContent).toBe('');
     expect(live().getAttribute('aria-live')).toBe('off');
+    expect(screen.queryByRole('timer')).toBeNull();
+    expect(
+      screen.getByText('All categories · 1min').closest('.word-rush-game-header')
+    ).not.toBeNull();
     await start();
+    expect(screen.getByRole('timer').closest('.word-rush-game-header')).not.toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'End round' }).closest('.word-rush-game-header')
+    ).not.toBeNull();
+    expect(
+      screen.getByRole('heading', { name: 'Name ocean animals.' }).closest('.word-rush-board')
+    ).not.toBeNull();
     act(() => session.updateProvisional('maybe a seal'));
     expect(live().textContent).toBe(' maybe a seal');
     await act(async () => hear(session, 'seal and a bicycle.'));
@@ -209,9 +220,14 @@ test('Start waits for microphone and judge without consuming round time or accep
   const { session } = fixture({ capture: { start: () => mic.promise }, connect });
   await start();
   expect(connect).not.toHaveBeenCalled();
+  expect(screen.queryByRole('timer')?.textContent ?? null).toBe(
+    developmentDemoAlias.length ? null : '1:00'
+  );
   await act(async () => vi.advanceTimersByTimeAsync(120000));
   expect(session.round$.get()).toBeNull();
-  expect(screen.getByRole('timer').textContent).toBe('1:00');
+  expect(screen.queryByRole('timer')?.textContent ?? null).toBe(
+    developmentDemoAlias.length ? null : '1:00'
+  );
   await act(async () => mic.resolve(true));
   expect(screen.getByText('Connecting judge…')).toBeDefined();
   act(() => hear(session));

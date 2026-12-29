@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useObservableLatest } from '@katakit/react';
 import { of } from 'rxjs';
 import { Button } from '../ui/controls';
-import { WordRushSettings } from '../WordRushSettings';
+import { WordRushSettings, roundSettingsLabel } from '../WordRushSettings';
 import type { WordRushRound } from './round';
 import type { RoundContent, RoundSettings } from './plugin';
 import type {
@@ -24,6 +24,7 @@ export const WordRushView = ({
   onConfigure,
   action,
   connection,
+  settingsControls,
 }: {
   round: WordRushRound | null;
   settings: RoundSettings;
@@ -31,6 +32,7 @@ export const WordRushView = ({
   onConfigure: (settings: RoundSettings) => void;
   action: ReactNode;
   connection: ReactNode;
+  settingsControls?: ReactNode;
 }) => {
   const game = useObservableLatest(round?.content$ ?? emptyContent$);
   const judge = useObservableLatest(round?.judge$ ?? idleJudge$);
@@ -59,34 +61,42 @@ export const WordRushView = ({
         <div className="word-rush-game">
           <div className="word-rush-game-header">
             {game && <div className="word-rush-round-controls">{action}</div>}
+            {!game && (
+              <span className="word-rush-settings-summary">
+                {roundSettingsLabel(settings.category, settings.seconds)}
+              </span>
+            )}
+            <div className="word-rush-round-bar">
+              {game && (
+                <>
+                  <Countdown game={game} seconds={settings.seconds} />
+                  <div className="word-rush-score">
+                    <strong>{notes.length}</strong>
+                    <span>{notes.length === 1 ? 'answer' : 'answers'}</span>
+                  </div>
+                </>
+              )}
+            </div>
             <WordRushSettings
               category={settings.category}
               seconds={settings.seconds}
               disabled={locked}
               onApply={(category, seconds) => onConfigure({ category, seconds })}
-            />
-          </div>
-          <div className="word-rush-hud">
-            <div className="word-rush-challenge-copy">
-              <h2 id="word-rush-prompt">{game?.challenge.prompt ?? 'Ready when you are.'}</h2>
-              <p>{game?.challenge.judgingRule ?? 'Start round to reveal the challenge.'}</p>
-            </div>
-            <div className="word-rush-round-bar">
-              <Countdown game={game} seconds={settings.seconds} />
-              <div className="word-rush-score">
-                <strong>{notes.length}</strong>
-                <span>{notes.length === 1 ? 'answer' : 'answers'}</span>
-              </div>
-            </div>
-            <p className="word-rush-feedback" role="status" aria-live="polite">
-              {feedback}
-            </p>
+            >
+              {settingsControls}
+            </WordRushSettings>
           </div>
           <div className="word-rush-play-area">
-            <div className="word-rush-board-heading">
-              <h2>The shared board</h2>
-            </div>
             <div className="word-rush-board" aria-label="Collected answers">
+              <h2 id="word-rush-prompt">{game?.challenge.prompt ?? 'Ready when you are.'}</h2>
+              <p className="word-rush-rule">
+                {game?.challenge.judgingRule ?? 'Start round to reveal the challenge.'}
+              </p>
+              {feedback && (
+                <p className="word-rush-feedback" role="status" aria-live="polite">
+                  {feedback}
+                </p>
+              )}
               {!notes.length && (
                 <div className="word-rush-empty">
                   {!game && <div className="word-rush-start-control">{action}</div>}

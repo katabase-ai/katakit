@@ -50,8 +50,9 @@ draining and the view. The game lives in `src/word-rush/`:
 - `events.ts` defines typed game facts. `plugin.ts` chooses the challenge, projects the board,
   runs single-flight extraction/judging and owns expiry. Its `[START]` returns request/timer cleanup.
 - `WordRushView.tsx` subscribes directly to game and input projections; it shows the setup
-  action on the empty board, round controls and settings above the HUD, a compact live transcript
-  below the board, and the detailed transcript beside or below the game. `Countdown.tsx` owns
+  action on the empty board, round controls, clock, score and settings in one toolbar, the
+  challenge and feedback in the centered playfield, a compact live transcript below the board,
+  and the detailed transcript beside or below the game. `Countdown.tsx` owns
   only the 200ms display clock. Neither mirrors game content in a writable snapshot.
 
 `src/wordRushModel.ts` owns the extraction/judging contract; `src/challenges.json` holds 200
@@ -59,8 +60,9 @@ stable challenges across 20 categories and `src/challenges.ts` selects them. Gen
 selects and their CSS live in `src/ui/`; feature styles stay in `src/style.css`, while
 the standalone page loads `src/standalone.css` for its global defaults.
 The standalone page header and passive microphone indicator are local presentation files;
-`App.tsx` uses `renderPage` for the introduction and `renderAction` for capture and model
-controls inside the game frame. The game still owns setup and timing. Gallery hosts
+`App.tsx` uses `renderPage` for the introduction, `renderAction` for capture, and
+`renderSettings` for the standalone transcription model picker inside the settings dialog.
+The game still owns setup and timing. Gallery hosts
 use `renderAction` for the same in-game control, routed through `GalleryCaptureControls`
 for the Terms notice.
 Behavior tests live in `tests/`. Keep model transport/admission in the host and gallery-only

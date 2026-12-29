@@ -82,7 +82,15 @@ test('cancelling standalone microphone permission leaves the timer untouched and
   await screen.findByRole('button', { name: 'Start round' });
   await act(async () => permission.resolve());
   expect(disable).toHaveBeenCalledOnce();
-  expect(screen.getByRole('timer').textContent).toBe('1:00');
+  expect(screen.queryByRole('timer')?.textContent ?? null).toBe(inGameStart ? null : '1:00');
+  let modelPicker: HTMLElement | null = null;
+  if (inGameStart) {
+    fireEvent.click(screen.getByRole('button', { name: 'Game settings' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Game settings' }));
+    modelPicker = dialog.queryByLabelText('Transcription model');
+    fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
+  }
+  expect(modelPicker !== null).toBe(Boolean(inGameStart));
   act(() => session.emitter.emit('segment', { text: 'seal', startMs: 0, endMs: 350 }));
   fireEvent.click(start());
   const end = await screen.findByRole('button', { name: 'End round' });

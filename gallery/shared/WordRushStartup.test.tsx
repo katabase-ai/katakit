@@ -129,7 +129,7 @@ test('the real gallery adapter has one round action, waits for both services, an
   expect(screen.queryByText(/By continuing, you agree/)).toBeNull();
   await screen.findByText('Downloading speech model… 50%');
   expect(connect).not.toHaveBeenCalled();
-  expect(screen.getByRole('timer').textContent).toBe('1:00');
+  expect(screen.queryByRole('timer')?.textContent ?? null).toBe(inGameStart ? null : '1:00');
   expect(screen.queryByText('Name ocean animals.')).toBeNull();
   await act(async () => {
     mic.ready.resolve();
@@ -138,7 +138,7 @@ test('the real gallery adapter has one round action, waits for both services, an
   expect(screen.getByText('Connecting judge…')).toBeDefined();
   act(() => mic.final());
   expect(request).not.toHaveBeenCalled();
-  expect(screen.getByRole('timer').textContent).toBe('1:00');
+  expect(screen.queryByRole('timer')?.textContent ?? null).toBe(inGameStart ? null : '1:00');
   expect(screen.queryByText('Name ocean animals.')).toBeNull();
   await act(async () => {
     admission.resolve({
@@ -184,7 +184,9 @@ test('the gallery requires a model connection and has no alternative input or ju
   expect(screen.queryByRole('textbox')).toBeNull();
   expect(screen.queryByRole('checkbox')).toBeNull();
   expect(screen.queryByText(/Sample practice|typed answers|sample answers count/)).toBeNull();
-  expect(screen.getByRole('timer').textContent).toBe('1:00');
+  expect(screen.queryByRole('timer')?.textContent ?? null).toBe(
+    developmentDemoAlias.length ? null : '1:00'
+  );
   expect(screen.getByRole('heading', { name: 'Ready when you are.' })).toBeDefined();
   view.unmount();
   await act(async () => {});
@@ -216,7 +218,9 @@ test('a chat-only host cannot reveal a challenge or spend round time without a J
     expect.stringContaining('does not provide a Jev judge')
   );
   expect(screen.queryByText('Name ocean animals.')).toBeNull();
-  expect(screen.getByRole('timer').textContent).toBe('1:00');
+  expect(screen.queryByRole('timer')?.textContent ?? null).toBe(
+    developmentDemoAlias.length ? null : '1:00'
+  );
   expect(mic.stop).toHaveBeenCalledOnce();
   view.unmount();
   await act(async () => {});

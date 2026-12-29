@@ -69,6 +69,17 @@ const StandaloneGame = ({
         stop: () => setCaptureRequested(false),
       }}
       connect={connect}
+      renderSettings={
+        <TranscriptionModelPicker
+          model={model}
+          disabled={captureRequested || microphone.enabled}
+          onChange={next => {
+            session.completeTurn();
+            setSpeechError('');
+            setModel(next);
+          }}
+        />
+      }
       renderAction={action => (
         <div className="standalone-round-controls">
           <div className="standalone-capture">
@@ -84,15 +95,6 @@ const StandaloneGame = ({
             {action.status && <span role="status">{action.status}</span>}
             <ModelStatus state={transcriber.state} />
           </div>
-          <TranscriptionModelPicker
-            model={model}
-            disabled={captureRequested || microphone.enabled}
-            onChange={next => {
-              session.completeTurn();
-              setSpeechError('');
-              setModel(next);
-            }}
-          />
         </div>
       )}
       renderPage={game => (
