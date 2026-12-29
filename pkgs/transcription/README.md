@@ -15,10 +15,12 @@
 
 Call `const session = adapter.create()`, subscribe to `session.emitter`, then call `const started = await session.start(controller.signal)` before sending mono `Float32Array` samples with `await started.addAudioChunk(samples, sampleRate)`. Abort the controller to cancel the session.
 
-Moonshine and Vosk emit `turnEnd` after 1400 ms without another final `segment`. Set `turnSilenceMs` on either adapter to change the delay. With transcript ingestion, connect `session.emitter.on('turnEnd', input.completeTurn)` alongside your segment listener.
+At the end of a recording, await the last write and `await started.finish?.()` while listeners are attached. Moonshine and Vosk deliver remaining speech and finish the pending turn. The next write starts a fresh recording with the loaded model. Aborting instead can discard unfinished words.
+
+During recording, Moonshine and Vosk emit `turnEnd` after 1400 ms without another final `segment`. Set `turnSilenceMs` on either adapter to change the delay. With transcript ingestion, connect `session.emitter.on('turnEnd', input.completeTurn)` alongside your segment listener.
 
 ## React
 
-`useTranscriber` starts recognition setup on mount. Pass the object returned by `useMicrophone()` as `input` and `microphone.sampleRate` as `sampleRate`. The hook returns `{ emitter, state }`. Use `state.status === 'active'` for recognizer readiness, `microphone.enabled` for capture, and `useTranscriberListeners` for transcript events.
+`useTranscriber` starts recognition setup on mount. Pass the object returned by `useMicrophone()` as `input` and `microphone.sampleRate` as `sampleRate`. The hook returns `{ emitter, state, finish }`. Use `state.status === 'active'` for recognizer readiness, `microphone.enabled` for capture, and `useTranscriberListeners` for transcript events. For a finite PCM source, close the producer and await `finish?.()` before detaching its reader.
 
 See the [transcription reference](../../docs/pages/reference/transcription.md) for the browser requirements, lifecycle, and events.

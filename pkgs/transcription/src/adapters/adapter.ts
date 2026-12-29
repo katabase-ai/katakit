@@ -46,6 +46,10 @@ export type TranscriberEvents = LoadingEvent & Record<EventType, unknown>;
 
 export type StartedTranscriberAdapter = {
   addAudioChunk: (chunk: Float32Array, sampleRate: number) => void | Promise<void>;
+  /** After the last write, deliver remaining segments and end the current turn.
+   * Await before writing a new recording. The loaded model lives until abort.
+   * Optional for third-party adapters without graceful finalization. */
+  finish?: () => Promise<void>;
 };
 
 /** Recognizer that consumes mono PCM frames at the supplied sample rate. */

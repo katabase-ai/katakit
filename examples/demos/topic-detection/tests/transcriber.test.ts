@@ -44,7 +44,27 @@ afterEach(() => {
   mocks.microphone.mockReset();
 });
 
-test('stop keeps final callbacks attached until the recognizer drains and creates a fresh session', async () => {
+test('native finish delivers the last words before stop and reuses the loaded model', async () => {
+  const onFinal = vi.fn();
+  const input = createBrowserTranscriber({ onFinal });
+  const adapter = mocks.adapters[0]!;
+  const finish = vi.fn(async () => {
+    adapter.handlers.get('segment')?.({ text: 'tail', startMs: 1, endMs: 3 });
+  });
+  adapter.start.mockResolvedValue({ addAudioChunk: adapter.addAudioChunk, finish });
+  for (const sourceId of ['one', 'two']) {
+    await input.start({ sourceId });
+    input.write(new Float32Array([0.1]), 16_000);
+    await input.stop();
+    expect(onFinal).toHaveBeenLastCalledWith(expect.objectContaining({ sourceId, text: 'tail' }));
+  }
+  expect(adapter.start).toHaveBeenCalledOnce();
+  expect(adapter.addAudioChunk).toHaveBeenCalledTimes(2);
+  expect(finish).toHaveBeenCalledTimes(2);
+  await input.dispose();
+});
+
+test('legacy stop keeps final callbacks attached until the recognizer drains and creates a fresh session', async () => {
   const onFinal = vi.fn();
   const onTurnEnd = vi.fn();
   const onStop = vi.fn();
@@ -52,7 +72,7 @@ test('stop keeps final callbacks attached until the recognizer drains and create
   await input.start({ sourceId: 'clip-1' });
   const first = mocks.adapters[0]!;
   const drain = deferred<void>();
-  first.addAudioChunk.mockImplementation(async () => {
+  first.addAudioChunk.mockImplementationOnce(async () => {
     await drain.promise;
     first.handlers.get('segment')?.({ text: 'tail', startMs: 1, endMs: 3 });
     first.handlers.get('turnEnd')?.(undefined);
@@ -63,6 +83,8 @@ test('stop keeps final callbacks attached until the recognizer drains and create
   expect(first.signal?.aborted).toBe(false);
   drain.resolve();
   await stopping;
+  expect(first.addAudioChunk).toHaveBeenCalledOnce();
+  expect(onFinal).toHaveBeenCalledOnce();
   expect(onFinal).toHaveBeenCalledWith(
     expect.objectContaining({ sourceId: 'clip-1', text: 'tail', startMs: 1, endMs: 3 })
   );

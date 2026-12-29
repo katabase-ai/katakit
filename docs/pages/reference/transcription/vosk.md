@@ -20,8 +20,9 @@ async function transcribe(chunks: Iterable<Float32Array>, sampleRate: number) {
     for (const samples of chunks) {
       await started.addAudioChunk(samples, sampleRate);
     }
+    await started.finish?.();
   } finally {
-    controller.abort(); // Unfinished speech may be lost.
+    controller.abort();
   }
 }
 ```
@@ -29,7 +30,9 @@ async function transcribe(chunks: Iterable<Float32Array>, sampleRate: number) {
 `VoskEvents` includes `provisionalSegment`, `segment`, `turnEnd`, and `error`.
 Words in one result share a [turn deadline](transcriber-adapter.md#turn-boundaries). A final
 `segment` carries one word's `text`, `startMs`, and `endMs` on the input audio
-clock. Keep the sample rate constant within a session; a mismatch is rejected.
+clock. Keep the sample rate constant within a recording; a mismatch is rejected.
+`finish()` waits for queued results and the recognizer's final result, then
+releases that recognizer while retaining the model.
 Await `start` for readiness and handle rejected calls as well as `error`
 events. In React, pass `adapter: vosk()` to
 [`useTranscriber`](use-transcriber.md); unmounting aborts the session.

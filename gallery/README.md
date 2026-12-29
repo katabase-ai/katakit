@@ -249,6 +249,11 @@ For tab audio, share a browser tab with audio enabled. Hiding the gallery stops 
 Clip playback resumes from its paused position. Audio stays local; each demo's existing
 text processing policy still applies. Games and Welcome keep their microphone controls.
 
+On stop, the gallery closes the audio source and awaits each active recognizer's
+`finish()` before detaching the outgoing transcript. The model stays loaded.
+With transcription 0.3.0, `finish()` is unavailable: the gallery discards the
+clip or tab worker to prevent carryover, and unfinished words may be lost.
+
 `topicDetectionGalleryDemo` uses `mode="multiple-sources"`. Add microphones, clips or tabs
 to one conversation. Sources start by default. Pass `startOnAdd={false}` to
 `GalleryCaptureControls` to prepare idle sources. Each additional source

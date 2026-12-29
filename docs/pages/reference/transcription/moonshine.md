@@ -19,6 +19,7 @@ async function transcribe(chunks: Iterable<Float32Array>, sampleRate: number) {
     for (const samples of chunks) {
       await started.addAudioChunk(samples, sampleRate);
     }
+    await started.finish?.();
   } finally {
     controller.abort();
   }
@@ -27,8 +28,10 @@ async function transcribe(chunks: Iterable<Float32Array>, sampleRate: number) {
 
 `chunks` and `sampleRate` come from the application's PCM source. Awaiting
 `addAudioChunk` confirms submission, not completion of a transcript line.
-Aborting can discard unfinished speech; handle rejections from `start` and
-audio submission as well as emitted errors. Download progress can reach 100%
+`finish()` stops the current SDK stream and delivers its final line before
+closing the stream. The worker retains the model for the next recording.
+Aborting can discard unfinished speech; handle rejections from `start`, `finish`
+and audio submission as well as emitted errors. Download progress can reach 100%
 before the model is ready, and startup may succeed without a progress event.
 
 The adapter's emitter reports `loading` with `loaded` and `total` byte counts;

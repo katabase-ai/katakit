@@ -80,6 +80,11 @@ export const vosk = ({
       let recognizerSampleRate: number | undefined;
       let recognizer: Vosk.KaldiRecognizer | undefined;
       let previousProvisionalText: string | undefined;
+      // vosk-browser replies to each audioChunk with one partial or result.
+      // retrieveFinalResult uses the same result event, even for an empty tail.
+      let pendingChunks = 0;
+      let failure: Error | undefined;
+      let finishing: ReturnType<typeof Promise.withResolvers<void>> | undefined;
 
       if (signal.aborted) {
         model.terminate();
@@ -89,6 +94,7 @@ export const vosk = ({
       const turnTimer = createTurnEndTimer(silenceMs, () => emitter.emit('turnEnd'));
       signal.addEventListener('abort', () => {
         turnTimer.cancel();
+        finishing?.reject(signal.reason);
         recognizer?.remove();
         model.terminate();
       });
@@ -114,17 +120,24 @@ export const vosk = ({
           }
 
           previousProvisionalText = undefined;
-
+          const final = pendingChunks === 0 ? finishing : undefined;
+          if (pendingChunks) pendingChunks--;
           const words = message.result.result;
-          if (!words?.length) return;
-          turnTimer.reset();
-          for (const word of words) {
+          if (words?.length) turnTimer.reset();
+          for (const word of words ?? []) {
             if (signal.aborted) break;
             emitter.emit('segment', {
               text: word.word,
               startMs: word.start * 1000,
               endMs: word.end * 1000,
             });
+          }
+          if (final && !signal.aborted) {
+            recognizer?.remove();
+            recognizer = undefined;
+            turnTimer.finish();
+            finishing = undefined;
+            final.resolve();
           }
         });
 
@@ -135,6 +148,7 @@ export const vosk = ({
             throw new Error('This should not happen');
           }
 
+          if (pendingChunks) pendingChunks--;
           if (previousProvisionalText !== message.result.partial) {
             previousProvisionalText = message.result.partial;
             emitter.emit('provisionalSegment', {
@@ -150,7 +164,9 @@ export const vosk = ({
             throw new Error('This should not happen');
           }
 
-          emitter.emit('error', { error: new Error(message.error) });
+          failure = new Error(message.error);
+          finishing?.reject(failure);
+          emitter.emit('error', { error: failure });
         });
 
         return recognizer;
@@ -158,12 +174,23 @@ export const vosk = ({
 
       const addAudioChunk = (chunk: Float32Array, sampleRate: number) => {
         signal.throwIfAborted();
-
+        if (failure) throw failure;
+        if (finishing) throw new Error('Await finish before starting another recording');
         const recognizer = getOrCreateRecognizer(sampleRate);
         recognizer.acceptWaveformFloat(chunk, sampleRate);
+        pendingChunks++;
       };
 
-      return { addAudioChunk };
+      const finish = () => {
+        signal.throwIfAborted();
+        if (failure) return Promise.reject(failure);
+        if (finishing) return finishing.promise;
+        if (!recognizer) return Promise.resolve();
+        recognizer.retrieveFinalResult();
+        finishing = Promise.withResolvers<void>();
+        return finishing.promise;
+      };
+      return { addAudioChunk, finish };
     };
 
     return { emitter, start };

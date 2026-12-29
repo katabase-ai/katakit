@@ -18,8 +18,7 @@ vi.mock('comlink', async original => ({
 
 afterEach(() => vi.unstubAllGlobals());
 
-// Pending: the worker currently supports cancellation but has no stop command to flush a final line.
-it.skip('loads the selected model, forwards PCM, and emits the final timed segment on stop', async () => {
+it('finishes each recording on its own stream while retaining the loaded model', async () => {
   const postMessage = vi.fn<(response: MoonshineWorkerMessage) => void>();
   vi.stubGlobal('self', { postMessage });
   await import('./moonshine.worker');
@@ -27,18 +26,21 @@ it.skip('loads the selected model, forwards PCM, and emits the final timed segme
   const model = {
     start: vi.fn(),
     addAudio: vi.fn(),
+    transcribe: vi.fn(),
     addListener: vi.fn<(listener: TranscriptEventListener) => void>(),
     stop: vi.fn(),
     close: vi.fn(),
   };
-  load.mockResolvedValue(model);
-  const started = await api.load(5);
+  const createStream = vi.fn(() => model);
+  load.mockResolvedValue({ createStream });
+  await api.load(5);
   expect(load).toHaveBeenCalledWith(expect.objectContaining({ language: 'en', modelArch: 5 }));
-  expect(model.start).toHaveBeenCalledOnce();
   load.mock.calls[0]![0].onProgress(3, 10);
 
   const chunk = new Float32Array([0.25, -0.5]);
-  started.addAudioChunk(chunk, 48_000);
+  api.addAudioChunk(chunk, 48_000);
+  expect(model.start).toHaveBeenCalledOnce();
+  expect(model.transcribe).toHaveBeenCalledOnce();
   expect(model.addAudio).toHaveBeenCalledWith(chunk, 48_000);
 
   const listener = model.addListener.mock.calls[0]![0];
@@ -52,14 +54,13 @@ it.skip('loads the selected model, forwards PCM, and emits the final timed segme
   listener.onError?.({ error });
   expect(postMessage).toHaveBeenLastCalledWith({ workerMessage: true, type: 'error', error });
 
-  // Cancellation during loading must not replace graceful shutdown after audio.
-  const owner = 'stop' in started ? started : api;
-  if (!('stop' in owner) || typeof owner.stop !== 'function') {
-    throw new Error('No worker stop command to flush the final segment and close the model');
-  }
-  await owner.stop();
+  api.finish();
+  api.finish();
   expect(model.stop).toHaveBeenCalledOnce();
   expect(model.close).toHaveBeenCalledAfter(model.stop);
+  api.addAudioChunk(chunk, 16_000);
+  expect(createStream).toHaveBeenCalledTimes(2);
+  expect(load).toHaveBeenCalledOnce();
   expect(postMessage.mock.calls.map(([message]) => message)).toEqual([
     { workerMessage: true, type: 'loading', loaded: 3, total: 10 },
     { workerMessage: true, type: 'provisionalSegment', text: 'Hi' },
