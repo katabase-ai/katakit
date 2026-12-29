@@ -9,37 +9,94 @@ import { afterEach, expect, test } from 'vitest';
 import { createTranscriptionDemo } from '../src/transcription/createTranscriptionDemo';
 import { TranscriptView } from '../src/transcription/TranscriptView';
 
+const transcript = (container: HTMLElement) =>
+  container.querySelector('[data-katakit-transcript-turns]')!.shadowRoot!;
+const rowWith = (container: HTMLElement, text: string) =>
+  [...transcript(container).querySelectorAll('article')].find(row =>
+    row.textContent?.includes(text)
+  );
+
 afterEach(cleanup);
 
 test('the demo view follows its runtime through updates, remount and replacement', () => {
   const first = createTranscriptionDemo();
   first.ingestSegment({ id: 'one', sourceId: 'first', text: 'First visit' });
-  first.flush();
+  first.completeTurn();
   const view = render(
     <StrictMode>
       <TranscriptView runtime={first} />
     </StrictMode>
   );
-  expect(view.getByText('First visit')).toBeTruthy();
+  expect(rowWith(view.container, 'First visit')).toBeTruthy();
   act(() => first.updateProvisional('Draft'));
-  expect(view.getByText('Draft')).toBeTruthy();
+  expect(rowWith(view.container, 'Draft')).toBeTruthy();
   view.unmount();
 
   const replay = createTranscriptionDemo({ initialEvents: first.events$.getAll() });
   const remount = render(<TranscriptView runtime={replay} />);
-  expect(remount.getByText('First visit')).toBeTruthy();
-  expect(remount.getByText('Draft')).toBeTruthy();
+  expect(rowWith(remount.container, 'First visit')).toBeTruthy();
+  expect(rowWith(remount.container, 'Draft')).toBeTruthy();
   const next = createTranscriptionDemo();
   remount.rerender(<TranscriptView runtime={next} />);
-  expect(remount.queryByText('First visit')).toBeNull();
+  expect(rowWith(remount.container, 'First visit')).toBeUndefined();
   act(() => replay.updateProvisional('Old visit'));
-  expect(remount.queryByText('Old visit')).toBeNull();
+  expect(rowWith(remount.container, 'Old visit')).toBeUndefined();
   act(() => next.ingestSegment({ id: 'one', sourceId: 'next', text: 'Next visit' }));
-  expect(remount.getByText('Next visit')).toBeTruthy();
+  expect(rowWith(remount.container, 'Next visit')).toBeTruthy();
   remount.unmount();
   first.close();
   replay.close();
   next.close();
+});
+
+test('provisional, pending, completed and replayed turns keep their row treatment', () => {
+  const demo = createTranscriptionDemo();
+  const view = render(<TranscriptView runtime={demo} />);
+  expect(transcript(view.container).textContent).toContain(
+    'Start listening to see your transcript.'
+  );
+
+  act(() => demo.updateProvisional('Draft words'));
+  expect(rowWith(view.container, 'Draft words')?.getAttribute('data-state')).toBe('provisional');
+  expect(view.queryByText('Listening')).toBeNull();
+
+  act(() => demo.ingestSegment({ id: 'one', sourceId: 'mic', text: 'Final words', startMs: 2000 }));
+  const pending = rowWith(view.container, 'Final words')!;
+  expect(pending.getAttribute('data-state')).toBe('current');
+  expect(pending.textContent).toBe('0100:02Final words');
+  expect(view.queryByText('Turn in progress')).toBeNull();
+  const savedPending = demo.events$.getAll();
+
+  act(() => demo.completeTurn());
+  const completed = rowWith(view.container, 'Final words')!;
+  expect(completed.getAttribute('data-state')).toBe('completed');
+  expect(completed.textContent).toBe('0100:02Final words');
+  const savedCompleted = demo.events$.getAll();
+  view.unmount();
+  demo.close();
+
+  for (const [events, live] of [
+    [savedPending, true],
+    [savedCompleted, false],
+  ] as const) {
+    const replay = createTranscriptionDemo({ initialEvents: events });
+    const restored = render(<TranscriptView runtime={replay} />);
+    expect(rowWith(restored.container, 'Final words')?.getAttribute('data-state')).toBe(
+      live ? 'current' : 'completed'
+    );
+    expect(restored.queryByText('Turn in progress')).toBeNull();
+    restored.unmount();
+    replay.close();
+  }
+});
+
+test('the full transcript keeps its own bundled styles', () => {
+  const demo = createTranscriptionDemo();
+  const view = render(<TranscriptView runtime={demo} />);
+  expect(transcript(view.container).querySelector('style')?.textContent).toContain('.entry');
+  expect(view.container.querySelector('style')).toBeNull();
+  view.unmount();
+  demo.close();
 });
 
 test('mounted views follow property updates and release their subscriptions', () => {
@@ -100,30 +157,39 @@ test('a view follows multiple streams and releases each subscription', () => {
 test('transcription bindings render empty, pending and completed turns across remounts', () => {
   const TranscriptIngestionPlugin = makeTranscriptIngestionPlugin();
   const kit = makeKatakit({ plugins: [TranscriptIngestionPlugin.configure({})] });
-  const methods = kit.start().getMethods(TranscriptIngestionPlugin);
-  const { collectedConversationTurns$, pendingConversationTurn$, provisionalUtterance$ } =
-    kit.getObservables(TranscriptIngestionPlugin);
+  const runtime = kit.start();
+  const methods = runtime.getMethods(TranscriptIngestionPlugin);
+  const {
+    collectedConversationTurns$,
+    pendingConversationTurn$,
+    provisionalTranscriptionSegment$,
+  } = kit.getObservables(TranscriptIngestionPlugin);
   const View = () => {
     const turns = useObservableLatest(collectedConversationTurns$);
     const current = useObservableLatest(pendingConversationTurn$);
-    const provisional = useObservableLatest(provisionalUtterance$);
+    const provisional = useObservableLatest(provisionalTranscriptionSegment$);
     return <output>{`${turns.length}|${current?.text ?? '-'}|${provisional?.text ?? '-'}`}</output>;
   };
   const view = render(<View />);
 
   expect(view.getByRole('status').textContent).toBe('0|-|-');
-  act(() => methods.updateProvisionalUtterance({ text: 'Hello', speaker: 'mic' }));
+  act(() => methods.updateProvisionalTranscriptionSegment({ text: 'Hello', speaker: 'mic' }));
   expect(view.getByRole('status').textContent).toBe('0|-|Hello');
   act(() =>
-    methods.ingestUtterance({ id: '1', speaker: 'mic', text: 'Hello.', startMs: 0, endMs: 100 })
+    methods.ingestTranscriptionSegment({
+      id: '1',
+      speaker: 'mic',
+      text: 'Hello.',
+      startMs: 0,
+      endMs: 100,
+    })
   );
   expect(view.getByRole('status').textContent).toBe('0|Hello.|-');
-  act(() => methods.flush());
+  act(() => runtime.stop());
   expect(view.getByRole('status').textContent).toBe('1|-|-');
 
   view.unmount();
   const remounted = render(<View />);
   expect(remounted.getByRole('status').textContent).toBe('1|-|-');
   remounted.unmount();
-  methods.close();
 });

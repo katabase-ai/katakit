@@ -1,6 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { TranscriptionErrorCode } from '@katakit/transcription';
-import type { TranscriptionModelId } from '@katakit/transcription/browser';
+import type { CaptureError, TranscriptionModelId } from './galleryCapture';
 
 /**
  * What a visitor did in the gallery, for a host that measures usage. Events carry catalogued
@@ -8,19 +7,22 @@ import type { TranscriptionModelId } from '@katakit/transcription/browser';
  * model output, or any other visitor-entered content; keep it that way when adding one.
  */
 export type GalleryEventDetail =
+  | { type: 'captureStartClicked' }
+  | { type: 'capturePauseClicked' }
+  | { type: 'capturePausedOnTabHidden' }
   | { type: 'speechModelChanged'; model: TranscriptionModelId }
   | {
       type: 'speechModelLoadFinished';
       model: TranscriptionModelId;
       outcome: 'completed' | 'failed' | 'cancelled';
       durationMs: number;
-      errorCode?: TranscriptionErrorCode;
+      errorCode?: CaptureError['code'];
     }
   | { type: 'microphoneRequested'; model: TranscriptionModelId }
   | {
       type: 'microphoneAnswered';
       outcome: 'granted' | 'denied' | 'unavailable' | 'cancelled';
-      errorCode?: TranscriptionErrorCode;
+      errorCode?: CaptureError['code'];
     }
   | { type: 'recordingStarted'; model: TranscriptionModelId }
   | {

@@ -21,10 +21,10 @@ export const GalleryWelcome = ({
       <section className="gallery-welcome-section" aria-labelledby="gallery-cloud-title">
         <h2 id="gallery-cloud-title">How cloud servers work</h2>
         <p>
-          Some demos use cloud-based models. This can be as simple as converting text from one
-          format to another. In more interesting cases, they reason about the conversation as it
-          unfolds, using spoken context to connect ideas, explore possibilities, and help you think
-          through what comes next.
+          Demos marked Cloud-assisted send transcript text to a model service when you use their
+          cloud features. The service can organize what was said or respond to the conversation as
+          it unfolds. Microphone audio stays on your device; on-device demos do not send transcript
+          text for cloud processing.
         </p>
         <ul className="gallery-welcome-marker-key" aria-label="Demo data handling">
           <li>
@@ -40,17 +40,19 @@ export const GalleryWelcome = ({
         </ul>
         {(privacyUrl || termsUrl) && (
           <p className="gallery-welcome-privacy">
+            {privacyUrl ? 'Learn how the host handles your data in its ' : 'Read the host’s '}
             {privacyUrl && (
               <a href={privacyUrl} target="_blank" rel="noopener noreferrer">
                 Privacy Policy
               </a>
             )}
-            {privacyUrl && termsUrl && ' and '}
+            {privacyUrl && termsUrl && ', and read its '}
             {termsUrl && (
               <a href={termsUrl} target="_blank" rel="noopener noreferrer">
                 Terms of Service
               </a>
             )}
+            .
           </p>
         )}
       </section>

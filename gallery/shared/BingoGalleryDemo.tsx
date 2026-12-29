@@ -1,53 +1,99 @@
-import { useEffect, type ContextType } from 'react';
-import mitt from 'mitt';
-import { MicrophoneTranscriberContext } from '@katakit/transcription/react';
-import { Bingo } from '../../examples/demos/bingo/src/bingo/bingo';
+import { Bingo as PublicBingo } from '../../examples/demos/bingo/src/bingo/bingo';
+import type { ComponentType, ReactNode } from 'react';
 import { createGalleryDemo, type GalleryDemoViewProps } from './createGalleryDemo';
-import type { GalleryInputSink } from './createGallerySpeech';
+import { GalleryCaptureControls } from './GalleryCaptureControls';
+import { useGalleryEvents } from './galleryEvents';
+import {
+  createGalleryMicrophoneInput,
+  GalleryMicrophoneProvider,
+} from './GalleryMicrophoneProvider';
 import { useGallerySpeech } from './GallerySpeechProvider';
 
-type Microphone = NonNullable<ContextType<typeof MicrophoneTranscriberContext>>;
-
-// One emitter per gallery visit. Capture stays with the gallery across word list changes.
-const createBingoInput = () => {
-  const emitter: Microphone['emitter'] = mitt();
-  return {
-    emitter,
-    ingestSegment: segment => emitter.emit('utterance', segment),
-    updateProvisional: text => emitter.emit('provisionalUtterance', text),
-    flush: () => emitter.emit('flush'),
-    close: () => emitter.emit('close'),
-  } satisfies GalleryInputSink & Pick<Microphone, 'emitter'>;
-};
+// The checked-in public example is promoted after npm release. Local Vite resolves
+// this source import to editable Bingo; the controls prop serves the pinned snapshot.
+const Bingo = PublicBingo as ComponentType<{
+  controls?: ReactNode;
+  showIntroduction?: boolean;
+  capture?: {
+    phase:
+      | 'idle'
+      | 'loading'
+      | 'ready'
+      | 'starting'
+      | 'running'
+      | 'stopping'
+      | 'error'
+      | 'disposed';
+    busy?: boolean;
+    error?: string;
+    start: () => void;
+    pause: () => void;
+    cancel: () => void;
+  };
+  renderAction?: (action: {
+    kind: 'start' | 'capture';
+    label: string;
+    secondary?: boolean;
+    disabled?: boolean;
+    onClick: () => void;
+  }) => ReactNode;
+  onWordListChange?: () => Promise<void>;
+}>;
 
 const BingoView = ({
   runtime,
   ...props
-}: GalleryDemoViewProps<ReturnType<typeof createBingoInput>>) => {
+}: GalleryDemoViewProps<ReturnType<typeof createGalleryMicrophoneInput>>) => {
   const session = useGallerySpeech();
-  const level = session?.snapshot.level ?? 0;
-  useEffect(() => runtime.emitter.emit('level', level), [runtime, level]);
+  const { report } = useGalleryEvents();
   if (!session) return null;
   const { owner, snapshot } = session;
-  const listening = snapshot.input.phase === 'running';
   return (
-    <MicrophoneTranscriberContext
-      value={{
-        emitter: runtime.emitter,
-        state: snapshot.input,
-        listening,
-        busy: snapshot.transitioning || snapshot.starting || snapshot.blocked,
-        toggle: async () => {
-          await (listening ? owner.stop() : owner.start());
-        },
-      }}
-    >
-      <Bingo {...props} />
-    </MicrophoneTranscriberContext>
+    <GalleryMicrophoneProvider emitter={runtime.emitter}>
+      <Bingo
+        {...props}
+        capture={{
+          phase: snapshot.input.phase,
+          busy:
+            snapshot.starting || snapshot.transitioning || snapshot.blocked || !snapshot.attached,
+          error:
+            snapshot.error && snapshot.error !== snapshot.input.error?.message
+              ? snapshot.error
+              : snapshot.input.error?.message,
+          start: () => void owner.start(),
+          pause: () => void owner.stop(),
+          cancel: () => void owner.cancel(),
+        }}
+        renderAction={action => (
+          <GalleryCaptureControls
+            action={{
+              label: action.label,
+              secondary: action.secondary,
+              className: action.kind === 'start' ? 'bingo-play' : 'bingo-capture-button',
+              disabled:
+                action.disabled ||
+                snapshot.blocked ||
+                (snapshot.transitioning && !action.secondary) ||
+                !snapshot.attached,
+              onClick: () => {
+                if (action.kind === 'start' && !action.secondary)
+                  report({ type: 'demoControlUsed', control: 'play' });
+                action.onClick();
+              },
+            }}
+          />
+        )}
+        onWordListChange={async () => {
+          const phase = owner.getSnapshot().input.phase;
+          if (['loading', 'starting'].includes(phase)) await owner.cancel();
+          else if (phase === 'running') await owner.stop();
+        }}
+      />
+    </GalleryMicrophoneProvider>
   );
 };
 
 export const BingoGalleryDemo = createGalleryDemo({
-  createRuntime: createBingoInput,
+  createRuntime: createGalleryMicrophoneInput,
   View: BingoView,
 });

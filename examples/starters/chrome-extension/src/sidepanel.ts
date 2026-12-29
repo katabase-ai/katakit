@@ -91,7 +91,6 @@ const showDiagnostics = (message: CaptureMessage) => {
 const receive = (message: CaptureMessage) => {
   if (message.type === 'MIC_PERMISSION_GRANTED') showMicPermission('Microphone: enabled');
   if (message.type === 'TRANSCRIPT_SEGMENT' && message.segment) session.onFinal(message.segment);
-  if (message.type === 'TRANSCRIPT_STOP') session.onStop();
   if (message.type === 'CAPTURE_DIAGNOSTICS') showDiagnostics(message);
   if (message.type === 'CAPTURE_STATUS') {
     recording = message.phase === 'recording';
@@ -123,7 +122,6 @@ void (async () => {
     const capture = saved.capture as { phase?: string; error?: string } | undefined;
     const segments = (saved.segments ?? []) as Parameters<typeof session.onFinal>[0][];
     for (const segment of segments) session.onFinal(segment);
-    session.onStop();
     if (typeof saved.micPermission === 'string') showMicPermission(saved.micPermission);
     if (saved.diagnostics) receive({ type: 'CAPTURE_DIAGNOSTICS', ...saved.diagnostics });
     if (capture) receive({ type: 'CAPTURE_STATUS', ...capture });

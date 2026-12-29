@@ -9,7 +9,9 @@ import type { GalleryDeveloperPage, GalleryOperation } from '../shared/operation
 import { useLocalInference } from './localInference';
 import { usePreviewInference } from './previewInference';
 
-const DevTools = lazy(async () => ({ default: (await import('@katakit/react')).KatakitDevTools }));
+const DevTools = lazy(async () => ({
+  default: (await import('@katakit/react')).KatakitDevTools,
+}));
 
 /** Browser demos are mounted only after hydration, never by the SSR Worker. */
 export const GalleryPage = ({
@@ -48,7 +50,6 @@ export const GalleryPage = ({
           {children}
         </Link>
       )}
-      sourceRevision={import.meta.env.VITE_GALLERY_SOURCE_REVISION}
       connectModel={previewConnect ?? localConnect}
       modelConnectionLabel={localConnect ? 'Server environment' : undefined}
       cloudPrivacyDescription={

@@ -4,6 +4,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { GalleryCaptureControls } from './GalleryCaptureControls';
 import { GalleryTermsContext } from './GalleryTermsContext';
 import { GalleryConsentProvider, type GalleryTermsAcceptance } from './GalleryConsentProvider';
+import { GalleryEventsContext } from './galleryEvents';
 
 afterEach(() => {
   cleanup();
@@ -126,11 +127,20 @@ test('secondary actions and hosts without Terms do not present a consent notice'
 
 test('reports the noticed first click exactly once and never invents a click on restoration', () => {
   const onAccept = vi.fn();
-  const view = render(<Harness onAccept={onAccept} acceptanceKey="terms-v1" />);
+  const report = vi.fn();
+  const view = render(
+    <GalleryEventsContext value={{ report, setActiveDemo: vi.fn() }}>
+      <Harness onAccept={onAccept} acceptanceKey="terms-v1" />
+    </GalleryEventsContext>
+  );
   fireEvent.click(screen.getAllByRole('link', { name: 'Terms of Service' })[0]!);
   expect(onAccept).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Play' }));
   fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+  expect(report.mock.calls).toEqual([
+    [{ type: 'captureStartClicked' }],
+    [{ type: 'captureStartClicked' }],
+  ]);
   expect(onAccept).toHaveBeenCalledExactlyOnceWith({
     buttonLabel: 'Play',
     termsUrl: 'https://example.com/terms',

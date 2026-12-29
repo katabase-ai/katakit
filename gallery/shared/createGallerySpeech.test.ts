@@ -1,12 +1,11 @@
 import { expect, test, vi } from 'vitest';
-import type { MicrophoneOptions } from '@katakit/transcription/browser';
-import { TranscriptionError } from '@katakit/transcription';
+import type { CaptureOptions } from './galleryCapture';
 import { createGallerySpeech } from './createGallerySpeech';
 
 const fixture = () => {
   const events: string[] = [];
   const inputs: {
-    callbacks: MicrophoneOptions;
+    callbacks: CaptureOptions;
     sourceId?: string;
     disposed: boolean;
     tail?: Promise<void>;
@@ -129,14 +128,14 @@ test('recording locks selection; stopped model replacement disposes before new h
   const { owner, inputs, sink } = fixture();
   await owner.attach(() => sink('demo')).ready;
   await owner.start();
-  await owner.select('whisper-tiny');
+  await owner.select('moonshine-tiny');
   expect(owner.getSnapshot().model).toBe('moonshine-small');
   await owner.stop();
-  await owner.select('whisper-tiny');
+  await owner.select('moonshine-tiny');
   expect(inputs[0]?.disposed).toBe(true);
   expect(inputs).toHaveLength(1);
   await owner.load();
-  expect(inputs[1]?.callbacks.model).toBe('whisper-tiny');
+  expect(inputs[1]?.callbacks.model).toBe('moonshine-tiny');
   await owner.dispose();
 });
 
@@ -247,7 +246,7 @@ test('downloads without a demo attachment or microphone start, then retains the 
 test('reports load, microphone, and recording outcomes to the host without recognized text', async () => {
   const reported: Record<string, unknown>[] = [];
   let demoId = 'bingo';
-  let callbacks: MicrophoneOptions | undefined;
+  let callbacks: CaptureOptions | undefined;
   let sourceId: string | undefined;
   const owner = createGallerySpeech({
     onEvent: event => reported.push(event),
@@ -293,11 +292,19 @@ test('reports load, microphone, and recording outcomes to the host without recog
   expect(reported[0]).toMatchObject({ outcome: 'completed', model: 'moonshine-small' });
   expect(reported[2]).toMatchObject({ outcome: 'granted' });
   expect(reported[4]).toMatchObject({ segmentCount: 2 });
+  await owner.start();
+  await Promise.all([owner.stop(), owner.stop('tabHidden')]);
+  expect(reported.some(event => event.type === 'capturePausedOnTabHidden')).toBe(false);
+  await owner.start();
+  await Promise.all([owner.stop('tabHidden'), owner.stop('tabHidden')]);
+  expect(reported.filter(event => event.type === 'capturePausedOnTabHidden')).toEqual([
+    { type: 'capturePausedOnTabHidden', demoId: 'notes' },
+  ]);
   expect(JSON.stringify(reported)).not.toContain('spoken');
-  await owner.select('whisper-tiny');
+  await owner.select('moonshine-tiny');
   expect(reported.at(-1)).toEqual({
     type: 'speechModelChanged',
-    model: 'whisper-tiny',
+    model: 'moonshine-tiny',
     demoId: 'notes',
   });
 });
@@ -318,7 +325,9 @@ test('reports a denied microphone and a cancelled download by their own outcomes
           });
         }
         options.onState?.({ phase: 'starting' });
-        const error = new TranscriptionError('microphone-permission-denied', 'Permission denied');
+        const error = Object.assign(new Error('Permission denied'), {
+          code: 'microphone-permission-denied' as const,
+        });
         options.onState?.({ phase: 'error', error });
         throw error;
       },

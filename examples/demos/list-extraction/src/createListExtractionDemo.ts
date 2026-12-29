@@ -9,12 +9,13 @@ import {
   switchMap,
   takeUntil,
 } from 'rxjs';
-import { createTranscriptInput, type SourceSegment } from './transcriptInput';
+import { createTranscriptInput } from './transcriptInput';
 import * as v from 'valibot';
 import {
   ExtractionEventSchema,
   makeExtractionPlugin,
   readExtractionEvent,
+  type TranscriptTurn,
 } from './extractionPlugin';
 import {
   createExtractionRequest,
@@ -89,17 +90,19 @@ export const createListExtractionDemo = ({
   return {
     state$,
     events$: kit.getObservables(EventLogPlugin).events$,
-    ingestSegment: (segment: SourceSegment) => {
+    ingestSegment: (segment: TranscriptTurn) => {
       if (closed) return;
       if (active && segment.text.trim()) cancel();
       inputs.value.ingestSegment(segment);
+    },
+    completeTurn: () => {
+      if (!closed) inputs.value.completeTurn();
     },
     updateProvisional: (text: string) => {
       if (closed) return;
       if (active && text.trim()) cancel();
       inputs.value.updateProvisional(text);
     },
-    flush: () => inputs.value.flush(),
     cancel,
     setRules: (next: ListRule[]) => {
       if (closed) return;
@@ -149,9 +152,9 @@ export const createListExtractionDemo = ({
     },
     extract: async (connect: ExtractionConnect) => {
       if (closed || active || request$.get().error?.policy.terminal) return;
-      inputs.value.flush();
+
       const { rules, turns } = content$.get();
-      if (!turns.length) return;
+      if (!turns.length || state$.get().current) return;
       const controller = new AbortController();
       active = controller;
       const valid = () => !closed && active === controller && !controller.signal.aborted;
@@ -200,7 +203,7 @@ export const createListExtractionDemo = ({
       inputs.value.close();
       turns.unsubscribe();
       inputs.complete();
-      logged.close();
+      kit.stop();
       closed$.next();
       closed$.complete();
       requests.complete();

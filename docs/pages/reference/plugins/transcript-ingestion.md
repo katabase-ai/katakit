@@ -1,40 +1,83 @@
+---
+featureMaturity:
+  level: experimental
+---
+
 # @katakit/transcript-ingestion
 
-The plugin records utterances in core's built-in event log and groups them into conversation turns. The application supplies text and owns its audio source and storage.
+`@katakit/transcript-ingestion` accepts **text segments** from an application,
+records them in core's built-in event log, and derives a live transcript and
+conversation turns. It does not capture audio, load a speech model, or own a
+recognizer. The application can supply text from
+[@katakit/transcription](../transcription.md), another recognition service,
+or another text source that can supply the required timestamps.
 
-## Example
+The application connects its text source to the plugin through ingestion
+methods. It supplies a unique ID, speaker label, and audio timestamps for
+each accepted final segment, and decides what to do with provisional text.
+Recognizer notifications are transient pub/sub messages;
+`transcriptionSegmentAdded`, `provisionalTranscriptionSegmentAdded`,
+and `conversationTurnAdded` are **recorded Katakit events**. See
+[`makeTranscriptIngestionPlugin`](transcript-ingestion/make-transcript-ingestion-plugin.md)
+for setup, observables, and replay.
 
-```ts
+## Connect recognized text
+
+<a id="example"></a>For example, a React component with access to a Moonshine
+transcriber and a running Katakit instance can subscribe where that runtime lives, rather than
+coupling the long-lived microphone owner to one runtime:
+
+```tsx
 import { makeKatakit } from '@katakit/core';
 import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
+import type { MoonshineEvents } from '@katakit/transcription/adapters/moonshine';
+import { useTranscriber, useTranscriberListeners } from '@katakit/transcription/react';
 
 const Transcript = makeTranscriptIngestionPlugin();
-const kit = makeKatakit({ plugins: [Transcript.configure({})] }).start();
-const input = kit.getMethods(Transcript);
-input.updateProvisionalUtterance({ speaker: 'mic', text: 'Hel' });
-input.ingestUtterance({ id: 'line-1', speaker: 'mic', text: 'Hello', startMs: 0, endMs: 500 });
-console.log(kit.getObservables(Transcript).pendingConversationTurn$.get()?.text); // Hello
+const running = makeKatakit({ plugins: [Transcript.configure({})] }).start();
+
+function IngestionConnection({
+  transcriber,
+}: {
+  transcriber: ReturnType<typeof useTranscriber<MoonshineEvents>>;
+}) {
+  const input = running.getMethods(Transcript);
+  useTranscriberListeners(transcriber, {
+    provisionalSegment: ({ text }) =>
+      input.updateProvisionalTranscriptionSegment({ speaker: 'mic', text }),
+    segment: ({ text, startMs, endMs }) =>
+      input.ingestTranscriptionSegment({
+        id: crypto.randomUUID(),
+        speaker: 'mic',
+        text,
+        startMs,
+        endMs,
+      }),
+    turnEnd: input.completeTurn,
+  });
+  return null;
+}
 ```
 
-## Configuration
+This shows the **connection only**: the host must own the audio source,
+transcriber, runtime lifetime, and subscription placement. The ID is generated
+once when each result is accepted; if a producer can resend a final result,
+deduplicate it before this call instead of generating a new ID for the resend.
+Unmount the listener before stopping or replacing its runtime. Aborting a
+recognizer session can discard unfinished speech; let accepted final results
+reach the runtime before stopping it. See
+[adapter lifecycle](../transcription/transcriber-adapter.md#direct-adapter-use-and-limits).
 
-`turnSilenceMs` defaults to `1400`. Each ingested finalized utterance restarts the timer. When no more arrive within that interval, the plugin records the pending turn with a new ID. The timer measures time between deliveries, not between audio timestamps.
+## Choose the next page
 
-Multi-speaker turn assembly is not currently supported. A `speaker` label describes an utterance; changing it does not split the turn, and a completed turn has no speaker label.
-
-## Methods
-
-- `updateProvisionalUtterance({ text, speaker })` records a draft. The current provisional becomes `null` on either a finalized utterance or a completed turn.
-- `ingestUtterance({ id, text, speaker, startMs, endMs })` records the input as supplied. If a source delivers a final twice, the producer must deduplicate it to avoid recording both.
-- `flush()` completes a pending turn immediately using the same event as the silence timer. Call it after the recognizer delivers its last words. With no pending turn it writes nothing.
-- `close()` cancels the live turn timer without completing a turn. The input owner stops its audio source separately.
-
-## Events and observables
-
-`TranscriptIngestionEvent` is the union of `utteranceAdded`, `provisionalUtteranceAdded`, and `conversationTurnAdded` recorded events. Like other core events, each has `meta.seq` and `meta.timestamp`.
-
-- `utterances$`, `provisionalUtterances$`, and `conversationTurns$` deliver individual payloads, including replayed ones. Use core's `skipReplay()` for live-only effects.
-- `collectedUtterances$` and `collectedConversationTurns$` expose arrays. Use `.get()` to read the current snapshot.
-- `pendingConversationTurn$` and `provisionalUtterance$` expose the current values, initially `null`.
-
-Supply complete recorded history via `makeKatakit({ existingEvents, plugins })` to reconstruct the projections. Replay preserves finalized turn IDs and does not start a timer. See [persistence](persistence.md) for storage and the [transcription utilities](../transcription.md) for recognition and capture.
+- <a id="configuration"></a><a id="methods"></a>
+  <a id="events-and-observables"></a>[`makeTranscriptIngestionPlugin`](transcript-ingestion/make-transcript-ingestion-plugin.md)
+  covers setup, methods, observables, and replay.
+- [`TranscriptionSegment`](transcript-ingestion/transcription-segment.md) covers
+  finalized input, IDs, and provisional events.
+- [`ConversationTurn`](transcript-ingestion/conversation-turn.md) covers
+  producer-supplied boundaries, shutdown, and pending turns.
+- <a id="word-timestamps-and-transcript-chunks"></a>
+  [`extractWordsFromSegment`](transcript-ingestion/extract-words-from-segment.md)
+  estimates word timestamps; [`chunkifyTranscript`](transcript-ingestion/chunkify-transcript.md)
+  emits non-overlapping chunks for downstream consumers.

@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Style guide
 
 Katakit documentation falls into four broad categories:
@@ -44,6 +49,7 @@ An explanation helps readers understand how something works or why a design choi
 Reference material supports lookup: paths, APIs, permitted dependencies, invariants, and command behavior. `DEVELOPMENT.md` is primarily reference material.
 
 - **Make answers easy to find.** Organize by what readers look up, not by the history of how a rule arose.
+- **Name the lookup target.** For nested authored API reference pages, usually title the page with the primary exported API readers look up; keep package overviews named for their packages.
 - **Make content scannable.** Use descriptive headings, bullets, tables, and emphasis to reveal its structure without requiring a full read.
 - **Be precise about the contract.** Distinguish requirements (“must”), recommendations (“should”), and observed behavior (“does”).
 - **State scope and conditions.** Say which version, platform, mode, or context a fact applies to; do not make a conditional rule sound universal.
@@ -61,7 +67,7 @@ Instructions help a reader complete a task. Address the reader directly; imperat
 - **Show how to verify success.** Say what the reader should observe, distinguishing an automated check from a live platform or model test.
 - **Cover consequential branches.** Explain common failure paths or recovery when omitting them would leave the reader stuck, without cataloguing every edge case.
 
-> Edit the source file in `scripts/standalone-ui/`, run `pnpm demos:ui-sync`, then run `pnpm demos:ui-check`. Verify an independent demo copy if the change affects what someone downloads.
+> Edit the source file in `internal/examples/shared/`, run `pnpm demos:ui-sync` to link it into editable demos, then run `pnpm demos:ui-check`. Promote and verify an independent public demo copy if the change affects what someone downloads.
 
 The gallery contributor guidance, example maintenance commands, and release procedures contain instructional sections.
 

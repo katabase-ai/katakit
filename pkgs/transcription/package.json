@@ -1,7 +1,7 @@
 {
   "name": "@katakit/transcription",
-  "version": "0.2.0",
-  "description": "Transcription utilities for Moonshine and Whisper, with an optional React hook.",
+  "version": "0.3.0",
+  "description": "Speech recognition, hand gestures, face detection, pose landmarks, browser microphone and camera capture, and React hooks.",
   "license": "Apache-2.0",
   "files": [
     "dist",
@@ -16,37 +16,29 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./moonshine": {
-      "source": "./src/moonshine.ts",
-      "types": "./dist/moonshine.d.ts",
-      "default": "./dist/moonshine.js"
+    "./adapters/mediapipe": {
+      "types": "./dist/adapters/mediapipe.d.ts",
+      "default": "./dist/adapters/mediapipe.js"
     },
-    "./whisper": {
-      "source": "./src/whisper.ts",
-      "types": "./dist/whisper.d.ts",
-      "default": "./dist/whisper.js"
+    "./adapters/moonshine": {
+      "types": "./dist/adapters/moonshine.d.ts",
+      "default": "./dist/adapters/moonshine.js"
+    },
+    "./adapters/vosk": {
+      "source": "./src/adapters/vosk/vosk.ts",
+      "types": "./dist/adapters/vosk.d.ts",
+      "default": "./dist/adapters/vosk.js"
     },
     "./browser": {
-      "source": "./src/browser.ts",
+      "source": "./src/browser/index.ts",
       "types": "./dist/browser.d.ts",
       "default": "./dist/browser.js"
     },
     "./react": {
-      "source": "./src/react.ts",
+      "source": "./src/react/index.ts",
       "types": "./dist/react.d.ts",
       "default": "./dist/react.js"
-    },
-    "./assets": {
-      "source": "./src/assets.ts",
-      "types": "./dist/assets.d.ts",
-      "default": "./dist/assets.js"
-    },
-    "./vite": {
-      "source": "./src/vite.ts",
-      "types": "./dist/vite.d.ts",
-      "default": "./dist/vite.js"
-    },
-    "./package.json": "./package.json"
+    }
   },
   "publishConfig": {
     "exports": {
@@ -54,13 +46,17 @@
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
       },
-      "./moonshine": {
-        "types": "./dist/moonshine.d.ts",
-        "default": "./dist/moonshine.js"
+      "./adapters/mediapipe": {
+        "types": "./dist/adapters/mediapipe.d.ts",
+        "default": "./dist/adapters/mediapipe.js"
       },
-      "./whisper": {
-        "types": "./dist/whisper.d.ts",
-        "default": "./dist/whisper.js"
+      "./adapters/moonshine": {
+        "types": "./dist/adapters/moonshine.d.ts",
+        "default": "./dist/adapters/moonshine.js"
+      },
+      "./adapters/vosk": {
+        "types": "./dist/adapters/vosk.d.ts",
+        "default": "./dist/adapters/vosk.js"
       },
       "./browser": {
         "types": "./dist/browser.d.ts",
@@ -69,21 +65,12 @@
       "./react": {
         "types": "./dist/react.d.ts",
         "default": "./dist/react.js"
-      },
-      "./assets": {
-        "types": "./dist/assets.d.ts",
-        "default": "./dist/assets.js"
-      },
-      "./vite": {
-        "types": "./dist/vite.d.ts",
-        "default": "./dist/vite.js"
-      },
-      "./package.json": "./package.json"
+      }
     },
     "access": "public"
   },
   "scripts": {
-    "build": "tsdown && vite build --config runtime.vite.config.ts && node scripts/copy-runtime-assets.mjs",
+    "build": "tsdown",
     "tsc": "tsc --project tsconfig.json",
     "test": "vitest",
     "test:ci": "vitest run --passWithNoTests",
@@ -92,9 +79,12 @@
     "test:package": "node scripts/verify-package.mjs"
   },
   "dependencies": {
-    "mitt": "^3.0.1"
+    "comlink": "^4.4.2",
+    "mitt": "^3.0.1",
+    "vosk-browser": "^0.0.8"
   },
   "devDependencies": {
+    "@mediapipe/tasks-vision": "1.5.0",
     "@moonshine-ai/moonshine-wasm": "0.1.5",
     "@testing-library/react": "^16.1.0",
     "@types/react": "19.0.0",
@@ -103,6 +93,7 @@
     "happy-dom": "^18.0.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "tsdown-plugin-worker": "^0.1.9",
     "vite": "^6.0.0"
   },
   "peerDependencies": {

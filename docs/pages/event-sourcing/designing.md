@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Designing event-sourced applications
 
 Event sourcing makes recorded events the authority for application content. A **projection**
@@ -85,29 +90,29 @@ every in-memory event.
 
 An event must contain enough information for the application to understand the
 accepted input when it reads the history later. Leaving out a supplied identity or
-speaker can make it impossible to distinguish utterances or determine who spoke.
+speaker can make it impossible to distinguish segments or determine who spoke.
 Include information that matters to the application, not every field available
 from the source.
 
-Suppose a finalized utterance arrives with an ID, speaker, text, and audio timestamps:
+Suppose a finalized segment arrives with an ID, speaker, text, and audio timestamps:
 
 ```ts
 // Do: retain the supplied identity and speaker along with the content.
 emitEvent({
-  type: 'utteranceAdded',
-  id: utterance.id,
-  speaker: utterance.speaker,
-  text: utterance.text,
-  startMs: utterance.startMs,
-  endMs: utterance.endMs,
+  type: 'transcriptionSegmentAdded',
+  id: segment.id,
+  speaker: segment.speaker,
+  text: segment.text,
+  startMs: segment.startMs,
+  endMs: segment.endMs,
 });
 ```
 
 ```ts
 // Don't: design a text-only event when identity and speaker matter.
 emitEvent({
-  type: 'utteranceAdded',
-  text: utterance.text,
+  type: 'transcriptionSegmentAdded',
+  text: segment.text,
 });
 ```
 
@@ -184,7 +189,7 @@ and deduplication at the appropriate input boundary; core does not infer those p
 
 Construct a fresh runtime with `existingEvents` and read projections before `start()` to
 check reconstruction separately from live behavior. On an effect that consumes the event
-log, [`skipReplay()`](../reference/core.md#makeeffect) can exclude synchronous subscription-time history.
+log, [`skipReplay()`](../reference/core/reactive-helpers.md) can exclude synchronous subscription-time history.
 Keep that history available to projections. An effect driven by projected state needs an
 explicit live-work policy too: filtering one stream is not a general replay mode.
 
@@ -215,21 +220,17 @@ that accepts its result. Validate the response before recording it. If requests 
 define which result may still be accepted after a clear, replacement, or close. Aborting a
 request is useful, but the acceptance path must also reject late responses.
 
-Choose [effect backpressure](../reference/core.md#makeeffect) according to what can be lost. `latest`
+Choose [effect backpressure](../reference/core/effects.md) according to what can be lost. `latest`
 coalesces pending triggers and does not cancel the active handler. It is suitable for notes
 only because pending turns remain recorded and the cursor advances after accepted output;
 it would lose work if the discarded trigger were the only copy of an input.
 
-For shutdown, specify an order appropriate to the application: stop new input, drain accepted
-input where required, flush pending turns, finish or cancel external work, end owned streams,
-and release resources. For session replacement, ensure old producers and late results cannot
-write to the replacement session.
-
-Core has [no general stop/dispose API](../reference/core.md#ownership-and-shutdown). Ingestion's `close()`
-cancels its timer; the input owner must call `flush()` separately to finalize pending input.
-It does not stop every plugin, microphone, or request. Removing a
-UI subscription does not release the runtime's eager subscriptions either. State exactly
-which owner stops each resource rather than promising automatic cleanup.
+At session end, stop new input, drain accepted recognition results, then stop the running
+Katakit instance. A plugin returns its cleanup from `[START]`: ingestion finalizes pending
+text and cancels its timer; a plugin that owns a request can abort it and reject late
+results. The host releases its own capture and view subscriptions. On session replacement,
+prevent callbacks from the old session from writing into the new one. See
+[ownership and shutdown](../reference/core.md#ownership-and-shutdown) for cleanup order.
 
 ## Verify the design
 

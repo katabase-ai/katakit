@@ -12,6 +12,9 @@ vi.mock('./BingoGalleryDemo', () => {
 vi.mock('./TranscriptionGalleryDemo', () => {
   throw new Error('eager transcription import');
 });
+vi.mock('./SideBySideGalleryDemo', () => {
+  throw new Error('eager comparison import');
+});
 vi.mock('./NotesGalleryDemo', () => {
   throw new Error('eager Notes import');
 });
@@ -42,7 +45,7 @@ test('requirements preserve the existing privacy claims and game classification'
     galleryDemoDetails
       .filter(demo => (demo.tags as readonly string[]).includes('game'))
       .map(demo => demo.id)
-  ).toEqual(['bingo', 'color-clash', 'word-rush']);
+  ).toEqual(['color-clash', 'bingo', 'word-rush']);
 });
 
 test('a host selecting Bingo retains its lazy chunk but no unselected demo modules', async () => {
@@ -81,6 +84,7 @@ test('a host selecting Bingo retains its lazy chunk but no unselected demo modul
     'NotesGalleryDemo',
     'ColorClashGalleryDemo',
     'TranscriptionGalleryDemo',
+    'SideBySideGalleryDemo',
     'ListExtractionGalleryDemo',
     'WordRushGalleryDemo',
   ]) {

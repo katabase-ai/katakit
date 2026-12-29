@@ -119,8 +119,8 @@ Never move a conflicting version tag or try to overwrite an npm version. Investi
 mismatch (including a nondeterministic build) before retrying. A corrected npm artifact needs
 a new version and a new release PR. The workflow cannot roll back npm publication.
 
-## Update demos and starters afterward
+## Promote demos afterward
 
 Once npm publication succeeds, use the separate
-[`update-examples` skill](../.agents/skills/update-examples/SKILL.md). It updates all demos and
-starters in a follow-up PR and runs standalone checks against actual registry packages.
+[`update-examples` skill](../.agents/skills/update-examples/SKILL.md). It promotes the
+editable demos in a follow-up PR and checks the public copies against npm.

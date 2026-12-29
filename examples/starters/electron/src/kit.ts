@@ -4,14 +4,12 @@ import type { TranscriptionSegment } from '@katakit/transcription';
 
 // Keep recognition separate from Katakit: finalized segments become turns here.
 export const createTranscriptSession = () => {
-  const turnSilenceMs = 1400;
-  const Transcript = makeTranscriptIngestionPlugin({ turnSilenceMs });
-  const kit = makeKatakit({ plugins: [Transcript.configure({})] });
-  const methods = kit.start().getMethods(Transcript);
+  const Transcript = makeTranscriptIngestionPlugin();
+  const kit = makeKatakit({ plugins: [Transcript.configure({})] }).start();
+  const methods = kit.getMethods(Transcript);
   const { collectedConversationTurns$, pendingConversationTurn$, provisionalUtterance$ } =
     kit.getObservables(Transcript);
   const seen = new Set<string>();
-  let previous: TranscriptionSegment | undefined;
   return {
     turns$: collectedConversationTurns$,
     pending$: pendingConversationTurn$,
@@ -23,15 +21,6 @@ export const createTranscriptSession = () => {
       const text = segment.text.trim();
       if (!text || seen.has(id)) return;
       seen.add(id);
-      if (
-        previous &&
-        (previous.sourceId !== segment.sourceId ||
-          (segment.startMs !== undefined &&
-            previous.endMs !== undefined &&
-            segment.startMs - previous.endMs > turnSilenceMs))
-      )
-        methods.flush();
-      previous = segment;
       methods.ingestUtterance({
         id,
         speaker: segment.sourceId,
@@ -41,10 +30,9 @@ export const createTranscriptSession = () => {
       });
     },
     onStop: () => {
-      methods.flush();
       if (provisionalUtterance$.get()?.text)
         methods.updateProvisionalUtterance({ speaker: 'microphone', text: '' });
     },
-    close: methods.close,
+    close: kit.stop,
   };
 };

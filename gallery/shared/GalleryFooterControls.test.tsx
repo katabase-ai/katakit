@@ -26,14 +26,19 @@ test.each([
     const footer = screen.getByRole('region', { name: 'Operation status' });
     expect(footer.dataset.usagePhase).toBe(phase);
     const progress = screen.getByRole('progressbar', {
-      name: 'Model call usage',
+      name: 'Demo usage',
     }) as HTMLProgressElement;
     expect(progress.value).toBe(percent);
     expect(screen.getByText(`${percent}%`)).toBeDefined();
     expect(screen.getByText('Usage')).toBeDefined();
-    fireEvent.focus(screen.getByRole('button', { name: /of your allowed model calls/ }));
-    expect(screen.getByRole('tooltip').textContent).toContain('on-device transcription does not');
-    fireEvent.keyDown(screen.getByRole('button', { name: /of your allowed model calls/ }), {
+    const meter = screen.getByRole('button', {
+      name: `${percent}% of available demo usage used. See Settings for details.`,
+    });
+    fireEvent.focus(meter);
+    expect(screen.getByRole('tooltip').textContent).toBe(
+      `${percent}% of available demo usage used. See Settings for details.`
+    );
+    fireEvent.keyDown(meter, {
       key: 'Escape',
     });
     expect(screen.queryByRole('tooltip')).toBeNull();
@@ -118,6 +123,50 @@ test('guests get a direct host waitlist link and a dismissible tooltip', () => {
   expect(screen.queryByRole('tooltip')).toBeNull();
 });
 
+test('only authoritative exhaustion adds a right-aligned alert with a linked waitlist popover', () => {
+  const account = { waitlistUrl: 'https://example.com/waitlist' };
+  const view = render(
+    <GalleryModelContext value={{ account, allowance: { remaining: 0, total: 10 } }}>
+      <GallerySpeechControls />
+    </GalleryModelContext>
+  );
+  const footer = within(screen.getByRole('region', { name: 'Operation status' }));
+  const waitlist = footer.getByRole('link', { name: 'Join the waitlist' });
+  const alert = footer.getByRole('button', { name: 'Demo usage exhausted' });
+  expect(waitlist.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(alert.parentElement?.classList.contains('gallery-exhausted-popover')).toBe(true);
+  expect(footer.queryByText(/Out of demo usage/)).toBeNull();
+  fireEvent.click(alert);
+  const panel = screen.getByRole('dialog', { name: 'Demo usage exhausted' });
+  expect(panel.textContent).toBe(
+    'You are out of demo usage for this session. Join the waitlist for more credits!'
+  );
+  expect(within(panel).getByRole('link', { name: 'Join the waitlist' }).getAttribute('href')).toBe(
+    account.waitlistUrl
+  );
+  expect(alert.getAttribute('aria-expanded')).toBe('true');
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(screen.queryByRole('dialog', { name: 'Demo usage exhausted' })).toBeNull();
+  expect(alert.getAttribute('aria-expanded')).toBe('false');
+  expect(document.activeElement).toBe(alert);
+  expect(waitlist.getAttribute('href')).toBe(account.waitlistUrl);
+  fireEvent.click(alert);
+  fireEvent.pointerDown(document.body);
+  expect(screen.queryByRole('dialog', { name: 'Demo usage exhausted' })).toBeNull();
+  view.rerender(
+    <GalleryModelContext value={{ account, allowance: { remaining: 1, total: 10 } }}>
+      <GallerySpeechControls />
+    </GalleryModelContext>
+  );
+  expect(footer.queryByRole('button', { name: 'Demo usage exhausted' })).toBeNull();
+  view.rerender(
+    <GalleryModelContext value={{ account, allowance: { remaining: 0, total: 0 } }}>
+      <GallerySpeechControls />
+    </GalleryModelContext>
+  );
+  expect(footer.queryByRole('button', { name: 'Demo usage exhausted' })).toBeNull();
+});
+
 test('signed-in identity shows initials and only the real account action', () => {
   const onOpenAccount = vi.fn();
   render(
@@ -139,10 +188,17 @@ test('signed-in identity shows initials and only the real account action', () =>
 });
 
 test('a host without a waitlist destination does not offer fake account access', () => {
-  render(<GallerySpeechControls />);
+  render(
+    <GalleryModelContext value={{ allowance: { remaining: 0, total: 10 } }}>
+      <GallerySpeechControls />
+    </GalleryModelContext>
+  );
   expect(screen.queryByRole('button', { name: 'Account' })).toBeNull();
   expect(screen.queryByRole('link', { name: 'Join the waitlist' })).toBeNull();
-  expect(screen.queryByRole('dialog')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Demo usage exhausted' }));
+  const panel = screen.getByRole('dialog', { name: 'Demo usage exhausted' });
+  expect(panel.textContent).toBe('You are out of demo usage for this session. ');
+  expect(within(panel).queryByRole('link')).toBeNull();
 });
 
 test('shared allowance ignores invalid reports, clears on source abort, and rejects stale updates', () => {

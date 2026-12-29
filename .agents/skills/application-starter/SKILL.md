@@ -38,7 +38,8 @@ platform setup, copyability, and reader-facing packaging.
    not call services, restart capture, generate replacement IDs, or reacquire resources.
 3. Name the owners of subscriptions, capture, requests, sessions, cancellation, timers,
    and shutdown. For servers, document admission, credential injection, service boundaries,
-   and request/session lifetimes. Do not promise a core stop/dispose API that does not exist.
+   and request/session lifetimes. Drain host inputs before `running.stop()`; put plugin-owned
+   cleanup in the function returned from `[START]`.
 4. Add focused deterministic behavior checks for real risks: ordering, duplicate delivery,
    cleanup, permissions, errors, or replay. Keep live-platform checks separate. For docs-only
    work, verify claims against implementation without expanding into runtime refactors.

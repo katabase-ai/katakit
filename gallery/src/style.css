@@ -3,8 +3,7 @@
 @import '../shared/gallery.css';
 
 .gallery-host {
-  width: min(var(--container), calc(100% - var(--gutter) * 2));
-  margin-inline: auto;
+  width: 100%;
   min-height: 100svh;
 }
 .gallery-header {
@@ -12,6 +11,7 @@
   align-items: center;
   justify-content: space-between;
   min-height: 89px;
+  padding-inline: var(--gutter);
   border-bottom: 1px solid var(--color-rule);
 }
 .gallery-header a {
@@ -22,7 +22,7 @@
   padding: 2rem 1.5rem;
 }
 .gallery-host .katakit-gallery {
-  margin-top: 16px;
+  margin-top: 0;
 }
 
 .gallery-theme-toggle {

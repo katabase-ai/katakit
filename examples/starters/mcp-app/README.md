@@ -28,7 +28,7 @@ Chat platforms may require an account, installation, or additional approval. To 
 }
 ```
 
-Restart Claude Desktop or reload its MCP configuration, start a new chat and ask it to call `open_notes_card`. Confirm the card renders and pressing **Add note** appends the sample; if only the tool's text appears, that is a host-rendering failure, not a Katakit-state failure. This chat-app rendering path has **not been manually verified** in this worktree. Other hosts, including ChatGPT, may require different connector or deployment arrangements; this template does not claim to have tested them. The local browser preview is the account-free basic path.
+Restart Claude Desktop or reload its MCP configuration, start a new chat and ask it to call `open_notes_card`. Confirm the card renders and pressing **Add note** appends the sample; if only the tool's text appears, that is a host-rendering failure, not a Katakit-state failure. Rendering in Claude Desktop is **not manually verified**. Other hosts, including ChatGPT, may require different connector or deployment arrangements. The local browser preview is the account-free basic path.
 
 ## Where to adapt it
 

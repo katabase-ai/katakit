@@ -142,7 +142,7 @@ const View = ({
 );
 const turn = (runtime: ReturnType<typeof createNotesDemo>, text: string) => {
   runtime.ingestSegment({ id: crypto.randomUUID(), sourceId: 'test', text });
-  runtime.flush();
+  runtime.completeTurn();
 };
 const hostConnection = (
   requestCompletion: NotesConnection['requestCompletion']
@@ -186,7 +186,7 @@ test('public mode ignores saved developer keys and visitor flags, and uses only 
   await screen.findByText('Public note');
   expect(host).toHaveBeenCalledOnce();
   expect(
-    (screen.getByRole('progressbar', { name: 'Model call usage' }) as HTMLProgressElement).value
+    (screen.getByRole('progressbar', { name: 'Demo usage' }) as HTMLProgressElement).value
   ).toBe(20);
   expect(direct).not.toHaveBeenCalled();
   expect(JSON.parse(request.mock.calls[0]![0].body).model).toBe('host/model');
@@ -265,7 +265,7 @@ test('public preview aborts BYOK, ignores late results, preserves content/settin
   );
   expect(direct.mock.calls[0]![1]!.signal!.aborted).toBe(true);
   expect(screen.getByRole('button', { name: 'Settings' })).toBeDefined();
-  expect(runtime.state$.get().notes.turns).toHaveLength(1);
+  expect(runtime.pendingTurns$.get()).toHaveLength(1);
   await act(async () => {
     finish(Response.json(completion('Obsolete developer note')));
   });
@@ -277,7 +277,7 @@ test('public preview aborts BYOK, ignores late results, preserves content/settin
     false
   );
   expect(hostSignal.aborted).toBe(true);
-  expect(runtime.state$.get().notes.notes[0]?.text).toBe('Managed note');
+  expect(runtime.outline$.get()[0]?.text).toBe('Managed note');
   expect(screen.getByRole('button', { name: 'Settings' })).toBeDefined();
   expect(direct).toHaveBeenCalledOnce();
   expect(host).toHaveBeenCalledOnce();
@@ -302,7 +302,7 @@ test('a public preview without host inference never falls back to the saved deve
   expect(direct).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('switch', { name: 'Public preview' }));
   expect(screen.queryByText(unavailable)).toBeNull();
-  expect(runtime.state$.get().notes.turns).toHaveLength(1);
+  expect(runtime.pendingTurns$.get()).toHaveLength(1);
   view.unmount();
   runtime.close();
 });
@@ -408,7 +408,7 @@ test('reported usage stays live without restarting inference, survives navigatio
   expect(screen.getByText('80%')).toBeDefined();
   fireEvent.click(screen.getByRole('switch', { name: 'Developer mode' }));
   expect(screen.queryByText('Usage unavailable')).toBeNull();
-  expect(screen.queryByRole('progressbar', { name: 'Model call usage' })).toBeNull();
+  expect(screen.queryByRole('progressbar', { name: 'Demo usage' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Settings' })).toBeDefined();
   view.unmount();
   runtime.close();
@@ -496,7 +496,7 @@ test('public Settings opens account content, shares allowance with the footer, a
   expect(screen.queryByRole('navigation', { name: 'Operation views' })).toBeNull();
   expect(
     screen
-      .getAllByRole('progressbar', { name: 'Model call usage' })
+      .getAllByRole('progressbar', { name: 'Demo usage' })
       .map(element => (element as HTMLProgressElement).value)
   ).toEqual([80, 80]);
   fireEvent.click(

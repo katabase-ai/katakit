@@ -1,6 +1,7 @@
 import type { KatakitEvent } from '@katakit/core';
 
-export type Utterance = {
+/** Finalized source-neutral input, with the producer's ID, speaker and audio times. */
+export type TranscriptionSegment = {
   id: string;
   text: string;
   speaker: string;
@@ -8,10 +9,10 @@ export type Utterance = {
   endMs: number;
 };
 
-export type UtteranceAddedEvent = KatakitEvent<
+export type TranscriptionSegmentAddedEvent = KatakitEvent<
   {
-    type: 'utteranceAdded';
-  } & Utterance
+    type: 'transcriptionSegmentAdded';
+  } & TranscriptionSegment
 >;
 
 export type PendingConversationTurn = {
@@ -33,18 +34,18 @@ export type ConversationTurnAddedEvent = KatakitEvent<
   } & ConversationTurn
 >;
 
-export type ProvisionalUtterance = {
+export type ProvisionalTranscriptionSegment = {
   text: string;
   speaker: string;
 };
 
-export type ProvisionalUtteranceAddedEvent = KatakitEvent<
+export type ProvisionalTranscriptionSegmentAddedEvent = KatakitEvent<
   {
-    type: 'provisionalUtteranceAdded';
-  } & ProvisionalUtterance
+    type: 'provisionalTranscriptionSegmentAdded';
+  } & ProvisionalTranscriptionSegment
 >;
 
 export type TranscriptIngestionEvent =
-  | UtteranceAddedEvent
+  | TranscriptionSegmentAddedEvent
   | ConversationTurnAddedEvent
-  | ProvisionalUtteranceAddedEvent;
+  | ProvisionalTranscriptionSegmentAddedEvent;

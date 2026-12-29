@@ -1,179 +1,106 @@
 import { createRoot } from 'react-dom/client';
 import { WordRushRequestError, type WordRushConnection } from './wordRushModel';
-import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
-import { createMicrophoneTranscriber } from '@katakit/transcription/browser';
-import type { TranscriptionState } from '@katakit/transcription';
-import { WordRushHostedView } from './WordRushDemo';
-import { createWordRushDemo } from './createWordRushDemo';
-import { MicrophoneIndicator } from './ui/CaptureControls';
-import { DemoPageWrapper } from './ui/DemoPageWrapper';
-import { useWordRushRound } from './useWordRushRound';
+import { useEffect, useState, type ComponentProps } from 'react';
+import {
+  defaultModel,
+  ModelStatus,
+  TranscriptionModelPicker,
+  type TranscriptionModel,
+} from './ui/TranscriptionModel';
+import {
+  useMicrophone,
+  useMicrophoneLevel,
+  useTranscriber,
+  useTranscriberListeners,
+} from '@katakit/transcription/react';
+import { WordRushDemo } from './WordRushDemo';
+import { createWordRushSession, type WordRushSession } from './word-rush/session';
+import { MicrophoneIndicator } from './ui/MicrophoneIndicator';
+import { DemoPageWrapper, StandaloneCapture } from './ui/DemoPageWrapper';
 import './standalone.css';
 
-type Capture = {
-  runtime: ReturnType<typeof createWordRushDemo>;
-  helper?: ReturnType<typeof createMicrophoneTranscriber>;
-  phase: TranscriptionState['phase'];
-  disposal?: Promise<void>;
-};
-
-/** Standalone capture is owned here; the gallery provides its single shared microphone. */
-const App = ({ connect }: Pick<ComponentProps<typeof WordRushHostedView>, 'connect'>) => {
-  const [runtime, setRuntime] = useState<Capture['runtime']>();
-  const [input, setInput] = useState<TranscriptionState>({ phase: 'idle' });
-  const [level, setLevel] = useState(0);
-  const owner = useRef<Capture>(undefined);
+const App = ({ connect }: Pick<ComponentProps<typeof WordRushDemo>, 'connect'>) => {
+  const [session, setSession] = useState<WordRushSession>();
   useEffect(() => {
-    const current: Capture = { runtime: createWordRushDemo(), phase: 'idle' };
-    owner.current = current;
-    setRuntime(current.runtime);
-    return () => {
-      owner.current = undefined;
-      void (async () => {
-        try {
-          await current.disposal;
-          await current.helper?.dispose();
-        } finally {
-          current.runtime.close();
-        }
-      })();
-    };
+    const visit = createWordRushSession();
+    setSession(visit);
+    return visit.close;
   }, []);
-  const stopListening = useCallback(async () => {
-    const current = owner.current;
-    if (!current) return;
-    await current.disposal;
-    if (current.helper && ['loading', 'starting'].includes(current.phase)) {
-      const helper = current.helper;
-      current.helper = undefined;
-      current.phase = 'idle';
-      setInput({ phase: 'idle' });
-      current.disposal = helper.dispose();
-      await current.disposal;
-    } else await current.helper?.stop();
-  }, []);
-  const startListening = useCallback(
-    async (signal: AbortSignal) => {
-      const current = owner.current;
-      if (!current) return false;
-      await current.disposal;
-      signal.throwIfAborted();
-      if (!current.helper) {
-        const helper = createMicrophoneTranscriber({
-          onState: state => {
-            if (owner.current === current && current.helper === helper) {
-              current.phase = state.phase;
-              setInput(state);
-            }
-          },
-          onLevel: next => {
-            if (owner.current === current && current.helper === helper) setLevel(next);
-          },
-          onFinal: segment => {
-            if (current.helper === helper) current.runtime.ingestSegment(segment);
-          },
-          onProvisional: text => {
-            if (current.helper === helper) current.runtime.updateProvisional(text);
-          },
-          onStop: () => {
-            if (current.helper === helper) current.runtime.flush();
-          },
-        });
-        current.helper = helper;
-      }
-      const cancel = async () => {
-        try {
-          await stopListening();
-        } catch {
-          /* The host presents capture failures. */
-        }
-      };
-      signal.addEventListener('abort', cancel, { once: true });
-      try {
-        await current.helper.start();
-        return !signal.aborted && current.phase === 'running';
-      } finally {
-        signal.removeEventListener('abort', cancel);
-      }
-    },
-    [stopListening]
-  );
-  const isListening = useCallback(() => owner.current?.phase === 'running', []);
-  if (!runtime) return <p role="status">Preparing game…</p>;
-  return (
-    <StandaloneWordRush
-      runtime={runtime}
-      input={input}
-      level={level}
-      startListening={startListening}
-      isListening={isListening}
-      stopListening={stopListening}
-      connect={connect}
-    />
-  );
+  return session ? <StandaloneGame session={session} connect={connect} /> : null;
 };
 
-const StandaloneWordRush = ({
-  runtime,
-  input,
-  level,
-  startListening,
-  isListening,
-  stopListening,
+const StandaloneGame = ({
+  session,
   connect,
-}: {
-  runtime: ReturnType<typeof createWordRushDemo>;
-  input: TranscriptionState;
-  level: number;
-  startListening: (signal: AbortSignal) => Promise<boolean>;
-  isListening: () => boolean;
-  stopListening: () => Promise<void>;
-  connect?: ComponentProps<typeof WordRushHostedView>['connect'];
-}) => {
-  const setupMessage =
-    input.phase === 'loading'
-      ? `Downloading speech model…${input.progress === undefined ? '' : ` ${Math.round(input.progress * 100)}%`}`
-      : 'Allow microphone access in your browser.';
-  const round = useWordRushRound({
-    runtime,
-    listening: input.phase === 'running',
-    startListening,
-    isListening,
-    stopListening,
-    connect,
-    setupMessage,
+}: Pick<ComponentProps<typeof WordRushDemo>, 'session' | 'connect'>) => {
+  const microphone = useMicrophone();
+  const [model, setModel] = useState<TranscriptionModel>(defaultModel);
+  const level = useMicrophoneLevel(microphone);
+  const transcriber = useTranscriber({
+    adapter: model.adapter(),
+    input: microphone,
+    sampleRate: microphone.sampleRate,
   });
+  const [speechError, setSpeechError] = useState('');
+  useTranscriberListeners(transcriber, {
+    turnEnd: session.completeTurn,
+    provisionalSegment: ({ text }) => session.updateProvisional(text),
+    segment: segment =>
+      session.ingestSegment({ ...segment, sourceId: 'microphone', id: crypto.randomUUID() }),
+    error: ({ error }) => setSpeechError(error.message),
+  });
+  const [captureRequested, setCaptureRequested] = useState(false);
+  useEffect(() => {
+    // Permission may arrive after the player cancels setup.
+    if (!captureRequested && microphone.enabled) microphone.disable();
+  }, [captureRequested, microphone]);
+  const loading = transcriber.state.status !== 'active';
   return (
     <DemoPageWrapper
       title="Word rush"
       description="Race the clock and collect spoken answers on a shared sticky-note board."
-      controls={
-        <div className="standalone-capture">
-          <MicrophoneIndicator active={input.phase === 'running'} level={level} />
-          <button
-            type="button"
-            className="standalone-capture-button"
-            aria-disabled={round.action['aria-disabled']}
-            disabled={round.action.disabled}
-            onClick={round.action.onClick}
-          >
-            {round.action.label}
-          </button>
-          {round.status && (
-            <span className="word-rush-setup-status" role="status">
-              {round.status}
-            </span>
-          )}
-        </div>
-      }
     >
-      <WordRushHostedView
-        runtime={runtime}
-        round={round}
-        showIntroduction={false}
+      <WordRushDemo
+        session={session}
+        capture={{
+          state: { phase: microphone.enabled ? 'running' : 'idle' },
+          disabled: loading,
+          start: async signal => {
+            setCaptureRequested(true);
+            await microphone.enable();
+            return !signal.aborted;
+          },
+          stop: () => setCaptureRequested(false),
+        }}
         connect={connect}
-        controls={input.error && <p role="alert">{input.error.message}</p>}
+        renderAction={action => (
+          <StandaloneCapture>
+            <div className="standalone-capture">
+              <MicrophoneIndicator active={microphone.enabled} level={level} />
+              <button
+                type="button"
+                className="standalone-capture-button"
+                disabled={action.disabled}
+                onClick={action.onClick}
+              >
+                {action.label}
+              </button>
+              {action.status && <span role="status">{action.status}</span>}
+              <ModelStatus state={transcriber.state} />
+            </div>
+            <TranscriptionModelPicker
+              model={model}
+              disabled={captureRequested || microphone.enabled}
+              onChange={next => {
+                session.completeTurn();
+                setSpeechError('');
+                setModel(next);
+              }}
+            />
+          </StandaloneCapture>
+        )}
       />
+      {speechError && <p role="alert">{speechError}</p>}
     </DemoPageWrapper>
   );
 };

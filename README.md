@@ -5,7 +5,7 @@
 >
 > This project is a seed.
 >
-> It contains a small sample of the experiments and prototypes we’ve been working on at [Katabase](https://katabase.com).
+> It contains a small sample of the experiments and prototypes we’ve been working on at [Katabase](https://katabase.com). The repo today is new---we'll be adding to it quickly over the next few months, so be sure to check back if you're interested in this space.
 >
 > There’s a lot more we’d love to share, and we’d appreciate your help shaping what comes next.
 >
@@ -15,9 +15,9 @@
 >
 > We're excited to see what you build!
 >
-> \- The Katabase team (Abe, Jude, Drew)
+> \- The Katabase team (Abe and Jude)
 
-[![Join us on Discord](https://img.shields.io/badge/Join_us_on_Discord-5865F2?style=flat&logo=discord&logoColor=white)](https://discord.com/invite/HWt2JU9q)
+[![Join us on Discord](https://img.shields.io/badge/Join_us_on_Discord-5865F2?style=flat&logo=discord&logoColor=white)](https://discord.gg/GGYkXGZeTf)
 ---
 
 Katakit is an open-source TypeScript developer kit for building voice-to-visual UI: interfaces
@@ -72,14 +72,16 @@ emitEvent({ type: 'message', text: 'Let’s map the next steps.' });
 console.log(events$.getAll().length); // 1
 
 subscription.unsubscribe();
+kit.stop();
 ```
 
 The subscription logs `Let’s map the next steps.`; the recorded message includes its sequence number and timestamp.
 New subscribers receive recorded events before subsequent live events. Plugins can derive
 application state from this history; saving it across visits requires a storage connection.
 
-For live speech, connect the transcription utility's `onFinal`, `onProvisional`, and `onStop`
-callbacks to the ingestion methods. The [React web starter](https://katabase.com/docs/starters/react-web)
+For live speech, connect the [Moonshine adapter's](https://katabase.com/docs/reference/transcription#moonshine)
+`segment` and `provisionalSegment` events to the ingestion methods. Keep those listeners
+attached through `await adapter.stop()` before stopping Katakit. The [React web starter](https://katabase.com/docs/starters/react-web)
 includes recognition, model assets, microphone controls, UI, and cleanup. The
 [conversation bingo demo](https://katabase.com/gallery/bingo) adds a custom plugin that turns recognized
 phrases into changes on a game board.
@@ -110,13 +112,13 @@ platform setup, permissions, and current verification.
 
 The transcription utility works independently of the plugin runtime. Add persistent storage
 through your own adapter when you need events to survive a reload.
-React applications render runtime observables with [React-RxJS](https://katabase.com/docs/reference/react#react-rxjs-bindings).
+React applications render runtime observables with [Katakit's observable hooks](https://katabase.com/docs/reference/react#react-integration-hooks).
 
 ## Documentation
 
 - [Quickstart](https://katabase.com/docs) — build from a starter with your coding agent.
 - [Tutorial](https://katabase.com/docs/concepts) — build an event-driven message list, add a plugin, and save its history.
-- [@katakit/react](https://katabase.com/docs/reference/react) — runtime hooks, observable DevTools, and React-RxJS guidance.
+- [@katakit/react](https://katabase.com/docs/reference/react) — runtime and observable hooks, DevTools, and reusable widgets.
 - [Transcription](https://katabase.com/docs/reference/transcription) — configure recognition and its resources.
 - [Reference](https://katabase.com/docs/reference) — explore the reusable building blocks and API guidance.
 

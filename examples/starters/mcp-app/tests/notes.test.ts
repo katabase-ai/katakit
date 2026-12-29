@@ -13,7 +13,7 @@ test('Katakit emits state for supplied sample text and rejects blank input', () 
     assert.throws(() => notes.add('  '), /Enter a note/);
     assert.deepEqual(notes.notes$.get(), ['A note supplied by the card']);
   } finally {
-    subscription.unsubscribe();
     notes.close();
+    assert.ok(subscription.closed);
   }
 });

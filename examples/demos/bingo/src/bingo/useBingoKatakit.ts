@@ -1,32 +1,23 @@
 import { makeKatakit } from '@katakit/core';
 import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
-import type { TranscriptionSegment } from '@katakit/transcription';
 import { BingoPlugin } from './plugin';
 import { useKatakitInit } from '@katakit/react';
 import { useEffect, useMemo, useState } from 'react';
-
-const turnSilenceMs = 1400;
+import { TranscriptionSegment } from '@katakit/transcript-ingestion';
 
 /**
  * TODO: this uses wrong patterns
  */
 export const useBingoKatakit = (squares: string[]) => {
-  const [TranscriptIngestionPlugin] = useState(() =>
-    makeTranscriptIngestionPlugin({ turnSilenceMs })
-  );
-  const katakit = useKatakitInit(
-    () =>
-      makeKatakit({
-        plugins: [
-          TranscriptIngestionPlugin.configure({}),
-          BingoPlugin.configure({ TranscriptIngestionPlugin }),
-        ],
-      }),
-    katakit => {
-      katakit.getMethods(TranscriptIngestionPlugin).flush();
-      katakit.getMethods(TranscriptIngestionPlugin).close();
-    }
-  );
+  const [TranscriptIngestionPlugin] = useState(makeTranscriptIngestionPlugin);
+  const katakit = useKatakitInit(() => {
+    return makeKatakit({
+      plugins: [
+        TranscriptIngestionPlugin.configure({}),
+        BingoPlugin.configure({ TranscriptIngestionPlugin }),
+      ],
+    });
+  });
 
   useEffect(() => {
     if (!katakit) return;
@@ -38,30 +29,20 @@ export const useBingoKatakit = (squares: string[]) => {
       katakit
         ? ({
             katakit,
-            ingestUtterance: (utterance: TranscriptionSegment) => {
-              katakit.getMethods(TranscriptIngestionPlugin).ingestUtterance({
-                id: utterance.id,
-                text: utterance.text,
+            completeTurn: katakit.getMethods(TranscriptIngestionPlugin).completeTurn,
+            ingestTranscriptionSegment: (segment: Omit<TranscriptionSegment, 'speaker' | 'id'>) => {
+              katakit.getMethods(TranscriptIngestionPlugin).ingestTranscriptionSegment({
+                id: crypto.randomUUID(),
+                text: segment.text,
                 speaker: 'microphone',
-                startMs: utterance.startMs ?? 0,
-                endMs: utterance.endMs ?? utterance.startMs ?? 0,
+                startMs: segment.startMs ?? 0,
+                endMs: segment.endMs ?? segment.startMs ?? 0,
               });
             },
-            ingestSegment: (utterance: TranscriptionSegment) => {
-              katakit.getMethods(TranscriptIngestionPlugin).ingestUtterance({
-                id: utterance.id,
-                text: utterance.text,
-                speaker: 'microphone',
-                startMs: utterance.startMs ?? 0,
-                endMs: utterance.endMs ?? utterance.startMs ?? 0,
-              });
-            },
-            updateProvisionalUtterance: (text: string) =>
+            updateProvisionalTranscriptionSegment: ({ text }: { text: string }) =>
               katakit
                 .getMethods(TranscriptIngestionPlugin)
-                .updateProvisionalUtterance({ text, speaker: 'microphone' }),
-            flush: katakit.getMethods(TranscriptIngestionPlugin).flush,
-            close: katakit.getMethods(TranscriptIngestionPlugin).close,
+                .updateProvisionalTranscriptionSegment({ text, speaker: 'microphone' }),
             board: katakit.getObservables(BingoPlugin),
             transcript: katakit.getObservables(TranscriptIngestionPlugin),
           } as const)

@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # How we document this project
 
 We take documentation seriously. Our goal is to make it simple and fluid for people and their agents to work in this repository.

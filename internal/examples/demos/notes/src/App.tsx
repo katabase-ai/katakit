@@ -1,0 +1,139 @@
+import { createRoot } from 'react-dom/client';
+import { NotesRequestError } from './notesModel';
+import { useEffect, useMemo, useState, type ComponentProps } from 'react';
+import {
+  defaultModel,
+  TranscriptionModelPicker,
+  type SpeechEvents,
+  type TranscriptionModel,
+} from './ui/TranscriptionModel';
+import {
+  useMicrophone,
+  useMicrophoneLevel,
+  useTranscriber,
+  useTranscriberListeners,
+} from '@katakit/transcription/react';
+import { createNotesCapture } from './createNotesCapture';
+import { NotesDemo } from './NotesDemo';
+import { AudioCaptureControls } from './ui/AudioCaptureControls';
+import { DemoPageWrapper } from './ui/DemoPageWrapper';
+import './standalone.css';
+
+/** Standalone capture stays here; the gallery supplies its own shared input owner. */
+const App = ({ connect }: Pick<ComponentProps<typeof NotesDemo>, 'connect'>) => {
+  const [capture, setCapture] = useState<ReturnType<typeof createNotesCapture>>();
+
+  useEffect(() => {
+    const demo = createNotesCapture();
+    setCapture(demo);
+    return demo.close;
+  }, []);
+
+  if (!capture) return <p role="status">Preparing demo…</p>;
+  return <StandaloneNotes capture={capture} connect={connect} />;
+};
+
+const StandaloneNotes = ({
+  capture,
+  connect,
+}: Pick<ComponentProps<typeof NotesDemo>, 'connect'> & {
+  capture: ReturnType<typeof createNotesCapture>;
+}) => {
+  const microphone = useMicrophone();
+  const [model, setModel] = useState<TranscriptionModel>(defaultModel);
+  const level = useMicrophoneLevel(microphone);
+  const transcriber = useTranscriber({
+    adapter: model.adapter(),
+    input: microphone,
+    sampleRate: microphone.sampleRate,
+  });
+  const [error, setError] = useState('');
+  const [requesting, setRequesting] = useState(false);
+  const listeners = useMemo(
+    () => ({
+      provisionalSegment: capture.provisionalSegment,
+      segment: capture.segment,
+      turnEnd: capture.turnEnd,
+      error: ({ error }: SpeechEvents['error']) => setError(error.message),
+    }),
+    [capture]
+  );
+  useTranscriberListeners(transcriber, listeners);
+
+  const enable = async () => {
+    setError('');
+    setRequesting(true);
+    try {
+      await microphone.enable();
+      capture.start();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not open the microphone.');
+    } finally {
+      setRequesting(false);
+    }
+  };
+  return (
+    <DemoPageWrapper
+      title="Structured notes"
+      description="Talk through a plan. Notes take shape as you finish each thought."
+      controls={
+        <>
+          <AudioCaptureControls
+            state={transcriber.state}
+            requesting={requesting}
+            active={microphone.enabled}
+            level={level}
+            onEnable={enable}
+            onDisable={() => {
+              capture.stop();
+              microphone.disable();
+            }}
+          />
+          <TranscriptionModelPicker
+            model={model}
+            disabled={requesting || microphone.enabled}
+            onChange={next => {
+              capture.turnEnd();
+              setError('');
+              setModel(next);
+            }}
+          />
+        </>
+      }
+    >
+      {error && <p role="alert">{error}</p>}
+      <NotesDemo
+        runtime={capture.runtime}
+        connect={connect}
+        listening={microphone.enabled}
+        showIntroduction={false}
+      />
+    </DemoPageWrapper>
+  );
+};
+
+const endpoint = import.meta.env.VITE_NOTES_ENDPOINT;
+const credential = import.meta.env.VITE_NOTES_CREDENTIAL;
+const connect: ComponentProps<typeof App>['connect'] =
+  endpoint && credential
+    ? async () => ({
+        model: 'z-ai/glm-5.3',
+        maxBodyBytes: 16_384,
+        maxOutputTokens: 1024,
+        requestCompletion: async ({ body, signal }) => {
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            signal,
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${credential}` },
+            body,
+          });
+          if (!response.ok)
+            throw new NotesRequestError(
+              'The model request failed. Check your endpoint and allowance.'
+            );
+          return await response.json();
+        },
+      })
+    : undefined;
+
+createRoot(document.getElementById('root')!).render(<App connect={connect} />);

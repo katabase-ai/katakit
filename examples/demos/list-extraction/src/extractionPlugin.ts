@@ -1,5 +1,5 @@
 import { EventLogPlugin, makeKatakitPlugin, property } from '@katakit/core';
-import { map, scan, shareReplay, startWith, Subject, takeUntil } from 'rxjs';
+import { map, scan, shareReplay, startWith } from 'rxjs';
 import * as v from 'valibot';
 import {
   defaultRules,
@@ -67,8 +67,8 @@ export type ExtractionContent = {
 export const makeExtractionPlugin = () =>
   makeKatakitPlugin({
     type: 'ListExtraction',
-    configure: (_options: {}) => ({ closed: new Subject<void>() }),
-    observables: ({ options, getObservables }) => {
+    configure: (_options: {}) => ({}),
+    observables: ({ getObservables }) => {
       const initial: ExtractionContent = { rules: v.parse(RulesSchema, defaultRules), turns: [] };
       const content$ = property(
         getObservables(EventLogPlugin).events$.pipe(
@@ -109,18 +109,13 @@ export const makeExtractionPlugin = () =>
             }
           }, initial),
           startWith(initial),
-          takeUntil(options.closed),
           shareReplay({ bufferSize: 1, refCount: true })
         )
       );
       return { content$ };
     },
-    methods: ({ options, getMethods }) => ({
+    methods: ({ getMethods }) => ({
       record: (event: ExtractionEvent) =>
         getMethods(EventLogPlugin).emitEvent(v.parse(ExtractionEventSchema, event)),
-      close: () => {
-        options.closed.next();
-        options.closed.complete();
-      },
     }),
   });

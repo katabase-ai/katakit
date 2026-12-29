@@ -39,20 +39,35 @@ unrelated work.
 
 ## Maintenance
 
+- Agents must not introduce a dependency in any package manifest (including development,
+  peer, and optional dependencies) unless the user explicitly instructs them to add it.
+  A feature or test request alone is not permission. Use already declared dependencies
+  or platform APIs where suitable; if the work requires a new dependency, ask first.
+  Do not import undeclared transitive dependencies as a workaround. See
+  [dependency decisions](docs/pages/contributing/development/code-organization.md#dependency-decisions).
+- Agents must not edit an authored documentation page marked
+  `documentationMaturity.level: carefully edited` unless the user explicitly approves
+  editing that page. A general request to update docs, including as part of a feature
+  change, is not permission; ask first and leave the page unchanged until approved.
+  See [documentation maturity](docs/pages/contributing/how-we-track-maturity-levels.md#documentation-maturity).
 - Import public APIs through declared package entry points. Do not introduce source-path
   aliases or imports into another public package's implementation.
 - Put public API descriptions in source JSDoc; guides belong in `docs/pages/`. Update
   package exports, docs coverage, examples, and affected links together when APIs change.
-- For React views in this checkout, `@katakit/react` provides `useObservableLatest`
+- For React views, `@katakit/react` provides `useObservableLatest`
   for a current value that emits synchronously on every subscription and `useObservable`
-  for deliveries since subscription. React-RxJS remains an alternative; external apps
-  must check their installed package version before using the Katakit hooks. Keep
+  for deliveries since subscription. Keep
   microphone ownership separate from view subscriptions.
-- Identify who stops, drains, cancels, unsubscribes, and releases every resource. The core
-  currently has no general stop/dispose API; do not promise cleanup it does not perform.
+- Put plugin-owned setup in `methods[START]` and return its cleanup. The runtime owner
+  drains host inputs and calls `running.stop()` once; do not require callers to shut down
+  individual plugins. Register dependencies first so reverse-order cleanup leaves them
+  available to consumers. See [ownership and shutdown](docs/pages/reference/core.md#ownership-and-shutdown).
 - Run the focused behavior checks for changed code and the affected contributor checks.
   Verify copyability and published-package behavior outside the workspace where relevant.
   Report commands, outcomes, skipped checks, and limits of mocked or build-only evidence.
+- Attach screenshots made only for PR review to the PR description, not to the branch.
+  Version images only when the repository itself uses them (for example, in a README
+  or published guide). See [visual review evidence](docs/pages/contributing/how-we-review-prs.md#visual-review-evidence).
 - Fix substantive review findings before repeating the affected pattern. Defer cosmetic
   cleanup explicitly rather than folding speculative extractions into unrelated changes.
 

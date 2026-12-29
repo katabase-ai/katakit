@@ -1,0 +1,61 @@
+import { makeKatakit, skipReplay } from '@katakit/core';
+import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
+import type { TranscriptTurn } from './extractionPlugin';
+import { filter, map } from 'rxjs';
+
+// Ingestion takes numeric audio offsets. Keep missing offsets distinct from a genuine 00:00.
+const sourceTimes = (turn: { startMs: number; endMs: number }) => ({
+  startMs: turn.startMs < 0 ? undefined : turn.startMs,
+  endMs: turn.endMs < 0 ? undefined : turn.endMs,
+});
+
+/** The capture source supplies IDs scoped to a session. Only accepted turns enter the demo history. */
+export const createTranscriptInput = () => {
+  const transcript = makeTranscriptIngestionPlugin();
+  const kit = makeKatakit({ plugins: [transcript.configure({})] }).start();
+  const input = kit.getMethods(transcript);
+  const views = kit.getObservables(transcript);
+  const seen = new Set<string>();
+  let closed = false;
+
+  return {
+    turns$: views.conversationTurns$.pipe(
+      skipReplay(),
+      filter(() => !closed),
+      map(turn => ({
+        ...turn,
+        ...sourceTimes(turn),
+        sourceId: 'transcript',
+      }))
+    ),
+    currentTurn$: views.pendingConversationTurn$.pipe(
+      map(turn => (turn ? { ...turn, ...sourceTimes(turn) } : undefined))
+    ),
+    provisional$: views.provisionalTranscriptionSegment$.pipe(
+      map(value => value?.text || undefined)
+    ),
+    ingestSegment: (segment: TranscriptTurn) => {
+      const text = segment.text.trim();
+      const id = JSON.stringify([segment.sourceId, segment.id]);
+      if (closed || !text || seen.has(id)) return;
+      seen.add(id);
+
+      input.ingestTranscriptionSegment({
+        id,
+        speaker: segment.speaker ?? segment.sourceId,
+        text,
+        startMs: segment.startMs ?? -1,
+        endMs: segment.endMs ?? -1,
+      });
+    },
+    completeTurn: input.completeTurn,
+    updateProvisional: (text: string) => {
+      input.updateProvisionalTranscriptionSegment({ text: text.trim(), speaker: 'input' });
+    },
+    close: () => {
+      if (closed) return;
+      closed = true;
+      kit.stop();
+    },
+  };
+};

@@ -6,7 +6,7 @@ provider engines, asset setup, Vite integration, and React ownership have separa
 - Keep base recognition independent of Katakit plugins, event logs, React, and DOM globals.
   Use shared callback contracts so applications can connect another sink or plugin.
 - Keep optional browser/React/Vite imports behind their own subpaths. A microphone
-  ownership hook is not a replacement for React-RxJS observable bindings.
+  ownership hook is not a replacement for `@katakit/react` observable hooks.
 - Preserve stop/drain before sink close, idempotent disposal, and cancellation during
   loading. Report failures through the documented error contract.
 - Do not silently bundle model weights or claim offline first use. Document downloads,

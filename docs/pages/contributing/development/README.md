@@ -7,6 +7,9 @@ copies. [Agent skills](agent-skills.md) guide recurring design and delivery work
 that need more than a command. For setup and your first pull request, start with
 [How to get started](../how-to-get-started.md).
 
+For styles shipped inside `@katakit/react` shadow roots, see
+[React package styling](react-styling.md).
+
 The [Style guide](style-guide.md) covers the voice and structure of Katakit
 documentation for people and their agents.
 

@@ -1,57 +1,111 @@
 import { createRoot } from 'react-dom/client';
 import { NotesRequestError } from './notesModel';
-import { useEffect, useState, type ComponentProps } from 'react';
+import { useEffect, useMemo, useState, type ComponentProps } from 'react';
 import {
+  defaultModel,
+  TranscriptionModelPicker,
+  type SpeechEvents,
+  type TranscriptionModel,
+} from './ui/TranscriptionModel';
+import {
+  useMicrophone,
   useMicrophoneLevel,
-  useMicrophoneTranscriber,
-  useMicrophoneTranscriberCallbacks,
+  useTranscriber,
+  useTranscriberListeners,
 } from '@katakit/transcription/react';
-import { createNotesDemo } from './createNotesDemo';
+import { createNotesCapture } from './createNotesCapture';
 import { NotesDemo } from './NotesDemo';
-import { CaptureControls } from './ui/CaptureControls';
+import { AudioCaptureControls } from './ui/AudioCaptureControls';
 import { DemoPageWrapper } from './ui/DemoPageWrapper';
 import './standalone.css';
 
 /** Standalone capture stays here; the gallery supplies its own shared input owner. */
 const App = ({ connect }: Pick<ComponentProps<typeof NotesDemo>, 'connect'>) => {
-  const microphone = useMicrophoneTranscriber();
-  const level = useMicrophoneLevel(microphone);
-  const [runtime, setRuntime] = useState<ReturnType<typeof createNotesDemo>>();
+  const [capture, setCapture] = useState<ReturnType<typeof createNotesCapture>>();
 
   useEffect(() => {
-    const demo = createNotesDemo();
-    setRuntime(demo);
-    return () => {
-      demo.flush();
-      demo.close();
-    };
+    const demo = createNotesCapture();
+    setCapture(demo);
+    return demo.close;
   }, []);
 
-  useMicrophoneTranscriberCallbacks(microphone, {
-    onUtterance: runtime?.ingestSegment,
-    onProvisionalUtterance: runtime?.updateProvisional,
-    onFlush: runtime?.flush,
-  });
+  if (!capture) return <p role="status">Preparing demo…</p>;
+  return <StandaloneNotes capture={capture} connect={connect} />;
+};
 
-  if (!runtime) return <p role="status">Preparing demo…</p>;
+const StandaloneNotes = ({
+  capture,
+  connect,
+}: Pick<ComponentProps<typeof NotesDemo>, 'connect'> & {
+  capture: ReturnType<typeof createNotesCapture>;
+}) => {
+  const microphone = useMicrophone();
+  const [model, setModel] = useState<TranscriptionModel>(defaultModel);
+  const level = useMicrophoneLevel(microphone);
+  const transcriber = useTranscriber({
+    adapter: model.adapter(),
+    input: microphone,
+    sampleRate: microphone.sampleRate,
+  });
+  const [error, setError] = useState('');
+  const [requesting, setRequesting] = useState(false);
+  const listeners = useMemo(
+    () => ({
+      provisionalSegment: capture.provisionalSegment,
+      segment: capture.segment,
+      turnEnd: capture.turnEnd,
+      error: ({ error }: SpeechEvents['error']) => setError(error.message),
+    }),
+    [capture]
+  );
+  useTranscriberListeners(transcriber, listeners);
+
+  const enable = async () => {
+    setError('');
+    setRequesting(true);
+    try {
+      await microphone.enable();
+      capture.start();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not open the microphone.');
+    } finally {
+      setRequesting(false);
+    }
+  };
   return (
     <DemoPageWrapper
       title="Structured notes"
       description="Talk through a plan. Notes take shape as you finish each thought."
       controls={
-        <CaptureControls
-          input={microphone.state}
-          active={microphone.listening}
-          level={level}
-          busy={microphone.busy}
-          onToggle={() => void microphone.toggle()}
-        />
+        <>
+          <AudioCaptureControls
+            state={transcriber.state}
+            requesting={requesting}
+            active={microphone.enabled}
+            level={level}
+            onEnable={enable}
+            onDisable={() => {
+              capture.stop();
+              microphone.disable();
+            }}
+          />
+          <TranscriptionModelPicker
+            model={model}
+            disabled={requesting || microphone.enabled}
+            onChange={next => {
+              capture.turnEnd();
+              setError('');
+              setModel(next);
+            }}
+          />
+        </>
       }
     >
+      {error && <p role="alert">{error}</p>}
       <NotesDemo
-        runtime={runtime}
+        runtime={capture.runtime}
         connect={connect}
-        listening={microphone.listening}
+        listening={microphone.enabled}
         showIntroduction={false}
       />
     </DemoPageWrapper>

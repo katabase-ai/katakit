@@ -75,11 +75,13 @@ jobs:
       matrix:
         include:
           - kind: demos
+            script: demos:copy-check --registry
+          - kind: editable demos
             script: demos:copy-check
           - kind: gallery
-            script: gallery:copy-check
+            script: gallery:copy-check --registry
           - kind: starters
-            script: templates:copy-check
+            script: templates:copy-check --registry
     steps:
       - uses: actions/checkout@v4
       - name: Install pnpm

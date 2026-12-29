@@ -104,26 +104,37 @@ describe('published packages', () => {
         import assert from 'node:assert/strict';
         import { EventLogPlugin, makeKatakit } from '@katakit/core';
         import { makeEventPersistencePlugin } from '@katakit/persistence';
-        import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
-        import { KatakitDevTools, useObservable, useObservableLatest } from '@katakit/react';
+        import { chunkifyTranscript, extractWordsFromSegment, makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
+        import { KatakitDevTools, MicrophoneIndicator, TranscriptTurns, useObservable, useObservableLatest } from '@katakit/react';
         const seed = { type: 'started', meta: { seq: 0, timestamp: new Date(0) } };
         const Transcript = makeTranscriptIngestionPlugin();
-        const saved = [];
+        const segment = { id: 'one', speaker: 'mic', text: 'Hi!', startMs: 0, endMs: 80 };
+        assert.deepEqual(extractWordsFromSegment(segment), [{ text: 'Hi', startMs: 0, endMs: 80 }]);
+        const chunks = [];
+        const appended = Promise.withResolvers();
         const PersistencePlugin = makeEventPersistencePlugin({
-          appendEvents: events => { saved.push(...events); },
+          appendEvents: events => appended.resolve(events),
         });
         const runtime = makeKatakit({
           existingEvents: [seed],
-          plugins: [Transcript.configure({}), PersistencePlugin.configure({})],
+          plugins: [PersistencePlugin.configure({}), Transcript.configure({})],
         }).start();
-        runtime.getMethods(Transcript).updateProvisionalUtterance({ speaker: 'mic', text: 'hello' });
-        await runtime.getMethods(PersistencePlugin).kill();
-        assert.equal(saved.length, 1);
-        assert.equal(saved[0].type, 'provisionalUtteranceAdded');
+        runtime.getMethods(Transcript).updateProvisionalTranscriptionSegment({ speaker: 'mic', text: 'hello' });
+        runtime.getObservables(EventLogPlugin).events$.pipe(chunkifyTranscript({ maxWords: 1 })).subscribe(chunk => chunks.push(chunk));
+        runtime.getMethods(Transcript).ingestTranscriptionSegment(segment);
+        runtime.getMethods(Transcript).completeTurn();
+        assert.equal(runtime.getObservables(Transcript).collectedConversationTurns$.get()[0].text, 'Hi!');
+        runtime.stop();
+        assert.deepEqual(chunks, [{ text: 'Hi!', speaker: 'mic', startMs: 0, endMs: 80 }]);
+        const saved = await appended.promise;
+        assert.equal(saved.length, 3);
+        assert.equal(saved[0].type, 'provisionalTranscriptionSegmentAdded');
         assert.equal(saved[0].meta.seq, 1);
         assert.ok(saved[0].meta.timestamp instanceof Date);
         assert.deepEqual(runtime.getObservables(EventLogPlugin).events$.getAll(), [seed, ...saved]);
         assert.equal(typeof KatakitDevTools, 'function');
+        assert.equal(typeof TranscriptTurns, 'function');
+        assert.equal(typeof MicrophoneIndicator, 'function');
         assert.equal(typeof useObservable, 'function');
         assert.equal(typeof useObservableLatest, 'function');
       `
@@ -133,10 +144,22 @@ describe('published packages', () => {
       `
         import { EventLogPlugin, makeEffect, makeKatakit, makeKatakitPlugin, type Effect, type KatakitEvent } from '@katakit/core';
         import { makeEventPersistencePlugin } from '@katakit/persistence';
-        import { makeTranscriptIngestionPlugin, type Utterance } from '@katakit/transcript-ingestion';
-        import { KatakitDevTools, useObservable, useObservableLatest } from '@katakit/react';
+        import { makeTranscriptIngestionPlugin, type TranscriptionSegment } from '@katakit/transcript-ingestion';
+        import { KatakitDevTools, MicrophoneIndicator, TranscriptTurns, useObservable, useObservableLatest } from '@katakit/react';
         import { of, type Observable } from 'rxjs';
         const component = KatakitDevTools;
+        const transcriptOptions: Parameters<typeof TranscriptTurns>[0] = {
+          completedTurns: [{ id: 'first', text: 'Hello', participantName: 'Alex', startMs: 0, endMs: 1200 }],
+          provisionalParticipantName: 'Morgan',
+          showParticipants: true,
+          maxRows: 3,
+          showIndices: false,
+          showTimestamps: false,
+          showDuration: true,
+        };
+        const indicatorSizes: NonNullable<Parameters<typeof MicrophoneIndicator>[0]['size']>[] = [
+          'default', 'medium', 'large', 'small', 'tiny',
+        ];
         const Transcript = makeTranscriptIngestionPlugin();
         const PersistencePlugin = makeEventPersistencePlugin({
           appendEvents: events => {
@@ -146,17 +169,20 @@ describe('published packages', () => {
           },
         });
         const runtime = makeKatakit({
-          plugins: [Transcript.configure({}), PersistencePlugin.configure({})],
+          plugins: [PersistencePlugin.configure({}), Transcript.configure({})],
         }).start();
-        const write = (e: Utterance) => runtime.getMethods(Transcript).ingestUtterance(e);
-        // @ts-expect-error Transcript input needs the complete utterance.
+        const write = (e: TranscriptionSegment) => runtime.getMethods(Transcript).ingestTranscriptionSegment(e);
+        runtime.getMethods(Transcript).completeTurn();
+        // @ts-expect-error Configure turn silence on the transcription adapter.
+        makeTranscriptIngestionPlugin({ turnSilenceMs: 100 });
+        // @ts-expect-error Transcript input needs the complete segment.
         write({ text: 'incomplete' });
         const events$: Observable<KatakitEvent> = runtime.getObservables(EventLogPlugin).events$;
         const useEvents = (): readonly KatakitEvent[] => useObservable(events$);
         const useLatestEvent = (): KatakitEvent => useObservableLatest(events$);
         // @ts-expect-error The public event stream does not permit direct writes.
         events$.next({ text: 'bypass' });
-        const shutdown: Promise<void> = runtime.getMethods(PersistencePlugin).kill();
+        const shutdown: void = runtime.stop();
         makeEffect({
           on: events$, backpressure: 'none',
           handler: event => {

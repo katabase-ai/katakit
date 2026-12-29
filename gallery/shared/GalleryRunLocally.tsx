@@ -13,31 +13,24 @@ export const canRunLocally = (demo: Demo): demo is Extract<Demo, { copyDirectory
 
 /**
  * The shell commands that copy one demo out of the public repository and start it. `degit`
- * downloads the directory without Git history; a pinned revision matches the demo the visitor
- * just used.
+ * downloads the current public directory from the default branch without Git history.
  */
-export const runLocallyCommand = (
-  demo: Extract<Demo, { copyDirectory: string }>,
-  revision?: string
-) =>
+export const runLocallyCommand = (demo: Extract<Demo, { copyDirectory: string }>) =>
   [
-    `npx degit katabase-ai/katakit/${demo.sourcePath}${revision ? `#${revision}` : ''} ${demo.copyDirectory}`,
+    `npx degit katabase-ai/katakit/${demo.sourcePath} ${demo.copyDirectory}`,
     `cd ${demo.copyDirectory}`,
     'pnpm install',
     'pnpm dev',
   ].join('\n');
 
 /** A prompt a coding agent can follow to copy, start, and then extend the demo. */
-export const runLocallyPrompt = (
-  demo: Extract<Demo, { copyDirectory: string }>,
-  revision?: string
-) =>
+export const runLocallyPrompt = (demo: Extract<Demo, { copyDirectory: string }>) =>
   [
     `Copy the Katakit "${demo.title}" demo and run it on my machine so I can build on it.`,
     '',
     'Run these commands, then give me the local URL the dev server prints:',
     '',
-    runLocallyCommand(demo, revision),
+    runLocallyCommand(demo),
     '',
     'It needs Node.js 24 or newer and pnpm.',
     ...(requiresGalleryCapability(demo.requiredCapabilities, 'remoteModel')
@@ -103,7 +96,7 @@ const CopyBlock = ({
  * Copy a demo to your machine: a shell command and a prompt for a coding agent. Demos that call a
  * model say in the panel that running them locally needs your own API key.
  */
-export const GalleryRunLocally = ({ demo, revision }: { demo: Demo; revision?: string }) => {
+export const GalleryRunLocally = ({ demo }: { demo: Demo }) => {
   const events = useGalleryEvents();
   // A pointer press or Escape anywhere outside closes the open panel, as the other popovers do.
   const dismissOutside: RefCallback<HTMLDetailsElement> = useCallback(node => {
@@ -140,7 +133,7 @@ export const GalleryRunLocally = ({ demo, revision }: { demo: Demo; revision?: s
       >
         <p>
           <a
-            href={`https://github.com/katabase-ai/katakit/tree/${revision ?? 'main'}/${demo.sourcePath}`}
+            href={`https://github.com/katabase-ai/katakit/tree/main/${demo.sourcePath}`}
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -149,12 +142,12 @@ export const GalleryRunLocally = ({ demo, revision }: { demo: Demo; revision?: s
         </p>
         <CopyBlock
           label="Command"
-          text={runLocallyCommand(demo, revision)}
+          text={runLocallyCommand(demo)}
           onCopied={() => events.report({ type: 'runLocallyCopied', content: 'command' })}
         />
         <CopyBlock
           label="Prompt for your coding agent"
-          text={runLocallyPrompt(demo, revision)}
+          text={runLocallyPrompt(demo)}
           onCopied={() => events.report({ type: 'runLocallyCopied', content: 'prompt' })}
         />
         {needsKey && <p>The demo’s README explains connecting your own model API key.</p>}

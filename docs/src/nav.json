@@ -13,6 +13,10 @@
     "slug": "concepts",
     "children": [
       {
+        "label": "Anatomy of a Katakit App",
+        "slug": "concepts/anatomy-of-a-katakit-app"
+      },
+      {
         "label": "Start a runtime",
         "slug": "concepts/runtime"
       },
@@ -51,6 +55,10 @@
         "slug": "event-sourcing/migration"
       }
     ]
+  },
+  {
+    "label": "Developer widgets",
+    "slug": "developer-widgets"
   },
   {
     "label": "Application starters",
@@ -95,6 +103,10 @@
         "slug": "contributing/how-we-document-this-project"
       },
       {
+        "label": "How we track maturity levels",
+        "slug": "contributing/how-we-track-maturity-levels"
+      },
+      {
         "label": "Development",
         "slug": "contributing/development",
         "children": [
@@ -105,6 +117,10 @@
           {
             "label": "Code organization",
             "slug": "contributing/development/code-organization"
+          },
+          {
+            "label": "React package styling",
+            "slug": "contributing/development/react-styling"
           },
           {
             "label": "Scripts and Commands",
@@ -123,6 +139,10 @@
       {
         "label": "Gallery",
         "slug": "contributing/gallery"
+      },
+      {
+        "label": "Packaging and environments",
+        "slug": "contributing/packaging-and-environments"
       }
     ]
   },
@@ -132,7 +152,25 @@
     "children": [
       {
         "label": "@katakit/core",
-        "slug": "reference/core"
+        "slug": "reference/core",
+        "children": [
+          {
+            "label": "makeKatakit",
+            "slug": "reference/core/make-katakit"
+          },
+          {
+            "label": "makeKatakitPlugin",
+            "slug": "reference/core/plugins"
+          },
+          {
+            "label": "makeEffect",
+            "slug": "reference/core/effects"
+          },
+          {
+            "label": "Reactive helpers",
+            "slug": "reference/core/reactive-helpers"
+          }
+        ]
       },
       {
         "label": "@katakit/persistence",
@@ -140,15 +178,117 @@
       },
       {
         "label": "@katakit/react",
-        "slug": "reference/react"
+        "slug": "reference/react",
+        "children": [
+          {
+            "label": "useKatakit",
+            "slug": "reference/react/use-katakit"
+          },
+          {
+            "label": "useKatakitInit",
+            "slug": "reference/react/use-katakit-init"
+          },
+          {
+            "label": "useObservable",
+            "slug": "reference/react/use-observable"
+          },
+          {
+            "label": "useObservableLatest",
+            "slug": "reference/react/use-observable-latest"
+          },
+          {
+            "label": "KatakitDevTools",
+            "slug": "reference/react/katakit-dev-tools"
+          },
+          {
+            "label": "AudioCaptureControls",
+            "slug": "reference/react/audio-capture-controls"
+          },
+          {
+            "label": "MicrophoneIndicator",
+            "slug": "reference/react/microphone-indicator"
+          },
+          {
+            "label": "TranscriptTurns",
+            "slug": "reference/react/transcript-turns"
+          }
+        ]
       },
       {
         "label": "@katakit/transcript-ingestion",
-        "slug": "reference/plugins/transcript-ingestion"
+        "slug": "reference/plugins/transcript-ingestion",
+        "children": [
+          {
+            "label": "makeTranscriptIngestionPlugin",
+            "slug": "reference/plugins/transcript-ingestion/make-transcript-ingestion-plugin"
+          },
+          {
+            "label": "TranscriptionSegment",
+            "slug": "reference/plugins/transcript-ingestion/transcription-segment"
+          },
+          {
+            "label": "ConversationTurn",
+            "slug": "reference/plugins/transcript-ingestion/conversation-turn"
+          },
+          {
+            "label": "extractWordsFromSegment",
+            "slug": "reference/plugins/transcript-ingestion/extract-words-from-segment"
+          },
+          {
+            "label": "chunkifyTranscript",
+            "slug": "reference/plugins/transcript-ingestion/chunkify-transcript"
+          }
+        ]
       },
       {
         "label": "@katakit/transcription",
-        "slug": "reference/transcription"
+        "slug": "reference/transcription",
+        "children": [
+          {
+            "label": "createMicrophoneStream",
+            "slug": "reference/transcription/create-microphone-stream"
+          },
+          {
+            "label": "useMicrophone",
+            "slug": "reference/transcription/use-microphone"
+          },
+          {
+            "label": "TranscriberAdapter",
+            "slug": "reference/transcription/transcriber-adapter"
+          },
+          {
+            "label": "useTranscriber",
+            "slug": "reference/transcription/use-transcriber"
+          },
+          {
+            "label": "useTranscriberListeners",
+            "slug": "reference/transcription/use-transcriber-listeners"
+          },
+          {
+            "label": "moonshine",
+            "slug": "reference/transcription/moonshine"
+          },
+          {
+            "label": "vosk",
+            "slug": "reference/transcription/vosk"
+          },
+          {
+            "label": "createCameraStream",
+            "slug": "reference/transcription/create-camera-stream"
+          },
+          {
+            "label": "gestureRecognizer",
+            "slug": "reference/transcription/gesture-recognizer"
+          },
+          {
+            "label": "faceDetector",
+            "slug": "reference/transcription/face-detector"
+          },
+          {
+            "label": "poseLandmarker",
+            "slug": "reference/transcription/pose-landmarker"
+          }
+        ]
       }
     ]
   }

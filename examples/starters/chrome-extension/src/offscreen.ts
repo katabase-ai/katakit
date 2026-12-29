@@ -36,7 +36,6 @@ const stop = () => {
           await recognizer?.stop();
         } finally {
           report();
-          await chrome.runtime.sendMessage({ type: 'TRANSCRIPT_STOP' });
           if (!failed) await chrome.runtime.sendMessage({ type: 'CAPTURE_STATUS', phase: 'idle' });
         }
       }

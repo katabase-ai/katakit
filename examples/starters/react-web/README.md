@@ -17,9 +17,9 @@ Open Vite's localhost URL. Click **Start recording**, allow microphone access, s
 
 ## Where to change it
 
-- `src/katakit.ts` configures transcript ingestion and exposes the methods for provisional/final text and Stop/flush. `src/main.tsx` uses `createMicrophoneTranscriber` from `@katakit/transcription/browser` to connect speech callbacks to those methods, displays Katakit turns, and disposes the input on unmount.
+- `src/katakit.ts` configures transcript ingestion and adapts provisional and final text. `src/main.tsx` connects the microphone callbacks, displays pending and completed turns, and disposes the input before stopping Katakit on unmount.
 - `vite.config.ts` includes packaged workers, worklet, WASM and SDK assets. Replace the input or render path here without importing files from a sibling demo. Stop and dispose the input before switching models.
-- `test/katakit.test.mjs` checks finalized speech and flushing without a microphone.
+- `test/katakit.test.mjs` checks that stopping capture preserves the final words and closing the session completes the turn.
 
 ## Verification
 

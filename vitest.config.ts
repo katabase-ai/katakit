@@ -5,7 +5,7 @@ export default defineConfig({
     // Demo build configs load packaged runtime assets; unit tests use explicit configs.
     projects: [
       'pkgs/*/vite.config.ts',
-      'examples/demos/*/vitest.config.ts',
+      'internal/examples/demos/*/vitest.config.ts',
       'gallery/vitest.config.ts',
     ],
   },

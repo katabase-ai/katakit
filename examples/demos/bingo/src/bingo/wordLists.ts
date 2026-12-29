@@ -383,26 +383,13 @@ export const wordLists = [
         'Worcestershire',
         'Onomatopoeia',
         'Chrysanthemum',
-        'Otorhinolaryngology',
         'Anachronism',
         'Indictment',
         'Entrepreneur',
         'Eucalyptus',
         'Mnemonic',
-        'Synecdoche',
       ],
-      [
-        'Floccinaucinihilipilification',
-        'Sesquipedalian',
-        'Antidisestablishmentarianism',
-        'Sphygmomanometer',
-        'Isthmus',
-        'Pharaoh',
-        'Rendezvous',
-        'Cacophony',
-        'Pulchritude',
-        'Anemometer',
-      ],
+      ['Isthmus', 'Pharaoh', 'Rendezvous', 'Cacophony', 'Cupboard', 'Sword', 'Answer', 'Tsunami'],
     ],
   },
   {
@@ -493,6 +480,10 @@ export const wordLists = [
 
 export type BingoWordListId = (typeof wordLists)[number]['id'];
 
+/** Exclude single words over 14 characters; phrases can wrap at spaces. */
+export const fitsBingoSquare = (phrase: string) =>
+  phrase.split(/\s+/).every(word => word.length <= 14);
+
 /** Draw 25 phrases from a shuffled pool of up to nine entries per tier. */
 export const drawBingoWordList = (id: BingoWordListId, random: () => number = Math.random) => {
   const wordList = wordLists.find(item => item.id === id);
@@ -504,5 +495,7 @@ export const drawBingoWordList = (id: BingoWordListId, random: () => number = Ma
     }
     return items;
   };
-  return shuffle(wordList.tiers.flatMap(tier => shuffle([...tier]).slice(0, 9))).slice(0, 25);
+  return shuffle(
+    wordList.tiers.flatMap(tier => shuffle(tier.filter(fitsBingoSquare)).slice(0, 9))
+  ).slice(0, 25);
 };

@@ -1,3 +1,8 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Tutorial
 
 Build a small message list to learn how Katakit's pieces work together. You'll record messages as events, derive the displayed list from that history, and add behavior that responds to new messages. Then you'll save the history and connect the same behavior to an interface.
@@ -9,25 +14,20 @@ to design your own application, review its implementation, or migrate existing m
 
 ## Follow the walkthrough
 
+First, read [Anatomy of a Katakit App](anatomy-of-a-katakit-app.md) for an
+overview of the parts and how they connect. Then build the message list:
+
 1. [Start a runtime](runtime.md): configure an event log and emit a message.
 2. [Derive state from events](event-history.md): turn the event stream into a list and rebuild it from history.
 3. [Add a plugin and an effect](plugins.md): give the list a callable method and react to new messages.
 4. [Restore and save history](persistence.md): load stored events and append new ones.
 5. [Connect an input and a view](templates.md): display the list and choose a platform starter.
 
-Each page extends the same TypeScript example. In a React TypeScript application, install
-the runtime, persistence plugin, and React dependencies for the first four steps:
+Each page extends the same TypeScript example. In a React TypeScript application, install:
 
 ```sh
-pnpm add @katakit/core @katakit/persistence rxjs react react-dom
+pnpm add @katakit/core @katakit/persistence @katakit/react rxjs react react-dom
 ```
-
-The view step uses `@katakit/react` hooks available in this repository's workspace,
-but not in the published `@katakit/react@0.2.0`. To run that step, use an application
-in this repository's workspace with the local `@katakit/react` package; adding the
-published version to an independent application will not run the example. For an
-independent application on published packages, use the
-[React-RxJS binding alternative](../reference/react.md#react-rxjs-bindings) instead.
 
 For a complete platform application and an agent-guided setup, use [Quickstart](../getting-started/README.md).
 

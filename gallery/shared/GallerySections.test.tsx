@@ -4,7 +4,10 @@ import { afterEach, expect, test } from 'vitest';
 import { Gallery } from './Gallery';
 import { galleryDemoDetails } from './galleryDemoDetails';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.sessionStorage.clear();
+});
 
 const renderGallery = (demos = [...galleryDemoDetails]) =>
   render(
@@ -67,4 +70,24 @@ test('unpublished sections have neither navigation links nor toggles', () => {
   const navigation = screen.getByRole('navigation', { name: 'React demos' });
   expect(within(navigation).queryByRole('link', { name: 'Games' })).toBeNull();
   expect(within(navigation).queryByRole('button', { name: 'Hide Games demos' })).toBeNull();
+});
+
+test('demo navigation stays open despite previously saved collapse state', () => {
+  window.sessionStorage.setItem('katakit.gallery.sidebar.collapsed', 'true');
+  const { container } = renderGallery();
+  const nav = screen.getByRole('navigation', { name: 'React demos' });
+  expect(nav.hidden).toBe(false);
+  expect(container.querySelector('.katakit-gallery')?.hasAttribute('data-sidebar-collapsed')).toBe(
+    false
+  );
+  expect(screen.queryByRole('button', { name: /demo navigation/ })).toBeNull();
+  expect(within(nav).getByRole('link', { name: 'Welcome' })).toBeDefined();
+  expect(window.sessionStorage.getItem('katakit.gallery.sidebar.collapsed')).toBe('true');
+
+  const meetings = within(nav).getByRole('button', { name: 'Hide Meetings demos' });
+  fireEvent.click(meetings);
+  expect(within(nav).getByRole('button', { name: 'Show Meetings demos' })).toBeDefined();
+  expect(within(nav).getByRole('button', { name: 'Hide Games demos' })).toBeDefined();
+
+  expect(screen.getByRole('heading', { name: 'Meetings' })).toBeDefined();
 });

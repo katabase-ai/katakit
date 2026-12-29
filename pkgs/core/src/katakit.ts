@@ -1,6 +1,6 @@
-import { startEffects } from './effect';
 import { KatakitEvent } from './EventLog/event';
 import { EventLogPlugin } from './EventLog/plugin';
+import { startPlugins } from './lifecycle';
 import { GetMethods, makeGetMethods } from './methods';
 import { GetObservables, makeGetObservables } from './observables';
 import { ConfiguredKatakitPlugin } from './plugin';
@@ -13,6 +13,7 @@ export type KatakitConfig<TConfiguredKatakitPlugins extends ConfiguredKatakitPlu
 };
 
 export type Katakit = {
+  /** Run plugin start hooks, then subscribe effects. Each instance can start only once. */
   start: () => AliveKatakit;
   getObservables: GetObservables;
 };
@@ -20,6 +21,8 @@ export type Katakit = {
 export type AliveKatakit = {
   getObservables: GetObservables;
   getMethods: GetMethods;
+  /** Invoke plugin cleanups in reverse registration order. Call once, after draining host inputs. */
+  stop: () => void;
 };
 
 const assertNoDuplicatePlugins = (plugins: readonly { type: string }[]) => {
@@ -34,7 +37,11 @@ export const makeKatakit = <TConfiguredKatakitPlugins extends ConfiguredKatakitP
   config: KatakitConfig<TConfiguredKatakitPlugins>
 ): Katakit => {
   const { plugins: userPlugins, existingEvents = [] } = config;
-  const plugins = [EventLogPlugin.configure({ existingEvents }), ...userPlugins];
+  const plugins = [
+    EventLogPlugin.configure({ existingEvents }),
+    ...userPlugins,
+  ] as ConfiguredKatakitPlugin<any, any>[];
+
   assertNoDuplicatePlugins(plugins);
 
   const getObservables = makeGetObservables({ plugins });
@@ -46,9 +53,10 @@ export const makeKatakit = <TConfiguredKatakitPlugins extends ConfiguredKatakitP
     alive = true;
 
     const getMethods = makeGetMethods({ plugins, getObservables });
-    startEffects({ plugins, getObservables, getMethods });
 
-    return { getObservables, getMethods };
+    const stop = startPlugins(plugins, getMethods, getObservables);
+
+    return { getObservables, getMethods, stop };
   };
 
   return {

@@ -1,8 +1,11 @@
+import { START } from './lifecycle';
 import { type GetObservables } from './observables';
 import { type ConfiguredKatakitPlugin, type KatakitPlugin } from './plugin';
 import { assert } from './utils/assert';
 
-export type MethodsObj = Record<string, (...args: any[]) => unknown>;
+export type MethodsObj = Record<string, (...args: any[]) => unknown> & {
+  [START]?: (...args: any[]) => (() => void) | void;
+};
 
 export type GetMethods = <TMethods extends MethodsObj>(
   plugin: KatakitPlugin<any, any, TMethods> | ConfiguredKatakitPlugin<any, TMethods>

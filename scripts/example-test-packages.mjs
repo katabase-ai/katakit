@@ -46,7 +46,7 @@ export const withExamplePackages = async (check, { registry = false } = {}) => {
           .map(([name, archive]) => `  '${name}': ${JSON.stringify(archive)}\n`)
           .join('')}`
       );
-    });
+    }, overrides);
   } finally {
     rmSync(temporary, { recursive: true, force: true });
   }

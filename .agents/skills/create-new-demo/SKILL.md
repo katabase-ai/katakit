@@ -138,8 +138,8 @@ Use existing `requiredCapabilities` metadata for shared requirement/data-handlin
 and `sourcePath`/`copyDirectory` for source access and local-running instructions.
 
 The intended field model adds `subtitle` alongside `title` and the fuller `description`.
-The gallery currently has `title` and `description`, with the latter used for both header
-and catalogue copy. Check the current schema and consumers when integrating: separate
+The gallery uses `title` and `description`, with the latter used for both header
+and catalogue copy. Check the schema and consumers when integrating: separate
 subtitle rendering requires a gallery metadata/presentation change. Show the intended
 placement in the mockup and identify any integration work still needed.
 
@@ -176,7 +176,7 @@ use small, local demo UI. Explain a layout departure when the existing conventio
 cannot serve the interaction.
 
 Identify the components used in the mockup and verify their supported public entry
-points in the current checkout. The [React package guidance](../../../pkgs/react/AGENTS.md)
+points in the package exports. The [React package guidance](../../../pkgs/react/AGENTS.md)
 keeps DevTools UI components internal: use them as design references, not as imports or
 copies in demos. If reuse would require a separate public-API change, flag that rather
 than assuming the components are available. Distinguish proposed components from

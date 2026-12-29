@@ -1,4 +1,4 @@
-import { EventLogPlugin, KatakitEvent, makeKatakitPlugin, skipReplay } from '@katakit/core';
+import { EventLogPlugin, KatakitEvent, makeKatakitPlugin, skipReplay, START } from '@katakit/core';
 import pLimit from 'p-limit';
 
 /**
@@ -51,15 +51,13 @@ export const makeEventPersistencePlugin = ({
         flushLimit(flush);
       }, persistInterval ?? 5000);
 
-      const kill = async () => {
-        clearInterval(intervalId);
-        // flush immediately.
-        // if there's already a flush happening, this will be queued.
-        await flushLimit(flush);
-      };
-
       return {
-        kill,
+        [START]: () => async () => {
+          clearInterval(intervalId);
+          // flush immediately.
+          // if there's already a flush happening, this will be queued.
+          await flushLimit(flush);
+        },
       };
     },
   });

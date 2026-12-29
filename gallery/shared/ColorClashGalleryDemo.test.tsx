@@ -2,31 +2,28 @@
 import { Suspense, useState } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
-import {
-  createMicrophoneTranscriber,
-  type MicrophoneOptions,
-} from '@katakit/transcription/browser';
+import { createGalleryCapture, type CaptureOptions } from './galleryCapture';
 import { GallerySpeechProvider } from './GallerySpeechProvider';
 import { GalleryModeProvider } from './GalleryModeProvider';
 import { GalleryDemo } from './GalleryDemo';
 import { colorClashGalleryDemo } from './galleryDemos';
+import { GalleryConsentProvider } from './GalleryConsentProvider';
+import { GalleryTermsContext } from './GalleryTermsContext';
 
-vi.mock('@katakit/transcription/browser', async importOriginal => ({
-  ...(await importOriginal<typeof import('@katakit/transcription/browser')>()),
-  createMicrophoneTranscriber: vi.fn(),
+vi.mock('./galleryCapture', async importOriginal => ({
+  ...(await importOriginal<typeof import('./galleryCapture')>()),
+  createGalleryCapture: vi.fn(),
 }));
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
 const fixture = ({ pendingFirstStart = false } = {}) => {
-  let now = 0;
-  vi.spyOn(performance, 'now').mockImplementation(() => now);
-  vi.spyOn(Date, 'now').mockImplementation(() => now);
   const inputs: {
-    callbacks: MicrophoneOptions;
+    callbacks: CaptureOptions;
     sourceId?: string;
     tail?: Promise<void>;
     dispose: ReturnType<typeof vi.fn>;
@@ -34,7 +31,7 @@ const fixture = ({ pendingFirstStart = false } = {}) => {
     stop: ReturnType<typeof vi.fn>;
   }[] = [];
   const microphone = vi.fn();
-  vi.mocked(createMicrophoneTranscriber).mockImplementation(callbacks => {
+  vi.mocked(createGalleryCapture).mockImplementation(callbacks => {
     let disposed = false;
     let finishStart: (() => void) | undefined;
     const input = {
@@ -109,48 +106,49 @@ const fixture = ({ pendingFirstStart = false } = {}) => {
     microphone,
     next,
     createNext,
-    clock: (time: number) => {
-      now = time;
-    },
   };
 };
 
 test.each([false, true])(
-  'Color Clash is playable without inference in developerMode=%s and stops capture at round end',
+  'Color Clash scores speech and starts a fresh round on the same microphone in developerMode=%s',
   async developerMode => {
-    const { Harness, inputs, clock } = fixture();
+    const { Harness, inputs } = fixture();
     const view = render(<Harness developerMode={developerMode} />);
     await act(() => vi.dynamicImportSettled());
     await screen.findByRole('button', { name: 'Play' });
-    expect(inputs).toHaveLength(0);
+    expect(inputs).toHaveLength(1);
+    expect(inputs[0]!.start).not.toHaveBeenCalled();
+    vi.useFakeTimers();
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Play' })));
-    await screen.findByText(/You have 20 seconds/);
     expect(inputs).toHaveLength(1);
     expect(inputs[0]!.start).toHaveBeenCalledOnce();
-    clock(1600);
-    await screen.findByLabelText(/written in/);
-    clock(22000);
-    await screen.findByRole('heading', { name: 'Time’s up' });
-    await vi.waitFor(() => expect(inputs[0]!.stop).toHaveBeenCalledOnce());
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Play again' })));
-    await screen.findByText(/You have 20 seconds/);
-    expect(inputs).toHaveLength(1);
-    expect(inputs[0]!.start).toHaveBeenCalledTimes(2);
+    const ink = screen.getByLabelText(/written in/).getAttribute('data-ink')!;
+    await act(async () =>
+      inputs[0]!.callbacks.onFinal({ id: 'answer', sourceId: inputs[0]!.sourceId!, text: ink })
+    );
+    expect(screen.getByRole('log').textContent?.trim()).toBe(ink);
+    act(() => vi.advanceTimersByTime(20000));
+    expect(screen.getByRole('heading', { name: 'Time’s up' })).toBeTruthy();
+    expect(screen.getByText('1', { selector: '.color-clash-score strong' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Play Again' }));
+    expect(screen.getByLabelText(/written in/)).toBeTruthy();
+    expect(screen.getByText('0', { selector: '.color-clash-score strong' })).toBeTruthy();
+    expect(screen.getByRole('log').textContent).toBe('');
+    expect(inputs[0]!.stop).not.toHaveBeenCalled();
+    expect(inputs[0]!.start).toHaveBeenCalledOnce();
     view.unmount();
   }
 );
 
 test('leaving an active game clears its clock, drains into the outgoing game and retains the model for a fresh visit', async () => {
-  const { Harness, inputs, clock, next, createNext } = fixture();
-  const cleared = vi.spyOn(window, 'clearInterval');
+  const { Harness, inputs, next, createNext } = fixture();
+  const cleared = vi.spyOn(globalThis, 'clearInterval');
   const view = render(<Harness />);
   await screen.findByRole('button', { name: 'Play' });
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Play' })));
-  await screen.findByText(/You have 20 seconds/);
-  clock(2000);
   const target = await screen.findByLabelText(/written in/);
   const color = target.getAttribute('data-ink')!;
-  act(() => inputs[0]!.callbacks.onProvisional?.(color));
+  await act(async () => inputs[0]!.callbacks.onProvisional?.(color));
   expect(screen.getByText('1', { selector: '.color-clash-score strong' })).toBeDefined();
   let drained!: () => void;
   inputs[0]!.tail = new Promise(resolve => {
@@ -173,7 +171,7 @@ test('leaving an active game clears its clock, drains into the outgoing game and
   expect(next.ingestSegment).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Open Color Clash' }));
   await screen.findByRole('button', { name: 'Play' });
-  expect(screen.getByText('0', { selector: '.color-clash-score strong' })).toBeDefined();
+  expect(screen.queryByLabelText(/written in/)).toBeNull();
   expect(inputs).toHaveLength(1);
   expect(inputs[0]!.dispose).not.toHaveBeenCalled();
   view.unmount();
@@ -184,7 +182,11 @@ test('navigation during Play model loading cancels setup before a late microphon
   const view = render(<Harness />);
   await screen.findByRole('button', { name: 'Play' });
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Play' })));
-  await screen.findByRole('button', { name: 'Cancel setup' });
+  await screen.findByText(/Loading speech model/);
+  expect(screen.queryByRole('button', { name: 'Cancel setup' })).toBeNull();
+  act(() => inputs[0]!.callbacks.onState?.({ phase: 'starting' }));
+  expect(screen.getByText(/Allow microphone access to play/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Cancel setup' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Next demo' }));
   await screen.findByText('Next demo ready');
   expect(inputs[0]!.dispose).toHaveBeenCalledOnce();
@@ -192,8 +194,42 @@ test('navigation during Play model loading cancels setup before a late microphon
   fireEvent.click(screen.getByRole('button', { name: 'Open Color Clash' }));
   await screen.findByRole('button', { name: 'Play' });
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Play' })));
-  await screen.findByText(/You have 20 seconds/);
+  await screen.findByLabelText(/written in/);
   expect(microphone).toHaveBeenCalledOnce();
   expect(inputs).toHaveLength(2);
+  view.unmount();
+});
+
+test('Color Clash Play shows the Terms notice once across gallery visits', async () => {
+  const { Harness } = fixture({ pendingFirstStart: true });
+  const onAccept = vi.fn();
+  const view = render(
+    <GalleryConsentProvider onAccept={onAccept}>
+      <GalleryTermsContext value="https://example.com/terms">
+        <Harness />
+      </GalleryTermsContext>
+    </GalleryConsentProvider>
+  );
+  const play = await screen.findByRole('button', { name: 'Play' });
+  const notice = document.getElementById(play.getAttribute('aria-describedby')!)!;
+  expect(notice.textContent).toBe('By continuing, you agree to our Terms of Service.');
+  expect(notice.children).toHaveLength(2);
+  expect(notice.querySelector('a')?.getAttribute('href')).toBe('https://example.com/terms');
+  expect(screen.getByText(/Speech stays on your device/)).toBeTruthy();
+  expect(screen.queryByText(/Local speech\. First play/)).toBeNull();
+  await act(async () => fireEvent.click(play));
+  await screen.findByText(/Loading speech model/);
+  expect(onAccept).toHaveBeenCalledExactlyOnceWith({
+    buttonLabel: 'Play',
+    termsUrl: 'https://example.com/terms',
+    noticeText: 'By continuing, you agree to our Terms of Service.',
+  });
+  expect(screen.queryByRole('progressbar')).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Terms of Service' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Next demo' }));
+  await screen.findByText('Next demo ready');
+  fireEvent.click(screen.getByRole('button', { name: 'Open Color Clash' }));
+  await screen.findByRole('button', { name: 'Play' });
+  expect(screen.queryByRole('link', { name: 'Terms of Service' })).toBeNull();
   view.unmount();
 });

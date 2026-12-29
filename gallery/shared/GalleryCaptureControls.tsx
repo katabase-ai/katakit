@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { GalleryDemoCapture } from './GalleryDemoHeader';
+import { useGalleryEvents } from './galleryEvents';
 import { useGallerySpeech } from './GallerySpeechProvider';
 import { GalleryMicrophoneIndicator } from './GalleryMicrophoneIndicator';
 import { GalleryTermsContext } from './GalleryTermsContext';
@@ -56,11 +57,13 @@ const CaptureButton = ({
       />
       {showConsent && (
         <span id={consentId} className="gallery-capture-consent">
-          {galleryTermsNotice.beforeLink}
-          <a href={termsUrl} target="_blank" rel="noopener noreferrer">
-            {galleryTermsNotice.linkText}
-          </a>
-          {galleryTermsNotice.afterLink}
+          <span>{galleryTermsNotice.beforeLink}</span>
+          <span>
+            <a href={termsUrl} target="_blank" rel="noopener noreferrer">
+              {galleryTermsNotice.linkText}
+            </a>
+            {galleryTermsNotice.afterLink}
+          </span>
         </span>
       )}
     </>
@@ -86,9 +89,22 @@ export const GalleryCaptureControls = (
         };
       }
 ) => {
+  const { report } = useGalleryEvents();
   if ('action' in props) {
-    const { label, ...button } = props.action;
-    return <CaptureButton {...button}>{label}</CaptureButton>;
+    const { label, onClick, ...button } = props.action;
+    return (
+      <CaptureButton
+        {...button}
+        onClick={() => {
+          // A game's primary action starts a round; secondary actions cancel setup or end it.
+          if (!button.secondary && !button['aria-disabled'])
+            report({ type: 'captureStartClicked' });
+          onClick();
+        }}
+      >
+        {label}
+      </CaptureButton>
+    );
   }
   return <SpeechCaptureControls {...props} />;
 };
@@ -100,6 +116,7 @@ const SpeechCaptureControls = ({
   presentation = 'default',
 }: SpeechCaptureProps) => {
   const session = useGallerySpeech();
+  const { report } = useGalleryEvents();
   const statusId = useId();
   // Raw levels jump between silence and full ten times a second. Rise at once but fall gradually,
   // so the glyph's fill reads as speech rather than flickering between empty and full.
@@ -119,7 +136,11 @@ const SpeechCaptureControls = ({
   const failure = snapshot.error ?? snapshot.input.error?.message;
   const disabled =
     snapshot.blocked || (!preparing && (snapshot.transitioning || !snapshot.attached));
-  const toggle = () => void (preparing ? owner.cancel() : recording ? owner.stop() : owner.start());
+  const toggle = () => {
+    if (preparing) return void owner.cancel();
+    report({ type: recording ? 'capturePauseClicked' : 'captureStartClicked' });
+    void (recording ? owner.stop() : owner.start());
+  };
 
   if (presentation === 'welcome')
     return (
@@ -150,6 +171,7 @@ const SpeechCaptureControls = ({
     );
 
   const progress = snapshot.input.progress;
+  const comparing = !!snapshot.comparisonModel;
   // Only a first-time setup is worth words: the model download, and the first permission prompt.
   // Once the microphone has worked this session, starting again passes through the same phases
   // in a moment, and naming them would flash text beside the button on every Start.
@@ -158,7 +180,9 @@ const SpeechCaptureControls = ({
     (snapshot.input.phase === 'starting' && !snapshot.microphoneVerified);
   const status =
     snapshot.input.phase === 'loading'
-      ? `Downloading speech model…${progress === undefined ? '' : ` ${Math.round(progress * 100)}%`}`
+      ? comparing
+        ? 'Preparing both speech models…'
+        : `Downloading speech model…${progress === undefined ? '' : ` ${Math.round(progress * 100)}%`}`
       : settingUp
         ? 'Allow microphone access in your browser.'
         : undefined;

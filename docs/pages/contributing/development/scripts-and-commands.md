@@ -18,8 +18,8 @@ not an inventory of every script in the repository.
 | `pnpm build`                   | Build library JavaScript/declarations, demos, and the docs viewer.                          |
 | `pnpm build:pkgs`              | Build all public libraries under `pkgs/` in dependency order.                               |
 | `pnpm -F @katakit/gallery dev` | Start the local gallery; run `pnpm build:pkgs` first after installation or library changes. |
-| `pnpm -F @katakit/docs dev`    | Preview authored docs locally (not the generated API reference).                            |
-| `pnpm docs:export`             | Validate and export authored docs and generated API reference.                              |
+| `pnpm -F @katakit/docs dev`    | Preview authored docs locally.                                                              |
+| `pnpm docs:export`             | Validate public exports and publish authored docs only.                                     |
 
 ## Check your changes
 
@@ -41,16 +41,17 @@ not an inventory of every script in the repository.
 Before submitting, run the checks appropriate to the change; the CI workflow runs the
 full set. For starter changes, also follow the manual platform checks in the
 [starter contributor guide](https://github.com/katabase-ai/katakit/blob/main/examples/starters/README.md).
-To check one copy, use `pnpm gallery:copy-check`, `pnpm demos:copy-check notes`, or
-`pnpm templates:copy-check react-web`.
-After a package release is live on npm, use `pnpm demos:copy-check --registry` and
-`pnpm templates:copy-check --registry` to verify copies against the published versions;
-the default copy checks use locally packed libraries. See [Agent skills](agent-skills.md)
-for the release and example-update workflows.
+To check an editable demo against freshly packed libraries, use `pnpm demos:copy-check notes`.
+This materializes the same standalone files as promotion in a temporary directory.
+To check what users download, use `pnpm demos:copy-check notes --registry`,
+`pnpm gallery:copy-check --registry`, or `pnpm templates:copy-check react-web --registry`.
+Those checks install the public copies' declared npm dependencies. See
+[Agent skills](agent-skills.md) for the release and example-update workflows.
 
-CI runs structural checks through lint and separately installs/builds/tests all demo and starter
-copies against freshly packed local libraries. The structural checker examines manifests and
+CI runs both kinds of standalone checks in addition to the structural checks in lint.
+The structural checker examines manifests and
 literal module/CSS imports; it is not a complete module resolver and does not evaluate computed
-asset paths. Copy builds and the HTTP worklet/isolation checks exercise those distributions.
+asset paths. Demo and gallery copy checks serve the built Moonshine worker and Vosk SDK
+over HTTP and verify document isolation headers.
 Microphone/model behavior and native platform interaction still require the selected example's
 manual checks. Report automated and manual evidence separately.

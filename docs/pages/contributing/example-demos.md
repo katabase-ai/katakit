@@ -1,8 +1,14 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Example demos
 
 Example demos are complete applications that show Katakit features in use. This
 page explains how we make them available, develop and publish them, and reuse
-code between them.
+code between them. [Anatomy of a Katakit App](../concepts/anatomy-of-a-katakit-app.md) explains the usual
+application parts and how they connect.
 
 ## Packaging demos for deployment
 
@@ -30,59 +36,46 @@ version of a demo each host uses is a separate question.
 
 ### Current state
 
-Today `examples/demos/` holds both the demos we edit in the workspace and the
-directories people copy. Workspace linking uses local Katakit libraries, but a
-copied demo installs the package versions declared in its manifest from npm.
-A workspace build therefore cannot prove that the copy works with those
-published versions.
+`internal/examples/demos/` holds editable demos; `examples/demos/` holds public
+copies. Both are private workspace packages with distinct names. Editable demos
+use `workspace:*` to link local Katakit libraries. Public demos install their
+pinned versions from npm, both inside and outside the workspace.
 
-Standalone copy checks use freshly packed local libraries outside the workspace.
+Standalone copy checks pair editable demos with freshly packed local libraries and
+public snapshots with their declared npm versions. Both run outside the workspace.
 After a package release, we update example dependencies in a reviewed follow-up
 and verify against npm. The [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
 owns the copy checks; the [release guide](https://github.com/katabase-ai/katakit/blob/main/.github/RELEASING.md)
 owns package publication and version updates.
 
-### Proposed state
+### Split directories and promotion
 
-We plan to separate the demos being edited from reviewed public copies. The
-following layout is a proposal, not the current repository structure:
+The demo directories are now separate:
 
 ```text
 internal/
   examples/demos/<name>/   editable development authority
-  example-files/           canonical sources and copy manifest
 examples/
   demos/<name>/            reviewed, independently copyable public snapshot
   starters/                unchanged; no second starter tree
 gallery/                   one host, selecting development or public demos
 ```
 
-- **Development:** Maintainers will edit and test internal demos against local
-  packages without changing the copies visitors download. The two demo trees
-  need not match between promotions.
-- **Promotion:** A separate, reviewed operation will copy complete demos from an
-  explicit committed source revision, using per-package versions confirmed on
-  npm. Example-only changes will not require a library release; changes that
-  require new packages will wait until those versions are published.
-- **Review and provenance:** Promotion will preview added, removed, and overwritten
-  files and dependency changes. It will refuse unexpected public-only edits;
-  fixes made to public copies must first return to the development authority.
-  It will record the source revision, versions, and a reproducible file inventory
-  outside the copied demos.
-- **Public copies:** The promoted directories will remain runnable on their own,
-  without secrets, installed dependencies, caches, or build output. Repeating a
-  promotion with the same inputs will make no change. We will install, build, and
-  check public copies against npm outside the workspace. Promotion is distinct
-  from the existing command for copying an example to a user's directory.
-- **Gallery and website:** Local gallery development will use development demos;
-  the normal public gallery build will use promoted copies. Both selections and
-  an independent gallery copy will need verification. A website will still choose
+- **Development:** Maintainers edit internal demos against local packages without
+  changing the copies visitors download. The two trees need not match.
+- **Copying:** `pnpm demos:promote <name>` previews additions, updates and removals;
+  `--write` copies a committed development demo into its public directory. Review
+  and commit the resulting public diff separately. The tool excludes credentials
+  and generated output and preserves the public copy's distinct private package name.
+- **Published dependencies:** Promotion resolves each Katakit package's `latest` tag
+  on npm before writing any snapshot and pins the exact version returned. After a
+  release, promote all demos with `pnpm demos:promote --all --write`. Verify the
+  promoted copies with `pnpm demos:copy-check --registry`.
+- **Gallery and website:** Local gallery development and PR previews use editable demos;
+  normal builds and standalone gallery copies use public copies. A website still chooses
   demos from a pinned Katakit revision, so promotion will not update it
   automatically. Public source links and copy commands will point to the promoted
   snapshots at the revision the website adopts.
-
-The [copy-maintenance proposal](https://github.com/katabase-ai/katakit/issues/21#issuecomment-7322251430)
-provides the fuller implementation plan; the split and promotion do not exist today.
 
 ## Reusing code across demos
 
@@ -105,23 +98,24 @@ The reuse approach must satisfy these requirements:
 - A demo never depends on gallery-specific code.
 
 Some common ways to share code do not work for independently copyable
-demos. Importing from a sibling demo or using symlinks would make a standalone
-copy depend on the checkout's layout. A shared UI package would add a dependency
+demos. Importing from a sibling demo or leaving symlinks in public demos would
+make a standalone copy depend on the checkout's layout. A shared UI package would add a dependency
 for code the recipient should be able to edit locally.
 
-Instead, we copy deliberately shared files into each demo and provide utility
-scripts to check that those copies stay in sync. At present, those scripts operate
-only on whole files: we do not generate them from templates or rewrite parts of
-them.
+Instead, editable demos link deliberately shared files and promotion inlines
+their contents into public copies. Shared files remain whole: there is no templating
+or partial-file rewriting.
 
 That leaves us with three types of code:
 
 - **Demo code** stays in the owning demo, including components that merely look
   similar to another demo's. A standalone demo cannot import files from a sibling
   directory.
-- **Shared files** live as ordinary local files in each demo. Today, canonical
-  sources under `scripts/standalone-ui/` are copied in full, and a read-only check
-  detects drift in those intentional copies.
+- **Shared files** live in the private `internal/examples/shared/` workspace package,
+  whose dependencies must already be declared by every editable demo. Editable demos may use
+  relative file symlinks to this directory; the UI sync/check commands maintain
+  the current three links. Promotion resolves approved links to regular files.
+  Public copies change only through promotion and contain no symlinks.
 - **Gallery code** stays in `gallery/`, which can import demos but is not imported
   by them. A standalone gallery copy carries the demo sources and styles it
   composes as regular files.
@@ -129,17 +123,5 @@ That leaves us with three types of code:
 The [example maintenance guide](https://github.com/katabase-ai/katakit/blob/main/examples/README.md)
 owns the current sync and check commands.
 
-### Proposed changes
-
-We plan to move canonical whole-file sources to `internal/example-files/` and
-give each source an explicit manifest of authorized development-demo destinations.
-The read-only check will detect missing or changed copies; synchronization will
-update only those destinations, never public snapshots between promotions. The
-manifest will reject escaping paths, symlinks, duplicate destinations, and targets
-outside development demos. We will adapt the existing sync rather than create a
-second mechanism.
-
-The manifest will not automatically enroll similar-looking files. The workflow
-will preserve whole-file copying, without templating, partial-file rewriting,
-or scaffolding new demos. These changes depend on the proposed development/public
-split above; neither has been implemented yet.
+Directory links, chained links, and links outside the shared-source directory
+are rejected. Public snapshots remain regular, independently copyable files.

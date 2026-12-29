@@ -4,7 +4,7 @@
     "jsx": "react-jsx",
     "module": "esnext",
     "moduleResolution": "bundler",
-    "lib": ["esnext", "dom", "dom.iterable"],
+    "lib": ["esnext", "dom", "dom.iterable", "webworker"],
     "customConditions": ["source"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -14,6 +14,7 @@
     "ignoreDeprecations": "6.0"
   },
   "include": [
+    "../../../pkgs/transcription/node_modules/tsdown-plugin-worker/types.d.ts",
     "../../../pkgs/core/src",
     "../../../pkgs/persistence/src",
     "../../../pkgs/transcription/src",

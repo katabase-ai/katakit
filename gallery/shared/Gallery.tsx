@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, CircleAlert } from 'lucide-react';
 import {
   galleryDataHandling,
   galleryDemoSections,
@@ -32,6 +32,8 @@ import type { GalleryAccount } from './GalleryAccountButton';
 import { useGalleryEvents } from './galleryEvents';
 import { GalleryRunLocally } from './GalleryRunLocally';
 import { GalleryTermsContext } from './GalleryTermsContext';
+import { galleryUsagePercent } from './GalleryUsageMeter';
+import { GalleryTooltipButton } from './GalleryTooltip';
 
 const OperationSetup = lazy(async () => ({
   default: (await import('./GalleryOperations')).GalleryOperationSetup,
@@ -69,7 +71,6 @@ export const Gallery = ({
   settingsPage = false,
   onOpenSettings,
   account,
-  sourceRevision,
 }: {
   demos: readonly (typeof galleryDemoDetails)[number][];
   activeDemo?: (typeof galleryDemoDetails)[number];
@@ -113,11 +114,6 @@ export const Gallery = ({
   onOpenSettings?: () => void;
   /** The host supplies identity and real account destinations in either mode. */
   account?: GalleryAccount;
-  /**
-   * The Katakit commit this host's demos come from. Get the code copies that revision so a copy
-   * matches the demo the visitor used; without one it copies the default branch.
-   */
-  sourceRevision?: string;
 }) => {
   const navigationId = useId();
   // Disclosure state belongs to this mounted gallery, not a demo runtime or its event log.
@@ -154,6 +150,7 @@ export const Gallery = ({
       ? usage.report
       : undefined;
   const allowance = currentReport?.allowance;
+  const exhausted = galleryUsagePercent(allowance) === 100;
   const usageUnavailableReason = usesDeveloperKey
     ? 'Your configured provider does not report a demo allowance.'
     : !connectModel
@@ -279,12 +276,24 @@ export const Gallery = ({
                     </div>
                     <div className="gallery-nav-children" id={childrenId} hidden={!expanded}>
                       {sectionDemos.map(demo => (
-                        <span key={demo.id}>
+                        <span className="gallery-nav-demo" key={demo.id}>
                           {renderLink({
                             demo,
                             children: demo.title,
                             current: !developerPage && !settingsPage && activeDemo?.id === demo.id,
                           })}
+                          {exhausted &&
+                            requiresGalleryCapability(demo.requiredCapabilities, 'remoteModel') && (
+                              <GalleryTooltipButton
+                                className="gallery-nav-exhausted"
+                                tooltipClassName="gallery-nav-exhausted-tooltip"
+                                align="end"
+                                aria-label={`${demo.title}: demo usage exhausted`}
+                                description="This cloud-assisted demo will not work until you get more credits."
+                              >
+                                <CircleAlert size={15} aria-hidden="true" />
+                              </GalleryTooltipButton>
+                            )}
                         </span>
                       ))}
                     </div>
@@ -292,9 +301,10 @@ export const Gallery = ({
                 );
               })}
             </nav>
-            <GalleryFooter>{input}</GalleryFooter>
           </aside>
-          <div className="gallery-content">
+          <div
+            className={`gallery-content${!activeDemo && !activeSection && !developerPage && !settingsPage ? ' gallery-content--welcome' : ''}`}
+          >
             {settingsPage ? (
               <Suspense fallback={<p role="status">Loading Settings…</p>}>
                 <PublicSettings privacyUrl={privacyUrl} termsUrl={effectiveTermsUrl} />
@@ -348,7 +358,7 @@ export const Gallery = ({
                 badge={
                   activeDemo && (
                     <>
-                      <GalleryRunLocally demo={activeDemo} revision={sourceRevision} />
+                      <GalleryRunLocally demo={activeDemo} />
                       <GalleryPrivacyBadge
                         key={activeDemo.id}
                         dataHandling={galleryDataHandling(activeDemo.requiredCapabilities)}
@@ -376,6 +386,7 @@ export const Gallery = ({
               </GalleryDemoHeader>
             )}
           </div>
+          <GalleryFooter>{input}</GalleryFooter>
         </div>
       </GalleryModelContext>
     </GalleryTermsContext>
