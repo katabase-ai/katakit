@@ -40,7 +40,7 @@ tiles, but previously shared tabs require a new grant.
 
 For hosts that pass `startOnSelect={false}`, selection waits for a separate Start click.
 Hover and keyboard preview do not start capture. File/tab cancellation keeps the old source.
-The gallery handles consent on Start or Play.
+The gallery handles consent on automatic addition, Start or Play.
 Changing sources in One source stops and drains the previous one after a valid chooser result, while preserving the
 same transcript and topic. Only one source runs at a time in that mode. The speech model downloads on first
 use. Audio stays on-device; finalized text is sent to the configured model. Topic prompts
@@ -73,7 +73,7 @@ page visit has its own history; reloading starts fresh. Nothing is saved across 
   separately labeled in the view; they do not create a second transcript history.
   Mode switches and unmount drain inputs before closing the shared runtime. The
   standalone multi-source view uses local `MultipleAudioControls` and `SourceInstance`.
-  The gallery uses a single-input lease.
+  The gallery owns independent recognizers under one conversation lease.
 - `src/audio/mediaCapture.ts` owns tab tracks or a local media element, object URL, AudioContext,
   audio nodes and worklet for one capture. Preparation runs in the user gesture (before model
   downloads). Late grants are released after cancellation. Stop pauses media, disconnects input,
@@ -118,8 +118,9 @@ page visit has its own history; reloading starts fresh. Nothing is saved across 
 
 In the gallery, open Meetings → Topic detection. The host prepares its selected
 speech model on entry and owns capture, consent, admission, credentials, and allowance.
-Choose a microphone, clip or tab, then Start or Play. Pause before changing sources.
-Leaving the demo closes the conversation after the gallery releases its input.
+Add microphones, clips or tabs to the same conversation. Turn off Start on add to
+prepare idle sources. Pause or remove a source independently. Hiding the gallery
+stops all inputs. Leaving closes the conversation after the gallery releases its inputs.
 
 ## Events and replay
 
