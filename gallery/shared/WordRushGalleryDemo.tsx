@@ -111,10 +111,12 @@ export const WordRushGalleryDemo = () => {
             renderConnection={model.renderControls}
             renderAction={action => (
               <div className="gallery-capture-controls gallery-capture-action">
-                <GalleryMicrophoneIndicator
-                  recording={input?.phase === 'running'}
-                  level={session?.snapshot.level ?? 0}
-                />
+                {action.label !== 'Start round' && (
+                  <GalleryMicrophoneIndicator
+                    recording={input?.phase === 'running'}
+                    level={session?.snapshot.level ?? 0}
+                  />
+                )}
                 <GalleryCaptureControls
                   action={{ ...action, className: 'gallery-capture-toggle' }}
                 />

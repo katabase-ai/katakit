@@ -11,7 +11,7 @@ type WordRushSettingsProps = {
 };
 
 const durationLabel = (seconds: number | null) =>
-  seconds === null ? 'Unlimited' : seconds % 60 === 0 ? `${seconds / 60}min` : `${seconds}s`;
+  seconds === null ? 'Unlimited' : seconds % 60 === 0 ? `${seconds / 60} min` : `${seconds} sec`;
 
 export const roundSettingsLabel = (category: string, seconds: number | null) =>
   `${challengeCategories.find(item => item.id === category)?.title ?? 'All categories'} · ${durationLabel(seconds)}`;
@@ -108,9 +108,9 @@ export const WordRushSettings = ({
                 )
               }
             >
-              <option value={30}>30s</option>
-              <option value={60}>1min</option>
-              <option value={120}>2min</option>
+              <option value={30}>30 sec</option>
+              <option value={60}>1 min</option>
+              <option value={120}>2 min</option>
               <option value="unlimited">Unlimited</option>
             </SelectField>
           </div>

@@ -88,10 +88,10 @@ export const WordRushView = ({
           </div>
           <div className="word-rush-play-area">
             <div className="word-rush-board" aria-label="Collected answers">
-              <h2 id="word-rush-prompt">{game?.challenge.prompt ?? 'Ready when you are.'}</h2>
-              <p className="word-rush-rule">
-                {game?.challenge.judgingRule ?? 'Start round to reveal the challenge.'}
-              </p>
+              <h2 id="word-rush-prompt">
+                {game?.challenge.prompt ?? 'Start round to reveal the challenge'}
+              </h2>
+              {game && <p className="word-rush-rule">{game.challenge.judgingRule}</p>}
               {feedback && (
                 <p className="word-rush-feedback" role="status" aria-live="polite">
                   {feedback}
@@ -100,7 +100,7 @@ export const WordRushView = ({
               {!notes.length && (
                 <div className="word-rush-empty">
                   {!game && <div className="word-rush-start-control">{action}</div>}
-                  <p>Your answers will appear here.</p>
+                  {game && <p>Your answers will appear here.</p>}
                 </div>
               )}
               <ol className="word-rush-notes" aria-live="polite" aria-relevant="additions removals">

@@ -75,6 +75,7 @@ test('cancelling standalone microphone permission leaves the timer untouched and
   expect(header().queryByRole('button', { name: 'Start round' })).toBe(
     inGameStart ? null : start()
   );
+  expect(within(screen.getByLabelText('Collected answers')).queryByRole('img')).toBeNull();
   expect(start().hasAttribute('disabled')).toBe(true);
   await act(async () => startup.resolve());
   fireEvent.click(start());

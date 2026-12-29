@@ -83,7 +83,9 @@ const StandaloneGame = ({
       renderAction={action => (
         <div className="standalone-round-controls">
           <div className="standalone-capture">
-            <MicrophoneIndicator active={microphone.enabled} level={level} />
+            {action.label !== 'Start round' && (
+              <MicrophoneIndicator active={microphone.enabled} level={level} />
+            )}
             <button
               type="button"
               className="standalone-capture-button"

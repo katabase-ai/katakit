@@ -131,10 +131,18 @@ test.skipIf(!developmentDemoAlias.length)(
     const live = () => screen.getByRole('log', { name: 'Live transcript' });
     expect(live().textContent).toBe('');
     expect(live().getAttribute('aria-live')).toBe('off');
+    expect(
+      screen.getByRole('heading', { name: 'Start round to reveal the challenge' })
+    ).toBeDefined();
+    expect(screen.queryByText('Your answers will appear here.')).toBeNull();
     expect(screen.queryByRole('timer')).toBeNull();
     expect(
-      screen.getByText('All categories · 1min').closest('.word-rush-game-header')
+      screen.getByText('All categories · 1 min').closest('.word-rush-game-header')
     ).not.toBeNull();
+    const dialog = settings();
+    for (const label of ['30 sec', '1 min', '2 min'])
+      expect(dialog.getByRole('option', { name: label })).toBeDefined();
+    fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
     await start();
     expect(screen.getByRole('timer').closest('.word-rush-game-header')).not.toBeNull();
     expect(
@@ -151,6 +159,23 @@ test.skipIf(!developmentDemoAlias.length)(
     fireEvent.click(screen.getByRole('button', { name: 'Next round' }));
     await act(async () => {});
     expect(live().textContent).toBe('');
+  }
+);
+
+test.skipIf(!developmentDemoAlias.length)(
+  'settings summarize round lengths with spaced units',
+  () => {
+    fixture();
+    for (const [value, label] of [
+      ['30', '30 sec'],
+      ['120', '2 min'],
+      ['60', '1 min'],
+    ]) {
+      const dialog = settings();
+      fireEvent.change(dialog.getByLabelText('Round length'), { target: { value } });
+      fireEvent.click(dialog.getByRole('button', { name: 'Apply' }));
+      expect(screen.getByText(`All categories · ${label}`)).toBeDefined();
+    }
   }
 );
 
@@ -202,7 +227,13 @@ test('settings drafts can be cancelled, applying prepares an empty board, and un
   fireEvent.change(dialog.getByLabelText('Round length'), { target: { value: 'unlimited' } });
   fireEvent.click(dialog.getByRole('button', { name: 'Apply' }));
   expect(session.round$.get()).toBeNull();
-  expect(screen.getByRole('heading', { name: 'Ready when you are.' })).toBeDefined();
+  expect(
+    screen.getByRole('heading', {
+      name: developmentDemoAlias.length
+        ? 'Start round to reveal the challenge'
+        : 'Ready when you are.',
+    })
+  ).toBeDefined();
   vi.useFakeTimers();
   await start();
   await act(async () => vi.advanceTimersByTimeAsync(600000));

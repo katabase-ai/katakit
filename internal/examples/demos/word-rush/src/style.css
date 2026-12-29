@@ -304,10 +304,6 @@
 .word-rush-live-transcript em {
   color: var(--color-muted, #60646c);
 }
-.word-rush-live-transcript:empty::before {
-  content: 'Live transcript';
-  color: var(--color-muted, #60646c);
-}
 .word-rush .word-rush-transcript h2 {
   margin: 0;
   padding-bottom: 12px;

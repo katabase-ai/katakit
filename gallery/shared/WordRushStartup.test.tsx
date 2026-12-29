@@ -113,6 +113,11 @@ test('the real gallery adapter has one round action, waits for both services, an
   expect(!!inGameStart).toBe(developmentDemoAlias.length > 0);
   expect(start.closest(inGameStart ? '.word-rush-board' : '.word-rush')).not.toBeNull();
   expect(
+    within(screen.getByLabelText('Collected answers')).queryByRole('img', {
+      name: 'Microphone off',
+    })
+  ).toBeNull();
+  expect(
     within(screen.getByRole('group', { name: 'Demo controls' })).queryByRole('button')
   ).toBeNull();
   expect(screen.queryByRole('button', { name: 'Start listening' })).toBeNull();
@@ -187,7 +192,13 @@ test('the gallery requires a model connection and has no alternative input or ju
   expect(screen.queryByRole('timer')?.textContent ?? null).toBe(
     developmentDemoAlias.length ? null : '1:00'
   );
-  expect(screen.getByRole('heading', { name: 'Ready when you are.' })).toBeDefined();
+  expect(
+    screen.getByRole('heading', {
+      name: developmentDemoAlias.length
+        ? 'Start round to reveal the challenge'
+        : 'Ready when you are.',
+    })
+  ).toBeDefined();
   view.unmount();
   await act(async () => {});
 });
