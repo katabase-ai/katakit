@@ -69,6 +69,34 @@ const liveInput = () => {
   return { source, input: { getStream } };
 };
 
+it('uses the stream sample rate and drains the final async submission after EOF', async () => {
+  const worker = session();
+  const adapter = { key: 'small', create: () => worker };
+  const { source, input } = liveInput();
+  const submitted = Promise.withResolvers<void>();
+  worker.addAudioChunk.mockReturnValue(submitted.promise);
+  const { result } = renderHook(() =>
+    useTranscriber({ adapter, input: { ...input, sampleRate: 16000 } })
+  );
+  await worker.ready();
+  const chunk = new Float32Array([0.5]);
+  await act(async () => {
+    source.enqueue(chunk);
+    source.close();
+  });
+  expect(worker.addAudioChunk).toHaveBeenCalledExactlyOnceWith(chunk, 16000);
+  const drained = vi.fn();
+  const done = (async () => {
+    await result.current.drain();
+    drained();
+  })();
+  await act(async () => {});
+  expect(drained).not.toHaveBeenCalled();
+  submitted.resolve();
+  await done;
+  expect(drained).toHaveBeenCalledOnce();
+});
+
 const streaming = () => {
   const first = session();
   const next = session();

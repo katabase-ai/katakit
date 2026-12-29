@@ -60,8 +60,8 @@ page visit has its own history; reloading starts fresh. Nothing is saved across 
   clip position, and cancellable setup. Sources use the same final-segment contract and
   fresh source IDs per capture. Switching drains and disposes the previous recognizer.
 - `src/audio/transcriber.ts` adapts the public Moonshine PCM recognizer and browser
-  microphone session to this demo's callbacks. It prepares recognition before requesting
-  permission and uses a local fallback on transcription 0.3.0. Each recording has its own worker;
+  microphone input to this demo's callbacks. It prepares recognition before requesting
+  permission. Each recording has its own worker;
   stop releases capture, drains submitted PCM and final callbacks, then closes the
   session. Moonshine's turn-end signal completes accepted speech after delivery silence.
   Cancelling setup never waits for a browser permission dialog; a late
@@ -74,10 +74,9 @@ page visit has its own history; reloading starts fresh. Nothing is saved across 
   Mode switches and unmount drain inputs before closing the shared runtime. The
   standalone multi-source view uses local `MultipleAudioControls` and `SourceInstance`.
   The gallery owns independent recognizers under one conversation lease.
-- `src/audio/mediaCapture.ts` owns tab tracks or a local media element, object URL, AudioContext,
-  audio nodes and worklet for one capture. Preparation runs in the user gesture (before model
-  downloads). Late grants are released after cancellation. Stop pauses media, disconnects input,
-  flushes the worklet's final buffer, releases tracks/nodes/URL/context, then recognition drains.
+- `src/audio/mediaCapture.ts` prepares a tab or file input from `@katakit/transcription/browser`
+  in the user gesture before model downloads. The input releases late grants after cancellation.
+  Stop flushes the worklet and drains the demo's reader before recognition drains.
   Clip resume creates a fresh graph at the retained playback position. Video frames are unused.
 - `src/audio/AudioControls.tsx` composes a local picker, indicator, and action in standalone mode.
   The gallery supplies its own controls through the view's controls slot.

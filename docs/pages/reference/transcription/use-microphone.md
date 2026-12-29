@@ -1,5 +1,48 @@
 # useMicrophone
 
+## Own a tab, file, or microphone
+
+`useAudioInput` creates one [browser audio input](create-microphone-stream.md#choose-an-audio-input)
+per mount, renders on lifecycle changes, and stops capture on cleanup. Pass a
+pure factory. To change the source or file, remount the owner with a new key.
+
+```tsx
+import { createTabAudioInput } from '@katakit/transcription/browser';
+import { useAudioInput, useAudioLevel } from '@katakit/transcription/react';
+
+function TabMeter() {
+  const input = useAudioInput(createTabAudioInput);
+  const level = useAudioLevel(input.current);
+  const { phase } = input.state;
+  const active = ['preparing', 'ready', 'starting', 'running'].includes(phase);
+  return (
+    <>
+      <button
+        disabled={phase === 'stopping'}
+        onClick={async () => {
+          try {
+            if (active) await input.stop();
+            else await input.start();
+          } catch (error) {
+            console.error(error);
+          }
+        }}
+      >
+        {active ? 'Stop' : 'Share tab'}
+      </button>
+      <meter value={level ?? 0} />
+    </>
+  );
+}
+```
+
+`useAudioLevel` samples RMS at about 20 Hz without acquiring a reader.
+For a file, pass `() => createFileAudioInput(file)` and attach a consumer
+such as `useTranscriber({ adapter, input: input.current })` to begin playback.
+Unmounting a meter or recognizer leaves capture under its owner's control.
+
+## Own a microphone
+
 `useMicrophone()` from `@katakit/transcription/react` owns browser microphone
 capture from `enable()` until `disable()` or unmount. It returns `enabled`,
 `getStream`, `sampleRate`, and `getLevel` along with those controls. `enable()`

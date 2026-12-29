@@ -72,6 +72,9 @@ export const createAudioInput = (
     const microphone = state$.value.source === 'microphone';
     const current = (microphone ? dependencies.microphone : dependencies.browser)({
       ...options,
+      onEnded: () => {
+        if (recognizer === current && !disposed) void observe(stop(), failure);
+      },
       onState: input => {
         if (recognizer !== current || disposed) return;
         if (['ready', 'starting', 'running', 'stopping'].includes(input.phase)) modelLoaded = true;

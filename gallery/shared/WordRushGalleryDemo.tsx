@@ -6,7 +6,7 @@ import { GalleryDemo } from './GalleryDemo';
 import { GalleryModelError, useGalleryModel } from './galleryModel';
 import { useGallerySpeech } from './GallerySpeechProvider';
 import { GalleryDemoCapture, useGalleryDemoHeader } from './GalleryDemoHeader';
-import { GalleryMicrophoneIndicator } from './GalleryMicrophoneIndicator';
+import { GalleryAudioLevelIndicator } from './GalleryAudioLevelIndicator';
 import { GalleryCaptureControls } from './GalleryCaptureControls';
 
 const toGameError = (error: unknown) =>
@@ -112,7 +112,7 @@ export const WordRushGalleryDemo = () => {
             renderAction={action => (
               <GalleryDemoCapture>
                 <div className="gallery-capture-controls gallery-capture-action">
-                  <GalleryMicrophoneIndicator
+                  <GalleryAudioLevelIndicator
                     recording={input?.phase === 'running'}
                     level={session?.snapshot.level ?? 0}
                   />

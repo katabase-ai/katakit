@@ -1,41 +1,6 @@
 import { moonshine } from '@katakit/transcription/adapters/moonshine';
-import * as browser from '@katakit/transcription/browser';
+import { createMicrophoneInput } from '@katakit/transcription/browser';
 import { observe } from './mediaCapture';
-
-// npm 0.3.0 predates createMicrophoneSession. Standalone commands are serialized
-// except for cancellation, so the fallback only needs to own one pending grant.
-const microphoneSession = () => {
-  type Stream = Awaited<ReturnType<typeof browser.createMicrophoneStream>>;
-  let stream: Stream | undefined;
-  let pending: ReturnType<typeof Promise.withResolvers<undefined>> | undefined;
-  const fallback = {
-    enable: () => {
-      const request = Promise.withResolvers<undefined>();
-      pending = request;
-      const open = async () => {
-        const grant = await browser.createMicrophoneStream();
-        if (pending !== request) {
-          await grant.stop();
-          return undefined;
-        }
-        stream = grant;
-        return grant;
-      };
-      return Promise.race([open(), request.promise]);
-    },
-    disable: async () => {
-      pending?.resolve(undefined);
-      pending = undefined;
-      const current = stream;
-      stream = undefined;
-      await current?.stop();
-    },
-  };
-  const api: typeof browser & { createMicrophoneSession?: () => typeof fallback } = browser;
-  return 'createMicrophoneSession' in api && api.createMicrophoneSession
-    ? api.createMicrophoneSession()
-    : fallback;
-};
 
 export type TranscriptionState = {
   phase: 'idle' | 'loading' | 'ready' | 'starting' | 'running' | 'stopping' | 'error';
@@ -55,6 +20,7 @@ export type MicrophoneOptions = {
   onState?: (state: TranscriptionState) => void;
   onProvisional?: (text: string) => void;
   onLevel?: (level: number) => void;
+  onEnded?: () => void;
   onStop?: () => void;
 };
 
@@ -66,7 +32,12 @@ const createTranscriber = (options: MicrophoneOptions, microphone: boolean) => {
   let stopping: Promise<void> | undefined;
   let disposed = false;
   let loading: Promise<void> | undefined;
-  const session = microphone ? microphoneSession() : undefined;
+  const session = microphone ? createMicrophoneInput() : undefined;
+  session?.subscribe(state => {
+    if (stopped) return;
+    if (state.phase === 'error') options.onState?.(state);
+    if (state.phase === 'ended') options.onEnded?.();
+  });
   let reading: Promise<void> | undefined;
   let sourceId = '';
   let adapter = moonshine({ arch: 'small' }).create();
@@ -114,7 +85,7 @@ const createTranscriber = (options: MicrophoneOptions, microphone: boolean) => {
     return loading;
   };
   const write = (samples: Float32Array, rate: number) => {
-    if (stopped || !started) return;
+    if (!started) return;
     const previous = pendingAudio;
     const current = (async () => {
       await previous;
@@ -130,13 +101,18 @@ const createTranscriber = (options: MicrophoneOptions, microphone: boolean) => {
     });
   };
   const stopCapture = async () => {
-    await session?.disable();
-    await reading;
-    reading = undefined;
+    try {
+      await session?.stop();
+    } finally {
+      await reading;
+      reading = undefined;
+    }
   };
   return {
     load,
-    write,
+    write: (samples: Float32Array, rate: number) => {
+      if (!stopped) write(samples, rate);
+    },
     start: async ({ sourceId: id }: { sourceId?: string } = {}) => {
       if (disposed) return;
       if (stopping) await stopping;
@@ -147,16 +123,17 @@ const createTranscriber = (options: MicrophoneOptions, microphone: boolean) => {
       await load();
       if (stopped) return;
       if (session) {
-        const current = await session.enable();
+        const current = await session.start();
         if (!current || stopped) return;
         const reader = current.getStream().getReader();
         reading = (async () => {
           try {
             while (true) {
               const { value, done } = await reader.read();
-              if (done || stopped) break;
+              if (done) break;
               write(value, current.sampleRate);
-              options.onLevel?.(Math.min(1, Math.max(0, (current.getLevel() - 0.003) / 0.12)));
+              if (!stopped)
+                options.onLevel?.(Math.min(1, Math.max(0, (current.getLevel() - 0.003) / 0.12)));
             }
           } finally {
             reader.releaseLock();

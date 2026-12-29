@@ -32,14 +32,30 @@ afterEach(() => {
 });
 
 const mockMicrophone = () => {
+  const readers = new Set<ReadableStreamDefaultController<Float32Array>>();
+  const close = async () => {
+    for (const reader of readers) reader.close();
+    readers.clear();
+  };
   const stream = {
-    getStream: vi.fn(() => new ReadableStream<Float32Array>()),
+    getStream: vi.fn(() => {
+      let reader: ReadableStreamDefaultController<Float32Array>;
+      return new ReadableStream<Float32Array>({
+        start(controller) {
+          reader = controller;
+          readers.add(controller);
+        },
+        cancel() {
+          readers.delete(reader);
+        },
+      });
+    }),
     sampleRate: 16000,
     getLevel: () => 0,
-    stop: vi.fn(async () => {}),
+    stop: vi.fn(close),
   };
   const open = vi.mocked(createMicrophoneStream).mockResolvedValue(stream);
-  return { open, stream };
+  return { open, stream, close };
 };
 
 const createSink = () => ({
@@ -446,7 +462,7 @@ test('preload keeps capture off; pause and navigation route streaming segments t
   });
   await loaded;
   expect(microphone.open).not.toHaveBeenCalled();
-  const clip = { ...microphone.stream, stop: vi.fn(async () => {}) };
+  const clip = { ...microphone.stream, stop: vi.fn(microphone.close) };
   const open = vi.fn(async () => clip);
   await act(() => owner.start({ ready: Promise.resolve(), open, stop: vi.fn() }));
   expect(open).toHaveBeenCalledOnce();

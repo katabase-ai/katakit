@@ -1,21 +1,18 @@
-import { createContext, useEffect, useState } from 'react';
-import { createMicrophoneSession } from '../browser/microphoneSession';
+import { createContext } from 'react';
+import { createMicrophoneInput } from '../browser/sources/microphone';
+import { useAudioInput } from './useAudioInput';
 
 export const useMicrophone = () => {
-  const [session] = useState(() => createMicrophoneSession());
-  const [handle, setHandle] = useState(session.current);
+  const input = useAudioInput(createMicrophoneInput);
+  const handle = input.current;
 
   const enable = async () => {
-    const stream = await session.enable();
-    if (stream && session.current === stream) setHandle(stream);
+    await input.start();
   };
 
   const disable = () => {
-    void session.disable();
-    setHandle(undefined);
+    void input.stop();
   };
-
-  useEffect(() => () => void session.disable(), [session]);
 
   return {
     enabled: !!handle,

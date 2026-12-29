@@ -11,9 +11,20 @@ const mocks = vi.hoisted(() => ({
   }[],
   microphone: vi.fn(),
 }));
-vi.mock('@katakit/transcription/browser', () => ({
-  createMicrophoneStream: mocks.microphone,
-}));
+vi.mock(import('@katakit/transcription/browser'), async importOriginal => {
+  const browser = await importOriginal();
+  return {
+    ...browser,
+    createMicrophoneInput: () => {
+      const session = browser.createMicrophoneSession(mocks.microphone);
+      return {
+        ...browser.createMicrophoneInput(),
+        start: session.enable,
+        stop: session.disable,
+      };
+    },
+  };
+});
 vi.mock('@katakit/transcription/adapters/moonshine', () => ({
   moonshine: () => {
     return {

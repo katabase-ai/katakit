@@ -4,14 +4,18 @@
 `@katakit/transcription/react` owns a recognizer session and reads an optional
 PCM source with `getStream()`. It starts the adapter on mount even without
 input, so model loading can begin before microphone permission. The hook
-returns `{ state, emitter }`: `state` is `idle`, `{ status: 'loading', progress }`,
+returns `{ state, emitter, drain }`: `state` is `idle`, `{ status: 'loading', progress }`,
 `active`, or `error`. The emitter is `null` until the session is created.
 `active` means `session.start(signal)` has resolved; download progress alone
 does not mean the model is ready. Providers without progress events can stay
 `idle` until startup completes.
 
 When `input.getStream` is available and the session is active, the hook takes
-its own stream reader and submits chunks with `sampleRate`. Replacing or
+its own stream reader and submits chunks with `sampleRate`. With an
+`AudioStream`, the hook defaults to `input.sampleRate`. To preserve trailing
+audio, keep that stream attached, stop the capture owner, then await
+`transcriber.drain()` before detaching. It waits for EOF and outstanding PCM
+submissions; calling it while capture is live can wait indefinitely. Replacing or
 removing the input cancels that reader, but does not stop shared microphone
 capture or the adapter. Unmounting or changing `adapter.key` aborts the old
 session; a new key starts its replacement.
