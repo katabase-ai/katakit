@@ -20,7 +20,7 @@ or publishes anything.
    The assembler pins its public manifest and bundle, checks the five referenced
    files and copies all seven unchanged. The original A2 preview script produces
    a different local manifest and cannot replace this input. To reconstruct
-   the directory, use the [published manifest](../revisions/ami-design-kickoff/1/sample.json)
+   the directory, use the [published manifest](https://katakit-samples.katabase.com/ami-design-kickoff/1/sample.json)
    and the five artifact files plus `ami-design-kickoff-1.zip` from its `baseUrl`.
 3. From the repository root, give the assembler a new output directory outside Git:
 
@@ -47,10 +47,12 @@ same tools. A different encoder build may produce different bytes.
 The recovered assembler matches the script hash in all nine first-batch
 prepared and published manifests. A fresh rebuild matched all 82 original
 review files byte for byte, including nine prepared ZIPs and the unchanged
-A2 files copied from the archive. The independent checker passed. All nine
-`prepared.json` and `prepared-reference.json` pairs matched the consolidated
-copies, and all 36 MP3, MP4, WebVTT and plain text hashes matched the published
-files. The publication-specific JSON and ZIP files remain distinct and unchanged.
+A2 files copied from the archive. The independent checker passed. All 36 MP3,
+MP4, WebVTT and plain text hashes matched the published files.
+
+Keep generated review files outside Git. Run `pnpm samples:verify` from the
+repository root to check the hosted manifests and references against the
+catalogue and local preparation sources. This step requires network access.
 
 See [Reproduce the first preparation batch](first-batch.md) for
 the file hashes, comparison commands and use of the expanded assembler.
