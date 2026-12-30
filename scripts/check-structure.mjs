@@ -239,7 +239,7 @@ export const checkStructure = (root = repository) => {
     ) {
       report(
         file,
-        'internal workspace manifests belong directly in a tool, editable demo, or internal/examples/shared'
+        'internal workspace manifests belong directly in a tool, editable demo, internal/gallery or internal/examples/shared'
       );
     }
   });

@@ -13,13 +13,15 @@ not an inventory of every script in the repository.
 
 ## Build and develop
 
-| Command                        | Purpose                                                                                     |
-| ------------------------------ | ------------------------------------------------------------------------------------------- |
-| `pnpm build`                   | Build library JavaScript/declarations, demos, and the docs viewer.                          |
-| `pnpm build:pkgs`              | Build all public libraries under `pkgs/` in dependency order.                               |
-| `pnpm -F @katakit/gallery dev` | Start the local gallery; run `pnpm build:pkgs` first after installation or library changes. |
-| `pnpm -F @katakit/docs dev`    | Preview authored docs locally.                                                              |
-| `pnpm docs:export`             | Validate public exports and publish authored docs only.                                     |
+| Command                            | Purpose                                                                                                                                            |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm build`                       | Build library JavaScript/declarations, demos, and the docs viewer.                                                                                 |
+| `pnpm build:pkgs`                  | Build all public libraries under `pkgs/` in dependency order.                                                                                      |
+| `pnpm -F @katakit/gallery-dev dev` | Start the local gallery; run `pnpm build:pkgs` first after installation or library changes.                                                        |
+| `pnpm gallery:promote`             | Preview [gallery promotion](../gallery.md#publication-and-verification); add `--write` to regenerate the public application from committed inputs. |
+| `pnpm gallery:check`               | Check the frozen gallery against its recorded digest independently of current editable sources.                                                    |
+| `pnpm -F @katakit/docs dev`        | Preview authored docs locally.                                                                                                                     |
+| `pnpm docs:export`                 | Validate public exports and publish authored docs only.                                                                                            |
 
 ## Check your changes
 

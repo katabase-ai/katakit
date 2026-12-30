@@ -76,8 +76,8 @@ Never commit credentials.
 
 ### Gallery
 
-For the local gallery, set `OPENROUTER_API_KEY` in `gallery/.env.local` or
-the environment of `pnpm -F @katakit/gallery dev`:
+For the local gallery, set `OPENROUTER_API_KEY` in `internal/gallery/.env.local` or
+the environment of `pnpm -F @katakit/gallery-dev dev`:
 
 ```dotenv
 OPENROUTER_API_KEY=your-key
@@ -96,8 +96,8 @@ to OpenRouter. **Advanced** accepts a custom chat-completions endpoint;
 the endpoint must support browser CORS and the required request format.
 Only the default OpenRouter endpoint supplies Word Rush's decision
 connection through this browser-key path. Public preview and public builds
-ignore developer keys. See the [gallery's local inference setup](https://github.com/katabase-ai/katakit/blob/main/gallery/README.md#local-inference-from-an-environment-variable)
-and [developer operation setup](https://github.com/katabase-ai/katakit/blob/main/gallery/README.md#developer-operation-setup)
+ignore developer keys. See the [gallery's local inference setup](https://github.com/katabase-ai/katakit/blob/main/internal/gallery/README.md#local-inference-from-an-environment-variable)
+and [developer operation setup](https://github.com/katabase-ai/katakit/blob/main/internal/gallery/README.md#developer-operation-setup)
 for the full behavior.
 
 ### Standalone demos

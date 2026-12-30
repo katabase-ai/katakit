@@ -145,7 +145,7 @@ that adapter. `App.tsx` mounts the standalone page. The gallery URL is `/demos/w
 
 Run `pnpm -F @katakit/demo-word-rush tsc`, `pnpm -F @katakit/demo-word-rush test:ci`,
 `pnpm demos:copy-check word-rush`, and, for gallery integration changes,
-`pnpm -F @katakit/gallery test:ci` and `pnpm gallery:copy-check`. Controlled tests cover
+`pnpm -F @katakit/gallery-dev test:ci` and `pnpm gallery:copy-check`. Controlled tests cover
 deadlines, untimed play, duplicates, queueing, retries, evidence, Jev refusals, bounded
 batches, removals, cancellation, unmount, fresh per-round histories and final capture draining.
 The application/host rendering tests run in the gallery's existing DOM test environment;

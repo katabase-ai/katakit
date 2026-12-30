@@ -6,15 +6,15 @@ Fork PRs build both sites but skip uploads and comments because repository
 credentials are unavailable.
 
 These are the standalone sites served by `pnpm -F @katakit/docs dev` and
-`pnpm -F @katakit/gallery dev`. Docs are static assets; the gallery is a TanStack
+`pnpm -F @katakit/gallery-dev dev`. Docs are static assets; the gallery is a TanStack
 Start Worker with client assets. Docs include authored
 pages only. Neither preview checks out ProtoZoa, exports the documentation
 bundle, or builds the consuming website. The website's rendering of Katakit
 content is reviewed in that website's own previews.
 
 Gallery PR builds use `--mode pr-preview` to bundle the checkout's editable demos,
-gallery capture adapters, and workspace Katakit packages. Ordinary builds use the public
-demo snapshots and pinned npm packages. See [local reproduction](../gallery/README.md#hosted-pr-previews).
+gallery capture adapters, and workspace Katakit packages. Builds of `@katakit/gallery` use the public
+demo snapshots and pinned npm packages. See [local reproduction](../internal/gallery/README.md#hosted-pr-previews).
 
 Gallery PR builds also set `VITE_GALLERY_DEV_MODE=true` so reviewers can inspect Operation
 Setup/Grid and developer-only BYOK. The header's **Preview** toggle switches to the public gallery
@@ -23,7 +23,7 @@ keys and uses the deployed host's managed connection.
 Switching either direction pauses inference and requires an explicit restart. This build flag is
 scoped to the gallery PR build step; normal production builds remain public. The `pnpm preview`
 command only serves the last built artifact locally and does not choose its mode. See the gallery's
-[mode reference](../gallery/README.md#developer-mode-and-public-preview).
+[mode reference](../internal/gallery/README.md#developer-mode-and-public-preview).
 
 **Get the code** links and commands point to public `main`, which can differ from the code in a PR preview.
 
@@ -33,8 +33,8 @@ Docs use `wrangler versions upload --preview-alias`; the gallery uses native
 `wrangler preview --name pr-<number>` with a branded custom domain. The two preview Workers are `katakit-docs-preview` and
 `katakit-gallery-preview`; their Wrangler configurations enable version
 URLs. Docs use an HTML fallback for direct links; Start handles gallery routes and
-not-found responses. The gallery source configuration is `gallery/wrangler.jsonc`;
-the Vite build generates `gallery/dist/server/wrangler.json` for upload.
+not-found responses. The gallery source configuration is `internal/gallery/wrangler.jsonc`;
+the Vite build generates `internal/gallery/dist/server/wrangler.json` for upload.
 
 Both Workers have been initialized in protozoa-app's Cloudflare account
 (`df336523814581dc72f26c5b15fcfa8f`). Their default deployments are available at
@@ -55,9 +55,9 @@ update docs aliases and named gallery Previews independently of these default de
    pnpm install --frozen-lockfile
    pnpm build:pkgs
    pnpm --filter @katakit/docs build
-   pnpm --filter @katakit/gallery build
+   pnpm --filter @katakit/gallery-dev build
    pnpm exec wrangler deploy --config wrangler.docs.jsonc
-   pnpm exec wrangler deploy --config gallery/dist/server/wrangler.json
+   pnpm exec wrangler deploy --config internal/gallery/dist/server/wrangler.json
    ```
 
    Set `CLOUDFLARE_ACCOUNT_ID` in that shell too. An initial deployment is

@@ -5,6 +5,9 @@ description: Propose Katakit package changelogs and version bumps, then prepare 
 
 # Prepare a release PR
 
+Publishing libraries leaves the public gallery frozen. After demo promotion, flag new
+API requirements for a separate [gallery promotion](../promote-gallery/SKILL.md).
+
 Paths below are relative to the repository root. Read `AGENTS.md`, `CONTRIBUTING.md`,
 `.github/RELEASING.md`, and the scoped instructions for packages being released.
 

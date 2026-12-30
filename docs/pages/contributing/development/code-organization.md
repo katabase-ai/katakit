@@ -12,7 +12,8 @@ Choose placement by what the code ships and who owns its behavior:
 | `examples/demos/<name>/`          | Private workspace packages holding independently copyable public snapshots.      | Ordinary library versions and local application files; no private workspace package dependencies.   |
 | `examples/starters/<name>/`       | Private, independently installed platform starters outside the root workspace.   | Registry dependencies and local application files; no outside files.                                |
 | `docs/`                           | Authored guides and a private workspace viewer.                                  | Public APIs and plain internal CSS; the exporter owns the portable bundle.                          |
-| `gallery/`                        | Private gallery host and portable gallery modules in the root workspace.         | Composes demo source and internal CSS; standalone copies materialize those inputs.                  |
+| `internal/gallery/`               | Editable gallery and PR previews.                                                | Imports editable demos, workspace libraries and shared CSS.                                         |
+| `gallery/`                        | Independently promoted public application.                                       | Carries frozen demo sources, styles and pinned registry dependencies.                               |
 
 Root `scripts/` orchestrates repository checks and copying; use a private tool package when a
 build tool needs its own dependencies. Do not turn an asset directory into a package merely to
@@ -27,13 +28,10 @@ under `internal/examples/shared/`; promotion inlines those files into public sna
 Other symlinks remain prohibited. A feature demo or starter must not import sibling
 examples or files elsewhere in the repository.
 
-The root `gallery/` host is an explicit composition exception. It imports public demo `src/`
-directories and plain internal CSS. The development server and PR preview builds redirect
-demo imports to editable demos and resolve Katakit packages from the workspace. Normal
-builds use public snapshots. The copy workflow carries public inputs as regular files and
-rewrites the copied imports. When adding another gallery source input, update the gallery's
-own dependencies and the list in `scripts/gallery-demo-sources.mjs` used by the copier
-and structure check, then verify a standalone gallery copy.
+Only `internal/gallery/` may compose sibling demo `src/` directories and plain internal CSS.
+When adding an input, update its dependencies and `scripts/gallery-demo-sources.mjs`.
+[Gallery promotion](../gallery.md#publication-and-verification) freezes the selected public
+demo sources and rewrites their imports. A gallery copy reads only `gallery/`.
 See [Example demos](../example-demos.md) for the rationale behind standalone demos,
 gallery composition, and development versus published copies.
 

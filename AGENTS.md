@@ -34,8 +34,9 @@ unrelated work.
   The application owns event schemas, input sources, credentials, admission, and storage.
 - Keep publishable libraries in `pkgs/`. Private build tools belong under
   `internal/pkgs/` and CSS-only assets under `internal/site-ui/`. Copyable demos and
-  starters in `examples/` must not depend on internal tools. The gallery's composition
-  exception must be materialized by the copy workflow.
+  starters in `examples/` must not depend on internal tools. Edit the gallery in
+  `internal/gallery/`. Only [gallery promotion](.agents/skills/promote-gallery/SKILL.md)
+  writes `gallery/`, including its frozen demo sources and styles.
 
 ## Maintenance
 
