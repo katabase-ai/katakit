@@ -91,7 +91,9 @@ const Controls = ({
           ? 'Play'
           : 'Start',
     secondary: preparing || running,
-    disabled: disabled || switching || waiting,
+    // Automatic selection awaits start(), but Cancel must remain available
+    // throughout the model download and permission handoff.
+    disabled: disabled || (switching && !preparing) || waiting,
     onClick: () => {
       if (preparing || running) void run(stop);
       else void begin();
