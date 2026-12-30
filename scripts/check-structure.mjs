@@ -187,11 +187,18 @@ export const checkStructure = (root = repository) => {
           kind === 'gallery' &&
           path === join(root, 'gallery') &&
           manifest.name === '@katakit/gallery' &&
-          (['bingo', 'transcription', 'notes', 'list-extraction', 'word-rush', 'color-clash'].some(
-            name =>
-              ['examples/demos', 'internal/examples/demos'].some(directory =>
-                inside(join(root, directory, name, 'src'), target)
-              )
+          ([
+            'bingo',
+            'transcription',
+            'notes',
+            'list-extraction',
+            'transcript-cleanup',
+            'word-rush',
+            'color-clash',
+          ].some(name =>
+            ['examples/demos', 'internal/examples/demos'].some(directory =>
+              inside(join(root, directory, name, 'src'), target)
+            )
           ) ||
             (file.endsWith('.css') &&
               target.endsWith('.css') &&

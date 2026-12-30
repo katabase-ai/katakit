@@ -49,6 +49,8 @@ const fixture = t => {
   for (const [path, name] of [
     ['internal/examples/demos/bingo', '@katakit/demo-bingo'],
     ['examples/demos/bingo', '@katakit/public-demo-bingo'],
+    ['internal/examples/demos/transcript-cleanup', '@katakit/demo-transcript-cleanup'],
+    ['examples/demos/transcript-cleanup', '@katakit/public-demo-transcript-cleanup'],
     ['gallery', '@katakit/gallery'],
     ['examples/starters/react-web', '@katakit/react-starter'],
   ]) {
@@ -67,6 +69,22 @@ const fixture = t => {
   }
   write('gallery/shared/view.ts', "import '../../examples/demos/bingo/src/main';");
   write('gallery/shared/dev-view.ts', "import '../../internal/examples/demos/bingo/src/main';");
+  write(
+    'gallery/shared/cleanup-view.ts',
+    "import '../../examples/demos/transcript-cleanup/src/CleanupDemo';"
+  );
+  write(
+    'gallery/shared/dev-cleanup-view.ts',
+    "import '../../internal/examples/demos/transcript-cleanup/src/CleanupDemo';"
+  );
+  write(
+    'examples/demos/transcript-cleanup/src/CleanupDemo.tsx',
+    'export const CleanupDemo = () => null;'
+  );
+  write(
+    'internal/examples/demos/transcript-cleanup/src/CleanupDemo.tsx',
+    'export const CleanupDemo = () => null;'
+  );
   write('gallery/shared/style.css', "@import '../../internal/site-ui/components.css';");
   return { root, write, manifest };
 };
@@ -198,6 +216,16 @@ test('development demos cannot import public snapshots', t =>
       write(
         'internal/examples/demos/bingo/src/main.ts',
         "import '../../../../../examples/demos/bingo/src/main';"
+      ),
+    /escapes its demo directory/
+  ));
+test('transcript cleanup does not inherit the gallery composition exception', t =>
+  rejects(
+    t,
+    ({ write }) =>
+      write(
+        'internal/examples/demos/transcript-cleanup/src/CleanupDemo.tsx',
+        "import '../../../../../gallery/shared/GalleryDemo';"
       ),
     /escapes its demo directory/
   ));

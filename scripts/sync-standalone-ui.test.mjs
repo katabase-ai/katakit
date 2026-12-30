@@ -44,8 +44,8 @@ test('links shared files without overwriting locally edited files', () => {
       'transcript-column.css',
     ])
       writeFileSync(join(canonical, file), `local ${file}`);
-    assert.equal(syncStandaloneUi(root, true).length, 28);
-    assert.equal(syncStandaloneUi(root).length, 28);
+    assert.equal(syncStandaloneUi(root, true).length, 31);
+    assert.equal(syncStandaloneUi(root).length, 31);
     assert.equal(
       lstatSync(join(root, 'internal/examples/demos/word-rush/src/ui/AudioCaptureControls.tsx'), {
         throwIfNoEntry: false,
@@ -56,6 +56,10 @@ test('links shared files without overwriting locally edited files', () => {
     const target = join(root, 'internal/examples/demos/bingo/src/ui/AudioCaptureControls.tsx');
     assert.ok(lstatSync(target).isSymbolicLink());
     assert.equal(readlinkSync(target), normalize('../../../../shared/AudioCaptureControls.tsx'));
+    assert.equal(
+      readlinkSync(join(root, 'internal/examples/demos/transcript-cleanup/src/standalone.css')),
+      normalize('../../../shared/standalone.css')
+    );
     assert.equal(
       readlinkSync(join(root, 'internal/examples/demos/notes/src/ui/TranscriptColumnFrame.tsx')),
       normalize('../../../../shared/TranscriptColumn.tsx')

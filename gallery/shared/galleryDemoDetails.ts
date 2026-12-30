@@ -61,6 +61,24 @@ export const transcriptionDemoDetails = {
     default: (await import('./TranscriptionGalleryDemo')).TranscriptionGalleryDemo,
   }),
 } as const satisfies GalleryDemoMetadata;
+export const transcriptCleanupDemoDetails = {
+  id: 'transcript-cleanup',
+  sourcePath: 'examples/demos/transcript-cleanup',
+  copyDirectory: 'transcript-cleanup',
+  title: 'Transcript cleanup',
+  section: 'Basics',
+  description:
+    'Speak, choose a cleanup prompt, then compare the model’s result with your original transcript.',
+  requiredCapabilities: {
+    microphone: true,
+    localTranscription: { audio: 'device' },
+    remoteModel: { transcribedText: 'cloud' },
+  },
+  tags: ['transcription', 'productivity'],
+  load: async () => ({
+    default: (await import('./CleanupGalleryDemo')).CleanupGalleryDemo,
+  }),
+} as const satisfies GalleryDemoMetadata;
 export const bingoDemoDetails = {
   id: 'bingo',
   sourcePath: 'examples/demos/bingo',
@@ -135,6 +153,7 @@ export const listExtractionDemoDetails = {
 /** Ordered directory for gallery hosts; the named loaders do not depend on these positions. */
 export const galleryDemoDetails = [
   transcriptionDemoDetails,
+  transcriptCleanupDemoDetails,
   bingoDemoDetails,
   colorClashDemoDetails,
   wordRushDemoDetails,
