@@ -22,6 +22,8 @@ When `input.getStream` is available and the session is active, the hook takes
 its own reader. Supply `sampleRate` with the input. Changing `getStream` or
 `sampleRate` cancels the reader, not the recognizer or shared microphone.
 Vosk requires the same sample rate throughout a session.
+If the input stream fails or the recognizer rejects a chunk, the hook reports
+`error`. Supplying a new input subscription lets a ready recognizer resume.
 
 ```tsx
 import { moonshine } from '@katakit/transcription/adapters/moonshine';

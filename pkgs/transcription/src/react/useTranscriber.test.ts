@@ -7,6 +7,7 @@ import type { MoonshineEvents } from '../adapters/moonshine/moonshine';
 import { multicast } from '../misc/multicast';
 import { useTranscriber } from './useTranscriber';
 import { useTranscriberListeners } from './useTranscriberListeners';
+import { useProcessedAudio } from './useProcessedAudio';
 
 afterEach(cleanup);
 
@@ -106,6 +107,56 @@ it('shares one live input between hooks and keeps the remaining hook listening',
   expect(small.addAudioChunk).toHaveBeenCalledOnce();
   expect(tiny.addAudioChunk).toHaveBeenNthCalledWith(2, second, 48_000);
   source.close();
+});
+
+it('records original samples while a recognizer reads only the processed branch', async () => {
+  const { source, input } = liveInput();
+  const recorder = input.getStream().getReader();
+  const model = session();
+  const adapter = { key: 'test', create: () => model };
+  const { result, unmount } = renderHook(() => {
+    const clean = useProcessedAudio({ ...input, sampleRate: 48000 }, [
+      {
+        key: 'attenuate',
+        create: () => ({
+          start() {},
+          process: chunk => [chunk.map(x => x / 2)],
+          flush: () => [Float32Array.of(0.125)],
+          dispose() {},
+        }),
+      },
+    ]);
+    useTranscriber({ adapter, input: clean, sampleRate: clean.sampleRate });
+    return clean;
+  });
+  await model.ready();
+  await act(async () => source.enqueue(Float32Array.of(0.5)));
+  expect((await recorder.read()).value).toEqual(Float32Array.of(0.5));
+  expect(model.addAudioChunk).toHaveBeenCalledExactlyOnceWith(Float32Array.of(0.25), 48000);
+  await act(async () => source.close());
+  expect(model.addAudioChunk).toHaveBeenLastCalledWith(Float32Array.of(0.125), 48000);
+  expect(result.current.status).toBe('ended');
+  unmount();
+});
+
+it('recovers from a failed input when a new stream replaces it', async () => {
+  const first = liveInput();
+  const next = liveInput();
+  const model = session();
+  const adapter = { key: 'test', create: () => model };
+  const { result, rerender, unmount } = renderHook(
+    input => useTranscriber({ adapter, input, sampleRate: 48000 }),
+    { initialProps: first.input }
+  );
+  await model.ready();
+  await act(async () => first.source.error(new Error('processing failed')));
+  expect(result.current.state.status).toBe('error');
+  rerender(next.input);
+  await act(async () => next.source.enqueue(Float32Array.of(0.5)));
+  expect(result.current.state.status).toBe('active');
+  expect(model.addAudioChunk).toHaveBeenCalledOnce();
+  unmount();
+  next.source.close();
 });
 
 it('keeps routing PCM to the current session when an obsolete start resolves late', async () => {

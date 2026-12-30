@@ -3,6 +3,8 @@
 `@katakit/transcription` connects PCM audio to speech recognizers and camera frames to models for hand gestures, faces, and body poses. Import the part your application owns:
 
 - `@katakit/transcription` exports the `TranscriberAdapter`, `TranscriberEvents`, and `LoadingEventData` types.
+- `@katakit/transcription/audio` exports `processAudio`, `rnnoise`, and the `AudioSource`, `ProcessedAudio`, `AudioProcessor`, and `AudioProcessorSession` types. [Process a separate audio branch](../../docs/pages/reference/transcription/process-audio.md) with one session per stage. RNNoise loads a browser WASM module from jsDelivr on demand.
+- `useProcessedAudio` from `@katakit/transcription/react` owns a pipeline independently of capture and recognition. Request `useMicrophone({ noiseSuppression: false })` to avoid stacking browser and local suppression; check the reported setting.
 - `@katakit/transcription/browser` exports `createMicrophoneStream`. Call it from a user action to request microphone access and receive `{ getStream, sampleRate, getLevel, stop }`. Call `getStream()` once per consumer.
 - [`createMicrophoneSession`](../../docs/pages/reference/transcription/create-microphone-stream.md#cancel-a-pending-microphone-request) shares pending permission requests and releases late grants after cancellation. `useMicrophone` uses the same session in React.
 - The same browser entry point exports [`createCameraStream`](../../docs/pages/reference/transcription/create-camera-stream.md). Call `getStream()` once per model for an independent `ReadableStream<VideoFrame>`. Call `stop()` to release the camera.

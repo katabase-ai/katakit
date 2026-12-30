@@ -27,6 +27,7 @@ try {
     './adapters/mediapipe',
     './adapters/moonshine',
     './adapters/vosk',
+    './audio',
     './browser',
     './react',
   ]);
@@ -54,6 +55,13 @@ try {
     import assert from 'node:assert/strict';
     import '@katakit/transcription';
     import { createMicrophoneSession, createMicrophoneStream, createCameraStream } from '@katakit/transcription/browser';
+    import { processAudio, rnnoise } from '@katakit/transcription/audio';
+    const processed = await processAudio({ sampleRate: 48000, getStream: () => new ReadableStream({
+      start(c) { c.enqueue(Float32Array.of(0.5)); c.close(); }
+    }) }, []);
+    assert.equal((await processed.getStream().getReader().read()).value[0], 0.5);
+    await processed.done;
+    assert.equal(typeof rnnoise().create, 'function');
     import { faceDetector, gestureRecognizer, poseLandmarker } from '@katakit/transcription/adapters/mediapipe';
     import { moonshine } from '@katakit/transcription/adapters/moonshine';
     import { vosk } from '@katakit/transcription/adapters/vosk';
@@ -87,7 +95,14 @@ try {
     } from '@katakit/transcription/adapters/mediapipe';
     import { moonshine } from '@katakit/transcription/adapters/moonshine';
     import { vosk } from '@katakit/transcription/adapters/vosk';
-    import { useTranscriber } from '@katakit/transcription/react';
+    import { useProcessedAudio, useTranscriber } from '@katakit/transcription/react';
+    import { processAudio, rnnoise, type AudioProcessor, type AudioSource } from '@katakit/transcription/audio';
+    const processors: AudioProcessor[] = [rnnoise()];
+    const source: AudioSource = await createMicrophoneStream({ noiseSuppression: false });
+    const clean = await processAudio(source, processors);
+    const branch = useProcessedAudio(source, processors);
+    useTranscriber({ adapter: vosk(), input: branch, sampleRate: branch.sampleRate });
+    await clean.stop();
     const camera = await createCameraStream();
     const frames: ReadableStream<VideoFrame> = camera.getStream();
     const gestures = gestureRecognizer().create();

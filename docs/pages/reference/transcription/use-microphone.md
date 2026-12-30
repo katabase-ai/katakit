@@ -13,6 +13,10 @@ grants permission, the hook releases that microphone. See
 [microphone sessions](create-microphone-stream.md#cancel-a-pending-microphone-request)
 for the same behavior outside React.
 
+`useMicrophone({ noiseSuppression: false })` asks the browser to disable its
+default suppression on the next `enable()`. Inspect `microphone.noiseSuppression`
+for the reported setting before applying [local suppression](process-audio.md).
+
 ```tsx
 import { useMicrophone, useMicrophoneLevel } from '@katakit/transcription/react';
 

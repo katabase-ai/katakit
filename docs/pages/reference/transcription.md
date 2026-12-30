@@ -26,6 +26,9 @@ recognizer session. Wait for its `start(signal)` promise before submitting
 audio. The root entry point exports shared adapter types without importing a
 provider, browser runtime, or React.
 
+Use [`processAudio`](transcription/process-audio.md) or `useProcessedAudio` to
+send noise-suppressed audio to recognition while retaining the original capture.
+
 ### Choose a speech adapter
 
 Both adapters stream audio locally, emit provisional text, and work without

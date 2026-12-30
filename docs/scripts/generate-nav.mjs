@@ -54,6 +54,7 @@ const referenceDetailsOrder = {
   transcription: [
     'create-microphone-stream.md',
     'use-microphone.md',
+    'process-audio.md',
     'transcriber-adapter.md',
     'use-transcriber.md',
     'use-transcriber-listeners.md',

@@ -133,6 +133,12 @@ await withExamplePackages(
         run(target, manifest.scripts['test:ci'] ? ['test:ci'] : ['test']);
         const gallery = name === 'gallery';
         const assets = readdirSync(join(target, gallery ? 'dist/client/assets' : 'dist/assets'));
+        if (name === 'noise-suppression') {
+          const entry = assets.find(file => /^index-.*\.js$/.test(file));
+          if (!entry) throw new Error('Missing noise suppression entry');
+          await checkServer(target, false, [[entry, '@shiguredo/rnnoise-wasm', 'RNNoise']]);
+          continue;
+        }
         const worker = assets.find(file => /^moonshine\.worker-.*\.js$/.test(file));
         const vosk = assets.find(file => /^vosk-.*\.js$/.test(file));
         const usesVosk =

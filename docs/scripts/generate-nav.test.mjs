@@ -160,6 +160,7 @@ test('navigation follows the section order and uses directory READMEs as landing
               slug: 'reference/transcription/create-microphone-stream',
             },
             { label: 'useMicrophone', slug: 'reference/transcription/use-microphone' },
+            { label: 'processAudio', slug: 'reference/transcription/process-audio' },
             { label: 'TranscriberAdapter', slug: 'reference/transcription/transcriber-adapter' },
             { label: 'useTranscriber', slug: 'reference/transcription/use-transcriber' },
             {

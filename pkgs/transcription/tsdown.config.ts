@@ -4,6 +4,7 @@ import workerPlugin from 'tsdown-plugin-worker';
 export default defineConfig({
   entry: {
     index: 'src/index.ts',
+    audio: 'src/audio/index.ts',
     browser: 'src/browser/index.ts',
     'adapters/mediapipe': 'src/adapters/mediapipe/mediapipe.ts',
     'adapters/moonshine': 'src/adapters/moonshine/moonshine.ts',
