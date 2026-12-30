@@ -123,6 +123,12 @@ test('manual file selection opens the chooser but waits for Play', async () => {
   await act(async () => {});
   expect(input.prepare).not.toHaveBeenCalled();
   expect(input.start).not.toHaveBeenCalled();
+  choose('Uploaded clip');
+  expect(click).toHaveBeenCalledTimes(2);
+  fireEvent.change(chooser, { target: { files: [new File(['audio'], 'replacement.wav')] } });
+  await act(async () => {});
+  expect(input.state$.value.filename).toBe('replacement.wav');
+  expect(input.start).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Play' }));
   await vi.waitFor(() => expect(input.start).toHaveBeenCalledOnce());
 });

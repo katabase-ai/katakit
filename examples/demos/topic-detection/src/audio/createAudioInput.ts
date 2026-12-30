@@ -257,12 +257,16 @@ export const createAudioInput = (
       }
     },
     select: async (source: AudioSource) => {
-      if (source === state$.value.source || disposed) return;
+      // A file or a newly granted tab can change without changing the source kind.
+      if (disposed || (source === state$.value.source && source === 'microphone')) return;
       // The gallery may already have drained this capture through its lease boundary.
       if (running || starting || stopping || setup || loading) await stop();
-      await recognizer?.dispose();
-      recognizer = undefined;
-      modelLoaded = false;
+      // A finished stream is safe to replace on the same loaded adapter.
+      if (source !== state$.value.source) {
+        await recognizer?.dispose();
+        recognizer = undefined;
+        modelLoaded = false;
+      }
       file = undefined;
       update({ source, filename: undefined, position: 0, duration: 0, finished: false });
       report({ phase: 'idle' });
