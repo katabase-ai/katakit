@@ -49,8 +49,10 @@ test('cancelling standalone microphone permission leaves the timer untouched and
   document.body.append(container);
   const root = createRoot(container);
   vi.doMock('react-dom/client', () => ({ createRoot: () => root }));
-  vi.stubEnv('VITE_WORD_RUSH_ENDPOINT', '/chat');
-  vi.stubEnv('VITE_WORD_RUSH_MODEL', 'test');
+  if (!developmentDemoAlias.length) {
+    vi.stubEnv('VITE_WORD_RUSH_ENDPOINT', '/chat');
+    vi.stubEnv('VITE_WORD_RUSH_MODEL', 'test');
+  }
   vi.stubEnv('VITE_WORD_RUSH_DECISION_ENDPOINT', '/decisions');
   vi.stubEnv('VITE_WORD_RUSH_DECISION_MODEL', 'test');
   onTestFinished(() => {

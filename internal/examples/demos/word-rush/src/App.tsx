@@ -123,23 +123,22 @@ const StandaloneGame = ({
   );
 };
 
-const endpoint = import.meta.env.VITE_WORD_RUSH_ENDPOINT;
-const model = import.meta.env.VITE_WORD_RUSH_MODEL;
-const credential = import.meta.env.VITE_WORD_RUSH_CREDENTIAL;
 const decisionEndpoint = import.meta.env.VITE_WORD_RUSH_DECISION_ENDPOINT;
 const decisionModel = import.meta.env.VITE_WORD_RUSH_DECISION_MODEL;
 const decisionCredential = import.meta.env.VITE_WORD_RUSH_DECISION_CREDENTIAL;
 const connect =
-  endpoint && model && decisionEndpoint && decisionModel
+  decisionEndpoint && decisionModel
     ? async ({ signal }: { signal: AbortSignal }): Promise<WordRushConnection> => {
-        const request = async (
-          url: string,
-          token: string | undefined,
-          { body, signal: requestSignal }: { body: string; signal: AbortSignal }
-        ) => {
+        const request = async ({
+          body,
+          signal: requestSignal,
+        }: {
+          body: string;
+          signal: AbortSignal;
+        }) => {
           const lifetime = AbortSignal.any([signal, requestSignal]);
           lifetime.throwIfAborted();
-          const response = await fetch(url, {
+          const response = await fetch(decisionEndpoint, {
             method: 'POST',
             signal: lifetime,
             credentials: 'omit',
@@ -147,7 +146,7 @@ const connect =
             referrerPolicy: 'no-referrer',
             headers: {
               'Content-Type': 'application/json',
-              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+              ...(decisionCredential ? { Authorization: `Bearer ${decisionCredential}` } : {}),
             },
             body,
           });
@@ -160,14 +159,11 @@ const connect =
           return result;
         };
         return {
-          model,
           maxBodyBytes: 16384,
-          maxOutputTokens: 2048,
-          requestCompletion: input => request(endpoint, credential, input),
           decisions: {
             model: decisionModel,
             maxQuestions: 16,
-            requestDecision: input => request(decisionEndpoint, decisionCredential, input),
+            requestDecision: request,
           },
         };
       }

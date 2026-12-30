@@ -11,27 +11,50 @@ import {
 import type { WordRushCapture } from '../../examples/demos/word-rush/src/WordRushReadiness';
 import { developmentDemoAlias } from '../demoSourceAlias';
 
-const completion = (text = 'seal') => ({
-  choices: [
-    {
-      finish_reason: 'stop',
-      message: { content: JSON.stringify({ answers: [{ text, evidence: text }] }) },
-    },
-  ],
-});
-const judge = (): WordRushConnection => ({
+// The promoted copy still extracts through chat. Both fixtures select the first word.
+const completion = (text = 'seal') =>
+  developmentDemoAlias.length
+    ? {
+        answers: { word_0: { type: 'choice', choice: 'begin' } },
+      }
+    : {
+        choices: [
+          {
+            finish_reason: 'stop',
+            message: { content: JSON.stringify({ answers: [{ text, evidence: text }] }) },
+          },
+        ],
+      };
+type Request = WordRushConnection['decisions']['requestDecision'];
+const judge = (
+  extract: Request = async ({ body }) => {
+    if (!developmentDemoAlias.length) return completion();
+    return {
+      answers: Object.fromEntries(
+        Object.keys(JSON.parse(body).questions).map(key => [
+          key,
+          { type: 'choice', choice: key === 'word_0' ? 'begin' : 'outside' },
+        ])
+      ),
+    };
+  }
+) => ({
   model: 'test',
-  maxBodyBytes: 16384,
   maxOutputTokens: 2048,
-  requestCompletion: async () => completion(),
+  requestCompletion: extract,
+  maxBodyBytes: 16384,
   decisions: {
     model: 'judge',
     maxQuestions: 16,
-    requestDecision: async ({ body }) => ({
-      answers: Object.fromEntries(
-        Object.keys(JSON.parse(body).questions).map(key => [key, { type: 'noul', noul: 1 }])
-      ),
-    }),
+    requestDecision: async (input: Parameters<Request>[0]) => {
+      const keys = Object.keys(JSON.parse(input.body).questions);
+      if (keys[0]?.startsWith('word_')) return extract(input);
+      return {
+        answers: Object.fromEntries(
+          keys.map(key => [key, { type: 'noul', noul: key.startsWith('duplicate_') ? 0 : 1 }])
+        ),
+      };
+    },
   },
 });
 const deferred = <T,>() => {
@@ -419,7 +442,7 @@ test('a next round waits for both capture stop completion and in-flight judgment
         await stopped.promise;
       },
     },
-    connect: async () => ({ ...judge(), requestCompletion: () => result.promise }),
+    connect: async () => judge(() => result.promise),
   });
   await start();
   await act(async () => hear(session));
@@ -465,7 +488,7 @@ test('a ready keyed mount starts once in Strict Mode and survives capture stoppi
   );
   await start();
   expect(session.round$.get()).toBeNull();
-  await act(async () => admission.resolve({ ...judge(), requestCompletion: () => judged.promise }));
+  await act(async () => admission.resolve(judge(() => judged.promise)));
   const round = session.round$.get()!;
   expect(round.events$.getAll().filter(event => event.type === 'roundStarted')).toHaveLength(1);
   await act(async () => hear(session));
@@ -532,7 +555,7 @@ test('changing inference aborts old work and retains the board until an explicit
       requestSignal = signal;
       return result.promise;
     });
-  const connect = vi.fn(async () => ({ ...judge(), requestCompletion: request }));
+  const connect = vi.fn(async () => judge(request));
   const { session, capture, view } = fixture({ connect });
   await start();
   await act(async () => hear(session));
@@ -558,7 +581,7 @@ test('retry retains failed input and terminal allowance survives settings and ro
     .mockResolvedValueOnce(completion())
     .mockRejectedValue(new WordRushRequestError('Exhausted', { terminal: true, code: 'quota' }));
   const { session } = fixture({
-    connect: async () => ({ ...judge(), requestCompletion: request }),
+    connect: async () => judge(request),
   });
   await start();
   await act(async () => hear(session));
@@ -581,12 +604,10 @@ test.skipIf(!developmentDemoAlias.length)(
   'a terminal judging error stays outside the board after settings replace its round',
   async () => {
     const { session } = fixture({
-      connect: async () => ({
-        ...judge(),
-        requestCompletion: async () => {
+      connect: async () =>
+        judge(async () => {
           throw new WordRushRequestError('Exhausted', { terminal: true, code: 'quota' });
-        },
-      }),
+        }),
     });
     await start();
     await act(async () => hear(session));
@@ -606,35 +627,32 @@ test.skipIf(!developmentDemoAlias.length)(
   'a rejected model reply is inspectable only for the failed round, then retry clears it',
   async () => {
     const rejected = {
-      choices: [{ finish_reason: 'length', message: { content: '{"answers":[{"text":"seal"' } }],
+      answers: { word_0: { type: 'refusal' } },
     };
-    const requestCompletion = vi
-      .fn()
-      .mockResolvedValueOnce(rejected)
-      .mockResolvedValue(completion());
+    const extract = vi.fn().mockResolvedValueOnce(rejected).mockResolvedValue(completion());
     const { session } = fixture({
-      connect: async () => ({ ...judge(), requestCompletion }),
+      connect: async () => judge(extract),
     });
     await start();
     await act(async () => hear(session));
     const round = session.round$.get()!;
     expect(round.judge$.get().failure?.message).toBe(
-      'Judging returned an incomplete response. Try again.'
+      'Jev returned an incomplete decision. Try again.'
     );
-    expect(JSON.stringify(round.judge$.get())).not.toContain('finish_reason');
-    expect(JSON.stringify(round.events$.getAll())).not.toContain('finish_reason');
+    expect(JSON.stringify(round.judge$.get())).not.toContain('refusal');
+    expect(JSON.stringify(round.events$.getAll())).not.toContain('refusal');
     expect(screen.queryByRole('button', { name: 'Retry judging' })).toBeNull();
     expect(
       screen.getByRole('button', { name: 'Judging error' }).closest('.word-rush-game')
     ).toBeNull();
     expect(
-      screen.queryByText('Judging returned an incomplete response. Try again.', {
+      screen.queryByText('Jev returned an incomplete decision. Try again.', {
         selector: '.word-rush-connection p',
       })
     ).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Judging error' }));
     const panel = within(screen.getByRole('region', { name: 'Judging error details' }));
-    expect(panel.getByText('Judging returned an incomplete response. Try again.')).toBeDefined();
+    expect(panel.getByText('Jev returned an incomplete decision. Try again.')).toBeDefined();
     expect(panel.getByLabelText('Model response').textContent).toBe(
       JSON.stringify(rejected, null, 2)
     );
@@ -662,7 +680,7 @@ test.skipIf(!developmentDemoAlias.length)(
     await act(async () => {});
     expect(screen.queryByRole('button', { name: 'Judging error' })).toBeNull();
     expect(note('seal')).toBeDefined();
-    expect(requestCompletion).toHaveBeenCalledTimes(2);
+    expect(extract).toHaveBeenCalledTimes(2);
   }
 );
 
@@ -670,12 +688,10 @@ test.skipIf(!developmentDemoAlias.length)(
   'transport failures show no model response in the floating panel',
   async () => {
     const { session } = fixture({
-      connect: async () => ({
-        ...judge(),
-        requestCompletion: async () => {
+      connect: async () =>
+        judge(async () => {
           throw new WordRushRequestError('Offline');
-        },
-      }),
+        }),
     });
     await start();
     await act(async () => hear(session));
@@ -696,12 +712,11 @@ test('without a judge Start is disabled and no alternate input or judging mode a
 
 test('restart-required judging failures reconnect on the next Start, and manual ending freezes the display', async () => {
   vi.useFakeTimers();
-  const connect = vi.fn(async () => ({
-    ...judge(),
-    requestCompletion: async () => {
+  const connect = vi.fn(async () =>
+    judge(async () => {
       throw new WordRushRequestError('Reconnect', { restart: true });
-    },
-  }));
+    })
+  );
   const { session } = fixture({ connect });
   await start();
   await act(async () => hear(session));

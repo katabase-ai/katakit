@@ -11,29 +11,29 @@ const round = () => {
   rounds.push(value);
   return value;
 };
-const completion = (text: string, evidence = text) => ({
-  choices: [
-    {
-      finish_reason: 'stop',
-      message: { content: JSON.stringify({ answers: [{ text, evidence }] }) },
-    },
-  ],
+const tags = (...values: string[]) => ({
+  answers: Object.fromEntries(values.map((choice, i) => [`word_${i}`, { type: 'choice', choice }])),
 });
+type Request = WordRushConnection['decisions']['requestDecision'];
 const connection = (
-  requestCompletion: WordRushConnection['requestCompletion'] = async () => completion('seal')
+  tag: Request = async () => tags('begin'),
+  judge: Request = async ({ body }) => ({
+    answers: Object.fromEntries(
+      Object.keys(JSON.parse(body).questions).map(key => [
+        key,
+        { type: 'noul', noul: key.startsWith('duplicate_') ? 0 : 1 },
+      ])
+    ),
+  })
 ): WordRushConnection => ({
-  model: 'test',
   maxBodyBytes: 16384,
-  maxOutputTokens: 2048,
-  requestCompletion,
   decisions: {
     model: 'judge',
     maxQuestions: 16,
-    requestDecision: async ({ body }) => ({
-      answers: Object.fromEntries(
-        Object.keys(JSON.parse(body).questions).map(key => [key, { type: 'noul', noul: 1 }])
-      ),
-    }),
+    requestDecision: input =>
+      Object.keys(JSON.parse(input.body).questions)[0]!.startsWith('word_')
+        ? tag(input)
+        : judge(input),
   },
 });
 const begin = (value: WordRushRound, connect = connection(), seconds: number | null = 60) =>
@@ -130,7 +130,7 @@ test('restored pending input resumes only on connect, without reopening input or
   const history = live.events$.getAll();
   const restored = createWordRushRound(history);
   rounds.push(restored);
-  const request = vi.fn(async () => completion('seal'));
+  const request = vi.fn(async () => tags('begin'));
   expect(restored.events$.getAll()).toEqual(history);
   expect(restored.content$.get()?.cursor).toBe(0);
   restored.game.connect(connection(request));
@@ -152,14 +152,14 @@ test('single-flight judging retains arrivals and deduplicates source-qualified I
           resolve = _resolve;
         })
     )
-    .mockResolvedValue(completion('orca'));
+    .mockResolvedValue(tags('begin'));
   begin(value, connection(request));
   hear(value, 'seal', 'mic:one');
   await vi.waitFor(() => expect(request).toHaveBeenCalledOnce());
   hear(value, 'seal', 'mic:one');
   hear(value, 'orca', 'mic:two');
   expect(request).toHaveBeenCalledOnce();
-  resolve(completion('seal'));
+  resolve(tags('begin'));
   await settled(value, 2);
   expect(value.content$.get()?.notes.map(note => note.text)).toEqual(['seal', 'orca']);
   expect(value.collectedTranscriptionSegments$.get()).toHaveLength(2);
@@ -171,7 +171,7 @@ test('removals during a request remain excluded from accepted results', async ()
   let resolve!: (result: unknown) => void;
   const request = vi
     .fn()
-    .mockResolvedValueOnce(completion('seal'))
+    .mockResolvedValueOnce(tags('begin'))
     .mockImplementationOnce(
       () =>
         new Promise(_resolve => {
@@ -184,21 +184,21 @@ test('removals during a request remain excluded from accepted results', async ()
   hear(value);
   await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(2));
   value.game.remove(value.content$.get()!.notes[0]!.id);
-  resolve(completion('seal'));
+  resolve(tags('begin'));
   await settled(value, 2);
   expect(value.content$.get()).toMatchObject({ notes: [], removed: ['seal'] });
 });
 
-test('malformed evidence pauses without consuming input; retry handles every retained arrival', async () => {
+test('malformed tags pause without consuming input; retry handles every retained arrival', async () => {
   const value = round();
   const request = vi
     .fn()
-    .mockResolvedValueOnce(completion('seal', 'invented'))
-    .mockResolvedValue(completion('seal'));
+    .mockResolvedValueOnce(tags('invented'))
+    .mockResolvedValue(tags('begin', 'outside', 'outside', 'outside'));
   begin(value, connection(request));
   hear(value);
   await vi.waitFor(() => expect(value.judge$.get().failure).toBeDefined());
-  expect(value.game.failedResponse()).toBe(JSON.stringify(completion('seal', 'invented'), null, 2));
+  expect(value.game.failedResponse()).toBe(JSON.stringify(tags('invented'), null, 2));
   expect(JSON.stringify(value.judge$.get())).not.toContain('invented');
   hear(value, 'not an orca');
   expect(value.content$.get()?.cursor).toBe(0);
@@ -212,8 +212,7 @@ test.each([{}, { candidate_0: { type: 'refusal' } }, { candidate_0: { type: 'nou
   'invalid decisions preserve pending input: %j',
   async answers => {
     const value = round();
-    const connect = connection();
-    connect.decisions.requestDecision = async () => ({ answers });
+    const connect = connection(undefined, async () => ({ answers }));
     begin(value, connect);
     hear(value);
     await vi.waitFor(() => expect(value.judge$.get().failure?.policy.code).toBe('decision_format'));
@@ -239,7 +238,7 @@ test('replacing a connection can proceed even when the old transport ignores abo
   value.game.connect(connection());
   expect(signal.aborted).toBe(true);
   await settled(value);
-  resolve(completion('orca'));
+  resolve(tags('begin'));
   await Promise.resolve();
   expect(value.content$.get()?.notes.map(note => note.text)).toEqual(['seal']);
 });
@@ -249,13 +248,12 @@ test('stopping aborts requests, releases the deadline and rejects late decisions
   const value = createWordRushRound();
   let resolve!: (result: unknown) => void;
   let signal!: AbortSignal;
-  const connect = connection();
-  connect.decisions.requestDecision = input => {
+  const connect = connection(undefined, input => {
     signal = input.signal;
     return new Promise(_resolve => {
       resolve = _resolve;
     });
-  };
+  });
   begin(value, connect);
   hear(value);
   await vi.advanceTimersByTimeAsync(0);
@@ -268,13 +266,10 @@ test('stopping aborts requests, releases the deadline and rejects late decisions
   expect(value.events$.getAll()).toEqual(history);
 });
 
-test('empty extraction advances without a decision call; oversize input is retained', async () => {
+test('empty extraction skips eligibility checks; oversize input is retained', async () => {
   const value = round();
-  const connect = connection(async () => ({
-    choices: [{ finish_reason: 'stop', message: { content: '{"answers":[]}' } }],
-  }));
   const decide = vi.fn();
-  connect.decisions.requestDecision = decide;
+  const connect = connection(async () => tags('outside'), decide);
   begin(value, connect);
   hear(value);
   await settled(value);
@@ -284,6 +279,42 @@ test('empty extraction advances without a decision call; oversize input is retai
   await vi.waitFor(() => expect(value.judge$.get().failure?.policy.code).toBe('context_limit'));
   expect(value.content$.get()?.cursor).toBe(1);
   expect(value.collectedTranscriptionSegments$.get()).toHaveLength(2);
+});
+
+test('judge$ shows retry timing only while waiting and clears it on disconnect', async () => {
+  vi.useFakeTimers();
+  const value = round();
+  const throttled = new WordRushRequestError('', {
+    code: 'session_rate',
+    retryAfterMs: 58000,
+    retryLimit: 2,
+  });
+  const tag = vi.fn().mockRejectedValueOnce(throttled).mockResolvedValue(tags('begin'));
+  const judge = vi.fn().mockRejectedValueOnce(throttled);
+  begin(value, connection(tag, judge), null);
+  hear(value);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(value.judge$.get()).toMatchObject({
+    busy: true,
+    retryWait: {
+      stage: 'extraction',
+      code: 'session_rate',
+      retry: 1,
+      delayMs: 58000,
+      retryAt: Date.now() + 58000,
+    },
+  });
+  expect(JSON.stringify(value.events$.getAll())).not.toContain('session_rate');
+  await vi.advanceTimersByTimeAsync(57999);
+  expect(tag).toHaveBeenCalledOnce();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(tag).toHaveBeenCalledTimes(2);
+  expect(value.judge$.get().retryWait?.stage).toBe('judging');
+  value.game.disconnect();
+  expect(value.judge$.get().retryWait).toBeUndefined();
+  await vi.advanceTimersByTimeAsync(60000);
+  expect(judge).toHaveBeenCalledOnce();
+  expect(value.content$.get()?.cursor).toBe(0);
 });
 
 test('terminal failures do not retry and a round cannot reset its own history', async () => {
@@ -304,25 +335,19 @@ test('terminal failures do not retry and a round cannot reset its own history', 
 
 test('accepted judgments retain rejections and stable evidence, independently of duplicates and removals', async () => {
   const value = round();
-  const connect = connection(async () => ({
-    choices: [
-      {
-        finish_reason: 'stop',
-        message: {
-          content: JSON.stringify({
-            answers: ['skirt', 'pants', 'shoe'].map(text => ({ text, evidence: text })),
-          }),
-        },
+  const connect = connection(
+    async () => tags('begin', 'begin', 'begin'),
+    async () => ({
+      answers: {
+        candidate_0: { type: 'noul', noul: 0.99 },
+        candidate_1: { type: 'noul', noul: 0.9 },
+        candidate_2: { type: 'noul', noul: 0.02 },
+        duplicate_0: { type: 'noul', noul: 0 },
+        duplicate_1: { type: 'noul', noul: 0 },
+        duplicate_2: { type: 'noul', noul: 0 },
       },
-    ],
-  }));
-  connect.decisions.requestDecision = async () => ({
-    answers: {
-      candidate_0: { type: 'noul', noul: 0.99 },
-      candidate_1: { type: 'noul', noul: 0.9 },
-      candidate_2: { type: 'noul', noul: 0.02 },
-    },
-  });
+    })
+  );
   begin(value, connect);
   hear(value, 'skirt pants shoe');
   await settled(value);
@@ -334,16 +359,67 @@ test('accepted judgments retain rejections and stable evidence, independently of
   expect(value.content$.get()?.notes.map(note => note.id)).toEqual(ids);
 });
 
+test('a missing tag in a later batch preserves the whole input and skips judging', async () => {
+  const value = round();
+  const tag = vi.fn().mockResolvedValueOnce(tags('begin')).mockResolvedValueOnce({ answers: {} });
+  const judge = vi.fn();
+  const connect = connection(tag, judge);
+  connect.decisions.maxQuestions = 1;
+  begin(value, connect);
+  hear(value, 'sea turtle');
+  await vi.waitFor(() => expect(value.judge$.get().failure?.policy.code).toBe('decision_format'));
+  expect(tag).toHaveBeenCalledTimes(2);
+  expect(judge).not.toHaveBeenCalled();
+  expect(value.content$.get()).toMatchObject({ cursor: 0, judgments: [], notes: [] });
+});
+
+test('semantic duplicates of removed and earlier answers do not score; distinct subtypes do', async () => {
+  const value = round();
+  const tag = vi
+    .fn()
+    .mockResolvedValueOnce(tags('begin'))
+    .mockResolvedValue(tags('begin', 'begin', 'inside', 'begin', 'inside'));
+  const judge = vi
+    .fn<Request>()
+    .mockResolvedValueOnce({ answers: { candidate_0: { type: 'noul', noul: 1 } } })
+    .mockResolvedValueOnce({
+      answers: Object.fromEntries(
+        [0, 1, 2].flatMap(i => [
+          [`candidate_${i}`, { type: 'noul', noul: 0.95 }],
+          [`duplicate_${i}`, { type: 'noul', noul: i === 1 ? 0.1 : 0.9 }],
+        ])
+      ),
+    });
+  begin(value, connection(tag, judge));
+  hear(value, 'shark');
+  await settled(value);
+  value.game.remove(value.content$.get()!.notes[0]!.id);
+  hear(value, 'sharks hammerhead shark hammerhead sharks');
+  await settled(value, 2);
+  const body = JSON.parse(judge.mock.calls[1]![0].body);
+  expect(JSON.parse(body.state).excluded).toEqual(['shark']);
+  expect(value.content$.get()?.notes.map(n => n.text)).toEqual(['hammerhead shark']);
+  expect(value.content$.get()?.judgments.at(-1)?.duplicateProbability).toBe(0.9);
+});
+
 test('long segments preserve complete evidence across the batch boundary', async () => {
   const value = round();
-  const request = vi.fn<WordRushConnection['requestCompletion']>(async () =>
-    completion('Hammerhead shark', 'hammerhead shark')
-  );
+  const request = vi.fn<Request>(async ({ body }) => ({
+    answers: Object.fromEntries(
+      Object.keys(JSON.parse(body).questions).map(key => [
+        key,
+        {
+          type: 'choice',
+          choice: key === 'word_1100' ? 'begin' : key === 'word_1101' ? 'inside' : 'outside',
+        },
+      ])
+    ),
+  }));
   begin(value, connection(request));
   const text = `${'um '.repeat(1100)}hammerhead shark`;
   hear(value, text);
   await settled(value);
   const body = JSON.parse(request.mock.calls[0]![0].body);
-  expect(JSON.parse(body.messages[1].content).newTranscript).toBe(text);
+  expect(JSON.parse(body.state).transcript).toBe(text);
   expect(value.content$.get()?.notes[0]?.evidence).toBe('hammerhead shark');
 });

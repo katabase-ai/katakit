@@ -8,14 +8,12 @@ afterEach(() => {
   sessions.splice(0).forEach(session => session.close());
   vi.useRealTimers();
 });
-const connection = (): WordRushConnection => ({
-  model: 'test',
+const outside = { answers: { word_0: { type: 'choice', choice: 'outside' } } };
+const connection = (
+  requestDecision: WordRushConnection['decisions']['requestDecision'] = async () => outside
+): WordRushConnection => ({
   maxBodyBytes: 16384,
-  maxOutputTokens: 2048,
-  requestCompletion: async () => ({
-    choices: [{ finish_reason: 'stop', message: { content: '{"answers":[]}' } }],
-  }),
-  decisions: { model: 'judge', maxQuestions: 16, requestDecision: vi.fn() },
+  decisions: { model: 'judge', maxQuestions: 16, requestDecision },
 });
 
 test('the challenge library has twenty categories of ten unique challenges and never immediately repeats', () => {
@@ -73,13 +71,14 @@ test('input sealing does not stop judging, and a busy finished round cannot be r
   const session = createWordRushSession();
   sessions.push(session);
   let resolve!: (value: unknown) => void;
-  session.connect({
-    ...connection(),
-    requestCompletion: () =>
-      new Promise(_resolve => {
-        resolve = _resolve;
-      }),
-  });
+  session.connect(
+    connection(
+      () =>
+        new Promise(_resolve => {
+          resolve = _resolve;
+        })
+    )
+  );
   session.begin();
   session.ingestSegment({ sourceId: 'mic', id: 'one', text: 'seal' });
   expect(session.round$.get()?.collectedTranscriptionSegments$.get()[0]).toMatchObject({
@@ -90,7 +89,7 @@ test('input sealing does not stop judging, and a busy finished round cannot be r
   const first = session.round$.get()!;
   session.flush();
   expect(session.begin()).toBe(false);
-  resolve({ choices: [{ finish_reason: 'stop', message: { content: '{"answers":[]}' } }] });
+  resolve(outside);
   await vi.waitFor(() => expect(first.judge$.get().busy).toBe(false));
   expect(session.begin()).toBe(true);
 });
@@ -100,15 +99,14 @@ test('preparing a new round aborts abandoned judging and its late result cannot 
   sessions.push(session);
   let resolve!: (result: unknown) => void;
   let signal!: AbortSignal;
-  session.connect({
-    ...connection(),
-    requestCompletion: input => {
+  session.connect(
+    connection(input => {
       signal = input.signal;
       return new Promise(_resolve => {
         resolve = _resolve;
       });
-    },
-  });
+    })
+  );
   session.begin();
   session.ingestSegment({ sourceId: 'mic', id: 'one', text: 'seal' });
   await vi.waitFor(() => expect(resolve).toBeDefined());
@@ -119,7 +117,7 @@ test('preparing a new round aborts abandoned judging and its late result cannot 
   const history = old.events$.getAll();
   session.begin();
   const next = session.round$.get()!;
-  resolve({ choices: [{ finish_reason: 'stop', message: { content: '{"answers":[]}' } }] });
+  resolve(outside);
   await Promise.resolve();
   expect(old.events$.getAll()).toEqual(history);
   expect(next.content$.get()).toMatchObject({ notes: [], cursor: 0, phase: 'running' });

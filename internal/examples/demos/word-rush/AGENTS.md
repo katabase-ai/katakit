@@ -13,17 +13,13 @@ Within the repository, run `pnpm build:pkgs` and `pnpm -F @katakit/demo-word-rus
 Set the following in an ignored `.env.local` inside the standalone copy:
 
 ```text
-VITE_WORD_RUSH_ENDPOINT=http://localhost:1234/v1/chat/completions
-VITE_WORD_RUSH_MODEL=your-model-id
 VITE_WORD_RUSH_DECISION_ENDPOINT=http://localhost:1234/api/alpha/decisions
 VITE_WORD_RUSH_DECISION_MODEL=typesafe/jev-1.13
 ```
 
-Both browser-accessible endpoints and models are required to start a round. The text endpoint
-needs chat completions, strict JSON-schema output, and `max_completion_tokens`; the decision
-endpoint needs text `state`, named `noul` questions, and typed `answers`. Optional
-`VITE_WORD_RUSH_CREDENTIAL` and `VITE_WORD_RUSH_DECISION_CREDENTIAL` set separate bearer
-credentials. Vite variables are visible in the browser: use them only locally. A public host
+The browser-accessible decision endpoint must accept text `state`, named `choice` and
+`noul` questions, and return typed `answers`. `VITE_WORD_RUSH_DECISION_CREDENTIAL` sets an
+optional bearer credential. Vite variables are visible in the browser: use them only locally. A public host
 supplies its own admitted/proxied connection and keeps provider credentials server-side.
 Production hosting must serve cross-origin isolation headers and the speech worker assets;
 Vite sets the headers locally. Opening the standalone app prepares Moonshine Small Streaming.
@@ -104,17 +100,27 @@ separate word history. Round admission opens only on a fresh `begin`, stays open
 capture draining, and closes on `sealInput`. Sealing also clears any unfinished provisional text.
 
 `App` supplies `connect({ signal })` to the application component. It returns a `WordRushConnection`
-with model ID, request-byte and output-token limits, `requestCompletion`, and required
+with `maxBodyBytes` and required
 `decisions: { model, maxQuestions, requestDecision }`. Respect both the visit signal and each
-request signal. Admission only happens on **Start round**. The first model call extracts
-candidates with exact transcript evidence; Jev judges each candidate using the challenge,
-rule, examples, and original text. Probability `noul >= 0.5` qualifies an answer; the
-threshold is not calibrated against real recordings. The demo records both accepted and
+request signal. Admission only happens on **Start round**. Jev tags each finalized word
+as the beginning of an answer, a continuation, or outside an answer. The app slices
+the original transcript at those word offsets, preserving internal punctuation and
+normalizing whitespace for the label. It does not guess spelling corrections.
+Jev then evaluates eligibility and, where applicable, duplication against the board,
+removed labels and earlier proposals. A score requires eligibility at least 0.5 and
+duplicate probability below 0.5. The app also checks normalized keys locally. These
+thresholds are experimental. Each pass may take several requests (at most 16 questions
+per request, subject to host limits). The demo records both accepted and
 rejected judgments, but never raw provider responses. Removed labels stay excluded; accepted
-results advance the cursor only after validation. Empty extraction advances without a decision
-call. Requests run one at a time and retain pending speech. Only host-marked transient failures
+results advance the cursor only after validation. Empty extraction skips the second pass.
+Requests run one at a time and retain pending speech. Only host-marked transient failures
 retry automatically (twice); failed judging otherwise waits for **Retry judging**. Terminal
 allowance failures survive new rounds. A new round aborts old work and clears its removal history.
+
+In Katakit DevTools, inspect `judge$` during a delay. `retryWait` shows the stage,
+error code, retry number, delay in milliseconds and scheduled retry time (Unix milliseconds).
+For example, `session_rate` indicates a session throttle. This transient status clears
+when the wait ends or the connection is cancelled and stays out of round history.
 
 The round starts only after microphone and judge setup succeed. Cancel setup must cancel both;
 the clock starts only with an accepted round. Stop/expiry ends capture and seals input.

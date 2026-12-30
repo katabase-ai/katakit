@@ -10,12 +10,11 @@ import { BehaviorSubject, filter, merge, scan, startWith, Subject } from 'rxjs';
 import { answerKey, drawChallenge, findChallenge, type Challenge } from '../challenges';
 import {
   WordRushRequestError,
-  createWordRushRequest,
+  extractWordRushCandidates,
   judgeWordRushCandidates,
-  parseWordRushCompletion,
   qualificationThreshold,
-  requestWordRushModel,
   takeFailedResponse,
+  type RetryWait,
   type WordRushConnection,
   type WordRushJudgment,
 } from '../wordRushModel';
@@ -52,6 +51,7 @@ export type JudgeStatus = {
   connected: boolean;
   feedback: string;
   failure?: WordRushRequestError;
+  retryWait?: RetryWait;
 };
 
 const project = (state: RoundContent | null, event: WordRushEvent): RoundContent => {
@@ -136,7 +136,7 @@ export const WordRushPlugin = makeKatakitPlugin({
     const cancelRequest = () => {
       controller?.abort();
       controller = undefined;
-      status({ busy: false });
+      status({ busy: false, retryWait: undefined });
     };
     const finish = () => {
       if (closed || content$.get()?.phase !== 'running') return;
@@ -163,7 +163,8 @@ export const WordRushPlugin = makeKatakitPlugin({
       const notes: WordRushNote[] = [];
       for (const answer of answers) {
         const key = answerKey(answer.text);
-        if (!key || keys.has(key)) continue;
+        if (!key || keys.has(key) || (answer.duplicateProbability ?? 0) >= qualificationThreshold)
+          continue;
         keys.add(key);
         notes.push({ text: answer.text, evidence: answer.evidence, id: crypto.randomUUID() });
       }
@@ -269,24 +270,21 @@ export const WordRushPlugin = makeKatakitPlugin({
               (end === content.cursor || text.length + segments[end]!.text.length < 3000)
             )
               text += `${text ? '\n' : ''}${segments[end++]!.text}`;
-            const body = createWordRushRequest({
-              existing: content.notes.map(note => note.text),
-              removed: [...content.removed],
-              text,
-              connection: activeConnection,
-            });
-            const completion = await requestWordRushModel(activeConnection.requestCompletion, {
-              body,
-              signal: abort.signal,
-            });
-            if (closed || abort.signal.aborted) return;
-            const candidates = parseWordRushCompletion(completion, text);
-            const judgments = await judgeWordRushCandidates({
-              candidates,
+            const input = {
               challenge: content.challenge,
               text,
               connection: activeConnection,
               signal: abort.signal,
+              onRetryWait: (retryWait?: RetryWait) => {
+                if (!closed && controller === abort) status({ retryWait });
+              },
+            };
+            const candidates = await extractWordRushCandidates(input);
+            if (closed || abort.signal.aborted) return;
+            const judgments = await judgeWordRushCandidates({
+              ...input,
+              candidates,
+              excluded: [...content.notes.map(note => note.text), ...content.removed],
             });
             if (closed || abort.signal.aborted) return;
             // Accept against the current board so a removal during a request remains excluded.
@@ -304,7 +302,7 @@ export const WordRushPlugin = makeKatakitPlugin({
         } finally {
           if (controller === abort) {
             controller = undefined;
-            status({ busy: false });
+            status({ busy: false, retryWait: undefined });
           }
         }
       },
