@@ -1,11 +1,5 @@
 # Demo gallery
 
-In a workspace checkout, `/demos/noise-suppression` is available during
-development and in PR previews. Its audio-only lease uses the shared source
-picker and tab capture without loading recognition. The adapter lives under
-`preview/` until a published transcription package and standalone demo
-snapshot include the processor API. Production and copies use `src/hostDemos.ts`.
-
 `gallery/` is the repository's gallery host, separate from the feature demos under
 `examples/demos/`. The local development server and hosted PR previews use editable demos from
 `internal/examples/demos/`; normal builds and gallery copies compose public demo

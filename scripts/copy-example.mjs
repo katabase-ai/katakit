@@ -39,7 +39,6 @@ const copy = (from, to) =>
     recursive: true,
     filter: path => {
       const parts = relative(from, path).split(sep);
-      if (example === 'gallery' && from === source && parts[0] === 'preview') return false;
       if (
         parts.some(
           part =>

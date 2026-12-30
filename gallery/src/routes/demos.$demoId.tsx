@@ -1,5 +1,5 @@
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router';
-import { galleryDemos } from '../hostDemos';
+import { galleryDemos } from '../../shared/galleryDemos';
 import { GalleryPage } from '../GalleryPage';
 
 export const Route = createFileRoute('/demos/$demoId')({

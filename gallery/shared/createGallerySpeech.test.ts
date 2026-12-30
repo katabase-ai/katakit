@@ -59,32 +59,6 @@ const fixture = () => {
   return { owner, inputs, sink, events };
 };
 
-test('an audio-only visit skips recognition and releases capture before handoff', async () => {
-  const { owner, inputs, sink, events } = fixture();
-  const end = Promise.withResolvers<void>();
-  const stopCapture = vi.fn();
-  const lease = owner.attach(() => ({
-    audioOnly: true as const,
-    stopCapture,
-    close: () => end.promise,
-  }));
-  await owner.load(await lease.ready);
-  await owner.start();
-  await owner.stop('tabHidden');
-  expect(stopCapture).toHaveBeenCalledOnce();
-  expect(inputs).toHaveLength(0);
-  const next = owner.attach(() => {
-    events.push('next');
-    return sink('speech');
-  });
-  await Promise.resolve();
-  expect(events).toEqual([]);
-  end.resolve();
-  await next.ready;
-  expect(events).toEqual(['next']);
-  await next.release();
-});
-
 test('navigation cancels a pending tab grant before creating the next sink', async () => {
   const { owner, sink, inputs } = fixture();
   const lease = owner.attach(() => sink('first'));

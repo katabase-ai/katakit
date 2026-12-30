@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, test, vi } from 'vitest';
-import { openGalleryTab, prepareGalleryMedia } from './galleryMedia';
+import { prepareGalleryMedia } from './galleryMedia';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -95,21 +95,6 @@ test('a late grant releases its tracks even after navigation', async () => {
   grant.resolve(stream);
   await media.ready;
   expect(track.stop).toHaveBeenCalledOnce();
-  expect(close).toHaveBeenCalledOnce();
-});
-
-test('raw tab audio drains on share end without a transcriber', async () => {
-  const { grant, track, stream, port, close } = setup();
-  const tab = openGalleryTab(new AudioContext(), new AbortController().signal);
-  grant.resolve(stream);
-  const input = await tab;
-  const reader = input.stream.getReader();
-  const data = Float32Array.of(0.2, -0.2);
-  port.onmessage!({ data });
-  track.onended!();
-  expect((await reader.read()).value).toEqual(data);
-  expect((await reader.read()).done).toBe(true);
-  await input.stop();
   expect(close).toHaveBeenCalledOnce();
 });
 

@@ -1,10 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import type { GalleryVisit } from './createGallerySpeech';
+import type { GalleryInputSink } from './createGallerySpeech';
 import { useGallerySpeech } from './GallerySpeechProvider';
 import { useGalleryDemoReady } from './GalleryDemoFrame';
 
 /** React unmount releases a lease; the owner keeps its sink alive until stop/drain completes. */
-export const GalleryDemo = <T extends GalleryVisit>({
+export const GalleryDemo = <T extends GalleryInputSink>({
   create,
   render,
   preload = false,

@@ -27,45 +27,10 @@ export type GalleryMedia = {
   stop: () => Promise<void>;
 };
 
-/** Subscribe to a tab directly from a user gesture, without a speech model or audible playback. */
-export const openGalleryTab = async (context: AudioContext, signal: AbortSignal) => {
-  signal.throwIfAborted();
-  const media = prepareGalleryMedia(undefined, context.sampleRate);
-  const stop = () => {
-    void media.stop();
-  };
-  signal.addEventListener('abort', stop, { once: true });
-  let failure: Error | undefined;
-  media.onEnded = error => {
-    failure = error;
-    stop();
-  };
-  try {
-    const handle = await media.open();
-    signal.throwIfAborted();
-    if (handle.sampleRate !== context.sampleRate)
-      throw new Error('Tab audio sample rate mismatch.');
-    const stream = handle.getStream().pipeThrough(
-      new TransformStream<Float32Array, Float32Array>({
-        flush() {
-          if (failure) throw failure;
-        },
-      })
-    );
-    return { stream, stop: media.stop };
-  } catch (error) {
-    await media.stop();
-    throw error;
-  }
-};
-
 /** Prepare synchronously in the visitor's click. The speech lease owns the grant
  * during model loading and releases it even if the chooser resolves after exit. */
-export const prepareGalleryMedia = (
-  clip?: { file: File; position: number },
-  sampleRate?: number
-): GalleryMedia => {
-  const context = new AudioContext(sampleRate === undefined ? undefined : { sampleRate });
+export const prepareGalleryMedia = (clip?: { file: File; position: number }): GalleryMedia => {
+  const context = new AudioContext();
   const resumed = context.resume();
   let stopped = false;
   let grant: MediaStream | undefined;

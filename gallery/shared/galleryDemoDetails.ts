@@ -1,41 +1,31 @@
 /**
- * Requirements for gallery demos, independent of connection readiness or active capture.
+ * Requirements for the current microphone/text demos, not connection readiness or active capture.
  * Remote inference explicitly declares text processing; it never implies sending microphone audio.
  */
-export type GalleryRequiredCapabilities =
-  | {
-      readonly microphone: true;
-      readonly localAudioProcessing?: never;
-      readonly localTranscription: { readonly audio: 'device' };
-      readonly remoteModel?: { readonly transcribedText: 'cloud' };
-    }
-  | {
-      readonly microphone: 'optional';
-      readonly localAudioProcessing: { readonly audio: 'device' };
-      readonly localTranscription?: never;
-      readonly remoteModel?: never;
-    };
+export type GalleryRequiredCapabilities = {
+  readonly microphone: true;
+  readonly localTranscription: { readonly audio: 'device' };
+  readonly remoteModel?: { readonly transcribedText: 'cloud' };
+};
 
 /** Presentation derived from requirements, never independently declared by a demo. */
 export type GalleryDataHandling = {
   readonly audio: 'device';
-  readonly transcribedText: 'device' | 'cloud' | 'none';
+  readonly transcribedText: 'device' | 'cloud';
 };
 
 export const galleryDataHandling = (
   requirements: GalleryRequiredCapabilities
 ): GalleryDataHandling => ({
-  audio: (requirements.localTranscription ?? requirements.localAudioProcessing).audio,
-  transcribedText: requirements.localAudioProcessing
-    ? 'none'
-    : (requirements.remoteModel?.transcribedText ?? 'device'),
+  audio: requirements.localTranscription.audio,
+  transcribedText: requirements.remoteModel?.transcribedText ?? 'device',
 });
 
 /** Tests a declared requirement without downloading, connecting, or probing a provider. */
 export const requiresGalleryCapability = (
   requirements: GalleryRequiredCapabilities,
   capability: keyof GalleryRequiredCapabilities
-) => requirements[capability] !== undefined && requirements[capability] !== 'optional';
+) => requirements[capability] !== undefined;
 
 /** Navigation sections in display order; hosts still select which demos to publish. */
 export const galleryDemoSections = ['Basics', 'Games', 'Meetings'] as const;
@@ -48,7 +38,7 @@ export type GalleryDemoMetadata = {
   readonly section: GalleryDemoSection;
   readonly description: string;
   readonly requiredCapabilities: GalleryRequiredCapabilities;
-  readonly tags: readonly ('game' | 'transcription' | 'productivity' | 'audio')[];
+  readonly tags: readonly ('game' | 'transcription' | 'productivity')[];
   /** Directory name for a local copy; only demos with their own example directory have one. */
   readonly copyDirectory?: string;
   readonly load: () => Promise<{ default: import('react').ComponentType }>;

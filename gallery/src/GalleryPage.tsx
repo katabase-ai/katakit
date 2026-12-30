@@ -2,8 +2,8 @@ import { lazy, useCallback, type ReactNode } from 'react';
 import { ClientOnly, Link, Navigate, useNavigate } from '@tanstack/react-router';
 import { Gallery } from '../shared/Gallery';
 import { GallerySpeechControls } from '../shared/GallerySpeechControls';
-import { galleryDemos } from './hostDemos';
-import type { GalleryDemoMetadata, GalleryDemoSection } from '../shared/galleryDemoDetails';
+import { galleryDemos } from '../shared/galleryDemos';
+import type { GalleryDemoSection } from '../shared/galleryDemoDetails';
 import { useGalleryMode } from '../shared/GalleryModeProvider';
 import type { GalleryDeveloperPage, GalleryOperation } from '../shared/operationDetails';
 import { useLocalInference } from './localInference';
@@ -21,7 +21,7 @@ export const GalleryPage = ({
   settingsPage,
   resourcesPage,
 }: {
-  demo?: GalleryDemoMetadata & { component: React.ComponentType };
+  demo?: (typeof galleryDemos)[number];
   section?: GalleryDemoSection;
   developerPage?: GalleryDeveloperPage;
   settingsPage?: boolean;
