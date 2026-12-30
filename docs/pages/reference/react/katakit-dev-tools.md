@@ -64,6 +64,7 @@ changing capture.
 
 ## Presentation
 
+The panel starts as a collapsed floating widget. Expand it to inspect the timeline.
 Drag the top or left edge (or the top-left corner) to resize the panel. Its minimum
 is 360 × 320 px, capped by the available viewport. Collapsing and reopening
 preserves the size.

@@ -1,4 +1,4 @@
-import { lazy, useCallback } from 'react';
+import { lazy, useCallback, type ReactNode } from 'react';
 import { ClientOnly, Link, Navigate, useNavigate } from '@tanstack/react-router';
 import { Gallery } from '../shared/Gallery';
 import { GallerySpeechControls } from '../shared/GallerySpeechControls';
@@ -9,7 +9,9 @@ import type { GalleryDeveloperPage, GalleryOperation } from '../shared/operation
 import { useLocalInference } from './localInference';
 import { usePreviewInference } from './previewInference';
 
-const DevTools = lazy(async () => ({ default: (await import('@katakit/react')).KatakitDevTools }));
+const DevTools = lazy(async () => ({
+  default: (await import('@katakit/react')).KatakitDevTools,
+}));
 
 /** Browser demos are mounted only after hydration, never by the SSR Worker. */
 export const GalleryPage = ({
@@ -17,11 +19,13 @@ export const GalleryPage = ({
   section,
   developerPage,
   settingsPage,
+  resourcesPage,
 }: {
   demo?: (typeof galleryDemos)[number];
   section?: GalleryDemoSection;
   developerPage?: GalleryDeveloperPage;
   settingsPage?: boolean;
+  resourcesPage?: ReactNode;
 }) => {
   const { isDeveloperView } = useGalleryMode();
   const localConnect = useLocalInference(isDeveloperView);
@@ -38,6 +42,7 @@ export const GalleryPage = ({
   return (
     <Gallery
       demos={galleryDemos}
+      resourcesPage={resourcesPage}
       activeSection={section}
       renderSectionLink={({ section, children, current }) => (
         <Link

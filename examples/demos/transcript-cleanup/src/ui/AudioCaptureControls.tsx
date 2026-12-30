@@ -1,5 +1,5 @@
 import { useId, type CSSProperties, type ReactNode } from 'react';
-import type { TranscriptionState } from '@katakit/transcription';
+import type { TranscriberState } from '@katakit/transcription/react';
 
 export const MicrophoneIndicator = ({ active, level = 0 }: { active: boolean; level?: number }) => {
   const response = Math.sqrt(
@@ -43,66 +43,63 @@ export const MicrophoneIndicator = ({ active, level = 0 }: { active: boolean; le
 
 /** Presentation only: the standalone host remains responsible for capture and cleanup. */
 export const AudioCaptureControls = ({
-  input,
+  state,
   active,
   level,
-  busy,
-  onToggle,
+  requesting,
+  onEnable,
+  onDisable,
   startLabel = 'Start',
   stopLabel = 'Pause',
   children,
 }: {
-  input: TranscriptionState;
+  state: TranscriberState;
   active: boolean;
   level?: number;
-  busy?: boolean;
-  onToggle: () => void;
+  requesting: boolean;
+  onEnable: () => void;
+  onDisable: () => void;
   startLabel?: string;
   stopLabel?: string;
   children?: ReactNode;
 }) => {
   const statusId = useId();
-  const settingUp = input.phase === 'loading' || input.phase === 'starting';
-  const status =
-    input.phase === 'loading'
-      ? `Downloading speech model…${input.progress === undefined ? '' : ` ${Math.round(input.progress * 100)}%`}`
-      : input.phase === 'starting'
-        ? 'Allow microphone access in your browser.'
-        : active
-          ? 'Listening locally'
-          : 'Microphone off';
+  if (state.status !== 'active')
+    return (
+      <span role={state.status === 'error' ? 'alert' : 'status'}>
+        {state.status === 'error'
+          ? 'Could not load the speech model. Try reloading the page.'
+          : state.status === 'loading'
+            ? `Loading speech model · ${Math.round(state.progress * 100)}%`
+            : 'Preparing speech recognition…'}
+      </span>
+    );
+  const status = requesting
+    ? 'Allow microphone access in your browser.'
+    : active
+      ? 'Listening locally'
+      : 'Microphone off';
   return (
     <>
       <div className="standalone-capture">
         <MicrophoneIndicator active={active} level={level} />
         <button
           type="button"
-          onClick={onToggle}
-          disabled={busy}
+          onClick={active ? onDisable : onEnable}
+          disabled={requesting}
           className="standalone-capture-button"
           aria-describedby={statusId}
           aria-label={
-            active
-              ? 'Pause listening'
-              : settingUp
-                ? undefined
-                : startLabel === 'Start'
-                  ? 'Start listening'
-                  : startLabel
+            active ? 'Pause listening' : startLabel === 'Start' ? 'Start listening' : startLabel
           }
         >
-          {active ? stopLabel : settingUp ? 'Preparing…' : input.error ? 'Try again' : startLabel}
+          {active ? stopLabel : startLabel}
         </button>
         <span id={statusId} role="status">
           {status}
         </span>
       </div>
       {children}
-      {input.error && (
-        <p className="standalone-capture-error" role="alert">
-          {input.error.message}
-        </p>
-      )}
     </>
   );
 };

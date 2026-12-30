@@ -1,0 +1,37 @@
+{
+  "id": "ami-design-kickoff",
+  "revision": "1",
+  "sourceId": "ami-es2002a",
+  "shortlistId": "A2",
+  "title": "Whose price is €25?",
+  "language": "en",
+  "description": "In a role-played design meeting, two colleagues discuss a remote control. Can your notes distinguish the €25 selling price from the €12.50 production cost ceiling and preserve the uncertainty about retail pricing?",
+  "readiness": "candidate",
+  "review": "Local preview. AMI manual transcript with source word timings grouped into cues. Full listening, viewing and independent transcript review pending.",
+  "sourceStartMs": 465200,
+  "sourceEndMs": 530800,
+  "clock": "ES2002a.Mix-Headset.wav",
+  "credit": "AMI Meeting Corpus, ES2002a (13 December 2004), Mix-Headset audio, Corner camera and manual annotations 1.6.2. CC BY 4.0 International. Katakit excerpt: trimmed, gain adjusted, peak limited and encoded; transcript regrouped and retimed relative to the cut.",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "licenseEvidence": "https://groups.inf.ed.ac.uk/ami/corpus/license.shtml",
+  "syncEvidence": "https://groups.inf.ed.ac.uk/ami/corpus/dataproblems.shtml",
+  "roleEvidence": "https://groups.inf.ed.ac.uk/ami/corpus/signals.shtml",
+  "inputs": {
+    "ami.wav": {
+      "url": "https://groups.inf.ed.ac.uk/ami/AMICorpusMirror/amicorpus/ES2002a/audio/ES2002a.Mix-Headset.wav",
+      "sha256": "9c76866990fcc8b84006dc32d273ad99df439090b748ebe72103bb78c3216ee7"
+    },
+    "ami.avi": {
+      "url": "https://groups.inf.ed.ac.uk/ami/AMICorpusMirror/amicorpus/ES2002a/video/ES2002a.Corner.avi",
+      "sha256": "40fdbfda266ca2ecdc56c214738234aa1ec1e21dbbf4d5a1fdd53f974cc2e730"
+    },
+    "ami.zip": {
+      "url": "https://groups.inf.ed.ac.uk/ami/AMICorpusAnnotations/ami_public_manual_1.6.2.zip",
+      "sha256": "b56e5babb2496b8795deeeda7e71178d7fbc9963f94276cf2a3f4b56ebbc9f9d"
+    }
+  },
+  "cueEndWordIds": {
+    "B": [635, 636, 642, 654, 660, 664, 676, 684, 692, 700, 702, 705, 709, 717, 725, 731, 735, 745, 747],
+    "D": [234, 244, 250, 256, 266, 271, 277, 282, 288, 293, 295, 297]
+  }
+}

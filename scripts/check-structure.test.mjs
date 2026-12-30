@@ -48,9 +48,17 @@ const fixture = t => {
   write('internal/site-ui/components.css', '.site-button { display: block; }');
   for (const [path, name] of [
     ['internal/examples/demos/bingo', '@katakit/demo-bingo'],
+    [
+      'internal/examples/demos/side-by-side-transcription',
+      '@katakit/demo-side-by-side-transcription',
+    ],
     ['examples/demos/bingo', '@katakit/public-demo-bingo'],
     ['internal/examples/demos/transcript-cleanup', '@katakit/demo-transcript-cleanup'],
     ['examples/demos/transcript-cleanup', '@katakit/public-demo-transcript-cleanup'],
+    [
+      'examples/demos/side-by-side-transcription',
+      '@katakit/public-demo-side-by-side-transcription',
+    ],
     ['gallery', '@katakit/gallery'],
     ['examples/starters/react-web', '@katakit/react-starter'],
   ]) {
@@ -68,22 +76,17 @@ const fixture = t => {
     write(`${path}/src/main.ts`, 'export const value = 1;');
   }
   write('gallery/shared/view.ts', "import '../../examples/demos/bingo/src/main';");
-  write('gallery/shared/dev-view.ts', "import '../../internal/examples/demos/bingo/src/main';");
   write(
     'gallery/shared/cleanup-view.ts',
     "import '../../examples/demos/transcript-cleanup/src/CleanupDemo';"
-  );
-  write(
-    'gallery/shared/dev-cleanup-view.ts',
-    "import '../../internal/examples/demos/transcript-cleanup/src/CleanupDemo';"
   );
   write(
     'examples/demos/transcript-cleanup/src/CleanupDemo.tsx',
     'export const CleanupDemo = () => null;'
   );
   write(
-    'internal/examples/demos/transcript-cleanup/src/CleanupDemo.tsx',
-    'export const CleanupDemo = () => null;'
+    'gallery/shared/comparison.ts',
+    "import '../../examples/demos/side-by-side-transcription/src/main';"
   );
   write('gallery/shared/style.css', "@import '../../internal/site-ui/components.css';");
   return { root, write, manifest };
@@ -110,15 +113,28 @@ test('private packages cannot live under pkgs', t =>
       }),
     /pkgs\/ requires/
   ));
-test('every editable demo must provide the shared source dependencies', t =>
+test('an editable demo using shared files must provide their dependencies', t =>
   rejects(
     t,
-    ({ manifest }) =>
+    ({ manifest, root, write }) => {
+      write('internal/examples/shared/view.ts', 'export const value = 1;');
+      symlinkSync(
+        '../../../shared/view.ts',
+        join(root, 'internal/examples/demos/bingo/src/view.ts')
+      );
       manifest('internal/examples/shared', shared => {
         shared.dependencies.react = '^19.0.0';
-      }),
+      });
+    },
     /must declare react to use inlined shared files/
   ));
+test('an editable demo without shared files need not declare their dependencies', t => {
+  const { root, manifest } = fixture(t);
+  manifest('internal/examples/shared', shared => {
+    shared.dependencies.react = '^19.0.0';
+  });
+  assert.deepEqual(checkStructure(root), []);
+});
 test('demos must not depend on the shared package itself', t =>
   rejects(
     t,
@@ -208,6 +224,46 @@ test('gallery composition does not allow arbitrary repository imports', t =>
     t,
     ({ write }) => write('gallery/shared/view.ts', "import '../../pkgs/core/src/index';"),
     /escapes its gallery directory/
+  ));
+test('the gallery must reach editable demos through its development resolver', t =>
+  rejects(
+    t,
+    ({ write }) =>
+      write(
+        'gallery/shared/view.ts',
+        "import '../../internal/examples/demos/side-by-side-transcription/src/main';"
+      ),
+    /escapes its gallery directory/
+  ));
+test('the gallery must not import editable cleanup sources directly', t =>
+  rejects(
+    t,
+    ({ write }) =>
+      write(
+        'gallery/shared/cleanup-view.ts',
+        "import '../../internal/examples/demos/transcript-cleanup/src/CleanupDemo';"
+      ),
+    /escapes its gallery directory/
+  ));
+test('the gallery cannot import comparison files outside the copied source', t =>
+  rejects(
+    t,
+    ({ write }) =>
+      write(
+        'gallery/shared/view.ts',
+        "import '../../examples/demos/side-by-side-transcription/tests/helper';"
+      ),
+    /escapes its gallery directory/
+  ));
+test('the comparison demo cannot borrow the original transcription demo at runtime', t =>
+  rejects(
+    t,
+    ({ write }) =>
+      write(
+        'internal/examples/demos/side-by-side-transcription/src/main.ts',
+        "import '../../transcription/src/main';"
+      ),
+    /escapes its demo directory/
   ));
 test('development demos cannot import public snapshots', t =>
   rejects(

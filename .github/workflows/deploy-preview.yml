@@ -29,6 +29,7 @@ jobs:
             config: wrangler.docs.jsonc
           - site: Gallery
             package: '@katakit/gallery'
+            buildArgs: --mode pr-preview
             config: gallery/dist/server/wrangler.json
     steps:
       - uses: actions/checkout@v4
@@ -61,7 +62,7 @@ jobs:
           VITE_GALLERY_DEMO_PROXY_URL: ${{ matrix.site == 'Gallery' && github.event.pull_request.head.repo.full_name == github.repository && vars.KATAKIT_DEMO_PROXY_URL || '' }}
           VITE_GALLERY_PREVIEW_ORIGIN: ${{ matrix.site == 'Gallery' && github.event.pull_request.head.repo.full_name == github.repository && format('https://pr-{0}.katakit-preview.katabase.com', github.event.pull_request.number) || '' }}
           VITE_GALLERY_DEV_MODE: ${{ matrix.site == 'Gallery' && 'true' || 'false' }}
-        run: pnpm --filter '${{ matrix.package }}' build
+        run: pnpm --filter '${{ matrix.package }}' build ${{ matrix.buildArgs }}
       - name: Report fork deployment limitation
         if: github.event.pull_request.head.repo.full_name != github.repository
         run: echo 'Fork PRs build both viewers but cannot upload previews without repository credentials.' >> "$GITHUB_STEP_SUMMARY"

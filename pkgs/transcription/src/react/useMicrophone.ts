@@ -1,35 +1,25 @@
 import { createContext, useEffect, useState } from 'react';
-import { createMicrophoneStream } from '../browser/microphone';
+import { createMicrophoneSession } from '../browser/microphoneSession';
 
 export const useMicrophone = () => {
-  const [handle, setHandle] = useState<Awaited<ReturnType<typeof createMicrophoneStream>> | null>(
-    null
-  );
+  const [session] = useState(() => createMicrophoneSession());
+  const [handle, setHandle] = useState(session.current);
 
-  /**
-   * Creates a new microphone stream everytime it gets
-   * enabled.
-   */
   const enable = async () => {
-    if (handle) return;
-    const stream = await createMicrophoneStream();
-    setHandle(stream);
+    const stream = await session.enable();
+    if (stream && session.current === stream) setHandle(stream);
   };
 
   const disable = () => {
-    handle?.stop();
-    setHandle(null);
+    void session.disable();
+    setHandle(undefined);
   };
 
-  useEffect(() => {
-    return () => {
-      handle?.stop();
-    };
-  }, [handle]);
+  useEffect(() => () => void session.disable(), [session]);
 
   return {
     enabled: !!handle,
-    stream: handle?.stream,
+    getStream: handle?.getStream,
     sampleRate: handle?.sampleRate,
     getLevel: handle?.getLevel,
     enable,

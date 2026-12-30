@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { makeTranscriptIngestionPlugin, type TranscriptionSegment } from './index';
 
 const create = (existingEvents: KatakitEvent[] = []) => {
-  const transcript = makeTranscriptIngestionPlugin({ turnSilenceMs: 1000 });
+  const transcript = makeTranscriptIngestionPlugin();
   const kit = makeKatakit({ existingEvents, plugins: [transcript.configure({})] });
   return {
     state: kit.getObservables(transcript),
@@ -38,7 +38,6 @@ test('records interim input and clears the current draft on a segment or complet
   expect(state.provisionalTranscriptionSegment$.get()?.text).toBe('Go');
   input.ingestTranscriptionSegment(first);
   expect(state.provisionalTranscriptionSegment$.get()).toBeNull();
-  vi.advanceTimersByTime(900);
   input.ingestTranscriptionSegment({
     ...first,
     id: 'two',
@@ -47,11 +46,12 @@ test('records interim input and clears the current draft on a segment or complet
     endMs: 90,
   });
   input.updateProvisionalTranscriptionSegment({ speaker: 'mic', text: 'next' });
-  vi.advanceTimersByTime(999);
+  expect(vi.getTimerCount()).toBe(0);
+  vi.advanceTimersByTime(60_000);
   expect(state.collectedConversationTurns$.get()).toEqual([]);
   const pending = { text: 'Good morning', startMs: 10, endMs: 90 };
   expect(state.pendingConversationTurn$.get()).toEqual(pending);
-  vi.advanceTimersByTime(1);
+  input.completeTurn();
   expect(state.collectedConversationTurns$.get()).toEqual([{ ...pending, id: expect.any(String) }]);
   expect(state.provisionalTranscriptionSegment$.get()).toBeNull();
   expect(state.pendingConversationTurn$.get()).toBeNull();
@@ -65,12 +65,14 @@ test('records interim input and clears the current draft on a segment or complet
   stop();
 });
 
-test('draining and the silence timer cannot complete the same pending turn twice', () => {
+test('empty and repeated boundaries and shutdown cannot duplicate a turn', () => {
   const { start, state, history } = create();
   const { input, stop } = start();
+  input.completeTurn();
   input.ingestTranscriptionSegment(first);
+  input.completeTurn();
+  input.completeTurn();
   stop();
-  vi.advanceTimersByTime(2000);
   expect(history.getAll().map(event => event.type)).toEqual([
     'transcriptionSegmentAdded',
     'conversationTurnAdded',
@@ -78,11 +80,11 @@ test('draining and the silence timer cannot complete the same pending turn twice
   expect(state.pendingConversationTurn$.get()).toBeNull();
 });
 
-test('reconstructs finalized and pending turns before start without rearming the live detector', () => {
+test('replays completed turns unchanged and finalizes restored pending input on shutdown', () => {
   const live = create();
   const { input, stop } = live.start();
   input.ingestTranscriptionSegment(first);
-  vi.advanceTimersByTime(1000);
+  input.completeTurn();
   input.ingestTranscriptionSegment({ ...first, id: 'two', text: 'Later' });
   const saved = live.history.getAll();
   const replay = create(saved);
@@ -100,4 +102,8 @@ test('reconstructs finalized and pending turns before start without rearming the
   vi.advanceTimersByTime(2000);
   expect(replay.history.getAll()).toEqual(saved);
   restored.stop();
+  expect(replay.state.collectedConversationTurns$.get()).toMatchObject([
+    { text: 'Good' },
+    { text: 'Later' },
+  ]);
 });

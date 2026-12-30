@@ -9,6 +9,7 @@ type Props = {
   runtime: ListExtractionRuntime;
   connect?: ExtractionConnect;
   controls?: ReactNode;
+  renderPage?: (controls: ReactNode, content: ReactNode) => ReactNode;
   listening?: boolean;
   captureBusy?: boolean;
   showIntroduction?: boolean;
@@ -126,6 +127,7 @@ export const ListExtractionDemo = ({
   runtime,
   connect,
   controls,
+  renderPage,
   listening = false,
   captureBusy = false,
   showIntroduction = true,
@@ -223,7 +225,8 @@ export const ListExtractionDemo = ({
       + Add list
     </button>
   );
-  return (
+  const captureControls = sampleOnly ? null : controls;
+  const content = (
     <section className="list-extraction" aria-label="List extraction">
       {showIntroduction && (
         <header className="extraction-intro">
@@ -285,7 +288,7 @@ export const ListExtractionDemo = ({
         )}
       </section>
 
-      {!sampleOnly && controls}
+      {!renderPage && captureControls}
       {sampleOnly && (
         <div className="extraction-sample-notice">
           <p className="extraction-hint">You’re reviewing the built-in sample.</p>
@@ -566,4 +569,5 @@ export const ListExtractionDemo = ({
       )}
     </section>
   );
+  return renderPage ? renderPage(captureControls, content) : content;
 };

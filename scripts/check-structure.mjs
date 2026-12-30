@@ -2,6 +2,7 @@ import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkTemplateManifests } from './check-template-manifests.mjs';
+import { galleryDemoSources } from './gallery-demo-sources.mjs';
 import { sharedDemoFile } from './shared-demo-link.mjs';
 
 const repository = fileURLToPath(new URL('../', import.meta.url));
@@ -119,6 +120,17 @@ export const checkStructure = (root = repository) => {
   const privatePackages = [...tools, ...shared, ...demos, ...publicDemos, ...starters, ...gallery];
   const all = [...libraries, ...privatePackages];
   const publicNames = new Set(libraries.map(pkg => pkg.manifest.name));
+  const demosWithSharedFiles = new Set(
+    demos
+      .filter(demo => {
+        let linked = false;
+        walk(join(demo.path, 'src'), file => {
+          if (lstatSync(file).isSymbolicLink()) linked = true;
+        });
+        return linked;
+      })
+      .map(demo => demo.path)
+  );
   const privateNames = new Set(
     privatePackages.map(pkg => pkg.manifest.name).concat('@katakit/docs')
   );
@@ -161,7 +173,10 @@ export const checkStructure = (root = repository) => {
           if (kind === 'shared') {
             for (const demo of demos) {
               const fields = field === 'devDependencies' ? dependencyFields : runtimeFields;
-              if (!fields.some(key => Object.hasOwn(demo.manifest[key] ?? {}, name)))
+              if (
+                demosWithSharedFiles.has(demo.path) &&
+                !fields.some(key => Object.hasOwn(demo.manifest[key] ?? {}, name))
+              )
                 report(demo.path, `must declare ${name} to use inlined shared files`);
             }
           }
@@ -187,18 +202,8 @@ export const checkStructure = (root = repository) => {
           kind === 'gallery' &&
           path === join(root, 'gallery') &&
           manifest.name === '@katakit/gallery' &&
-          ([
-            'bingo',
-            'transcription',
-            'notes',
-            'list-extraction',
-            'transcript-cleanup',
-            'word-rush',
-            'color-clash',
-          ].some(name =>
-            ['examples/demos', 'internal/examples/demos'].some(directory =>
-              inside(join(root, directory, name, 'src'), target)
-            )
+          (galleryDemoSources.some(name =>
+            inside(join(root, 'examples/demos', name, 'src'), target)
           ) ||
             (file.endsWith('.css') &&
               target.endsWith('.css') &&

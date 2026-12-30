@@ -122,6 +122,8 @@ describe('published packages', () => {
         runtime.getMethods(Transcript).updateProvisionalTranscriptionSegment({ speaker: 'mic', text: 'hello' });
         runtime.getObservables(EventLogPlugin).events$.pipe(chunkifyTranscript({ maxWords: 1 })).subscribe(chunk => chunks.push(chunk));
         runtime.getMethods(Transcript).ingestTranscriptionSegment(segment);
+        runtime.getMethods(Transcript).completeTurn();
+        assert.equal(runtime.getObservables(Transcript).collectedConversationTurns$.get()[0].text, 'Hi!');
         runtime.stop();
         assert.deepEqual(chunks, [{ text: 'Hi!', speaker: 'mic', startMs: 0, endMs: 80 }]);
         const saved = await appended.promise;
@@ -170,6 +172,9 @@ describe('published packages', () => {
           plugins: [PersistencePlugin.configure({}), Transcript.configure({})],
         }).start();
         const write = (e: TranscriptionSegment) => runtime.getMethods(Transcript).ingestTranscriptionSegment(e);
+        runtime.getMethods(Transcript).completeTurn();
+        // @ts-expect-error Configure turn silence on the transcription adapter.
+        makeTranscriptIngestionPlugin({ turnSilenceMs: 100 });
         // @ts-expect-error Transcript input needs the complete segment.
         write({ text: 'incomplete' });
         const events$: Observable<KatakitEvent> = runtime.getObservables(EventLogPlugin).events$;

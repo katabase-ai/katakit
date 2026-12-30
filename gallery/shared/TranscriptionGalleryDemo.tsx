@@ -8,6 +8,7 @@ const View = (props: GalleryDemoViewProps<ReturnType<typeof createTranscriptionD
 );
 
 export const TranscriptionGalleryDemo = createGalleryDemo({
+  captureMode: 'single-source',
   createRuntime: createTranscriptionDemo,
   View,
 });

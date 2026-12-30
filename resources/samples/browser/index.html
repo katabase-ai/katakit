@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Transcribe a recording | Katakit</title>
+    <style>
+      body { max-width: 44rem; margin: 3rem auto; padding: 0 1rem; font: 1rem/1.6 system-ui; }
+      button { padding: .5rem 1rem; font: inherit; }
+      #draft { color: #555; }
+    </style>
+  </head>
+  <body>
+    <h1>Transcribe a recording</h1>
+    <p>Play the audio and recognize English locally with Moonshine Tiny. First use downloads the model.</p>
+    <button id="play">Play and transcribe</button>
+    <button id="stop" disabled>Stop</button>
+    <p id="status" role="status">Ready</p>
+    <h2>Recognition</h2>
+    <div id="lines" role="log"></div>
+    <p id="draft"></p>
+    <hr />
+    <a id="reference" target="_blank" rel="noopener">Compare with the reference text</a>
+    · <a id="credit" target="_blank" rel="noopener">Source, licence and modifications</a>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -12,6 +12,9 @@ vi.mock('./BingoGalleryDemo', () => {
 vi.mock('./TranscriptionGalleryDemo', () => {
   throw new Error('eager transcription import');
 });
+vi.mock('./SideBySideGalleryDemo', () => {
+  throw new Error('eager comparison import');
+});
 vi.mock('./NotesGalleryDemo', () => {
   throw new Error('eager Notes import');
 });
@@ -27,6 +30,9 @@ vi.mock('./CleanupGalleryDemo', () => {
 vi.mock('./WordRushGalleryDemo', () => {
   throw new Error('eager wordRush import');
 });
+vi.mock('./TopicDetectionGalleryDemo', () => {
+  throw new Error('eager topic detection import');
+});
 
 test('catalogue and registration are usable without evaluating any demo or invoking a loader', () => {
   const load = vi.fn(bingoDemoDetails.load);
@@ -40,12 +46,18 @@ test('requirements preserve the existing privacy claims and game classification'
   const cloudIds = galleryDemoDetails
     .filter(demo => galleryDataHandling(demo.requiredCapabilities).transcribedText === 'cloud')
     .map(demo => demo.id);
-  expect(cloudIds).toEqual(['transcript-cleanup', 'word-rush', 'notes', 'list-extraction']);
+  expect(cloudIds).toEqual([
+    'transcript-cleanup',
+    'word-rush',
+    'notes',
+    'list-extraction',
+    'topic-detection',
+  ]);
   expect(
     galleryDemoDetails
       .filter(demo => (demo.tags as readonly string[]).includes('game'))
       .map(demo => demo.id)
-  ).toEqual(['bingo', 'color-clash', 'word-rush']);
+  ).toEqual(['color-clash', 'bingo', 'word-rush']);
 });
 
 test('a host selecting Bingo retains its lazy chunk but no unselected demo modules', async () => {
@@ -84,8 +96,10 @@ test('a host selecting Bingo retains its lazy chunk but no unselected demo modul
     'NotesGalleryDemo',
     'ColorClashGalleryDemo',
     'TranscriptionGalleryDemo',
+    'SideBySideGalleryDemo',
     'ListExtractionGalleryDemo',
     'CleanupGalleryDemo',
+    'TopicDetectionGalleryDemo',
     'WordRushGalleryDemo',
   ]) {
     expect(modules.filter(id => id.endsWith(`/${name}.tsx`))).toEqual([]);

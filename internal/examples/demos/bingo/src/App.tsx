@@ -1,31 +1,42 @@
 import { createRoot } from 'react-dom/client';
+import { useState } from 'react';
 import './standalone.css';
 import { KatakitDevTools } from '@katakit/react';
-import { useMicrophone, useMicrophoneLevel, useTranscriber } from '@katakit/transcription/react';
-import { AudioCaptureControls } from './ui/AudioCaptureControls';
+import { useMicrophone, useTranscriber } from '@katakit/transcription/react';
 import { DemoPageWrapper } from './ui/DemoPageWrapper';
 import { Bingo as BingoView } from './bingo/bingo';
-import { moonshine } from '@katakit/transcription/adapters/moonshine';
+import {
+  defaultModel,
+  ModelStatus,
+  TranscriptionModelPicker,
+  type TranscriptionModel,
+} from './ui/TranscriptionModel';
 import { TranscriberContext } from './bingo/TranscriberContext';
 
 /** The copied example owns its input and runtime without importing any gallery code. */
 const BrowserBingoDemo = () => {
   const microphone = useMicrophone();
-
-  const microphoneLevel = useMicrophoneLevel(microphone);
+  const [model, setModel] = useState<TranscriptionModel>(defaultModel);
+  const [requesting, setRequesting] = useState(false);
+  const [error, setError] = useState('');
 
   const transcriber = useTranscriber({
-    adapter: moonshine({ arch: 'small' }),
-    input: microphone.stream,
+    adapter: model.adapter(),
+    input: microphone,
     sampleRate: microphone.sampleRate,
   });
 
-  const state =
-    !microphone.enabled || transcriber.state.status === 'idle'
-      ? 'inactive'
-      : transcriber.state.status === 'loading'
-        ? 'loading'
-        : 'active';
+  const start = async () => {
+    setRequesting(true);
+    setError('');
+    try {
+      await microphone.enable();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not open the microphone.');
+    } finally {
+      setRequesting(false);
+    }
+  };
 
   return (
     <TranscriberContext value={transcriber}>
@@ -33,17 +44,32 @@ const BrowserBingoDemo = () => {
         title="Bingo"
         description="Say it in the conversation. See it on the card. Five in a row wins!"
         controls={
-          <AudioCaptureControls
-            state={state}
-            active={microphone.enabled || transcriber.state.status === 'active'}
-            level={microphoneLevel}
-            onEnable={() => microphone.enable()}
-            onDisable={() => microphone.disable()}
-          />
+          <>
+            <ModelStatus state={transcriber.state} />
+            <TranscriptionModelPicker
+              model={model}
+              disabled={requesting || microphone.enabled}
+              onChange={next => {
+                setError('');
+                setModel(next);
+              }}
+            />
+          </>
         }
       >
+        {error && <p role="alert">{error}</p>}
         <BingoView
           showIntroduction={false}
+          capture={{
+            phase: requesting ? 'starting' : microphone.enabled ? 'running' : 'ready',
+            busy: transcriber.state.status !== 'active',
+            start: () => void start(),
+            pause: microphone.disable,
+            cancel: () => {
+              microphone.disable();
+              setRequesting(false);
+            },
+          }}
           onWordListChange={() => {
             microphone.disable();
           }}

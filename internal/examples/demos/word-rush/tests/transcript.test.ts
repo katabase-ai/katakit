@@ -6,12 +6,7 @@ import type { FinalizedWord } from '../src/word-rush/transcript';
 import type { WordRushConnection } from '../src/wordRushModel';
 
 const connection: WordRushConnection = {
-  model: 'test',
   maxBodyBytes: 16384,
-  maxOutputTokens: 2048,
-  requestCompletion: async () => ({
-    choices: [{ finish_reason: 'stop', message: { content: '{"answers":[]}' } }],
-  }),
   decisions: { model: 'judge', maxQuestions: 16, requestDecision: async () => ({ answers: {} }) },
 };
 const rounds: WordRushRound[] = [];
@@ -21,7 +16,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-test('finalized words retain segment identity and text positions without provisional, duplicate or grouped-turn deliveries', async () => {
+test('finalized words retain segment identity and text positions without provisional, duplicate or grouped-turn deliveries', () => {
   vi.useFakeTimers();
   const round = createWordRushRound();
   rounds.push(round);
@@ -66,7 +61,7 @@ test('finalized words retain segment identity and text positions without provisi
   expect(round.provisionalTranscriptionSegment$.get()?.text).toBe('');
   round.ingestTranscriptionSegment({ ...segment, id: 'late' });
   round.game.updateProvisional({ text: 'late provisional', speaker: 'microphone' });
-  await vi.advanceTimersByTimeAsync(1400);
+  round.completeTurn();
   expect(words).toHaveLength(5);
   expect(round.collectedConversationTurns$.get()).toHaveLength(1);
   expect(vi.getTimerCount()).toBe(0);

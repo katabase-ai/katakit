@@ -54,6 +54,9 @@ export const createTranscriptInput = (
         endMs: segment.endMs ?? -1,
       });
     },
+    completeTurn: () => {
+      if (!closed) input.completeTurn();
+    },
     updateProvisional: (text: string) => {
       if (!closed)
         input.updateProvisionalTranscriptionSegment({ text: text.trim(), speaker: 'input' });

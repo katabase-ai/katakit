@@ -54,7 +54,7 @@ export const transcriptionDemoDetails = {
   copyDirectory: 'local-transcription',
   title: 'Transcription',
   section: 'Basics',
-  description: 'Your browser turns microphone audio into text on this device.',
+  description: 'Transcribe your microphone, a shared tab, or a local clip on this device.',
   requiredCapabilities: { microphone: true, localTranscription: { audio: 'device' } },
   tags: ['transcription'],
   load: async () => ({
@@ -77,6 +77,20 @@ export const transcriptCleanupDemoDetails = {
   tags: ['transcription', 'productivity'],
   load: async () => ({
     default: (await import('./CleanupGalleryDemo')).CleanupGalleryDemo,
+  }),
+} as const satisfies GalleryDemoMetadata;
+export const sideBySideDemoDetails = {
+  id: 'side-by-side-transcription',
+  sourcePath: 'examples/demos/side-by-side-transcription',
+  copyDirectory: 'side-by-side-transcription',
+  title: 'Side-by-side transcription',
+  section: 'Basics',
+  description:
+    'Say a sentence once. Compare how two models transcribe the same audio, from the first draft to the finished turn.',
+  requiredCapabilities: { microphone: true, localTranscription: { audio: 'device' } },
+  tags: ['transcription'],
+  load: async () => ({
+    default: (await import('./SideBySideGalleryDemo')).SideBySideGalleryDemo,
   }),
 } as const satisfies GalleryDemoMetadata;
 export const bingoDemoDetails = {
@@ -150,13 +164,33 @@ export const listExtractionDemoDetails = {
   }),
 } as const satisfies GalleryDemoMetadata;
 
+export const topicDetectionDemoDetails = {
+  id: 'topic-detection',
+  sourcePath: 'examples/demos/topic-detection',
+  title: 'Topic detection',
+  section: 'Meetings',
+  description:
+    'Combine microphones, clips, and shared tabs in one transcript. Confirm or edit the topic as the conversation develops.',
+  requiredCapabilities: {
+    microphone: true,
+    localTranscription: { audio: 'device' },
+    remoteModel: { transcribedText: 'cloud' },
+  },
+  tags: ['productivity'],
+  load: async () => ({
+    default: (await import('./TopicDetectionGalleryDemo')).TopicDetectionGalleryDemo,
+  }),
+} as const satisfies GalleryDemoMetadata;
+
 /** Ordered directory for gallery hosts; the named loaders do not depend on these positions. */
-export const galleryDemoDetails = [
+export const galleryDemoDetails = /* @__PURE__ */ [
   transcriptionDemoDetails,
   transcriptCleanupDemoDetails,
-  bingoDemoDetails,
+  sideBySideDemoDetails,
   colorClashDemoDetails,
+  bingoDemoDetails,
   wordRushDemoDetails,
   notesDemoDetails,
   listExtractionDemoDetails,
-] as const satisfies readonly GalleryDemoMetadata[];
+  topicDetectionDemoDetails,
+] satisfies readonly GalleryDemoMetadata[];

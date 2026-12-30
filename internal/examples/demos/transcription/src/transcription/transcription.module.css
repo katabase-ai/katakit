@@ -14,10 +14,6 @@
     margin: 0.85rem 0 0;
     color: var(--color-muted);
   }
-  .modelPicker {
-    margin: 0 0 2rem;
-    max-width: 26rem;
-  }
   .transcriptHeading {
     display: flex;
     align-items: baseline;

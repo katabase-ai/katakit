@@ -12,10 +12,12 @@ const sectionOrder = [
   'event-sourcing',
   'developer-widgets.md',
   'starters',
+  'sample-data',
   'contributing',
   'reference',
 ];
 const conceptOrder = [
+  'anatomy-of-a-katakit-app.md',
   'runtime.md',
   'event-history.md',
   'plugins.md',
@@ -23,6 +25,12 @@ const conceptOrder = [
   'templates.md',
 ];
 const eventSourcingOrder = ['designing.md', 'implementation-standards.md', 'migration.md'];
+const sampleDataOrder = [
+  'using-samples.md',
+  'recordings.md',
+  'video-links.md',
+  'research-collections.md',
+];
 const contributingOrder = [
   'how-to-get-started.md',
   'how-we-design-features-and-changes.md',
@@ -32,6 +40,7 @@ const contributingOrder = [
   'development',
   'example-demos.md',
   'gallery.md',
+  'samples.md',
 ];
 const clientStarters = [
   { label: 'React', slug: 'starters/react-web' },
@@ -39,6 +48,33 @@ const clientStarters = [
   { label: 'Electron', slug: 'starters/electron' },
   { label: 'Obsidian', slug: 'starters/obsidian' },
 ];
+// These package overviews retain their existing .md URLs while their reference
+// details live in a same-named directory. Order the details by learning path.
+const referenceDetailsOrder = {
+  transcription: [
+    'create-microphone-stream.md',
+    'use-microphone.md',
+    'transcriber-adapter.md',
+    'use-transcriber.md',
+    'use-transcriber-listeners.md',
+    'moonshine.md',
+    'vosk.md',
+    'create-camera-stream.md',
+    'gesture-recognizer.md',
+    'face-detector.md',
+    'pose-landmarker.md',
+  ],
+  'transcript-ingestion': [
+    'make-transcript-ingestion-plugin.md',
+    'transcription-segment.md',
+    'conversation-turn.md',
+    'extract-words-from-segment.md',
+    'chunkify-transcript.md',
+  ],
+};
+const hasReferenceDetails = (directory, name) =>
+  (directory === join(pages, 'reference') && name === 'transcription') ||
+  (directory === join(pages, 'reference/plugins') && name === 'transcript-ingestion');
 
 const titleOf = path => {
   const title = readFileSync(path, 'utf8').match(/^# (.+)$/m)?.[1];
@@ -51,7 +87,14 @@ export const buildNav = (directory = pages) => {
   const isRoot = directory === pages;
   const items = readdirSync(directory, { withFileTypes: true })
     .filter(entry => {
-      if (entry.isDirectory()) return true;
+      // Catalogue details are reached from the tables. The exporter discovers all pages.
+      if (
+        directory === join(pages, 'sample-data') &&
+        entry.isDirectory() &&
+        sampleDataOrder.includes(`${entry.name}.md`)
+      )
+        return false;
+      if (entry.isDirectory()) return !hasReferenceDetails(directory, entry.name);
       if (!entry.isFile() || !entry.name.endsWith('.md') || entry.name === 'README.md')
         return false;
       return true;
@@ -67,9 +110,17 @@ export const buildNav = (directory = pages) => {
         return conceptOrder.indexOf(a.name) - conceptOrder.indexOf(b.name);
       if (directory === join(pages, 'event-sourcing'))
         return eventSourcingOrder.indexOf(a.name) - eventSourcingOrder.indexOf(b.name);
+      if (directory === join(pages, 'sample-data'))
+        return sampleDataOrder.indexOf(a.name) - sampleDataOrder.indexOf(b.name);
       if (directory === join(pages, 'contributing')) {
         const left = contributingOrder.indexOf(a.name);
         const right = contributingOrder.indexOf(b.name);
+        if (left !== right) return (left < 0 ? Infinity : left) - (right < 0 ? Infinity : right);
+      }
+      const detailOrder = referenceDetailsOrder[directory.split(sep).at(-1)];
+      if (detailOrder) {
+        const left = detailOrder.indexOf(a.name);
+        const right = detailOrder.indexOf(b.name);
         if (left !== right) return (left < 0 ? Infinity : left) - (right < 0 ? Infinity : right);
       }
       return (
@@ -86,9 +137,14 @@ export const buildNav = (directory = pages) => {
           children: buildNav(path),
         };
       }
+      const childDirectory = join(directory, entry.name.replace(/\.md$/, ''));
+      const details = hasReferenceDetails(directory, entry.name.replace(/\.md$/, ''))
+        ? buildNav(childDirectory)
+        : [];
       return {
         label: titleOf(path),
         slug: relative(pages, path).split(sep).join('/').replace(/\.md$/, ''),
+        ...(details.length ? { children: details } : {}),
       };
     })
     .filter(item => item.slug || item.children.length);

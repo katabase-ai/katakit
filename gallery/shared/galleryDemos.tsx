@@ -3,10 +3,12 @@ import {
   galleryDemoDetails,
   transcriptionDemoDetails,
   transcriptCleanupDemoDetails,
+  sideBySideDemoDetails,
   bingoDemoDetails,
   notesDemoDetails,
   colorClashDemoDetails,
   listExtractionDemoDetails,
+  topicDetectionDemoDetails,
   wordRushDemoDetails,
   type GalleryDemoMetadata,
 } from './galleryDemoDetails';
@@ -23,12 +25,15 @@ export const transcriptionGalleryDemo =
 export const transcriptCleanupGalleryDemo = /* @__PURE__ */ registerGalleryDemo(
   transcriptCleanupDemoDetails
 );
+export const sideBySideGalleryDemo = /* @__PURE__ */ registerGalleryDemo(sideBySideDemoDetails);
 export const bingoGalleryDemo = /* @__PURE__ */ registerGalleryDemo(bingoDemoDetails);
 export const notesGalleryDemo = /* @__PURE__ */ registerGalleryDemo(notesDemoDetails);
 export const colorClashGalleryDemo = /* @__PURE__ */ registerGalleryDemo(colorClashDemoDetails);
 export const listExtractionGalleryDemo =
   /* @__PURE__ */ registerGalleryDemo(listExtractionDemoDetails);
 export const wordRushGalleryDemo = /* @__PURE__ */ registerGalleryDemo(wordRushDemoDetails);
+export const topicDetectionGalleryDemo =
+  /* @__PURE__ */ registerGalleryDemo(topicDetectionDemoDetails);
 
 /** All eligible demos follow catalogue order; hosts can instead import named selections. */
 export const galleryDemos = /* @__PURE__ */ galleryDemoDetails.map(registerGalleryDemo);

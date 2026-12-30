@@ -49,6 +49,7 @@ An explanation helps readers understand how something works or why a design choi
 Reference material supports lookup: paths, APIs, permitted dependencies, invariants, and command behavior. `DEVELOPMENT.md` is primarily reference material.
 
 - **Make answers easy to find.** Organize by what readers look up, not by the history of how a rule arose.
+- **Name the lookup target.** For nested authored API reference pages, usually title the page with the primary exported API readers look up; keep package overviews named for their packages.
 - **Make content scannable.** Use descriptive headings, bullets, tables, and emphasis to reveal its structure without requiring a full read.
 - **Be precise about the contract.** Distinguish requirements (“must”), recommendations (“should”), and observed behavior (“does”).
 - **State scope and conditions.** Say which version, platform, mode, or context a fact applies to; do not make a conditional rule sound universal.

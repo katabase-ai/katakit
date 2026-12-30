@@ -1,15 +1,13 @@
-import { use, useRef, useState, type ReactNode } from 'react';
+import { use, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useObservableLatest } from '@katakit/react';
 import { SelectField } from '../ui/controls';
 import { useBingoKatakit } from './useBingoKatakit';
 import { TranscriptColumn } from '../ui/TranscriptColumn';
 import './style.css';
-import {
-  MicrophoneTranscriberContext,
-  useMicrophoneTranscriberCallbacks,
-} from '@katakit/transcription/react';
+import { useTranscriberListeners } from '@katakit/transcription/react';
 import { BingoPlugin } from './plugin';
 import { BingoWordListId, wordLists, drawBingoWordList } from './wordLists';
+import { TranscriberContext } from './TranscriberContext';
 
 export const Bingo = ({
   controls,
@@ -20,7 +18,7 @@ export const Bingo = ({
   /** Embedded hosts can supply their own page header. */
   showIntroduction?: boolean;
   /** The input owner can stop and drain capture before dealing the next card. */
-  onWordListChange?: () => Promise<void>;
+  onWordListChange?: () => void;
 }) => {
   const [wordList, setWordList] = useState<{ id: BingoWordListId; squares: string[] }>({
     id: wordLists[0].id,
@@ -138,16 +136,20 @@ const BingoBody = ({
   const winningLines = useObservableLatest(board.winningLanes$);
   const completed = useObservableLatest(transcript.collectedConversationTurns$);
   const current = useObservableLatest(transcript.pendingConversationTurn$);
-  const provisional = useObservableLatest(transcript.provisionalUtterance$);
+  const provisional = useObservableLatest(transcript.provisionalTranscriptionSegment$);
 
-  const microphone = use(MicrophoneTranscriberContext);
-  if (!microphone) {
-    throw new Error('MicrophoneTranscriberContext is not available');
-  }
-
-  useMicrophoneTranscriberCallbacks(microphone, {
-    onUtterance: bingoKatakit.ingestUtterance,
-    onProvisionalUtterance: bingoKatakit.updateProvisionalUtterance,
+  const transcriber = use(TranscriberContext);
+  useEffect(() => {
+    // A replacement recognizer cannot deliver the old one's pending silence boundary.
+    if (!transcriber.emitter) return;
+    bingoKatakit.completeTurn();
+    if (transcript.provisionalTranscriptionSegment$.get()?.text)
+      bingoKatakit.updateProvisionalTranscriptionSegment({ text: '' });
+  }, [bingoKatakit, transcript, transcriber.emitter]);
+  useTranscriberListeners(transcriber, {
+    segment: bingoKatakit.ingestTranscriptionSegment,
+    turnEnd: bingoKatakit.completeTurn,
+    provisionalSegment: bingoKatakit.updateProvisionalTranscriptionSegment,
   });
 
   if (!squares || !marked) return null;

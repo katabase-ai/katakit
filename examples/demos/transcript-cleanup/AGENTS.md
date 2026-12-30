@@ -16,10 +16,10 @@ for local development, never a server secret in a public build. A public host su
 its own admission and transport via `connect`. The gallery uses its shared remote
 model connection; no API key belongs in this demo's source.
 
-**Start listening** prepares the local recognizer and requests microphone
-permission. The first model load needs a download. The Vite plugin installs
-speech assets and sets COOP/COEP headers for dev/preview; production hosting
-needs HTTPS, document isolation headers, and deployed `transcription-assets/`.
+The page prepares the local recognizer; **Start listening** requests microphone
+permission once it is ready. The first model load needs a download. Vite bundles
+the recognizer worker and sets COOP/COEP headers for local development; production hosting
+needs HTTPS and document isolation headers on the document and worker assets.
 Audio stays on the device; the
 transcript and prompt are sent only when **Run cleanup** is clicked. The result
 is not guaranteed to preserve meaning. Prompt selection does not send a request.

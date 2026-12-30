@@ -43,7 +43,7 @@ test('settings and admission survive fresh round runtimes; old input handles can
   const first = session.round$.get()!;
   session.ingestSegment({ sourceId: 'mic', id: 'one', text: 'seal', startMs: 12, endMs: 30 });
   await vi.advanceTimersByTimeAsync(0);
-  expect(first.collectedUtterances$.get()).toEqual([
+  expect(first.collectedTranscriptionSegments$.get()).toEqual([
     { id: 'mic:one', text: 'seal', speaker: 'microphone', startMs: 12, endMs: 30 },
   ]);
   session.flush();
@@ -54,12 +54,18 @@ test('settings and admission survive fresh round runtimes; old input handles can
   expect(stoppedHistory.slice(history.length)).toMatchObject([
     { type: 'conversationTurnAdded', text: 'seal' },
   ]);
-  first.ingestUtterance({ id: 'old', text: 'orca', speaker: 'microphone', startMs: -1, endMs: -1 });
+  first.ingestTranscriptionSegment({
+    id: 'old',
+    text: 'orca',
+    speaker: 'microphone',
+    startMs: -1,
+    endMs: -1,
+  });
   first.game.sealInput();
   expect(next.content$.get()).toMatchObject({ seconds: null, phase: 'running' });
   expect(next.content$.get()?.challenge.id).not.toBe(first.content$.get()?.challenge.id);
   expect(first.events$.getAll()).toEqual(stoppedHistory);
-  expect(next.collectedUtterances$.get()).toEqual([]);
+  expect(next.collectedTranscriptionSegments$.get()).toEqual([]);
   expect(vi.getTimerCount()).toBe(0);
 });
 
@@ -76,7 +82,7 @@ test('input sealing does not stop judging, and a busy finished round cannot be r
   });
   session.begin();
   session.ingestSegment({ sourceId: 'mic', id: 'one', text: 'seal' });
-  expect(session.round$.get()?.collectedUtterances$.get()[0]).toMatchObject({
+  expect(session.round$.get()?.collectedTranscriptionSegments$.get()[0]).toMatchObject({
     startMs: -1,
     endMs: -1,
   });

@@ -17,7 +17,7 @@ test('pause clears drafts, keeps delivered words, and ignores speech until a new
   capture.provisionalSegment({ text: 'late draft' });
   expect(capture.runtime.events$.getAll()).toEqual(paused);
   expect(paused.at(-1)).toMatchObject({ type: 'provisionalTranscriptionSegmentAdded', text: '' });
-  vi.advanceTimersByTime(1400);
+  capture.turnEnd();
   capture.start();
   capture.segment({ ...segment, text: 'Next recording' });
   capture.close();
@@ -39,7 +39,8 @@ test('close aborts inference, preserves accepted input, and ignores a late permi
   });
   capture.start();
   capture.segment({ text: 'First thought', startMs: 0, endMs: 500 });
-  await vi.advanceTimersByTimeAsync(1400);
+  capture.turnEnd();
+  await vi.advanceTimersByTimeAsync(0);
   capture.segment({ text: 'Last accepted thought', startMs: 2000, endMs: 2500 });
   capture.close();
   expect(request.mock.calls[0]![0].signal.aborted).toBe(true);

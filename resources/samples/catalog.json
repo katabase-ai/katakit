@@ -1,0 +1,991 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "id": "ami-es2002a",
+      "title": "AMI design meeting ES2002a",
+      "description": "For the AMI Meeting Corpus, four participants role-play a product team’s first meeting. Their task is to design a new remote control.",
+      "sourceUrl": "https://groups.inf.ed.ac.uk/ami/corpus/",
+      "credit": "AMI Meeting Corpus, ES2002a, 13 December 2004. Mix-Headset audio and Corner camera. CC BY 4.0.",
+      "collectionId": "ami",
+      "clock": "ES2002a.Mix-Headset.wav",
+      "recording": {
+        "language": "en",
+        "credit": "AMI Meeting Corpus, ES2002a (13 December 2004), Mix-Headset audio, Corner camera and manual annotations 1.6.2. CC BY 4.0 International. Katakit excerpt: trimmed, gain adjusted, peak limited and encoded; transcript regrouped and retimed relative to the cut.",
+        "licenseEvidence": "https://groups.inf.ed.ac.uk/ami/corpus/license.shtml",
+        "alignment": "AMI manual words grouped by speaker; clip-relative ms. IDs identify speaker and first word. Nonverbal marks omitted.",
+        "review": "Automated checks covered the media and cue timings. These checks did not include a full human review of the recording or independent verification of the transcript."
+      }
+    },
+    {
+      "id": "icsi-bmr001",
+      "title": "ICSI research meeting Bmr001",
+      "description": "This is a real working meeting at the International Computer Science Institute (ICSI) in Berkeley. Three researchers discuss how to record and transcribe meetings for speech research.",
+      "sourceUrl": "https://groups.inf.ed.ac.uk/ami/icsi/",
+      "credit": "International Computer Science Institute, Berkeley. ICSI Meeting Corpus Bmr001, signals and annotations release 1.0, original transcript v2. CC BY 4.0 International. Excerpt trimmed, gain adjusted and transcoded; annotations regrouped and rebased. Edinburgh release, accessed via the aaronyee mirror. A. Janin, D. Baron, J. Edwards, D. Ellis, D. Gelbart, N. Morgan, B. Peskin, T. Pfau, E. Shriberg, A. Stolcke and C. Wooters. “The ICSI Meeting Corpus.” Proc. ICASSP 2003.",
+      "clock": "ICSI Bmr001.interaction.wav · 2 February 2000",
+      "collectionId": "icsi",
+      "recording": {
+        "language": "en",
+        "licenseEvidence": "https://groups.inf.ed.ac.uk/ami/icsi/license.shtml",
+        "alignment": "Edited Bmr001.mrt turns with NXT word onsets, clip-relative milliseconds. The transcript notes a channel-length mismatch. Speaker overlap retained; boundaries approximate.",
+        "review": "Automated checks covered the media and cue timings. These checks did not include a full human review of the recording or independent verification of the transcript."
+      }
+    },
+    {
+      "id": "jfk-inaugural-1961",
+      "title": "John F. Kennedy — Inaugural address",
+      "description": "On 20 January 1961, Kennedy took office as president of the United States. In his inaugural address, he called for public service at home and cooperation abroad.",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:JFK_inaugural_address.ogg",
+      "credit": "John F. Kennedy Presidential Library and Museum via Wikimedia Commons, 20 January 1961.",
+      "clock": "JFK inaugural address.ogg · 20 January 1961",
+      "recording": {
+        "language": "en",
+        "credit": "John F. Kennedy, Inaugural Address, 20 January 1961. John F. Kennedy Presidential Library and Museum via Wikimedia Commons. U.S. public domain. Audio excerpt trimmed, level adjusted and encoded; edited reference.",
+        "licenseEvidence": "https://commons.wikimedia.org/wiki/File:JFK_inaugural_address.ogg",
+        "referenceEvidence": "https://www.archives.gov/milestone-documents/president-john-f-kennedys-inaugural-address",
+        "alignment": "Edited National Archives text. Approximate clip-relative milliseconds from local Whisper base.en estimates and signal levels.",
+        "review": "Automated checks covered the media and cue timings. These checks did not include a full human review of the recording or independent verification of the transcript."
+      }
+    },
+    {
+      "id": "jfk-rice-1962",
+      "title": "John F. Kennedy — Address at Rice University",
+      "description": "Speaking at Rice University in Houston on 12 September 1962, Kennedy made the case for sending astronauts to the Moon before the end of the decade.",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:President_Kennedy%27s_Speech_at_Rice_University.ogv",
+      "credit": "NASA Video via Wikimedia Commons, 12 September 1962. Source times use the 240p VP9 WebM edition.",
+      "clock": "NASA Video, Kennedy at Rice University, Commons 240p VP9 WebM",
+      "recording": {
+        "language": "en",
+        "credit": "John F. Kennedy at Rice University, 12 September 1962. NASA Video via Wikimedia Commons. U.S. public domain. Excerpt trimmed, gain adjusted and transcoded; edited speech reference.",
+        "licenseEvidence": "https://commons.wikimedia.org/wiki/File:President_Kennedy%27s_Speech_at_Rice_University.ogv",
+        "referenceEvidence": "https://commons.wikimedia.org/wiki/TimedText:President_Kennedy%27s_Speech_at_Rice_University.ogv.en.srt",
+        "alignment": "Edited speech cues, clip-relative ms estimated from Whisper base.en, audio levels and transcript comparison. Approximate.",
+        "review": "Automated checks covered the media and cue timings. These checks did not include a full human review of the recording or independent verification of the transcript."
+      }
+    },
+    {
+      "id": "reagan-berlin-1987",
+      "title": "Ronald Reagan — Brandenburg Gate address",
+      "description": "On 12 June 1987, Reagan spoke in West Berlin near the Brandenburg Gate. With the Berlin Wall still dividing the city, he called on Soviet leader Mikhail Gorbachev to tear it down.",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Reagan_Brandenburg_Gate_speech.ogg",
+      "credit": "University of Virginia Miller Center for Public Affairs via Wikimedia Commons, 12 June 1987.",
+      "clock": "Reagan Brandenburg Gate speech.ogg · 12 June 1987",
+      "recording": {
+        "language": "en",
+        "credit": "Ronald Reagan, Address from the Brandenburg Gate, 12 June 1987. University of Virginia Miller Center for Public Affairs via Wikimedia Commons. U.S. public domain. Audio excerpt trimmed, mixed to mono, level adjusted and encoded; edited reference.",
+        "licenseEvidence": "https://commons.wikimedia.org/wiki/File:Reagan_Brandenburg_Gate_speech.ogg",
+        "referenceEvidence": "https://www.reaganlibrary.gov/archives/speech/remarks-east-west-relations-brandenburg-gate-west-berlin",
+        "alignment": "Edited Reagan Library text with repeated phrase retained. Approximate clip-relative milliseconds from local Whisper base.en estimates and signal levels.",
+        "review": "Automated checks covered the media and cue timings. These checks did not include a full human review of the recording or independent verification of the transcript."
+      }
+    },
+    {
+      "id": "hillary-beijing-1995",
+      "title": "Hillary Rodham Clinton — Beijing women's conference",
+      "description": "On 5 September 1995, U.S. First Lady Hillary Rodham Clinton addressed the UN’s Fourth World Conference on Women in Beijing. She argued that women’s rights are human rights.",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/51868297",
+      "credit": "Courtesy: William J. Clinton Presidential Library. White House Television, SATLink OA17926, 5 September 1995.",
+      "clock": "White House Television, SATLink OA17926, Commons original WebM",
+      "recording": {
+        "language": "en",
+        "credit": "Courtesy: William J. Clinton Presidential Library. Hillary Rodham Clinton in Beijing, 5 September 1995. White House Television crew, SATLink OA17926 via Wikimedia Commons. U.S. public domain. Excerpt trimmed, gain adjusted and transcoded; edited speech reference.",
+        "licenseEvidence": "https://commons.wikimedia.org/wiki/Special:Redirect/page/51868297",
+        "referenceEvidence": "https://clintonwhitehouse3.archives.gov/WH/EOP/First_Lady/html/China/plenary.html",
+        "alignment": "Edited speech cues, clip-relative ms estimated from Whisper base.en, audio levels and transcript comparison. Approximate.",
+        "review": "Automated checks covered the media and cue timings. These checks did not include a full human review of the recording or independent verification of the transcript."
+      }
+    },
+    {
+      "id": "michelle-farewell-2017",
+      "title": "Michelle Obama — School Counselor of the Year remarks",
+      "description": "On 6 January 2017, Michelle Obama honored school counselors at the White House. In her farewell remarks as first lady, she spoke directly to young people about education and hope.",
+      "sourceUrl": "https://obamawhitehouse.archives.gov/photos-and-video/video/2017/01/06/first-lady-honors-2017-school-counselor-year",
+      "credit": "The White House, Office of the First Lady, via the National Archives, 6 January 2017.",
+      "clock": "White House HD MP4 · School Counselor of the Year · 6 January 2017",
+      "recording": {
+        "language": "en",
+        "credit": "Michelle Obama, First Lady Honors the 2017 School Counselor of the Year. The White House, Office of the First Lady, 6 January 2017, via the National Archives. Excerpt trimmed, level adjusted and encoded; edited reference.",
+        "licenseEvidence": "https://obamawhitehouse.archives.gov/photos-and-video/video/2017/01/06/first-lady-honors-2017-school-counselor-year",
+        "referenceEvidence": "https://obamawhitehouse.archives.gov/the-press-office/2017/01/06/remarks-first-lady-national-school-counselor-year-event",
+        "alignment": "Edited White House remarks. Clip-relative milliseconds estimated from local Whisper base.en word times, audio levels and sampled video frames.",
+        "review": "Automated checks covered the media and cue timings. These checks did not include a full human review of the recording or independent verification of the transcript."
+      }
+    }
+  ],
+  "samples": [
+    {
+      "id": "ami-team-roles",
+      "sourceId": "ami-es2002a",
+      "revision": "1",
+      "readiness": "published",
+      "title": "“Designing a remote control.”",
+      "titleCue": "A-28",
+      "activeSpeakers": 4,
+      "originalTitle": "Who’s designing the remote?",
+      "description": "Four colleagues introduce themselves in a role-played kickoff. Match each name to a role and extract the three design criteria despite overlapping replies.",
+      "sourceStartMs": 55600,
+      "sourceEndMs": 151520,
+      "manifestSha256": "268db700e49c82385246901819133a2310e7eeaf00511092d99ede28c875ce43",
+      "files": {
+        "video.mp4": {
+          "bytes": 3490786,
+          "sha256": "7744e66f1f90f36c6bf111c7fc54c55383ac46e3492a85e86541d55100c16ae8"
+        },
+        "audio.mp3": {
+          "bytes": 1152977,
+          "sha256": "45d4703461740601f82d860ace6ee6badffa3d719da0a83b3d33775dc6ed8fcd"
+        },
+        "captions.vtt": {
+          "bytes": 3159,
+          "sha256": "756e0151a8c579171ce2aa6bb7746eff0bc1af98cbfc87b8e92e05cced283b80"
+        },
+        "reference.txt": {
+          "bytes": 1485,
+          "sha256": "4f1446e9072cd420e584514e335bd6e195dd2fe40f6a74b8aa40b69ae229b62a"
+        },
+        "reference.json": {
+          "bytes": 7093,
+          "sha256": "4591f888040d6f4b6bfd21a4796ee94c8fdde30cde7b227c2fc7a73741cd41a4"
+        }
+      },
+      "bundle": {
+        "bytes": 4596718,
+        "sha256": "0a8a01c0e8dfe5b957c03f586f3a837cff14136c7eabd797bb0bd0d3ab0195aa"
+      }
+    },
+    {
+      "id": "ami-design-kickoff",
+      "sourceId": "ami-es2002a",
+      "revision": "1",
+      "readiness": "published",
+      "title": "“is that wholesale or retail?”",
+      "titleCue": "D-272-277",
+      "activeSpeakers": 2,
+      "originalTitle": "Whose price is €25?",
+      "description": "In a role-played design meeting, two colleagues discuss a remote control. Can your notes distinguish the €25 selling price from the €12.50 production cost ceiling and preserve the uncertainty about retail pricing?",
+      "sourceStartMs": 465200,
+      "sourceEndMs": 530800,
+      "alignment": "Clip-relative milliseconds from AMI words; IDs: speaker-first-last (inclusive).",
+      "review": "Reference cues use AMI manual transcript word timings; no independent transcript audit.",
+      "manifestSha256": "605c8ae1c17f84b2857486400617c0d08f69fe2063544cf9c17bfb49e6358348",
+      "files": {
+        "audio.mp3": {
+          "bytes": 526286,
+          "sha256": "99f55aca59154b292d9f97b6d699e8d58e18ac2110e18d02a5cc2eb7861c559c"
+        },
+        "video.mp4": {
+          "bytes": 2371150,
+          "sha256": "1c104938e7f312bbb58ab3564d10b8021a4631ee6015f945aee257c6d8b4d7a2"
+        },
+        "reference.txt": {
+          "bytes": 937,
+          "sha256": "8458155f391e2b394c9563f4168c9828a5a21766f041dd4490187d9447cf8db5"
+        },
+        "reference.json": {
+          "bytes": 4983,
+          "sha256": "02c233f03aa704e6d69b0df83294fb5a63b5c74b5967adb76a7692346b6c949c"
+        },
+        "captions.vtt": {
+          "bytes": 2216,
+          "sha256": "8240de6fd93ee6578e7e62a87601ffd82bdb92c03214cf43bdea45b36ea1d735"
+        }
+      },
+      "bundle": {
+        "bytes": 2876505,
+        "sha256": "9cd03f00917c2ac631ce460a325ca4bd2e4a4fccb52618d73cd6acefafcb692d"
+      }
+    },
+    {
+      "id": "ami-international-design",
+      "sourceId": "ami-es2002a",
+      "revision": "1",
+      "readiness": "published",
+      "title": "“Oh yeah, regions and stuff, yeah.”",
+      "titleCue": "B-790",
+      "activeSpeakers": 3,
+      "originalTitle": "Will one design work internationally?",
+      "description": "The design team considers keypad symbols, regional compatibility and local buying power. Track the shift to marketing through three voices and frequent interruptions.",
+      "sourceStartMs": 531200,
+      "sourceEndMs": 625200,
+      "manifestSha256": "f00a9da9fda97c821258a81ebfccf27e158d27d059659386350af4a7b6b10cf8",
+      "files": {
+        "video.mp4": {
+          "bytes": 3284579,
+          "sha256": "8056cf4105a834abc69b9ea4d7c3ac0ea6eb258d6c36a9c1c7bbc987a8e8d358"
+        },
+        "audio.mp3": {
+          "bytes": 1130089,
+          "sha256": "a277fab66d431c86234a58f6816a0c968114f58328b4f3f6dc41a4eaffc56692"
+        },
+        "captions.vtt": {
+          "bytes": 3496,
+          "sha256": "fa87ebaf14bc80cac008afc33b940d83adb79075435bef4aaa0a3b5dfb1b1765"
+        },
+        "reference.txt": {
+          "bytes": 1638,
+          "sha256": "31b508e54f5a27d2c1d59d7878618b69c53d1e757406b0e92be22bd630f24f99"
+        },
+        "reference.json": {
+          "bytes": 7733,
+          "sha256": "5c7fd531dd3fe7546ac4b77806824bfa7fb011ddcb0e3832e13eb42da0602a3b"
+        }
+      },
+      "bundle": {
+        "bytes": 4366844,
+        "sha256": "411fa073880c3b097c3885a63f899b24e3c36a081bed8f17e7a336192778d2e3"
+      }
+    },
+    {
+      "id": "ami-another-remote",
+      "sourceId": "ami-es2002a",
+      "revision": "1",
+      "readiness": "published",
+      "title": "“So extra functionalities.”",
+      "titleCue": "B-1156",
+      "activeSpeakers": 4,
+      "originalTitle": "Why buy another remote?",
+      "description": "A question about buying a remote leads to suggestions for combining devices. Separate proposed features from the time reminder and follow the device acronyms.",
+      "sourceStartMs": 753200,
+      "sourceEndMs": 879520,
+      "manifestSha256": "fc5f89641eda5e2a820b3c79df6cab3472895a3b17a4ec9571621cc2d03c5df2",
+      "files": {
+        "video.mp4": {
+          "bytes": 4580143,
+          "sha256": "60f61f5b205d2754232a65d9c50cbb15bd45fc0549aad71a4ffb76297bff4056"
+        },
+        "audio.mp3": {
+          "bytes": 1517579,
+          "sha256": "5abf6b70feceb00b951da88948d64379e8f7e9309099e7839bbaabf834c10392"
+        },
+        "captions.vtt": {
+          "bytes": 5016,
+          "sha256": "5fb9768391878e5b7d7f6a12904a39655743ee78363b8c68372cf5f26c2a47f8"
+        },
+        "reference.txt": {
+          "bytes": 2480,
+          "sha256": "c6fedf586253a374bbae70af881e7b55f3034efad4f394f1694f5a7ea94b8bf3"
+        },
+        "reference.json": {
+          "bytes": 10686,
+          "sha256": "18270aa6dde25f8fb7b57ff4d89c54cd111933084598be59ea152bb1b33fe0f6"
+        }
+      },
+      "bundle": {
+        "bytes": 6032570,
+        "sha256": "71546b4a5de38e75931cf326d5a8c4f93e5d87ba3973ad036b8b13ac68a895a3"
+      }
+    },
+    {
+      "id": "icsi-transcription-pilot",
+      "sourceId": "icsi-bmr001",
+      "revision": "1",
+      "readiness": "published",
+      "title": "“who's gonna generate the transcripts?”",
+      "titleCue": "I1-4",
+      "titleExcerpt": "who's gonna generate the transcripts?",
+      "activeSpeakers": 3,
+      "originalTitle": "Who should transcribe the pilot?",
+      "description": "Three researchers compare in-house transcription with an outside service. Follow the interruptions and distinguish their proposed cost test from a hiring decision.",
+      "sourceStartMs": 1613900,
+      "sourceEndMs": 1695430,
+      "manifestSha256": "557566908c98f4b24a781db9771fe24de1941eded1b2747993a411dc17d5886b",
+      "files": {
+        "audio.mp3": {
+          "bytes": 980219,
+          "sha256": "d92e3ca262391070925ebddd2c9e5039ee0e603bce356c48df413638aa9c1c44"
+        },
+        "captions.vtt": {
+          "bytes": 3150,
+          "sha256": "4efbabe5299f53842c67157d147377ba35b95a62d2905a8681ab7802188713a9"
+        },
+        "reference.txt": {
+          "bytes": 1597,
+          "sha256": "1781f12c18bfb07bee36d2fac4b2d51dd1ebbf9ba9db7a1e40b7b027e343115f"
+        },
+        "reference.json": {
+          "bytes": 6817,
+          "sha256": "4e5b6d93da70a8efc30e68c81cb84e92400e594c2d4427c59b36ace4630e1646"
+        }
+      },
+      "bundle": {
+        "bytes": 965843,
+        "sha256": "d52a1503d63a4ce0045b354a1ed83cf2bd98f5e14126885a9cdd92ed22461692"
+      }
+    },
+    {
+      "id": "icsi-action-items",
+      "sourceId": "icsi-bmr001",
+      "revision": "1",
+      "readiness": "published",
+      "title": "“what are our action items?”",
+      "titleCue": "I2-1",
+      "titleExcerpt": "what are our action items?",
+      "activeSpeakers": 3,
+      "originalTitle": "What are our action items?",
+      "description": "The team lists follow-up work on a recording and considers testing recognition on spoken digits. Extract the tasks without inventing owners or deadlines.",
+      "sourceStartMs": 1885990,
+      "sourceEndMs": 1936800,
+      "manifestSha256": "f671e2df82465195173903b51a52ac034eceba0f3b13fef08ba0cf2afc906104",
+      "files": {
+        "audio.mp3": {
+          "bytes": 611717,
+          "sha256": "37cf77326820130436b80986658da180016c5eb41a8bbe4ef0791982cd446906"
+        },
+        "captions.vtt": {
+          "bytes": 1785,
+          "sha256": "ad489f8dc1bf8063fd359a5f7422b68e57a69fe65eb44267f0eb432e9cbef580"
+        },
+        "reference.txt": {
+          "bytes": 898,
+          "sha256": "82128237e98cab1f1c715b3e095dff5d5575522885095fac831de79cc8b54256"
+        },
+        "reference.json": {
+          "bytes": 4050,
+          "sha256": "3f66924019558c0572969c40302c9b706ba90ea6e706c0edad87976871d7bf08"
+        }
+      },
+      "bundle": {
+        "bytes": 602486,
+        "sha256": "726f438e1d6b6ba9a99fc779c70b2a65f43ba8e7a8173a73e6772eb84479adc9"
+      }
+    },
+    {
+      "id": "jfk-negotiation",
+      "sourceId": "jfk-inaugural-1961",
+      "revision": "1",
+      "readiness": "published",
+      "title": "“Let us never negotiate out of fear.”",
+      "titleCue": "K1-11",
+      "activeSpeakers": 1,
+      "originalTitle": "An invitation to negotiate",
+      "description": "Kennedy describes a shared danger and proposes negotiations. Track the reversal of “fear” and “negotiate” and the specific proposal that follows.",
+      "sourceStartMs": 434650,
+      "sourceEndMs": 519450,
+      "manifestSha256": "85b8837cbabc533f9107a191b2bc7e99f843e6d94e125e33987d472a19fd514e",
+      "files": {
+        "audio.mp3": {
+          "bytes": 1018748,
+          "sha256": "fb8155804ff7853c5e85a96c67f248dd6eb2686c6438dbc9068563838e19a650"
+        },
+        "captions.vtt": {
+          "bytes": 1582,
+          "sha256": "951aa4e61a15620be4a5d3d08d3753d0d2a402fe2161b5f394486a4ef15d80f9"
+        },
+        "reference.txt": {
+          "bytes": 843,
+          "sha256": "097538cd7a03fdeba3200c224d42d810d5d7a0f1de4b95e246eaae9499cd8b94"
+        },
+        "reference.json": {
+          "bytes": 3800,
+          "sha256": "d7301759dae27022d4714423ddac4eeeef5cf231a25117ec66d501c151fb2c71"
+        }
+      },
+      "bundle": {
+        "bytes": 1009386,
+        "sha256": "cfccb42fc507cc9dcc3d15eda2d6ef34490ce3bfe312ba014265ed726b9a6b60"
+      }
+    },
+    {
+      "id": "jfk-call-to-service",
+      "sourceId": "jfk-inaugural-1961",
+      "revision": "1",
+      "readiness": "published",
+      "title": "“ask what you can do for your country.”",
+      "titleCue": "K2-15",
+      "activeSpeakers": 1,
+      "originalTitle": "A call to service",
+      "description": "Kennedy turns from a generation’s responsibilities to appeals to Americans and citizens of the world. Compare the parallel questions and the standards he asks of government.",
+      "sourceStartMs": 706950,
+      "sourceEndMs": 834150,
+      "manifestSha256": "8cf13c4b215a51ed972aa69a3fc42a2008c31ee64365ca55a56e1b4434ab86e6",
+      "files": {
+        "audio.mp3": {
+          "bytes": 1527347,
+          "sha256": "34c7a1d50ffab936ada7b8e806de8b5f53564379bbce9c00ac5e4a169866e3d1"
+        },
+        "captions.vtt": {
+          "bytes": 2261,
+          "sha256": "54db52ad6866d37287e3598656964dc852fd188be443d0346a6b05a012994b46"
+        },
+        "reference.txt": {
+          "bytes": 1115,
+          "sha256": "454d5a4286580b4ff2ec7912cc4d234285f2f4567bba6ea52e155d1290bb01ff"
+        },
+        "reference.json": {
+          "bytes": 5465,
+          "sha256": "dfc091daecd65a66bcdab53e9e02cf1dae9a1942aa965b95fb4624de3af86cc7"
+        }
+      },
+      "bundle": {
+        "bytes": 1514419,
+        "sha256": "a68f103d06e39e248ed68890dab64beaf3b255f4306be38c84ed98469cf67c84"
+      }
+    },
+    {
+      "id": "jfk-fifty-years",
+      "sourceId": "jfk-rice-1962",
+      "revision": "1",
+      "readiness": "published",
+      "title": "“how far and how fast we have come.”",
+      "titleCue": "J1-2",
+      "activeSpeakers": 1,
+      "originalTitle": "Fifty thousand years in fifty",
+      "description": "Kennedy compresses recorded history into half a century. Track the shrinking time spans from early shelter to a spacecraft bound for Venus.",
+      "sourceStartMs": 117700,
+      "sourceEndMs": 211900,
+      "manifestSha256": "c320e403cbce490cc186b95954ebfcc37a7f1d2bc2baf9410e8a0f5371e915c7",
+      "files": {
+        "video.mp4": {
+          "bytes": 7206510,
+          "sha256": "a61baddb1c8c41ba1c23d595c7bfe56404b41f7864114d74153714fe1c51a6be"
+        },
+        "audio.mp3": {
+          "bytes": 1131353,
+          "sha256": "787af19fcfac1830cda0abc0f60829944c9d589522ccd1c9455096427a8be118"
+        },
+        "captions.vtt": {
+          "bytes": 1981,
+          "sha256": "a5fcebab11b6922bdf1a415298135af81e522ec43881212d01f204cdd531e73f"
+        },
+        "reference.txt": {
+          "bytes": 1057,
+          "sha256": "292b9aa0a94ba1a772a363f41e6c3ba4f3e1b2db055a9c84bf51c9a71bdfd136"
+        },
+        "reference.json": {
+          "bytes": 4709,
+          "sha256": "32767693d86b073fe06e21d599e9628abe0f3cd4abd99b92b638f5931660a638"
+        }
+      },
+      "bundle": {
+        "bytes": 8298340,
+        "sha256": "a84dc85ff86cd1d4f5f2594a5617ad40bca32dda451a3e8eabf51531d912980d"
+      }
+    },
+    {
+      "id": "jfk-moon",
+      "sourceId": "jfk-rice-1962",
+      "revision": "1",
+      "readiness": "published",
+      "title": "“We choose to go to the Moon.”",
+      "titleCue": "J2-6",
+      "activeSpeakers": 1,
+      "originalTitle": "Why choose the Moon?",
+      "description": "Rhetorical questions lead to the Moon commitment and a decision to accelerate the space program. Check repeated words as the crowd responds.",
+      "sourceStartMs": 525800,
+      "sourceEndMs": 599000,
+      "manifestSha256": "2b1ee0f9c83849ac898d5b635b39fcbb3ec28e6811b4bb611dd65270ccdad973",
+      "files": {
+        "video.mp4": {
+          "bytes": 4679541,
+          "sha256": "08b7878950350967d86996b355ece3ff00cd6c7d1762109d2ce84e174844659c"
+        },
+        "audio.mp3": {
+          "bytes": 879344,
+          "sha256": "52ebebf978596336025a274713f52561eae559ae36fc7264cf62103a276bb584"
+        },
+        "captions.vtt": {
+          "bytes": 1646,
+          "sha256": "a8167226b12182ebd810d1d74923d41a62074694aadc65c97d5ba96330bd0bf5"
+        },
+        "reference.txt": {
+          "bytes": 833,
+          "sha256": "4b8c98bba58240e44b5a283ca4078f46a02c1bb0de8df9c0cbea013c308f2b8b"
+        },
+        "reference.json": {
+          "bytes": 4017,
+          "sha256": "b50bec35003dca58786e496e1204a67fbf6f8ae0711dc869ccc9bfffc8aba61c"
+        }
+      },
+      "bundle": {
+        "bytes": 5527138,
+        "sha256": "92f9ebde0675b0e0e5ab836e61c3ce7b6a1722af6e9b658a85267b78aef8ca87"
+      }
+    },
+    {
+      "id": "jfk-weekly-cost",
+      "sourceId": "jfk-rice-1962",
+      "revision": "1",
+      "readiness": "published",
+      "title": "“to more than 50 cents a week…”",
+      "titleCue": "J3-14",
+      "activeSpeakers": 1,
+      "originalTitle": "The weekly cost of space",
+      "description": "Kennedy compares annual budgets with weekly costs per person. Keep the units straight and check whether the recognizer catches the restart after the audience reaction.",
+      "sourceStartMs": 856900,
+      "sourceEndMs": 921200,
+      "manifestSha256": "3cb70ad034ecc4d7b69762e990dbc8ee98ab69172a6ce2e3a9fbbed338f7ddcc",
+      "files": {
+        "video.mp4": {
+          "bytes": 4805419,
+          "sha256": "eb177e96b452f2525c4cb38961adfe473b7a8a7822cf28cb8708753019e3fa9c"
+        },
+        "audio.mp3": {
+          "bytes": 772788,
+          "sha256": "672a75e5c14076cd31ad696056b51463d02580da7010c878865384475572c7b7"
+        },
+        "captions.vtt": {
+          "bytes": 1458,
+          "sha256": "5143e714d6f7bc124681ea4aa39774e187523ce988edb747968fd909109dc653"
+        },
+        "reference.txt": {
+          "bytes": 756,
+          "sha256": "361235c4de9899ef1634440547454ccfe3930179b1dfd717ca95b5acbbdee358"
+        },
+        "reference.json": {
+          "bytes": 3581,
+          "sha256": "edf3c11eccf84eaaf8f6ec08f8cc789fa0cc15093a3c259678115660d5f6a01e"
+        }
+      },
+      "bundle": {
+        "bytes": 5552443,
+        "sha256": "13935d0f073035d032136f449a4b1359f54d0b2bbb363846c9f7f231d6313d10"
+      }
+    },
+    {
+      "id": "reagan-open-this-gate",
+      "sourceId": "reagan-berlin-1987",
+      "revision": "1",
+      "readiness": "published",
+      "title": "“Mr. Gorbachev, open this gate!”",
+      "titleCue": "R1-24",
+      "activeSpeakers": 1,
+      "originalTitle": "Open this gate",
+      "description": "Reagan weighs signs of Soviet reform and challenges Gorbachev at the Brandenburg Gate. Check whether recognition resumes after the long audience response between the two appeals.",
+      "sourceStartMs": 629550,
+      "sourceEndMs": 758900,
+      "manifestSha256": "cad4571f6358128a3c478e085bd3101403dee4e3c8559b5489bad4b1e5858ce4",
+      "files": {
+        "audio.mp3": {
+          "bytes": 1553307,
+          "sha256": "df28ae85845153c91cf221a7cb763cfc7e4d2cdc86a4a9301f52bc9be30f3ad4"
+        },
+        "captions.vtt": {
+          "bytes": 2199,
+          "sha256": "5eeda8c80ac393fa58ef57d5be374a83ab4557a9e87db92c4858bddd89301dd1"
+        },
+        "reference.txt": {
+          "bytes": 1164,
+          "sha256": "670d6ee00ccc4e36a2fbbe62449aed8933c6e6d4d4052e1a3f36993eacab7022"
+        },
+        "reference.json": {
+          "bytes": 5123,
+          "sha256": "06aec51e38e15632ed6ee8a6c7ab6f02fb63a13b12bcaa82339903069a9caa3b"
+        }
+      },
+      "bundle": {
+        "bytes": 1545849,
+        "sha256": "bbbca69030f65b65d6205d24b37695179e89f80a243d892b1100a251a871565c"
+      }
+    },
+    {
+      "id": "hillary-families",
+      "sourceId": "hillary-beijing-1995",
+      "revision": "1",
+      "readiness": "published",
+      "title": "“their families will flourish.”",
+      "titleCue": "H1-14",
+      "activeSpeakers": 1,
+      "originalTitle": "When families flourish",
+      "description": "Clinton connects meetings on health and credit to family well-being. Follow the repeated conditions and listen for the conclusion about communities and nations.",
+      "sourceStartMs": 218800,
+      "sourceEndMs": 295400,
+      "manifestSha256": "c1ff1b54c5fa36361d07755b31dee4022602beaa42184c11be9537bff42ead27",
+      "files": {
+        "video.mp4": {
+          "bytes": 5737532,
+          "sha256": "261e97cf99b3b17958065ac92ddfcfa9a6a9404ec9cafa71a028b21de0f1a9d5"
+        },
+        "audio.mp3": {
+          "bytes": 920299,
+          "sha256": "239cc37baaac7fc38d45b1aabdb22c9a14beae510818179211ff4433f7d6fffb"
+        },
+        "captions.vtt": {
+          "bytes": 1883,
+          "sha256": "5841e8f5824a59aeccc02ceb0fda335f97b2fa29a69a9a30dd0594874f6fc85a"
+        },
+        "reference.txt": {
+          "bytes": 996,
+          "sha256": "f80e7319297902554fa5b51cbf819d4055eb4a89dec9996ba8d220a9e4076865"
+        },
+        "reference.json": {
+          "bytes": 4690,
+          "sha256": "606d7e144adb57dba471ecae331abba9a5edab41b7b7aeddbf7259d35c524ce9"
+        }
+      },
+      "bundle": {
+        "bytes": 6607050,
+        "sha256": "cc7727c7f0a360a09552996e4b67f4d4991a30fd1d9e13ff2cf860e592ec12d2"
+      }
+    },
+    {
+      "id": "hillary-encounters",
+      "sourceId": "hillary-beijing-1995",
+      "revision": "1",
+      "readiness": "published",
+      "title": "“I have met new mothers in Indonesia…”",
+      "titleCue": "H2-6",
+      "activeSpeakers": 1,
+      "originalTitle": "What women told me",
+      "description": "Clinton recalls conversations with parents, organizers, borrowers and health workers. Match each place to its example despite repeated sentence openings.",
+      "sourceStartMs": 295700,
+      "sourceEndMs": 374200,
+      "manifestSha256": "e31a57dd4caaf1c6c67ad1b11115c63c06f5de10f338eec3081f554c1708a850",
+      "files": {
+        "video.mp4": {
+          "bytes": 6911639,
+          "sha256": "ac48b11743cc38ea6ad1f37fe89bd29dc3ab15eff4e78640b59e1dc33ed5bc01"
+        },
+        "audio.mp3": {
+          "bytes": 943047,
+          "sha256": "49c482c15d3702fb8d8baab5ddc3e24213e88d932052258a3cb94ca6106bb672"
+        },
+        "captions.vtt": {
+          "bytes": 2064,
+          "sha256": "d937364015962ab8696608bbe8f0990f264dd67125443a01af44effd0596771a"
+        },
+        "reference.txt": {
+          "bytes": 1140,
+          "sha256": "bab67f3bc42d3a25a097880940e84c6bafb39edda1bac0203e4c9e6c6288a875"
+        },
+        "reference.json": {
+          "bytes": 4973,
+          "sha256": "8be2cfc0647d0ae7176695e23ee247d048b35f26b4bdeb8ae9e73c6782686a0b"
+        }
+      },
+      "bundle": {
+        "bytes": 7807332,
+        "sha256": "d9a2cb6e721b17b301f983b9ba8d0915dc7a3ef310562e05fe4189d1197437f6"
+      }
+    },
+    {
+      "id": "hillary-beijing",
+      "sourceId": "hillary-beijing-1995",
+      "revision": "1",
+      "readiness": "published",
+      "title": "“and women's rights are human rights…”",
+      "titleCue": "H3-4",
+      "activeSpeakers": 1,
+      "originalTitle": "Women’s rights are human rights",
+      "description": "Clinton states her central claim and challenges restrictions on conference attendance. Listen for both halves of the refrain and the return to speech after applause.",
+      "sourceStartMs": 885400,
+      "sourceEndMs": 947400,
+      "manifestSha256": "a53ef37fb1f482f41ef499211c487af2e562cb6d66ada4d9eafd5703ff1b5580",
+      "files": {
+        "video.mp4": {
+          "bytes": 4845142,
+          "sha256": "f7c93ebd018f19507c3d1df19630b6b91baf754a65fb9f9309bf2f874747288f"
+        },
+        "audio.mp3": {
+          "bytes": 745206,
+          "sha256": "67d8ca85b1fc9cd775842ab5525379a7513b9aaa9e913a4448295306fde4c794"
+        },
+        "captions.vtt": {
+          "bytes": 1278,
+          "sha256": "6667fb6f29eed47646ef42dcb62dae1c9c08035d28921ef0a87f888eacf91596"
+        },
+        "reference.txt": {
+          "bytes": 613,
+          "sha256": "19bf29f5fdc532ea57df645c67231816e1ef155f4b9b25cd65b78c5062094f89"
+        },
+        "reference.json": {
+          "bytes": 3387,
+          "sha256": "5b0455a28edf87c4f0c50d1e3fd83bca38c2d68943543d89ac4ba71d004784cb"
+        }
+      },
+      "bundle": {
+        "bytes": 5548603,
+        "sha256": "e31924d9e145e58160e72ddc15145ea922b50a8722d38764d14fc5ab473b95cf"
+      }
+    },
+    {
+      "id": "michelle-power-of-hope",
+      "sourceId": "michelle-farewell-2017",
+      "revision": "1",
+      "readiness": "published",
+      "title": "“and that is the power of hope…”",
+      "titleCue": "M1-11",
+      "activeSpeakers": 1,
+      "originalTitle": "What carries us through obstacles?",
+      "description": "Michelle Obama asks students to remember what sustained her through difficult moments. Follow the long opening sentence and the different examples of hope.",
+      "sourceStartMs": 1003050,
+      "sourceEndMs": 1087560,
+      "manifestSha256": "6fece04dbb0030a43ab086461fcdbe2706f0d27e17621b91fbe76ebdfbfd2c97",
+      "files": {
+        "video.mp4": {
+          "bytes": 34404702,
+          "sha256": "ee7914850acdf2574d3727d107f648b38d478fa2fce7aeec95c392d040059260"
+        },
+        "audio.mp3": {
+          "bytes": 1015452,
+          "sha256": "642127fe473b2b62e02952b17b5fadcbe7775b987ec450f13c00760d165b0d3d"
+        },
+        "captions.vtt": {
+          "bytes": 1925,
+          "sha256": "e6ece34b0fa9ad255fe14ee70f63cc101d909d0771f11b254dc287776c152d15"
+        },
+        "reference.txt": {
+          "bytes": 1038,
+          "sha256": "9155805675b9eb083753b4dc81f1b02cf8675d6024c163233acf6a82ec494def"
+        },
+        "reference.json": {
+          "bytes": 4565,
+          "sha256": "b7c2583fbbf3a5e362445f1c0343fba37691d090b336f7f67705881174d61ef3"
+        }
+      },
+      "bundle": {
+        "bytes": 35372483,
+        "sha256": "abe3efa15e3a0ec47a5a7844e094a4c98038d6ef073e58c16db3e475723a4e1e"
+      }
+    },
+    {
+      "id": "michelle-message-to-students",
+      "sourceId": "michelle-farewell-2017",
+      "revision": "1",
+      "readiness": "published",
+      "title": "“So don't be afraid.”",
+      "titleCue": "M2-3",
+      "activeSpeakers": 1,
+      "originalTitle": "A final message to young people",
+      "description": "After the audience settles, Michelle Obama gives students a series of short instructions and makes a promise. Try extracting the advice in order.",
+      "sourceStartMs": 1179880,
+      "sourceEndMs": 1220620,
+      "manifestSha256": "4cefb71f3d4b75d1d372e6320dd31616cbd2cde47dc64abc8e48df5df0665a50",
+      "files": {
+        "video.mp4": {
+          "bytes": 16027569,
+          "sha256": "1dc9e790a629f9fd2f53ec70e0197942cee7562ed8ad353accfea63949ecc336"
+        },
+        "audio.mp3": {
+          "bytes": 490137,
+          "sha256": "371095e6731fa3c7a8e892b87c9aabd8adf412c8c06076d8b06dc73c95ac0ef7"
+        },
+        "captions.vtt": {
+          "bytes": 1017,
+          "sha256": "23ae4eb8a9f02a5ce41a940d6019fbb6851ce14c7f638ec12ae96626dd5cc62e"
+        },
+        "reference.txt": {
+          "bytes": 463,
+          "sha256": "9d0f63d88ba80e50d16dae73969a3d6d0a2bbb0debf1fa878e7a02eff355af02"
+        },
+        "reference.json": {
+          "bytes": 2812,
+          "sha256": "97c3682182bf340f9b022b485f64b924a01691dae823dc4fc3fb01ce591a7e49"
+        }
+      },
+      "bundle": {
+        "bytes": 16495787,
+        "sha256": "9b9eb6ce906bfda42b6c1b17e0fc5a177a19d0b375376689497efca4670c671b"
+      }
+    }
+  ],
+  "showDescriptions": {
+    "SNL": "Saturday Night Live (SNL) is an American sketch comedy show where a guest host joins the regular cast to perform short comic scenes.",
+    "Friends": "Friends is an American sitcom about six friends in New York City. Much of the action takes place in their apartments and at their neighborhood coffee shop, Central Perk."
+  },
+  "clips": [
+    {
+      "id": "snl-more-cowbell",
+      "show": "SNL",
+      "publisher": "Saturday Night Live",
+      "publisherTitle": "More Cowbell - SNL",
+      "dialogue": {
+        "videoId": "cVsQLlk-T0s",
+        "quote": "I gotta have more cowbell.",
+        "location": "03:29 turn, Bruce Dickinson",
+        "textUrl": "https://www.sketchtv.lol/sketches/saturday-night-live-1999-s25-e16-more-cowbell",
+        "roleUrl": "https://cowbells.com/pages/snl-more-cowbell-skit-script",
+        "speakers": ["Bruce", "Gene", "Eric", "Buck", "Alan", "Bobby"],
+        "basis": "The producer and five musicians exchange dialogue. The 00:33 turn groups multiple band responses; the role script separates them. Exclude the opening narrator and singing."
+      },
+      "focus": "Ensemble dialogue",
+      "title": "SNL — More Cowbell",
+      "description": "An ensemble recording-session sketch. Watch on the official channel; this is an external link, not a downloadable sample.",
+      "sourceUrl": "https://www.youtube.com/watch?v=cVsQLlk-T0s"
+    },
+    {
+      "id": "snl-matt-foley",
+      "show": "SNL",
+      "publisher": "Saturday Night Live",
+      "publisherTitle": "Matt Foley: Van Down By The River - SNL",
+      "dialogue": {
+        "videoId": "Xv2VIEY9-A8",
+        "quote": "I live in a van down by the river.",
+        "location": "02:06 turn, Matt Foley",
+        "textUrl": "https://www.sketchtv.lol/sketches/saturday-night-live-1992-s18-e19-matt-foley-van-down-by-the-river",
+        "roleUrl": "https://snltranscripts.jt.org/92/92smattfoley.phtml",
+        "speakers": ["Brian", "Dad", "Stacy", "Mom", "Matt Foley"],
+        "basis": "The family exchange begins at 00:00, 00:01, 00:10 and 00:13. Foley joins at 01:49 in the May 8, 1993 sketch."
+      },
+      "focus": "Emphatic delivery",
+      "title": "SNL — Matt Foley",
+      "description": "An energetic motivational speech with conversational reactions. Watch on the official channel.",
+      "sourceUrl": "https://www.youtube.com/watch?v=Xv2VIEY9-A8"
+    },
+    {
+      "id": "snl-debbie-downer",
+      "show": "SNL",
+      "publisher": "Saturday Night Live",
+      "publisherTitle": "Debbie Downer: Disney World - SNL",
+      "dialogue": {
+        "videoId": "TfE93xON8jk",
+        "quote": "Who's ready for Mickey waffles?",
+        "location": "02:36, waiter",
+        "textUrl": "https://www.sketchtv.lol/sketches/saturday-night-live-2003-s29-e18-debbie-downer-disney-world",
+        "roleUrl": "https://snltranscripts.jt.org/03/03rdowner.phtml",
+        "speakers": ["Waiter", "Dad", "Debbie", "Brother 1", "Sister 1", "Brother 2", "Sister 2"],
+        "basis": "The waiter speaks at 00:10, Dad at 00:18 and Debbie at 00:37. The two brothers and two sisters have individual lines at 01:13, 01:20, 01:31 and 01:59. Exclude the theme song and group laughter."
+      },
+      "focus": "Laughter and interruptions",
+      "title": "SNL — Debbie Downer: Disney World",
+      "description": "A group conversation with interruptions and cast laughter. Watch on the official channel.",
+      "sourceUrl": "https://www.youtube.com/watch?v=TfE93xON8jk"
+    },
+    {
+      "id": "snl-close-encounter",
+      "show": "SNL",
+      "publisher": "Saturday Night Live",
+      "publisherTitle": "Close Encounter - SNL",
+      "dialogue": {
+        "videoId": "PfPdYYsEfAE",
+        "quote": "These fancy cats are seeing God.",
+        "location": "02:39 turn, Colleen Rafferty",
+        "textUrl": "https://www.sketchtv.lol/sketches/snl-2015-s41-close-encounter",
+        "roleUrl": "https://snltranscripts.jt.org/15/close-encounter.phtml",
+        "speakers": ["First agent", "Second agent", "Todd", "Sharon", "Colleen"],
+        "basis": "Two interviewers speak at 00:00 and 00:11. Three accounts start at 00:18, 00:31 and 00:48. Exclude the subscription prompt at 05:32."
+      },
+      "focus": "Contrasting accounts",
+      "title": "SNL — Close Encounter",
+      "description": "Contrasting accounts of an encounter, with distinct speaking styles and comic timing. Watch on the official channel.",
+      "sourceUrl": "https://www.youtube.com/watch?v=PfPdYYsEfAE"
+    },
+    {
+      "id": "friends-pivot",
+      "show": "Friends",
+      "publisher": "Friends",
+      "publisherTitle": "Ross Can't Get His New Couch up the Stairs | Friends",
+      "dialogue": {
+        "videoId": "UJHa8Bjjy1k",
+        "quote": "Pivot!",
+        "location": "02:52–03:07, Ross; the official description also quotes the command",
+        "textUrl": "https://youtube2text.diguardia.org/v/ross-can-t-get-his-new-couch-up-the-stairs-friends-UJHa8Bjjy1k",
+        "roleUrl": "https://edersoncorbari.github.io/friends-scripts/season/0516.html",
+        "speakers": ["Salesman", "Ross", "Rachel", "Chandler", "Saleswoman"],
+        "basis": "The purchase begins at 00:00. Ross and Rachel are joined by Chandler on the stairs. A different store employee handles the return at 03:56."
+      },
+      "focus": "Escalating dialogue",
+      "title": "Friends — Pivot",
+      "description": "Follow the purchase, the escalating three-person exchange on the stairs and the return to the store.",
+      "sourceUrl": "https://www.youtube.com/watch?v=UJHa8Bjjy1k"
+    },
+    {
+      "id": "friends-unagi",
+      "show": "Friends",
+      "publisher": "TBS",
+      "publisherTitle": "Friends: Ross Explains Unagi (Season 6 Clip) | TBS",
+      "dialogue": {
+        "videoId": "A2ijjjk2kEQ",
+        "quote": "Isn't that a kind of sushi?",
+        "location": "00:05, Rachel",
+        "textUrl": "https://www.youtube.com/watch?v=A2ijjjk2kEQ",
+        "roleUrl": "https://edersoncorbari.github.io/friends-scripts/season/0617.html",
+        "speakers": ["Ross", "Rachel", "Phoebe", "Chandler", "Joey", "Monica"],
+        "basis": "The TBS description and indexed captions cover the opening exchange, Chandler asking for gift advice, Joey's spa suggestion and the final conversation with Monica. The earlier Gunther exchange precedes this edit."
+      },
+      "focus": "Disagreement",
+      "title": "Friends — Unagi",
+      "description": "An explanation turns into a disagreement. Listen for the change of topic when Chandler asks for help with a Valentine’s Day gift.",
+      "sourceUrl": "https://www.youtube.com/watch?v=A2ijjjk2kEQ"
+    },
+    {
+      "id": "friends-trifle",
+      "show": "Friends",
+      "publisher": "TBS",
+      "publisherTitle": "Friends: The Friends Pretend To Like Rachel’s English Trifle (Season 6 Clip) | TBS",
+      "dialogue": {
+        "videoId": "ky3KiiUK_D0",
+        "quote": "It tastes like feet.",
+        "location": "04:24, Ross",
+        "textUrl": "https://www.voicetube.com/videos/199661",
+        "roleUrl": "https://edersoncorbari.github.io/friends-scripts/season/0609.html",
+        "speakers": [
+          "Rachel",
+          "Phoebe",
+          "Monica",
+          "Ross",
+          "Joey",
+          "Chandler",
+          "Judy Geller",
+          "Jack Geller"
+        ],
+        "basis": "Match the dessert announcement and replies, the kitchen exchange and the tasting to the episode dialogue. Chandler speaks at 03:37, followed by both parents at 03:48 and 03:53."
+      },
+      "focus": "Group reactions",
+      "title": "Friends — Rachel's trifle",
+      "description": "Several characters react to an unusual dessert. Watch through the official TBS channel.",
+      "sourceUrl": "https://www.youtube.com/watch?v=ky3KiiUK_D0"
+    },
+    {
+      "id": "friends-chandlers-job",
+      "show": "Friends",
+      "publisher": "Friends",
+      "publisherTitle": "What Is Chandler Bing's Job? | Friends",
+      "dialogue": {
+        "videoId": "fXpVEwEhamw",
+        "quote": "That's not even a word!",
+        "location": "Monica's reply to Rachel's final guess",
+        "textUrl": "https://www.youtube.com/watch?v=fXpVEwEhamw",
+        "roleUrl": "https://edersoncorbari.github.io/friends-scripts/season/0412.html",
+        "speakers": ["Ross", "Rachel", "Monica"],
+        "basis": "The short edit starts with Ross asking the final question. Rachel and Monica answer; the indexed captions end with applause and music. Exclude cheering after the timer."
+      },
+      "focus": "Rapid questions",
+      "title": "Friends — Chandler's job",
+      "description": "Rapid question-and-answer turns during a quiz. Watch on the official channel.",
+      "sourceUrl": "https://www.youtube.com/watch?v=fXpVEwEhamw"
+    }
+  ],
+  "collections": [
+    {
+      "id": "ami",
+      "focus": "English meetings with video",
+      "title": "AMI Meeting Corpus",
+      "description": "About 100 hours of English meetings with audio, video and annotations, distributed under CC BY 4.0. Approximately two-thirds are role-played design meetings, including ES2002a. The remainder are naturally occurring meetings.",
+      "sourceUrl": "https://groups.inf.ed.ac.uk/ami/corpus/"
+    },
+    {
+      "id": "icsi",
+      "focus": "English research discussions",
+      "title": "ICSI Meeting Corpus",
+      "description": "About 70 hours of naturally occurring English research meetings, with audio and transcripts available under CC BY 4.0. In Bmr001, listen for overlapping voices as three researchers weigh transcription options and identify follow-up tasks.",
+      "sourceUrl": "https://groups.inf.ed.ac.uk/ami/icsi/"
+    },
+    {
+      "id": "alimeeting",
+      "focus": "Mandarin meetings",
+      "title": "AliMeeting",
+      "description": "118.75 hours of Mandarin meeting recordings with two to four participants and transcripts, distributed under CC BY-SA 4.0. Check recognition-language support and share-alike requirements before preparing an excerpt.",
+      "sourceUrl": "https://openslr.org/119"
+    },
+    {
+      "id": "qmsum",
+      "focus": "Text and summaries",
+      "title": "QMSum",
+      "description": "A text benchmark covering 232 meetings and 1,808 query-summary pairs. Useful for exploring questions and summaries over meeting transcripts; it is not a standalone audio collection. Consult the underlying datasets for media and reuse terms.",
+      "sourceUrl": "https://github.com/Yale-LILY/QMSum"
+    }
+  ],
+  "deferred": [
+    {
+      "source": "Night of the Living Dead",
+      "shortlistIds": ["N1", "N2", "N3"],
+      "reason": "Awaiting a supplied copy or authorized library access to check the edition, soundtrack rights and dialogue-only intervals."
+    },
+    {
+      "source": "Animal Crackers",
+      "shortlistIds": ["C1", "C2"],
+      "reason": "Awaiting a supplied copy or authorized library access to check the community edition, soundtrack rights and dialogue-only intervals."
+    }
+  ]
+}

@@ -11,8 +11,7 @@ const sourceTimes = (turn: { startMs: number; endMs: number }) => ({
 
 /** The capture source supplies IDs scoped to a session. Only accepted turns enter the demo history. */
 export const createTranscriptInput = () => {
-  const turnSilenceMs = 1400;
-  const transcript = makeTranscriptIngestionPlugin({ turnSilenceMs });
+  const transcript = makeTranscriptIngestionPlugin();
   const kit = makeKatakit({ plugins: [transcript.configure({})] }).start();
   const input = kit.getMethods(transcript);
   const views = kit.getObservables(transcript);
@@ -49,6 +48,7 @@ export const createTranscriptInput = () => {
         endMs: segment.endMs ?? -1,
       });
     },
+    completeTurn: input.completeTurn,
     updateProvisional: (text: string) => {
       input.updateProvisionalTranscriptionSegment({ text: text.trim(), speaker: 'input' });
     },

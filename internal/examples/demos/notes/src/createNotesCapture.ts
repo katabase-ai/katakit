@@ -1,4 +1,4 @@
-import type { MoonshineEvents } from '@katakit/transcription/adapters/moonshine';
+import type { SpeechEvents } from './ui/TranscriptionModel';
 import { createNotesDemo } from './createNotesDemo';
 
 /** One standalone visit accepts speech only while its microphone is recording. */
@@ -8,13 +8,14 @@ export const createNotesCapture = () => {
   let closed = false;
   return {
     runtime,
+    turnEnd: runtime.completeTurn,
     start: () => {
       if (!closed) sourceId = crypto.randomUUID();
     },
-    segment: (segment: MoonshineEvents['segment']) => {
+    segment: (segment: SpeechEvents['segment']) => {
       if (sourceId) runtime.ingestSegment({ ...segment, sourceId, id: crypto.randomUUID() });
     },
-    provisionalSegment: ({ text }: MoonshineEvents['provisionalSegment']) => {
+    provisionalSegment: ({ text }: SpeechEvents['provisionalSegment']) => {
       if (sourceId) runtime.updateProvisional(text);
     },
     stop: () => {

@@ -7,7 +7,8 @@ documentationMaturity:
 
 Example demos are complete applications that show Katakit features in use. This
 page explains how we make them available, develop and publish them, and reuse
-code between them.
+code between them. [Anatomy of a Katakit App](../concepts/anatomy-of-a-katakit-app.md) explains the usual
+application parts and how they connect.
 
 ## Packaging demos for deployment
 
@@ -70,7 +71,7 @@ gallery/                   one host, selecting development or public demos
   on npm before writing any snapshot and pins the exact version returned. After a
   release, promote all demos with `pnpm demos:promote --all --write`. Verify the
   promoted copies with `pnpm demos:copy-check --registry`.
-- **Gallery and website:** Local gallery development uses development demos;
+- **Gallery and website:** Local gallery development and PR previews use editable demos;
   normal builds and standalone gallery copies use public copies. A website still chooses
   demos from a pinned Katakit revision, so promotion will not update it
   automatically. Public source links and copy commands will point to the promoted

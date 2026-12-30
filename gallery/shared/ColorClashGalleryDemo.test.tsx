@@ -116,7 +116,8 @@ test.each([false, true])(
     const view = render(<Harness developerMode={developerMode} />);
     await act(() => vi.dynamicImportSettled());
     await screen.findByRole('button', { name: 'Play' });
-    expect(inputs).toHaveLength(0);
+    expect(inputs).toHaveLength(1);
+    expect(inputs[0]!.start).not.toHaveBeenCalled();
     vi.useFakeTimers();
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Play' })));
     expect(inputs).toHaveLength(1);

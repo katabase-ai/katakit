@@ -1,6 +1,5 @@
 import { useContext, useEffect, useState } from 'react';
-import type { TranscriptionModelId } from '@katakit/transcription/browser';
-import { transcriptionModels } from './galleryCapture';
+import { GalleryTranscriptionModel } from './GalleryTranscriptionModel';
 import { useGallerySpeech } from './GallerySpeechProvider';
 import { useGalleryInference } from './GalleryInferenceProvider';
 import { useGalleryMode } from './GalleryModeProvider';
@@ -41,12 +40,8 @@ export const GalleryOperationSetup = () => {
   const { snapshot, owner } = speech;
   const loading = snapshot.input.phase === 'loading';
   const ready = ['ready', 'running', 'starting', 'stopping'].includes(snapshot.input.phase);
-  const locked =
-    snapshot.blocked ||
-    snapshot.transitioning ||
-    ['loading', 'running', 'starting', 'stopping'].includes(snapshot.input.phase);
   return (
-    <section className="gallery-developer-page" aria-label="Configure models">
+    <section className="gallery-settings" aria-label="Configure models">
       <h1>Configure models</h1>
       <p>
         An operation is a kind of work a demo needs. Choose how each operation runs; saved
@@ -69,21 +64,7 @@ export const GalleryOperationSetup = () => {
             <span className="gallery-field-label">Provider</span>
             <p>Local</p>
           </div>
-          <label>
-            Model
-            <select
-              aria-label="Transcription model"
-              value={snapshot.model}
-              disabled={locked}
-              onChange={event => void owner.select(event.target.value as TranscriptionModelId)}
-            >
-              {transcriptionModels.map(model => (
-                <option key={model.id} value={model.id}>
-                  {model.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <GalleryTranscriptionModel />
         </div>
         <button
           type="button"
@@ -257,7 +238,7 @@ export const GalleryOperationGrid = ({
   const { connect } = useContext(GalleryModelContext);
   if (!isDeveloperView) return null;
   return (
-    <section className="gallery-developer-page" aria-label="Operation Grid">
+    <section className="gallery-settings" aria-label="Operation Grid">
       <h1>Operation Grid</h1>
       <p>See which operations each demo needs. Select a demo to open it.</p>
       <p>

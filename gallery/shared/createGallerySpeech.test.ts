@@ -1,11 +1,11 @@
 import { expect, test, vi } from 'vitest';
-import type { MicrophoneOptions } from '@katakit/transcription/browser';
+import type { CaptureOptions } from './galleryCapture';
 import { createGallerySpeech } from './createGallerySpeech';
 
 const fixture = () => {
   const events: string[] = [];
   const inputs: {
-    callbacks: MicrophoneOptions;
+    callbacks: CaptureOptions;
     sourceId?: string;
     disposed: boolean;
     tail?: Promise<void>;
@@ -58,6 +58,23 @@ const fixture = () => {
   });
   return { owner, inputs, sink, events };
 };
+
+test('navigation cancels a pending tab grant before creating the next sink', async () => {
+  const { owner, sink, inputs } = fixture();
+  const lease = owner.attach(() => sink('first'));
+  await lease.ready;
+  const stop = vi.fn(async () => {});
+  const ready = Promise.withResolvers<void>();
+  const starting = owner.start({ ready: ready.promise, open: vi.fn(), stop });
+  await vi.waitFor(() => expect(owner.getSnapshot().starting).toBe(true));
+  await lease.release();
+  await owner.attach(() => sink('second')).ready;
+  ready.resolve();
+  await starting;
+  expect(stop).toHaveBeenCalledOnce();
+  expect(inputs).toHaveLength(0);
+  await owner.dispose();
+});
 
 test('constructs lazily and retains the same loaded model after releasing and attaching demos', async () => {
   const { owner, inputs, sink } = fixture();
@@ -246,7 +263,7 @@ test('downloads without a demo attachment or microphone start, then retains the 
 test('reports load, microphone, and recording outcomes to the host without recognized text', async () => {
   const reported: Record<string, unknown>[] = [];
   let demoId = 'bingo';
-  let callbacks: MicrophoneOptions | undefined;
+  let callbacks: CaptureOptions | undefined;
   let sourceId: string | undefined;
   const owner = createGallerySpeech({
     onEvent: event => reported.push(event),

@@ -95,6 +95,9 @@ export const createListExtractionDemo = ({
       if (active && segment.text.trim()) cancel();
       inputs.value.ingestSegment(segment);
     },
+    completeTurn: () => {
+      if (!closed) inputs.value.completeTurn();
+    },
     updateProvisional: (text: string) => {
       if (closed) return;
       if (active && text.trim()) cancel();

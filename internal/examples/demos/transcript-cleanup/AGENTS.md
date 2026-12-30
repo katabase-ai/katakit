@@ -17,8 +17,8 @@ its own admission and transport via `connect`. The gallery uses its shared remot
 model connection; no API key belongs in this demo's source.
 
 In the editable checkout, **Prepare dictation** loads the local recognizer;
-**Start** requests microphone permission. The published snapshot uses a
-single **Start listening** action with the released capture API. The first
+**Start** requests microphone permission. The published snapshot prepares
+recognition on opening and offers **Start listening** after it is ready. The first
 model load needs a download. The Vite configuration sets
 COOP/COEP headers locally; production hosting needs HTTPS, document isolation
 headers, and the recognizer's worker assets. Audio stays on the device; the
@@ -33,9 +33,9 @@ gallery supplies shared speech and model admission in its own adapter.
 Standalone framing and capture controls use the same local `src/ui/DemoPageWrapper.tsx`
 and `src/ui/AudioCaptureControls.tsx` as neighboring demos. The editable files
 and `src/standalone.css` link to `internal/examples/shared/`; promotion materializes
-them as files in the independent public copy. Its released capture API retains
-the earlier local capture widget until the pinned React package includes the
-current widget. Prompt choices and source/result panels stay demo-specific.
+them as files in the independent public copy. The public snapshot uses its
+own capture widget while both versions use the current microphone/transcriber
+API. Prompt choices and source/result panels stay demo-specific.
 `src/createCleanupDemo.ts` owns one visit's runtime and abortable, on-demand
 request. `src/cleanupPlugin.ts` derives the source and result from the built-in
 event log. `src/CleanupDemo.tsx` owns only prompt drafts, disclosure, confirmation,

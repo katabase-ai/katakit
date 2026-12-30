@@ -1,9 +1,11 @@
 import { createRoot } from 'react-dom/client';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { moonshine, type MoonshineEvents } from '@katakit/transcription/adapters/moonshine';
 import {
-  useMicrophoneTranscriber,
+  useMicrophone,
   useMicrophoneLevel,
-  useMicrophoneTranscriberCallbacks,
+  useTranscriber,
+  useTranscriberListeners,
 } from '@katakit/transcription/react';
 import { createCleanupDemo, type CleanupRuntime } from './createCleanupDemo';
 import { CleanupDemo } from './CleanupDemo';
@@ -14,19 +16,14 @@ import './standalone.css';
 
 /** Standalone owns its capture; gallery attaches the same demo to shared input instead. */
 const App = ({ connect }: { connect?: CleanupConnect }) => {
-  const microphone = useMicrophoneTranscriber();
-  const level = useMicrophoneLevel(microphone);
+  const microphone = useMicrophone();
   const [runtime, setRuntime] = useState<CleanupRuntime>();
+  const [requesting, setRequesting] = useState(false);
   useEffect(() => {
     const demo = createCleanupDemo();
     setRuntime(demo);
     return demo.close;
   }, []);
-  useMicrophoneTranscriberCallbacks(microphone, {
-    onUtterance: runtime?.ingestSegment,
-    onProvisionalUtterance: runtime?.updateProvisional,
-    onFlush: runtime?.flush,
-  });
   if (!runtime) return <p role="status">Preparing dictation…</p>;
   return (
     <DemoPageWrapper
@@ -36,22 +33,89 @@ const App = ({ connect }: { connect?: CleanupConnect }) => {
       <CleanupDemo
         runtime={runtime}
         connect={connect}
-        listening={microphone.listening}
-        captureBusy={microphone.busy}
+        listening={microphone.enabled}
+        captureBusy={requesting}
         showIntroduction={false}
         controls={
           <StandaloneCapture>
-            <AudioCaptureControls
-              input={microphone.state}
-              active={microphone.listening}
-              busy={microphone.busy}
-              level={level}
-              onToggle={() => void microphone.toggle()}
+            <DictationControls
+              runtime={runtime}
+              microphone={microphone}
+              requesting={requesting}
+              onRequesting={setRequesting}
             />
           </StandaloneCapture>
         }
       />
     </DemoPageWrapper>
+  );
+};
+
+const DictationControls = ({
+  runtime,
+  microphone,
+  requesting,
+  onRequesting,
+}: {
+  runtime: CleanupRuntime;
+  microphone: ReturnType<typeof useMicrophone>;
+  requesting: boolean;
+  onRequesting: (requesting: boolean) => void;
+}) => {
+  const level = useMicrophoneLevel(microphone);
+  const transcriber = useTranscriber({
+    adapter: moonshine({ arch: 'small' }),
+    input: microphone,
+    sampleRate: microphone.sampleRate,
+  });
+  const [error, setError] = useState('');
+  const sourceId = useRef<string>(undefined);
+  const listeners = useMemo(
+    () => ({
+      provisionalSegment: ({ text }: MoonshineEvents['provisionalSegment']) => {
+        if (sourceId.current) runtime.updateProvisional(text);
+      },
+      segment: (segment: MoonshineEvents['segment']) => {
+        if (sourceId.current)
+          runtime.ingestSegment({
+            ...segment,
+            sourceId: sourceId.current,
+            id: crypto.randomUUID(),
+          });
+      },
+      error: ({ error }: MoonshineEvents['error']) => setError(error.message),
+    }),
+    [runtime]
+  );
+  useTranscriberListeners(transcriber, listeners);
+  const start = async () => {
+    setError('');
+    onRequesting(true);
+    try {
+      await microphone.enable();
+      sourceId.current = crypto.randomUUID();
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : 'Could not open the microphone.');
+    } finally {
+      onRequesting(false);
+    }
+  };
+  return (
+    <>
+      <AudioCaptureControls
+        state={transcriber.state}
+        active={microphone.enabled}
+        requesting={requesting}
+        level={level}
+        onEnable={start}
+        onDisable={() => {
+          sourceId.current = undefined;
+          microphone.disable();
+          runtime.flush();
+        }}
+      />
+      {error && <span role="alert">{error}</span>}
+    </>
   );
 };
 

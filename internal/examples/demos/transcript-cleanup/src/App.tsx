@@ -11,7 +11,7 @@ import { createCleanupDemo, type CleanupRuntime } from './createCleanupDemo';
 import { CleanupDemo } from './CleanupDemo';
 import { CleanupError, type CleanupConnect } from './cleanupModel';
 import { AudioCaptureControls } from './ui/AudioCaptureControls';
-import { DemoPageWrapper, StandaloneCapture } from './ui/DemoPageWrapper';
+import { DemoPageWrapper } from './ui/DemoPageWrapper';
 import './standalone.css';
 
 /** Standalone owns its capture; gallery attaches the same demo to shared input instead. */
@@ -38,7 +38,7 @@ const App = ({ connect }: { connect?: CleanupConnect }) => {
         captureBusy={requesting}
         showIntroduction={false}
         controls={
-          <StandaloneCapture>
+          <div className="standalone-capture">
             {prepare ? (
               <DictationControls
                 runtime={runtime}
@@ -55,7 +55,7 @@ const App = ({ connect }: { connect?: CleanupConnect }) => {
                 Prepare dictation
               </button>
             )}
-          </StandaloneCapture>
+          </div>
         }
       />
     </DemoPageWrapper>
@@ -76,7 +76,7 @@ const DictationControls = ({
   const level = useMicrophoneLevel(microphone);
   const transcriber = useTranscriber({
     adapter: moonshine({ arch: 'small' }),
-    input: microphone.stream,
+    input: microphone,
     sampleRate: microphone.sampleRate,
   });
   const [error, setError] = useState('');
@@ -113,27 +113,18 @@ const DictationControls = ({
   };
   return (
     <>
-      {transcriber.state.status !== 'active' ? (
-        <span role="status">
-          {transcriber.state.status === 'loading'
-            ? `Loading speech model · ${Math.round(transcriber.state.progress * 100)}%`
-            : 'Preparing speech recognition…'}
-        </span>
-      ) : requesting ? (
-        <span role="status">Allow microphone access to start dictation.</span>
-      ) : (
-        <AudioCaptureControls
-          state={microphone.enabled ? 'active' : 'inactive'}
-          active={microphone.enabled}
-          level={level}
-          onEnable={start}
-          onDisable={() => {
-            sourceId.current = undefined;
-            microphone.disable();
-            runtime.flush();
-          }}
-        />
-      )}
+      <AudioCaptureControls
+        state={transcriber.state}
+        requesting={requesting}
+        active={microphone.enabled}
+        level={level}
+        onEnable={start}
+        onDisable={() => {
+          sourceId.current = undefined;
+          microphone.disable();
+          runtime.flush();
+        }}
+      />
       {error && <span role="alert">{error}</span>}
     </>
   );

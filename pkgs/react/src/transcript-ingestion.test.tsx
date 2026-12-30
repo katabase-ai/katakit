@@ -1,13 +1,10 @@
 import { act, cleanup, render } from '@testing-library/react';
 import { makeKatakit } from '@katakit/core';
 import { makeTranscriptIngestionPlugin } from '@katakit/transcript-ingestion';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, expect, test } from 'vitest';
 import { TranscriptTurnsFromIngestion } from './transcript-ingestion';
 
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-});
+afterEach(cleanup);
 
 const rows = (container: HTMLElement) => [
   ...container
@@ -16,7 +13,6 @@ const rows = (container: HTMLElement) => [
 ];
 
 test('the optional adapter follows ingestion projections, revisions, replay, and runtime replacement', () => {
-  vi.useFakeTimers();
   const plugin = makeTranscriptIngestionPlugin();
   const runtime = makeKatakit({ plugins: [plugin.configure({})] }).start();
   const methods = runtime.getMethods(plugin);
@@ -39,7 +35,7 @@ test('the optional adapter follows ingestion projections, revisions, replay, and
   );
   expect(rows(view.container)[0]?.getAttribute('data-state')).toBe('current');
   expect(rows(view.container)[0]?.textContent).not.toContain('00:00');
-  act(() => vi.advanceTimersByTime(1400));
+  act(() => methods.completeTurn());
   expect(rows(view.container)[0]?.getAttribute('data-state')).toBe('completed');
   expect(rows(view.container)[0]?.textContent).not.toContain('0.0s');
 

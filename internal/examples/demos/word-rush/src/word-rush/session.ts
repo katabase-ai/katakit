@@ -89,6 +89,7 @@ export const createWordRushSession = () => {
         startMs: segment.startMs ?? -1,
         endMs: segment.endMs ?? -1,
       }),
+    completeTurn: () => round.value?.completeTurn(),
     updateProvisional: (text: string) =>
       round.value?.game.updateProvisional({ text, speaker: 'microphone' }),
     flush: () => round.value?.game.sealInput(),

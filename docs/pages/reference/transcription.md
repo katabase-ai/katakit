@@ -5,42 +5,53 @@ featureMaturity:
 
 # @katakit/transcription
 
-Capture and recognition are separate. A browser microphone supplies mono `Float32Array` samples at its `AudioContext` sample rate. An application can also supply PCM from another source.
+`@katakit/transcription` recognizes speech from mono `Float32Array` PCM
+samples and detects faces, hand gestures, and body poses in camera frames.
+Your application owns the input source and decides how to use or record the results.
 
-## Browser capture
+Connect [`createCameraStream`](transcription/create-camera-stream.md) to
+[`gestureRecognizer`](transcription/gesture-recognizer.md),
+[`faceDetector`](transcription/face-detector.md), or
+[`poseLandmarker`](transcription/pose-landmarker.md). To run multiple models
+on one camera, call `camera.getStream()` once per session. Each worker loads
+its own model and processes frames at its own pace.
 
-```ts
-import { createMicrophoneStream } from '@katakit/transcription/browser';
+## Speech recognition
 
-const microphone = await createMicrophoneStream(); // Call from a user action.
-const { stream, sampleRate } = microphone;
-// Hand stream and sampleRate to a consumer. To end capture:
-await microphone.stop();
-```
+The browser [`createMicrophoneStream`](transcription/create-microphone-stream.md)
+and React [`useMicrophone`](transcription/use-microphone.md) provide a source;
+applications can supply their own PCM instead. A
+[`TranscriberAdapter`](transcription/transcriber-adapter.md) creates a
+recognizer session. Wait for its `start(signal)` promise before submitting
+audio. The root entry point exports shared adapter types without importing a
+provider, browser runtime, or React.
 
-Stopping closes the stream after any queued samples. Cancelling its reader also releases the microphone. `getLevel()` samples the current RMS level independently of the PCM reader.
+Choose [`moonshine`](transcription/moonshine.md) for English streaming
+recognition with a `tiny`, `small`, or `medium` model, or
+[`vosk`](transcription/vosk.md) for US English recognition with word-timed
+final results. Both models run locally after their first-use downloads;
+their hosting requirements differ.
 
-## Moonshine
+In React, [`useTranscriber`](transcription/use-transcriber.md) starts a
+recognizer on mount, reports readiness separately from microphone capture,
+and reads an available input stream.
+[`useTranscriberListeners`](transcription/use-transcriber-listeners.md)
+connects the results to the component that consumes them.
 
-```ts
-import { moonshine } from '@katakit/transcription/adapters/moonshine';
+<a id="events-and-failures"></a>Recognizer notifications are transient,
+**not** Katakit's recorded events. Providers publish errors through their
+session emitters; see [`TranscriberAdapter`](transcription/transcriber-adapter.md)
+for the shared contract and provider pages for their events.
+For replayable segments and conversation turns, the application can forward
+results to [@katakit/transcript-ingestion](plugins/transcript-ingestion.md).
+The application owns that connection and the receiving runtime.
 
-const adapter = moonshine({ arch: 'small' });
-```
-
-The architecture names select streaming models. Moonshine 0.1.6's English catalog provides `tiny`, `small`, and `medium`. The SDK defines Base Streaming (`base`), but its English catalog has no model for that architecture.
-
-Subscribe to `adapter.emitter` for `loading` (`loaded`, `total`), `provisionalSegment` (`text`), `segment` (`text`, `startMs`, `endMs`), and `error` (`error`). Final segment times are milliseconds.
-
-`await adapter.start()` starts the worker and requests model loading. It does not confirm that the model is ready. `addAudioChunk(samples, sampleRate)` submits PCM, and `adapter.stop()` asks the worker to stop. There is no acknowledgement that unfinished speech has been finalized. The root entry point exposes the shared adapter types without importing a provider or React.
-
-The browser must support microphone access and AudioWorklet for capture. Serve over HTTPS or localhost. Moonshine imports its WASM SDK from jsDelivr; model weights also download on first use. Its threaded runtime requires cross-origin isolation: configure `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` on the host. Content security policies must allow the inline worker, worklet, SDK, WASM execution, and model downloads.
-
-## React ownership
-
-`useMicrophone()` owns capture from `enable()` until `disable()` or unmount. `useMicrophoneLevel(microphone)` polls the active microphone for display. Pass an available stream to `useTranscriber({ adapter, input, sampleRate })` to feed recognition. It returns `{ state, emitter }`; `useTranscriberListeners()` subscribes to recognition events. Ending capture stops supplying PCM. The recognizer can stay loaded until replacement or unmount.
-
-This manages capture resources. Use [Katakit's observable hooks](react/README.md#react-integration-hooks) separately for subscriptions to runtime observables. The [React starter](../starters/react-web.md) shows a complete application.
-
-See the [package guide](https://github.com/katabase-ai/katakit/blob/main/pkgs/transcription/README.md)
-for the adapter API and browser hosting requirements.
+Start with <a id="browser-capture"></a>[`createMicrophoneStream`](transcription/create-microphone-stream.md)
+or [`useMicrophone`](transcription/use-microphone.md), then
+<a id="react-ownership"></a>[`useTranscriber`](transcription/use-transcriber.md)
+and [`useTranscriberListeners`](transcription/use-transcriber-listeners.md).
+See [`TranscriberAdapter`](transcription/transcriber-adapter.md) for direct
+integration, <a id="moonshine"></a>[`moonshine`](transcription/moonshine.md)
+and <a id="vosk"></a>[`vosk`](transcription/vosk.md) for provider setup.
+The package [README](https://github.com/katabase-ai/katakit/blob/main/pkgs/transcription/README.md)
+lists public entry points.

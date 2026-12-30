@@ -1,5 +1,16 @@
 import mitt from 'mitt';
-import { TranscriberAdapter } from '../adapter';
+import {
+  GenericErrorEvent,
+  LoadingEvent,
+  ProvisionalSegmentEvent,
+  SegmentEvent,
+  TranscriberAdapter,
+  TurnEndEvent,
+} from '../adapter';
+import { createTurnEndTimer, resolveTurnSilenceMs } from '../endpointing';
+import { wrap } from 'comlink';
+import { type MoonshineWorkerApi } from './moonshine.worker';
+import { getAbortSignalPromise } from '../AbortSignal';
 
 type InternalModelArch = 2 | 4 | 5;
 
@@ -9,85 +20,88 @@ const modelArchMap = {
   tiny: 2,
   small: 4,
   medium: 5,
-};
+} satisfies Record<MoonshineModelArch, InternalModelArch>;
 
-export type ReqMessage =
-  | {
-      type: 'load';
-      arch: InternalModelArch;
-    }
-  | {
-      type: 'addAudioChunk';
-      chunk: Float32Array;
-      sampleRate: number;
-    }
-  | {
-      type: 'stop';
-    };
+type WorkerEvents = LoadingEvent & ProvisionalSegmentEvent & SegmentEvent & GenericErrorEvent;
 
-export type ResMessage =
-  | {
-      type: 'loading';
-      loaded: number;
-      total: number;
-    }
-  | {
-      type: 'provisionalSegment';
-      text: string;
-    }
-  | {
-      type: 'segment';
-      text: string;
-      startMs: number;
-      endMs: number;
-    }
-  | {
-      type: 'error';
-      error: Error;
-    };
+/** Worker recognition events plus turn boundaries detected by the session. */
+export type MoonshineEvents = WorkerEvents & TurnEndEvent;
 
-export type MoonshineEvents = {
-  [M in ResMessage as M['type']]: Omit<M, 'type'>;
-};
+export type MoonshineWorkerMessage = {
+  [K in keyof WorkerEvents]: { type: K; workerMessage: true } & WorkerEvents[K];
+}[keyof WorkerEvents];
 
+/** Stream PCM to Moonshine and emit `turnEnd` after silence between final lines. */
 export const moonshine = ({
   arch,
+  turnSilenceMs,
 }: {
   arch: MoonshineModelArch;
+  /** Milliseconds without another final segment before `turnEnd` (default 1400). */
+  turnSilenceMs?: number;
 }): TranscriberAdapter<MoonshineEvents> => {
+  const silenceMs = resolveTurnSilenceMs(turnSilenceMs);
+  const key = JSON.stringify({ arch, turnSilenceMs: silenceMs });
+
   const modelArch = modelArchMap[arch];
 
-  const emitter = mitt<MoonshineEvents>();
+  const create = () => {
+    const emitter = mitt<MoonshineEvents>();
 
-  let worker: Worker;
+    const start = async (abortSignal: AbortSignal) => {
+      const abortedPromise = getAbortSignalPromise(abortSignal);
 
-  const start = async () => {
-    const { default: MoonshineWorker } = await import('./moonshine.worker?worker&inline');
+      abortSignal.throwIfAborted();
 
-    worker = new MoonshineWorker();
+      const { default: MoonshineWorker } = await import('./moonshine.worker?worker&inline');
 
-    worker.onmessage = ({ data }: MessageEvent<ResMessage>) => {
-      const { type: _type, ...payload } = data;
-      emitter.emit(data.type, payload);
+      abortSignal.throwIfAborted();
+
+      const worker = new MoonshineWorker();
+      const turnTimer = createTurnEndTimer(silenceMs, () => emitter.emit('turnEnd'));
+      const dispose = () => {
+        turnTimer.cancel();
+        worker.terminate();
+      };
+
+      try {
+        const onMessage = ({ data }: MessageEvent<MoonshineWorkerMessage>) => {
+          const { type: _type, workerMessage, ...payload } = data;
+          // workerMessage is false for messages sent by Comlink
+          if (!workerMessage || abortSignal.aborted) return;
+          if (data.type === 'segment') turnTimer.reset();
+          emitter.emit(data.type, payload);
+        };
+        worker.addEventListener('message', onMessage);
+
+        const remote = wrap<MoonshineWorkerApi>(worker);
+
+        const { addAudioChunk } = await Promise.race([
+          remote.load(modelArch as any),
+          abortedPromise,
+        ]);
+
+        abortSignal.throwIfAborted();
+
+        abortSignal.addEventListener('abort', dispose, { once: true });
+
+        return {
+          addAudioChunk,
+        };
+      } catch (error) {
+        dispose();
+        throw error;
+      }
     };
-    worker.postMessage({ type: 'load', arch: modelArch as any } satisfies ReqMessage);
-  };
 
-  const addAudioChunk = (chunk: Float32Array, sampleRate: number) => {
-    worker.postMessage({ type: 'addAudioChunk', chunk, sampleRate } satisfies ReqMessage);
+    return {
+      emitter,
+      start,
+    };
   };
-
-  const stop = () => {
-    worker.postMessage({ type: 'stop' } satisfies ReqMessage);
-  };
-
-  const key = JSON.stringify({ arch });
 
   return {
     key,
-    start,
-    addAudioChunk,
-    stop,
-    emitter,
+    create,
   };
 };
