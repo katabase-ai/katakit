@@ -2,7 +2,16 @@
 
 `vosk()` from `@katakit/transcription/adapters/vosk` creates a Vosk Small US
 English recognizer. It emits provisional text and word-timed final segments.
-Unlike [`moonshine`](moonshine.md), it does not report download byte progress.
+For completed lines of text, see [`moonshine`](moonshine.md).
+
+## Configuration
+
+`vosk()` uses Small US English 0.15. Optionally set `turnSilenceMs` to adjust
+the [turn deadline](transcriber-adapter.md#turn-boundaries). Keep the sample
+rate constant within a session: the first chunk sets the rate and later
+chunks with a different rate throw an error.
+
+## Direct use
 
 ```ts
 import { vosk } from '@katakit/transcription/adapters/vosk';
@@ -26,18 +35,42 @@ async function transcribe(chunks: Iterable<Float32Array>, sampleRate: number) {
 }
 ```
 
-`VoskEvents` includes `provisionalSegment`, `segment`, `turnEnd`, and `error`.
-Words in one result share a [turn deadline](transcriber-adapter.md#turn-boundaries). A final
-`segment` carries one word's `text`, `startMs`, and `endMs` on the input audio
-clock. Keep the sample rate constant within a session; a mismatch is rejected.
-Await `start` for readiness and handle rejected calls as well as `error`
-events. In React, pass `adapter: vosk()` to
-[`useTranscriber`](use-transcriber.md); unmounting aborts the session.
+## Recognition events
 
-The adapter uses `vosk-browser`; first use downloads the Vosk Small US English
-0.15 model (about 41 MB) from `ccoreilly.github.io`. The SDK uses IndexedDB for model
-storage and runs WASM locally in its own Blob worker. Allow the model host,
-`blob:` workers, and WASM execution in the site's content security policy.
-Unlike Moonshine, Vosk does not require cross-origin isolation. First use is
-not offline; consult the [package guide](https://github.com/katabase-ai/katakit/blob/main/pkgs/transcription/README.md)
-for runtime and hosting requirements.
+`VoskEvents` describes the session's notifications. Vosk reports no download
+byte counts. Await `start()` for readiness.
+
+- `provisionalSegment`: replace the current draft with `text`. The adapter
+  skips consecutive identical drafts within a result.
+- `segment`: when Vosk finalizes a result, the adapter emits one event per
+  word in order. Each carries `text`, `startMs`, and `endMs`. Several events
+  can arrive together even though the words have different timestamps in
+  the input audio.
+- `turnEnd`: the turn deadline elapsed without another final result. All
+  words in one result share a deadline.
+- `error`: `error` is the recognition error. Also handle startup failures
+  and errors thrown when submitting audio.
+
+## Downloads and caching
+
+The `vosk-browser` SDK downloads the [model archive](https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-en-us-0.15.tar.gz)
+(41.2 MB) on first use and stores the model in IndexedDB. Recognition runs
+locally. First use requires network access.
+
+## Browser and hosting requirements
+
+The SDK runs WASM in its own Blob worker. Allow `ccoreilly.github.io`,
+`blob:` workers, and WASM execution in your content security policy.
+Vosk does not require cross-origin isolation. Browser microphone capture
+still requires a secure context, permission, and AudioWorklet support.
+
+## Limits and related APIs
+
+Submitting a chunk does not wait for a final result. Aborting can discard
+unfinished speech. The adapter exposes neither vocabulary constraints nor
+word confidence scores.
+
+In React, pass `adapter: vosk()` to [`useTranscriber`](use-transcriber.md).
+The [community browser SDK](https://github.com/ccoreilly/vosk-browser) and
+[Small US English 0.15 model](https://alphacephei.com/vosk/models) both use
+the Apache 2.0 license.

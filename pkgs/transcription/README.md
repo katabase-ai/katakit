@@ -24,3 +24,4 @@ Moonshine and Vosk emit `turnEnd` after 1400 ms without another final `segment`.
 `useTranscriber` starts recognition setup on mount. Pass the object returned by `useMicrophone()` as `input` and `microphone.sampleRate` as `sampleRate`. The hook returns `{ emitter, state }`. Use `state.status === 'active'` for recognizer readiness, `microphone.enabled` for capture, and `useTranscriberListeners` for transcript events.
 
 See the [transcription reference](../../docs/pages/reference/transcription.md) for the browser requirements, lifecycle, and events.
+To add a speech recognizer, see the [transcription adapter guide](../../docs/pages/contributing/development/transcription-adapters.md).

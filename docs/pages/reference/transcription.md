@@ -29,11 +29,21 @@ provider, browser runtime, or React.
 Use [`processAudio`](transcription/process-audio.md) or `useProcessedAudio` to
 send noise-suppressed audio to recognition while retaining the original capture.
 
-Choose [`moonshine`](transcription/moonshine.md) for English streaming
-recognition with a `tiny`, `small`, or `medium` model, or
-[`vosk`](transcription/vosk.md) for US English recognition with word-timed
-final results. Both models run locally after their first-use downloads;
-their hosting requirements differ.
+### Choose a speech adapter
+
+Both adapters stream audio locally, emit provisional text, and work without
+credentials. Choose Moonshine for completed lines of text or Vosk for individual
+word timings. If you can't set cross-origin isolation headers, use Vosk.
+
+| Capability                                     | [`moonshine`](transcription/moonshine.md) | [`vosk`](transcription/vosk.md) |
+| ---------------------------------------------- | ----------------------------------------- | ------------------------------- |
+| Language                                       | English                                   | US English                      |
+| Model download on first use, excluding runtime | 51–305 MB, depending on model             | 41 MB                           |
+| Download progress                              | Byte counts when available                | None                            |
+| Final `segment` and its timestamps             | One line                                  | One word                        |
+| Cross-origin isolation                         | Required                                  | Not required                    |
+
+### Connect a session
 
 In React, [`useTranscriber`](transcription/use-transcriber.md) starts a
 recognizer on mount, reports readiness separately from microphone capture,

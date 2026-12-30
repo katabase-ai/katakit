@@ -10,11 +10,18 @@ returns `{ state, emitter }`: `state` is `idle`, `{ status: 'loading', progress 
 does not mean the model is ready. Providers without progress events can stay
 `idle` until startup completes.
 
+## Switching models and audio sources
+
+Changing `adapter.key` aborts the old session and starts a new one. For example,
+switching Moonshine from `small` to `tiny` or switching to Vosk replaces the
+recognizer. Recreating `moonshine({ arch: 'small' })` on each render keeps the
+same key and session. Unmounting aborts the session. Either kind of cancellation
+can discard unfinished speech.
+
 When `input.getStream` is available and the session is active, the hook takes
-its own stream reader and submits chunks with `sampleRate`. Replacing or
-removing the input cancels that reader, but does not stop shared microphone
-capture or the adapter. Unmounting or changing `adapter.key` aborts the old
-session; a new key starts its replacement.
+its own reader. Supply `sampleRate` with the input. Changing `getStream` or
+`sampleRate` cancels the reader, not the recognizer or shared microphone.
+Vosk requires the same sample rate throughout a session.
 If the input stream fails or the recognizer rejects a chunk, the hook reports
 `error`. Supplying a new input subscription lets a ready recognizer resume.
 
@@ -39,8 +46,16 @@ function Recorder() {
 }
 ```
 
-The transcriber remains mounted while the microphone is off and does not
-request capture permission. [`useMicrophone`](use-microphone.md) owns capture;
+Stopping the microphone here stops input without requesting a final result.
+The recognizer can remain `active` while the microphone is off. Check
+[`useMicrophone`](use-microphone.md) for capture and permission state.
+
+## Handling failures
+
+The hook sets `state.status` to `error` if `session.start()` fails for a
+reason other than cancellation. Provider `error` events are separate:
 [`useTranscriberListeners`](use-transcriber-listeners.md) lets a consumer
-subscribe to the returned emitter. For direct adapter use outside React, see
+subscribe to the returned emitter. The hook does not turn a rejected
+`addAudioChunk` call into an `error` state. To handle each submission
+directly, see
 [`TranscriberAdapter`](transcriber-adapter.md#direct-adapter-use-and-limits).

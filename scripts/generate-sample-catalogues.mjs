@@ -8,7 +8,7 @@ const repository = fileURLToPath(new URL('../', import.meta.url));
 
 export const generateSampleCatalogues = (root = repository, check = false) => {
   const source = readFileSync(resolve(root, 'resources/samples/catalog.json'), 'utf8');
-  const catalog = buildSampleCatalog(JSON.parse(source), root);
+  const catalog = buildSampleCatalog(JSON.parse(source));
   const outputs = [
     ['gallery/shared/resources/catalog.generated.json', `${JSON.stringify(catalog, null, 2)}\n`],
     ...Object.entries(renderSamplePages(catalog)).map(([filename, content]) => [
