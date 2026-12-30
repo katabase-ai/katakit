@@ -168,7 +168,9 @@ export const GalleryPrivacyBadge = ({
               <li>
                 <Shield aria-hidden="true" />
                 <span>
-                  {!cloud ? (
+                  {dataHandling.transcribedText === 'none' ? (
+                    'No transcript is created'
+                  ) : !cloud ? (
                     <>
                       Transcribed text stays
                       <br />

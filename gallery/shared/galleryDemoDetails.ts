@@ -1,24 +1,28 @@
 /**
- * Requirements for the current microphone/text demos, not connection readiness or active capture.
+ * Requirements for gallery demos, independent of connection readiness or active capture.
  * Remote inference explicitly declares text processing; it never implies sending microphone audio.
  */
 export type GalleryRequiredCapabilities = {
-  readonly microphone: true;
-  readonly localTranscription: { readonly audio: 'device' };
+  /** Omit when a sample, clip or shared tab can replace microphone capture. */
+  readonly microphone?: true;
+  readonly localAudioProcessing?: { readonly audio: 'device' };
+  readonly localTranscription?: { readonly audio: 'device' };
   readonly remoteModel?: { readonly transcribedText: 'cloud' };
 };
 
 /** Presentation derived from requirements, never independently declared by a demo. */
 export type GalleryDataHandling = {
   readonly audio: 'device';
-  readonly transcribedText: 'device' | 'cloud';
+  readonly transcribedText: 'device' | 'cloud' | 'none';
 };
 
 export const galleryDataHandling = (
   requirements: GalleryRequiredCapabilities
 ): GalleryDataHandling => ({
-  audio: requirements.localTranscription.audio,
-  transcribedText: requirements.remoteModel?.transcribedText ?? 'device',
+  audio: 'device',
+  transcribedText:
+    requirements.remoteModel?.transcribedText ??
+    (requirements.localTranscription ? 'device' : 'none'),
 });
 
 /** Tests a declared requirement without downloading, connecting, or probing a provider. */
@@ -38,7 +42,7 @@ export type GalleryDemoMetadata = {
   readonly section: GalleryDemoSection;
   readonly description: string;
   readonly requiredCapabilities: GalleryRequiredCapabilities;
-  readonly tags: readonly ('game' | 'transcription' | 'productivity')[];
+  readonly tags: readonly ('game' | 'transcription' | 'productivity' | 'audio')[];
   /** Directory name for a local copy; only demos with their own example directory have one. */
   readonly copyDirectory?: string;
   readonly load: () => Promise<{ default: import('react').ComponentType }>;
@@ -55,7 +59,7 @@ export const transcriptionDemoDetails = {
   title: 'Transcription',
   section: 'Basics',
   description: 'Transcribe your microphone, a shared tab, or a local clip on this device.',
-  requiredCapabilities: { microphone: true, localTranscription: { audio: 'device' } },
+  requiredCapabilities: { localTranscription: { audio: 'device' } },
   tags: ['transcription'],
   load: async () => ({
     default: (await import('./TranscriptionGalleryDemo')).TranscriptionGalleryDemo,
@@ -69,7 +73,7 @@ export const sideBySideDemoDetails = {
   section: 'Basics',
   description:
     'Say a sentence once. Compare how two models transcribe the same audio, from the first draft to the finished turn.',
-  requiredCapabilities: { microphone: true, localTranscription: { audio: 'device' } },
+  requiredCapabilities: { localTranscription: { audio: 'device' } },
   tags: ['transcription'],
   load: async () => ({
     default: (await import('./SideBySideGalleryDemo')).SideBySideGalleryDemo,
@@ -94,7 +98,6 @@ export const notesDemoDetails = {
   section: 'Meetings',
   description: 'Talk through a plan. Notes take shape as you finish each thought.',
   requiredCapabilities: {
-    microphone: true,
     localTranscription: { audio: 'device' },
     remoteModel: { transcribedText: 'cloud' },
   },
@@ -136,7 +139,6 @@ export const listExtractionDemoDetails = {
   section: 'Meetings',
   description: 'Tell it what to keep. Speak freely and collect selective lists.',
   requiredCapabilities: {
-    microphone: true,
     localTranscription: { audio: 'device' },
     remoteModel: { transcribedText: 'cloud' },
   },
@@ -154,7 +156,6 @@ export const topicDetectionDemoDetails = {
   description:
     'Combine microphones, clips, and shared tabs in one transcript. Confirm or edit the topic as the conversation develops.',
   requiredCapabilities: {
-    microphone: true,
     localTranscription: { audio: 'device' },
     remoteModel: { transcribedText: 'cloud' },
   },

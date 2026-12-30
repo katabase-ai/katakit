@@ -2,16 +2,25 @@ import type { GalleryEvent } from './galleryEvents';
 import type { GalleryMedia } from './galleryMedia';
 import type { CaptureOptions, CaptureState, TranscriptionModelId } from './galleryCapture';
 
-/** Each attachment owns its conversation/runtime; the gallery owns capture and recognition. */
-export type GalleryInputSink = {
+/** Every visit closes before the next one starts. A visit that captures its
+ * own audio also releases it when the host hides the tab. */
+export type GalleryVisit = {
+  close: () => void | Promise<void>;
+  stopCapture?: () => void;
+};
+
+/** Visits that consume transcripts delegate capture and recognition to the gallery. */
+export type GalleryInputSink = GalleryVisit & {
   ingestSegment: CaptureOptions['onFinal'];
   updateProvisional: CaptureOptions['onProvisional'];
   completeTurn?: () => void;
   flush?: () => void;
-  close: () => void | Promise<void>;
   /** Optional second transcript for the same recording. The visit closes both logs. */
   comparison?: Pick<GalleryInputSink, 'ingestSegment' | 'updateProvisional' | 'completeTurn'>;
 };
+
+const consumesSpeech = (visit: GalleryVisit): visit is GalleryInputSink =>
+  'ingestSegment' in visit && 'updateProvisional' in visit;
 
 export type ComparisonInput = {
   model: TranscriptionModelId;
@@ -88,7 +97,7 @@ export const createGallerySpeech = ({
     media = undefined;
     return previous?.stop();
   };
-  let active: { sink: GalleryInputSink; cancelled: boolean } | undefined;
+  let active: { visit: GalleryVisit; sink?: GalleryInputSink; cancelled: boolean } | undefined;
   let capture: { sink: GalleryInputSink; sourceId: string } | undefined;
   // A boundary may arrive after pause. Keep it with the visit that received the final.
   let pendingTurn: GalleryInputSink | undefined;
@@ -227,7 +236,7 @@ export const createGallerySpeech = ({
   };
   const forVisit = () => {
     const current = getHelper();
-    if (active?.sink.comparison && snapshot.comparisonModel) {
+    if (active?.sink?.comparison && snapshot.comparisonModel) {
       if (!current.setComparison) throw new Error('This host cannot run two speech models.');
       current.setComparison({
         model: snapshot.comparisonModel,
@@ -248,7 +257,7 @@ export const createGallerySpeech = ({
     helper = undefined;
     if (!active?.cancelled) {
       completeTurn();
-      active?.sink.comparison?.completeTurn?.();
+      active?.sink?.comparison?.completeTurn?.();
     }
     reportPhase({ phase: 'idle' }, true);
     pendingDisposal = (async () => {
@@ -298,12 +307,12 @@ export const createGallerySpeech = ({
       await finish();
     } finally {
       pendingTurn = undefined;
-      if (outgoing?.sink.comparison) helper?.setComparison?.(undefined);
-      await outgoing?.sink.close();
+      if (outgoing?.sink?.comparison) helper?.setComparison?.(undefined);
+      await outgoing?.visit.close();
       active = undefined;
       update({ attached: false, comparisonModel: undefined });
       // Model A is an experiment scoped to the comparison visit.
-      if (!disposed && outgoing?.sink.comparison && snapshot.model !== defaultModel)
+      if (!disposed && outgoing?.sink?.comparison && snapshot.model !== defaultModel)
         await replaceModel(defaultModel);
     }
   };
@@ -316,44 +325,46 @@ export const createGallerySpeech = ({
         listeners = listeners.filter(current => current !== listener);
       };
     },
-    attach: <T extends GalleryInputSink>(create: () => T) => {
-      const lease = { cancelled: false, sink: undefined as T | undefined };
+    attach: <T extends GalleryVisit>(create: () => T) => {
+      const lease = { cancelled: false, visit: undefined as T | undefined };
       const ready = enqueue(async () => {
         await leave();
         if (disposed || lease.cancelled || snapshot.blocked) return undefined;
-        const sink = create();
-        lease.sink = sink;
-        active = { sink, cancelled: false };
+        const visit = create();
+        lease.visit = visit;
+        const sink = consumesSpeech(visit) ? visit : undefined;
+        active = { visit, sink, cancelled: false };
         update({
           attached: true,
-          comparisonModel: sink.comparison
+          comparisonModel: sink?.comparison
             ? snapshot.model === 'vosk'
               ? 'moonshine-small'
               : 'vosk'
             : undefined,
         });
-        return sink;
+        return visit;
       });
       return {
         ready,
         release: () => {
           lease.cancelled = true;
-          if (lease.sink && active?.sink === lease.sink) {
+          if (lease.visit && active?.visit === lease.visit) {
             active.cancelled = true;
             update({ attached: false });
             wantsRecording = false;
             cancelLoading();
           }
           return enqueue(async () => {
-            if (lease.sink && active?.sink === lease.sink) await leave();
+            if (lease.visit && active?.visit === lease.visit) await leave();
           });
         },
       };
     },
-    load: (visit?: GalleryInputSink) =>
+    load: (visit?: GalleryVisit) =>
       enqueue(async () => {
         if (disposed || snapshot.blocked) return;
-        if (visit && (active?.sink !== visit || active.cancelled)) return;
+        if (active && !active.sink) return;
+        if (visit && (active?.visit !== visit || active.cancelled)) return;
         update({ error: undefined });
         const current = forVisit();
         try {
@@ -363,6 +374,9 @@ export const createGallerySpeech = ({
         }
       }),
     start: (source?: GalleryMedia) => {
+      const requested = active;
+      const sink = requested?.sink;
+      if (!sink) return source?.stop() ?? Promise.resolve();
       if (source) {
         if (
           !active ||
@@ -385,7 +399,6 @@ export const createGallerySpeech = ({
         };
       }
       wantsRecording = true;
-      const requested = active;
       return enqueue(async () => {
         if (
           disposed ||
@@ -420,7 +433,7 @@ export const createGallerySpeech = ({
         }
         try {
           const current = forVisit();
-          capture = { sink: requested.sink, sourceId: crypto.randomUUID() };
+          capture = { sink, sourceId: crypto.randomUUID() };
           update({ starting: true });
           await current.start({ sourceId: capture.sourceId, ...(source && { media: source }) });
         } catch (error) {
@@ -435,6 +448,7 @@ export const createGallerySpeech = ({
       });
     },
     stop: (reason?: 'tabHidden') => {
+      active?.visit.stopCapture?.();
       // The first stop wins even while the transcriber is still draining a manual pause.
       if (
         reason === 'tabHidden' &&
@@ -460,12 +474,12 @@ export const createGallerySpeech = ({
           snapshot.blocked ||
           model === snapshot.model ||
           model === snapshot.comparisonModel ||
-          (panel === 'comparison' && !active?.sink.comparison) ||
+          (panel === 'comparison' && !active?.sink?.comparison) ||
           ['running', 'starting', 'stopping'].includes(snapshot.input.phase)
         )
           return;
         await finish();
-        active?.sink.comparison?.completeTurn?.();
+        active?.sink?.comparison?.completeTurn?.();
         if (panel === 'comparison') {
           helper?.setComparison?.(undefined);
           update({
@@ -477,7 +491,7 @@ export const createGallerySpeech = ({
         }
         completeTurn();
         await replaceModel(model);
-        if (!active?.sink.comparison) {
+        if (!active?.sink?.comparison) {
           defaultModel = model;
           onDefaultModelChange?.(model);
         }
