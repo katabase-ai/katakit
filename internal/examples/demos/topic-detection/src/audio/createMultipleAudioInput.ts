@@ -196,6 +196,9 @@ export const createMultipleAudioInput = (runtime: Runtime, createInput = createA
       (async () => {
         try {
           await tab.ready;
+          // Once registered, stopAll must stop this reusable tile, not dispose it
+          // as an abandoned chooser while its recognizer is still starting.
+          pending.delete(record.input);
           if (epoch === startedIn && register(record)) {
             tab.use();
             record.shared = true;

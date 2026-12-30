@@ -11,6 +11,7 @@ const fixture = (runtimeOverride?: ReturnType<typeof createTopicDemo>) => {
   const ingestSegment = vi.fn();
   const flush = vi.fn();
   const completeTurnForSource = vi.fn();
+  let startup: Promise<void> | undefined;
   const helpers: {
     options: MicrophoneOptions;
     id?: string;
@@ -25,6 +26,7 @@ const fixture = (runtimeOverride?: ReturnType<typeof createTopicDemo>) => {
       load: vi.fn(async () => {}),
       start: vi.fn(async (input?: { sourceId?: string }) => {
         helper.id = input?.sourceId;
+        await startup;
         options.onState?.({ phase: 'running' });
       }),
       write: vi.fn(() => {
@@ -82,6 +84,9 @@ const fixture = (runtimeOverride?: ReturnType<typeof createTopicDemo>) => {
     ingestSegment,
     flush,
     events,
+    delayStartup: (value: Promise<void>) => {
+      startup = value;
+    },
     delayGrant: (value: Promise<void>) => {
       grant = value;
     },
@@ -90,6 +95,23 @@ const fixture = (runtimeOverride?: ReturnType<typeof createTopicDemo>) => {
     },
   };
 };
+
+test('switching modes after a grant during startup leaves the tab reusable', async () => {
+  const f = fixture();
+  const startup = deferred<void>();
+  f.delayStartup(startup.promise);
+  f.owner.add('tab', true);
+  await vi.waitFor(() => expect(f.helpers[0]?.id).toBeDefined());
+  const id = f.owner.state$.value.instances[0]!.id;
+  await f.owner.stopAll();
+  startup.resolve();
+  expect(f.captures[0]?.options.signal.aborted).toBe(true);
+  f.owner.start(id);
+  await vi.waitFor(() => expect(f.owner.state$.value.listening).toBe(true));
+  expect(f.captures).toHaveLength(2);
+  expect(f.owner.state$.value.instances[0]).toMatchObject({ id, shared: true });
+  await f.owner.dispose();
+});
 
 test('two clips transcribe independently; removing one drains its tail before releasing it', async () => {
   const f = fixture();
