@@ -10,6 +10,7 @@ const demos = [
   'color-clash',
   'notes',
   'list-extraction',
+  'transcript-cleanup',
   'word-rush',
 ];
 const sharedFiles = [
@@ -48,6 +49,8 @@ export const syncStandaloneUi = (root = repository, check = false) => {
     syncLink(sourceFile, `internal/examples/demos/${name}/src/ui/${targetFile}`);
   for (const name of demos) {
     for (const file of sharedFiles) {
+      // Cleanup uses only Moonshine; its local status view does not import Vosk.
+      if (name === 'transcript-cleanup' && file === 'TranscriptionModel.tsx') continue;
       // Games own their capture action; Word Rush also owns a passive indicator.
       if (['color-clash', 'word-rush'].includes(name) && file === 'AudioCaptureControls.tsx')
         continue;

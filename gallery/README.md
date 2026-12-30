@@ -38,8 +38,12 @@ pnpm -F @katakit/gallery dev
 
 Open <http://127.0.0.1:4347>. Welcome is `/`. Browse excerpts, official watch
 links and research collections at `/sample-data`. React demos are at `/demos/transcription`,
-`/demos/side-by-side-transcription`, `/demos/bingo`, `/demos/notes`, `/demos/list-extraction`, `/demos/topic-detection`, `/demos/color-clash`, and
-`/demos/word-rush`. Color Clash uses local transcription
+`/demos/side-by-side-transcription`, `/demos/transcript-cleanup`, `/demos/bingo`,
+`/demos/notes`, `/demos/list-extraction`, `/demos/topic-detection`, `/demos/color-clash`,
+and `/demos/word-rush`. Transcript cleanup uses on-device recognition and sends transcript
+text to the remote model only when **Run cleanup** is clicked. Its four prompts and Custom
+option keep the original visible beside the result; without inference, dictation remains
+available without a cleanup result. Color Clash uses local transcription
 and its Play button starts capture and a timed round; it needs no inference connection. Notes
 transcription runs locally; generating notes requires
 a host-supplied model connection. Developer mode can instead use your own OpenRouter key. Extension setup pages are outside this catalogue. Direct links and unknown-demo

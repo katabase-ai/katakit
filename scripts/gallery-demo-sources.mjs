@@ -3,6 +3,7 @@ export const galleryDemoSources = [
   'bingo',
   'transcription',
   'side-by-side-transcription',
+  'transcript-cleanup',
   'notes',
   'list-extraction',
   'topic-detection',

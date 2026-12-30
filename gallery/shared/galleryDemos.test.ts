@@ -3,6 +3,7 @@ import { createTranscriptionDemo } from '../../examples/demos/transcription/src/
 import { createNotesDemo } from '../../examples/demos/notes/src/createNotesDemo';
 import {
   transcriptionDemoDetails,
+  transcriptCleanupDemoDetails,
   sideBySideDemoDetails,
   bingoDemoDetails,
   notesDemoDetails,
@@ -13,6 +14,7 @@ import {
 } from './galleryDemoDetails';
 import {
   transcriptionGalleryDemo,
+  transcriptCleanupGalleryDemo,
   sideBySideGalleryDemo,
   bingoGalleryDemo,
   notesGalleryDemo,
@@ -37,6 +39,8 @@ test('the comparison has its own public source and catalogue entry', () => {
 test('each named loader carries its matching metadata independent of catalogue position', () => {
   for (const [entry, details] of [
     [transcriptionGalleryDemo, transcriptionDemoDetails],
+    [transcriptCleanupGalleryDemo, transcriptCleanupDemoDetails],
+    [sideBySideGalleryDemo, sideBySideDemoDetails],
     [bingoGalleryDemo, bingoDemoDetails],
     [notesGalleryDemo, notesDemoDetails],
     [colorClashGalleryDemo, colorClashDemoDetails],

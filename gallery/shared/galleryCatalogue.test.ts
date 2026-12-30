@@ -24,6 +24,9 @@ vi.mock('./ColorClashGalleryDemo', () => {
 vi.mock('./ListExtractionGalleryDemo', () => {
   throw new Error('eager list extraction import');
 });
+vi.mock('./CleanupGalleryDemo', () => {
+  throw new Error('eager cleanup import');
+});
 vi.mock('./WordRushGalleryDemo', () => {
   throw new Error('eager wordRush import');
 });
@@ -43,7 +46,13 @@ test('requirements preserve the existing privacy claims and game classification'
   const cloudIds = galleryDemoDetails
     .filter(demo => galleryDataHandling(demo.requiredCapabilities).transcribedText === 'cloud')
     .map(demo => demo.id);
-  expect(cloudIds).toEqual(['word-rush', 'notes', 'list-extraction', 'topic-detection']);
+  expect(cloudIds).toEqual([
+    'transcript-cleanup',
+    'word-rush',
+    'notes',
+    'list-extraction',
+    'topic-detection',
+  ]);
   expect(
     galleryDemoDetails
       .filter(demo => (demo.tags as readonly string[]).includes('game'))
@@ -89,6 +98,7 @@ test('a host selecting Bingo retains its lazy chunk but no unselected demo modul
     'TranscriptionGalleryDemo',
     'SideBySideGalleryDemo',
     'ListExtractionGalleryDemo',
+    'CleanupGalleryDemo',
     'TopicDetectionGalleryDemo',
     'WordRushGalleryDemo',
   ]) {

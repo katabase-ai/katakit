@@ -111,8 +111,10 @@ test.each(galleryDemos)(
     expect(screen.getByText(demo.description)).toBe(description);
     expect(document.querySelector('.gallery-demo-stage')?.getAttribute('aria-busy')).toBe('false');
     expect(screen.queryByText('Loading demo…')).toBeNull();
-    // This host has no judge connection, so Word rush cannot start a round.
-    expect(load).toHaveBeenCalledTimes(['list-extraction', 'word-rush'].includes(demo.id) ? 0 : 1);
+    // Cleanup waits for Run cleanup; extraction waits for its action; Word rush needs a judge.
+    expect(load).toHaveBeenCalledTimes(
+      ['transcript-cleanup', 'list-extraction', 'word-rush'].includes(demo.id) ? 0 : 1
+    );
     expect(start).not.toHaveBeenCalled();
     view.unmount();
   }

@@ -7,6 +7,7 @@ import {
   colorClashDemoDetails,
   notesDemoDetails,
   listExtractionDemoDetails,
+  transcriptCleanupDemoDetails,
   wordRushDemoDetails,
 } from './galleryDemoDetails';
 import { GalleryEventsContext } from './galleryEvents';
@@ -29,6 +30,9 @@ test('the source link and commands use public main and start a standalone copy',
   );
   expect(runLocallyCommand(listExtractionDemoDetails)).toContain(
     'npx degit katabase-ai/katakit/examples/demos/list-extraction list-extraction'
+  );
+  expect(runLocallyCommand(transcriptCleanupDemoDetails)).toContain(
+    'npx degit katabase-ai/katakit/examples/demos/transcript-cleanup transcript-cleanup'
   );
   expect(runLocallyPrompt(listExtractionDemoDetails)).toContain(
     'Ask me before you read, create, or edit'

@@ -2,6 +2,7 @@ import { lazy } from 'react';
 import {
   galleryDemoDetails,
   transcriptionDemoDetails,
+  transcriptCleanupDemoDetails,
   sideBySideDemoDetails,
   bingoDemoDetails,
   notesDemoDetails,
@@ -21,6 +22,9 @@ export const registerGalleryDemo = <T extends GalleryDemoMetadata>(details: T) =
 /** Named selections avoid retaining the aggregate catalogue in narrow host bundles. */
 export const transcriptionGalleryDemo =
   /* @__PURE__ */ registerGalleryDemo(transcriptionDemoDetails);
+export const transcriptCleanupGalleryDemo = /* @__PURE__ */ registerGalleryDemo(
+  transcriptCleanupDemoDetails
+);
 export const sideBySideGalleryDemo = /* @__PURE__ */ registerGalleryDemo(sideBySideDemoDetails);
 export const bingoGalleryDemo = /* @__PURE__ */ registerGalleryDemo(bingoDemoDetails);
 export const notesGalleryDemo = /* @__PURE__ */ registerGalleryDemo(notesDemoDetails);

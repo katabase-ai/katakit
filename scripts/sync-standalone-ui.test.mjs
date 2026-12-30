@@ -43,7 +43,7 @@ test('links shared files without overwriting locally edited files', () => {
     ])
       writeFileSync(join(canonical, file), `local ${file}`);
     const missing = syncStandaloneUi(root, true);
-    assert.equal(missing.length, 30);
+    assert.equal(missing.length, 33);
     assert.ok(missing.every(path => path.startsWith('internal/examples/demos/')));
     assert.ok(
       missing.includes(
@@ -61,6 +61,10 @@ test('links shared files without overwriting locally edited files', () => {
     const target = join(root, 'internal/examples/demos/bingo/src/ui/AudioCaptureControls.tsx');
     assert.ok(lstatSync(target).isSymbolicLink());
     assert.equal(readlinkSync(target), normalize('../../../../shared/AudioCaptureControls.tsx'));
+    assert.equal(
+      readlinkSync(join(root, 'internal/examples/demos/transcript-cleanup/src/standalone.css')),
+      normalize('../../../shared/standalone.css')
+    );
     assert.equal(
       readlinkSync(join(root, 'internal/examples/demos/notes/src/ui/TranscriptColumnFrame.tsx')),
       normalize('../../../../shared/TranscriptColumn.tsx')

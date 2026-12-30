@@ -53,6 +53,8 @@ const fixture = t => {
       '@katakit/demo-side-by-side-transcription',
     ],
     ['examples/demos/bingo', '@katakit/public-demo-bingo'],
+    ['internal/examples/demos/transcript-cleanup', '@katakit/demo-transcript-cleanup'],
+    ['examples/demos/transcript-cleanup', '@katakit/public-demo-transcript-cleanup'],
     [
       'examples/demos/side-by-side-transcription',
       '@katakit/public-demo-side-by-side-transcription',
@@ -74,6 +76,14 @@ const fixture = t => {
     write(`${path}/src/main.ts`, 'export const value = 1;');
   }
   write('gallery/shared/view.ts', "import '../../examples/demos/bingo/src/main';");
+  write(
+    'gallery/shared/cleanup-view.ts',
+    "import '../../examples/demos/transcript-cleanup/src/CleanupDemo';"
+  );
+  write(
+    'examples/demos/transcript-cleanup/src/CleanupDemo.tsx',
+    'export const CleanupDemo = () => null;'
+  );
   write(
     'gallery/shared/comparison.ts',
     "import '../../examples/demos/side-by-side-transcription/src/main';"
@@ -108,7 +118,10 @@ test('an editable demo using shared files must provide their dependencies', t =>
     t,
     ({ manifest, root, write }) => {
       write('internal/examples/shared/view.ts', 'export const value = 1;');
-      symlinkSync('../../../shared/view.ts', join(root, 'internal/examples/demos/bingo/src/view.ts'));
+      symlinkSync(
+        '../../../shared/view.ts',
+        join(root, 'internal/examples/demos/bingo/src/view.ts')
+      );
       manifest('internal/examples/shared', shared => {
         shared.dependencies.react = '^19.0.0';
       });
@@ -222,6 +235,16 @@ test('the gallery must reach editable demos through its development resolver', t
       ),
     /escapes its gallery directory/
   ));
+test('the gallery must not import editable cleanup sources directly', t =>
+  rejects(
+    t,
+    ({ write }) =>
+      write(
+        'gallery/shared/cleanup-view.ts',
+        "import '../../internal/examples/demos/transcript-cleanup/src/CleanupDemo';"
+      ),
+    /escapes its gallery directory/
+  ));
 test('the gallery cannot import comparison files outside the copied source', t =>
   rejects(
     t,
@@ -249,6 +272,16 @@ test('development demos cannot import public snapshots', t =>
       write(
         'internal/examples/demos/bingo/src/main.ts',
         "import '../../../../../examples/demos/bingo/src/main';"
+      ),
+    /escapes its demo directory/
+  ));
+test('transcript cleanup does not inherit the gallery composition exception', t =>
+  rejects(
+    t,
+    ({ write }) =>
+      write(
+        'internal/examples/demos/transcript-cleanup/src/CleanupDemo.tsx',
+        "import '../../../../../gallery/shared/GalleryDemo';"
       ),
     /escapes its demo directory/
   ));
