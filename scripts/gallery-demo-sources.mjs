@@ -1,4 +1,4 @@
-/** Only these public demo sources may be imported by the gallery and travel with a copy. */
+/** Editable host imports are limited to this selection. Promotion freezes their public counterparts. */
 export const galleryDemoSources = [
   'bingo',
   'transcription',

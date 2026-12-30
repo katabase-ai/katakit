@@ -10,7 +10,7 @@ export const generateSampleCatalogues = (root = repository, check = false) => {
   const source = readFileSync(resolve(root, 'resources/samples/catalog.json'), 'utf8');
   const catalog = buildSampleCatalog(JSON.parse(source));
   const outputs = [
-    ['gallery/shared/resources/catalog.generated.json', `${JSON.stringify(catalog, null, 2)}\n`],
+    ['internal/gallery/shared/resources/catalog.generated.json', `${JSON.stringify(catalog, null, 2)}\n`],
     ...Object.entries(renderSamplePages(catalog)).map(([filename, content]) => [
       `docs/pages/sample-data/${filename}`,
       content,

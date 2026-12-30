@@ -26,14 +26,16 @@
     "templates:check": "node scripts/check-template-manifests.mjs && node --test scripts/check-template-manifests.test.mjs",
     "templates:copy-check": "node scripts/check-template-copy.mjs",
     "examples:copy": "node scripts/copy-example.mjs",
-    "examples:check": "node --test scripts/copy-example.test.mjs scripts/promote-demos.test.mjs",
+    "examples:check": "node --test scripts/copy-example.test.mjs scripts/promote-demos.test.mjs scripts/promote-gallery.test.mjs",
     "examples:copy-check": "pnpm demos:copy-check && pnpm demos:copy-check --registry && pnpm gallery:copy-check --registry && pnpm templates:copy-check --registry",
     "demos:copy-check": "node scripts/check-demo-copy.mjs",
     "demos:promote": "node scripts/promote-demos.mjs",
     "gallery:copy-check": "node scripts/check-demo-copy.mjs gallery",
+    "gallery:promote": "node scripts/promote-gallery.mjs",
+    "gallery:check": "node scripts/promote-gallery.mjs --check",
     "demos:ui-sync": "node scripts/sync-standalone-ui.mjs",
     "demos:ui-check": "node scripts/sync-standalone-ui.mjs --check",
-    "structure:check": "node scripts/check-structure.mjs && node --test scripts/check-structure.test.mjs scripts/sync-standalone-ui.test.mjs && pnpm demos:ui-check"
+    "structure:check": "node scripts/check-structure.mjs && node --test scripts/check-structure.test.mjs scripts/sync-standalone-ui.test.mjs && pnpm demos:ui-check && pnpm gallery:check"
   },
   "devDependencies": {
     "@types/node": "24.13.3",

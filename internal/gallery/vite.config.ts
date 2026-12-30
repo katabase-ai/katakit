@@ -1,0 +1,67 @@
+import { defineConfig, loadEnv } from 'vite';
+import { tanstackStart } from '@tanstack/react-start/plugin/vite';
+import { cloudflare } from '@cloudflare/vite-plugin';
+import react from '@vitejs/plugin-react';
+import { localInferenceProxy } from './localInferenceProxy';
+import { editableGallery } from './galleryMode';
+
+export default defineConfig(({ mode }) => {
+  if (mode === 'pr-preview' && !editableGallery) {
+    throw new Error('Gallery PR previews require the editable demos in a Katakit checkout.');
+  }
+  return {
+    server: {
+      headers: {
+        'Cross-Origin-Opener-Policy': 'same-origin',
+        'Cross-Origin-Embedder-Policy': 'require-corp',
+      },
+    },
+    // Keep Vite's scanner from caching registry packages ahead of the workspace resolver.
+    optimizeDeps: editableGallery
+      ? {
+          exclude: [
+            '@katakit/react',
+            '@katakit/core',
+            '@katakit/transcript-ingestion',
+            '@katakit/transcription',
+          ],
+        }
+      : undefined,
+    plugins: [
+      {
+        name: 'gallery-dev-client-entry',
+        configureServer(server) {
+          // Start emits the bare virtual ID in dev HTML. Serve Vite's resolved
+          // virtual module URL so the request doesn't fall through to an SSR 404.
+          server.middlewares.use((request, _response, next) => {
+            request.url = request.url?.replace(
+              /^\/@id\/virtual:tanstack-start-client-entry(?=\?|$)/,
+              '/@id/__x00__virtual:tanstack-start-client-entry'
+            );
+            next();
+          });
+        },
+      },
+      localInferenceProxy(() => loadEnv(mode, import.meta.dirname, '')),
+      cloudflare({ viteEnvironment: { name: 'ssr' } }),
+      tanstackStart(),
+      react(),
+    ],
+    resolve: {
+      conditions: ['source'],
+      dedupe: [
+        'react',
+        'react-dom',
+        ...(!editableGallery
+          ? [
+              '@katakit/core',
+              '@katakit/react',
+              '@katakit/transcription',
+              '@katakit/transcript-ingestion',
+            ]
+          : []),
+      ],
+    },
+    ssr: { resolve: { conditions: ['source'] } },
+  };
+});

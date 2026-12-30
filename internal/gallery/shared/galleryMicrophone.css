@@ -1,0 +1,71 @@
+.katakit-gallery .gallery-microphone-indicator {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--color-paper-3);
+  color: var(--color-muted);
+  box-shadow: 0 0 0 1px var(--color-rule);
+  transition: box-shadow 90ms ease-out;
+}
+.katakit-gallery .gallery-microphone-indicator svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+.katakit-gallery .gallery-microphone-indicator[data-recording='true'] {
+  box-shadow: 0 0 0 1px
+    color-mix(
+      in oklch,
+      var(--color-rule-2),
+      var(--color-accent) calc(18% + var(--gallery-microphone-response, 0) * 82%)
+    );
+}
+.katakit-gallery .gallery-microphone-indicator[data-recording='true'] svg {
+  width: 24px;
+  height: 24px;
+}
+.katakit-gallery .gallery-microphone-glyph {
+  position: relative;
+  display: inline-flex;
+}
+.katakit-gallery .gallery-microphone-glyph > svg {
+  opacity: 0.5;
+}
+.katakit-gallery .gallery-microphone-glyph svg {
+  display: block;
+}
+.katakit-gallery .gallery-microphone-glyph-level {
+  position: absolute;
+  inset: 0;
+  color: var(--color-accent);
+  clip-path: inset(calc((1 - var(--gallery-microphone-response, 0)) * 100%) 0 0 0);
+  transition: clip-path 90ms ease-out;
+}
+.katakit-gallery .gallery-microphone-indicator[data-size='small'] {
+  width: 32px;
+  height: 32px;
+}
+.katakit-gallery .gallery-microphone-indicator[data-size='small'] svg {
+  width: 16px;
+  height: 16px;
+}
+.katakit-gallery .gallery-microphone-indicator[data-size='small'][data-recording='true'] svg {
+  width: 18px;
+  height: 18px;
+}
+.katakit-gallery .gallery-speech-indicators {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .katakit-gallery .gallery-microphone-indicator {
+    transition: none;
+  }
+  .katakit-gallery .gallery-microphone-glyph-level {
+    transition: none;
+  }
+}
