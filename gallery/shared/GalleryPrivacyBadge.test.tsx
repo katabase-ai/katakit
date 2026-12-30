@@ -23,6 +23,19 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+test('processing audio without recognition requires no microphone and creates no transcript', () => {
+  const requirements = { localAudioProcessing: { audio: 'device' } } as const;
+  expect(requiresGalleryCapability(requirements, 'microphone')).toBe(false);
+  expect(requiresGalleryCapability(requirements, 'localTranscription')).toBe(false);
+  expect(requiresGalleryCapability(bingoDemoDetails.requiredCapabilities, 'microphone')).toBe(true);
+  expect(
+    requiresGalleryCapability(transcriptionDemoDetails.requiredCapabilities, 'microphone')
+  ).toBe(false);
+  render(<GalleryPrivacyBadge dataHandling={galleryDataHandling(requirements)} />);
+  fireEvent.click(screen.getByRole('button', { name: 'On-device' }));
+  expect(screen.getByRole('dialog').textContent).toContain('No transcript is created');
+});
+
 test.each(galleryDemoDetails)(
   '$title declares its data handling without a model connection',
   demo => {

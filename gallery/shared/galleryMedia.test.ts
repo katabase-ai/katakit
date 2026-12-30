@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, test, vi } from 'vitest';
-import { prepareGalleryMedia } from './galleryMedia';
+import { openGalleryTab, prepareGalleryMedia } from './galleryMedia';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -20,6 +20,7 @@ const setup = () => {
     close: vi.fn(),
   };
   const source = { connect: vi.fn(), disconnect: vi.fn() };
+  const worklet = { port, disconnect: vi.fn(), onprocessorerror: null as (() => void) | null };
   vi.stubGlobal(
     'AudioContext',
     class {
@@ -33,16 +34,15 @@ const setup = () => {
   );
   vi.stubGlobal(
     'AudioWorkletNode',
-    class {
-      port = port;
-      disconnect = vi.fn();
-    }
+    vi.fn(function () {
+      return worklet;
+    })
   );
   const getDisplayMedia = vi.fn((_options: DisplayMediaStreamOptions) => grant.promise);
   vi.stubGlobal('navigator', { mediaDevices: { getDisplayMedia } });
   vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:gallery-test');
   const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
-  return { close, grant, track, stream, port, source, revoke, getDisplayMedia };
+  return { close, grant, track, stream, port, source, revoke, getDisplayMedia, worklet };
 };
 
 test('each chooser requests focus retention on its own controller before sharing', async () => {
@@ -95,6 +95,48 @@ test('a late grant releases its tracks even after navigation', async () => {
   grant.resolve(stream);
   await media.ready;
   expect(track.stop).toHaveBeenCalledOnce();
+  expect(close).toHaveBeenCalledOnce();
+});
+
+test('all callers await the same pending context shutdown', async () => {
+  const { close, grant, stream, track } = setup();
+  const closed = Promise.withResolvers<void>();
+  close.mockReturnValue(closed.promise);
+  const media = prepareGalleryMedia();
+  grant.resolve(stream);
+  await media.open();
+  const stopping = media.stop();
+  expect(media.stop()).toBe(stopping);
+  expect(track.stop).toHaveBeenCalledOnce();
+  closed.resolve();
+  await stopping;
+  expect(close).toHaveBeenCalledOnce();
+});
+
+test('a worklet failure rejects the raw reader and stops the shared tab', async () => {
+  const { grant, stream, track, worklet } = setup();
+  const tab = openGalleryTab(new AudioContext(), new AbortController().signal);
+  grant.resolve(stream);
+  const input = await tab;
+  const pending = input.stream.getReader().read();
+  worklet.onprocessorerror!();
+  await expect(pending).rejects.toThrow('Audio processing failed');
+  await input.stop();
+  expect(track.stop).toHaveBeenCalledOnce();
+});
+
+test('raw tab audio drains on share end without a transcriber', async () => {
+  const { grant, track, stream, port, close } = setup();
+  const tab = openGalleryTab(new AudioContext(), new AbortController().signal);
+  grant.resolve(stream);
+  const input = await tab;
+  const reader = input.stream.getReader();
+  const data = Float32Array.of(0.2, -0.2);
+  port.onmessage!({ data });
+  track.onended!();
+  expect((await reader.read()).value).toEqual(data);
+  expect((await reader.read()).done).toBe(true);
+  await input.stop();
   expect(close).toHaveBeenCalledOnce();
 });
 

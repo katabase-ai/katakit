@@ -27,10 +27,30 @@ export type GalleryMedia = {
   stop: () => Promise<void>;
 };
 
+/** Subscribe to a tab directly from a user gesture, without a speech model or audible playback. */
+export const openGalleryTab = async (context: AudioContext, signal: AbortSignal) => {
+  signal.throwIfAborted();
+  const media = prepareGalleryMedia(undefined, { sampleRate: context.sampleRate, signal });
+  try {
+    const handle = await media.open();
+    signal.throwIfAborted();
+    if (handle.sampleRate !== context.sampleRate)
+      throw new Error('Tab audio sample rate mismatch.');
+    return { stream: handle.getStream(), stop: media.stop };
+  } catch (error) {
+    await media.stop();
+    throw error;
+  }
+};
+
 /** Prepare synchronously in the visitor's click. The speech lease owns the grant
  * during model loading and releases it even if the chooser resolves after exit. */
-export const prepareGalleryMedia = (clip?: { file: File; position: number }): GalleryMedia => {
-  const context = new AudioContext();
+export const prepareGalleryMedia = (
+  clip?: { file: File; position: number },
+  { sampleRate, signal }: { sampleRate?: number; signal?: AbortSignal } = {}
+): GalleryMedia => {
+  signal?.throwIfAborted();
+  const context = new AudioContext(sampleRate === undefined ? undefined : { sampleRate });
   const resumed = context.resume();
   let stopped = false;
   let grant: MediaStream | undefined;
@@ -40,7 +60,15 @@ export const prepareGalleryMedia = (clip?: { file: File; position: number }): Ga
   let source: AudioNode | undefined;
   const readers = new Set<ReadableStreamDefaultController<Float32Array>>();
   const finish = (error?: Error) => {
-    if (!stopped) media.onEnded?.(error);
+    if (stopped) return;
+    if (error) {
+      for (const reader of readers) reader.error(error);
+      readers.clear();
+    }
+    // Speech owners drain recognition before releasing media. Direct PCM
+    // readers can drain the closed stream as soon as the share ends.
+    if (media.onEnded) media.onEnded(error);
+    else void stop();
   };
   const request = async () => {
     if (clip) return;
@@ -73,9 +101,9 @@ export const prepareGalleryMedia = (clip?: { file: File; position: number }): Ga
     }
   };
   void observe(prepared);
-  const stop = async () => {
-    if (stopped) return;
+  const release = async () => {
     stopped = true;
+    signal?.removeEventListener('abort', stop);
     grant?.getTracks().forEach(track => track.stop());
     if (element && clip) {
       clip.position = element.ended ? 0 : element.currentTime;
@@ -94,6 +122,9 @@ export const prepareGalleryMedia = (clip?: { file: File; position: number }): Ga
     readers.clear();
     await context.close();
   };
+  let closing: Promise<void> | undefined;
+  const stop = () => (closing ??= release());
+  signal?.addEventListener('abort', stop, { once: true });
   const media: GalleryMedia = {
     ready: prepared,
     stop,

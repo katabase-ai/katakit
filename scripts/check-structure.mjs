@@ -197,9 +197,11 @@ export const checkStructure = (root = repository) => {
           kind === 'gallery' &&
           path === join(root, 'gallery') &&
           manifest.name === '@katakit/gallery' &&
-          (galleryDemoSources.some(name =>
-            inside(join(root, 'examples/demos', name, 'src'), target)
-          ) ||
+          ((inside(join(path, 'preview'), file) &&
+            inside(join(root, 'internal/examples/demos/noise-suppression/src'), target)) ||
+            galleryDemoSources.some(name =>
+              inside(join(root, 'examples/demos', name, 'src'), target)
+            ) ||
             (file.endsWith('.css') &&
               target.endsWith('.css') &&
               inside(join(root, 'internal/site-ui'), target)));
