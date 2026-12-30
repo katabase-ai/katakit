@@ -24,7 +24,11 @@ const configSchema = v.object({
 const sessionSchema = v.object({ credential: v.pipe(v.string(), v.minLength(1)) });
 const sessionStateSchema = v.object({
   expiresAt: v.pipe(v.string(), v.isoTimestamp()),
-  callsRemaining: v.pipe(v.number(), v.integer(), v.minValue(0)),
+  callsRemaining: v.pipe(
+    v.number(),
+    v.minValue(0),
+    v.check(value => /^\d+(\.\d{1,2})?$/.test(String(value)))
+  ),
   total: v.pipe(v.number(), v.integer(), v.minValue(1)),
 });
 /**
@@ -47,7 +51,7 @@ const demoProxyError = async (response: Response) => {
       ? ` It resets at ${new Date(resetsAt).toLocaleString()}.`
       : '';
   const terminalMessages: Record<string, string> = {
-    session_allowance: "You've used this session's demo allowance.",
+    session_allowance: "This session doesn't have enough credits for this request.",
     global_allowance: `The demo has reached today's limit.${reset}`,
     ip_allowance: `This network has reached today's demo limit.${reset}`,
     provider_allowance: "The demo's model allowance is used up. Please try again later.",
@@ -188,8 +192,8 @@ export const createDemoProxyConnection =
         const count = remaining === null ? NaN : Number(remaining);
         if (
           remaining !== null &&
-          /^\d+$/.test(remaining) &&
-          Number.isSafeInteger(count) &&
+          /^\d+(\.\d{1,2})?$/.test(remaining) &&
+          Number.isFinite(count) &&
           count <= total
         ) {
           if (!signal.aborted && !requestSignal.aborted) onAllowance({ remaining: count, total });

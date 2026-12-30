@@ -102,7 +102,7 @@ test('reconnecting reuses the tab credential without another challenge or new al
 });
 
 test('malformed completion allowance headers never replace the authoritative session count', async () => {
-  for (const remaining of ['', '-1', '0.5', '61', '1e2']) {
+  for (const remaining of ['', '-1', '0.501', '60.02', '61', '1e2']) {
     sessionStorage.setItem(storageKey, 'saved-session');
     vi.stubGlobal(
       'fetch',
@@ -192,12 +192,12 @@ test('chat and Jev reuse one verified session and report the same shared allowan
   const request = vi
     .fn()
     .mockResolvedValueOnce(Response.json(config))
-    .mockResolvedValueOnce(Response.json(session()))
+    .mockResolvedValueOnce(Response.json({ ...session(), callsRemaining: 1.98 }))
     .mockResolvedValueOnce(
-      Response.json({ choices: [] }, { headers: { 'X-Demo-Session-Calls-Remaining': '58' } })
+      Response.json({ choices: [] }, { headers: { 'X-Demo-Session-Calls-Remaining': '0.98' } })
     )
     .mockResolvedValueOnce(
-      Response.json(result, { headers: { 'X-Demo-Session-Calls-Remaining': '57' } })
+      Response.json(result, { headers: { 'X-Demo-Session-Calls-Remaining': '0.96' } })
     );
   vi.stubGlobal('fetch', request);
   const { connection, onAllowance } = admit();
@@ -221,7 +221,7 @@ test('chat and Jev reuse one verified session and report the same shared allowan
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer saved-session' },
     }),
   ]);
-  expect(onAllowance.mock.calls.map(([value]) => value.remaining)).toEqual([59, 58, 57]);
+  expect(onAllowance.mock.calls.map(([value]) => value.remaining)).toEqual([1.98, 0.98, 0.96]);
   expect(requestTurnstileToken).not.toHaveBeenCalled();
 });
 

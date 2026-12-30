@@ -407,8 +407,9 @@ notice that inference is unavailable; pressing it opens Settings. Each demo dete
 on-device features remain usable without inference. Public mode never falls back to a saved developer key. Every demo link stays clickable. Hosts throw `GalleryModelError` for failures they
 want shown or retried. Connection controls, browser verification, and errors render
 inside the active demo. Host `onAllowance` reports drive the shared footer’s “Usage” bar: the percentage
-of allowed model calls used, yellow at 80% and red at 100%. On-device transcription does not consume
-model calls. The reported value survives demo navigation under `GallerySpeechProvider`, but source/configuration
+of demo credits used, yellow at 80% and red at 100%. The managed proxy charges 1 credit per chat
+request and 0.02 per Jev request, regardless of question count. On-device transcription is free.
+The reported value survives demo navigation under `GallerySpeechProvider`, but source/configuration
 and mode changes clear it. Without valid data the footer shows no usage row, and Settings shows “Usage unavailable” with an explanation;
 there is no sample or predicted usage. Without CI preview deployment configuration, the reference host has no managed allowance service, and
 developer-key providers do not report a demo allowance. No usage request is made on page load.
