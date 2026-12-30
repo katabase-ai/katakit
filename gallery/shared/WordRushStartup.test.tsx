@@ -14,7 +14,12 @@ const decisions = {
   maxQuestions: 16,
   requestDecision: async ({ body }: { body: string }) => ({
     answers: Object.fromEntries(
-      Object.keys(JSON.parse(body).questions).map(key => [key, { type: 'noul', noul: 0.99 }])
+      Object.keys(JSON.parse(body).questions).map(key => [
+        key,
+        key.startsWith('word_')
+          ? { type: 'choice', choice: 'begin' }
+          : { type: 'noul', noul: 0.99 },
+      ])
     ),
   }),
 };
@@ -173,7 +178,8 @@ test('the real gallery adapter has one round action, waits for both services, an
   expect(screen.queryByRole('button', { name: /Pause/ })).toBeNull();
   expect(screen.getByRole('heading', { name: 'Name ocean animals.' })).toBeDefined();
   fireEvent.click(end);
-  await screen.findByText('Seal', { selector: '.word-rush-note p' });
+  await screen.findByText(/^seal$/i, { selector: '.word-rush-note p' });
+  expect(request).toHaveBeenCalledTimes(developmentDemoAlias.length ? 0 : 1);
   expect(mic.stop).toHaveBeenCalledOnce();
   expect(screen.getByRole('button', { name: 'Next round' })).toBeDefined();
   expect(Boolean(screen.queryByRole('button', { name: 'Microphone off' }))).toBe(

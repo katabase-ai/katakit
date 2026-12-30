@@ -80,9 +80,9 @@ microphone and judge. **Cancel setup** cancels preparation; **End round** stops 
 This single action uses the standard gallery header slot, and the header/data-handling badge
 come from gallery metadata. Rounds require microphone input and an inference connection.
 Developer builds use Configure models
-for inference settings; managed hosts use the existing `connectModel` contract. The text model
-extracts answer candidates; Jev judges each candidate with a yes/no probability (initial cutoff
-0.5). Word rush requires the connection's optional `decisions` transport alongside chat.
+for inference settings; managed hosts use the existing `connectModel` contract. The editable
+Word rush demo uses the `decisions` transport for both Jev word tagging (`choice`) and
+eligibility and duplicate checks (`noul`). The promoted snapshot still uses chat for extraction.
 The reference preview host discovers that capability from the deployed proxy's config and uses
 `/api/alpha/decisions` with the same verified session, allowance, and cancellation as chat.
 OpenRouter BYOK supplies pinned `typesafe/jev-1.13`; custom chat endpoints do not implicitly

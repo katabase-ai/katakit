@@ -1,8 +1,9 @@
 # Word rush
 
 Speak answers to a timed challenge and collect qualifying answers on a sticky-note board. The
-browser transcribes speech locally; a host-supplied model extracts candidates and judges them.
-You can remove mistaken answers, retry judging, and start another round. The board and transcript
+browser transcribes speech locally. Jev marks answer boundaries in the transcript, then checks
+which answers qualify and which repeat earlier answers. You can retry judging and start
+another round. The board and transcript
 are held in memory for the current round, including its final judging results.
 
 This demo connects `@katakit/transcript-ingestion` to an event-sourced game plugin. The game owns
