@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { galleryDemoSources } from './gallery-demo-sources.mjs';
-import { snapshot, verify } from './promote-gallery.mjs';
+import { changedFiles, snapshot, verify } from './promote-gallery.mjs';
+
+test('preview reports removed and added paths without touching unchanged files', () => {
+  const data = Buffer.from('unchanged');
+  const before = new Map([['removed', data], ['same', data]]);
+  const after = new Map([['added', data], ['same', data]]);
+  assert.deepEqual(changedFiles(before, after), ['removed', 'added']);
+});
 
 const revision = 'a'.repeat(40);
 const fixture = () =>

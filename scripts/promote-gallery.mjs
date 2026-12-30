@@ -146,9 +146,7 @@ const main = () => {
     throw new Error('Commit promotion inputs and start with a clean gallery before promoting.');
   const source = files(...inputs);
   const next = snapshot(source, git('rev-parse', 'HEAD').trim());
-  const changes = [...new Set([...previous.keys(), ...next.keys()])].filter(
-    name => name !== record && !previous.get(name)?.equals(next.get(name))
-  );
+  const changes = changedFiles(previous, next);
   if (!changes.length && previous.has(record)) {
     verify(previous);
     console.log('Gallery is already current.');
@@ -165,6 +163,13 @@ const main = () => {
       writeFileSync(target, content);
     }
   }
+  if (mode === '--write' && changes.includes('package.json'))
+    console.log('Refresh the root lockfile with pnpm install --lockfile-only before verification.');
 };
+
+export const changedFiles = (previous, next) =>
+  [...new Set([...previous.keys(), ...next.keys()])].filter(
+    name => name !== record && (!next.has(name) || !previous.get(name)?.equals(next.get(name)))
+  );
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
