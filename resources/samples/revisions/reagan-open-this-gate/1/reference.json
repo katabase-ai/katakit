@@ -1,0 +1,203 @@
+{
+  "sourceId": "reagan-berlin-1987",
+  "sourceStartMs": 629550,
+  "sourceEndMs": 758900,
+  "alignment": "Edited Reagan Library text with repeated phrase retained. Approximate clip-relative milliseconds from local Whisper base.en estimates and signal levels.",
+  "review": "Automated preparation checks completed. Full listening and independent transcript review pending.",
+  "segments": [
+    {
+      "id": "R1-1",
+      "text": "Now the Soviets themselves",
+      "startMs": 550,
+      "endMs": 3750,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-2",
+      "text": "may in a limited way be coming to understand the importance of freedom.",
+      "startMs": 3750,
+      "endMs": 8800,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-3",
+      "text": "We hear much from Moscow about a new policy of reform and openness.",
+      "startMs": 9250,
+      "endMs": 13400,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-4",
+      "text": "Some political prisoners have been released.",
+      "startMs": 13450,
+      "endMs": 16550,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-5",
+      "text": "Certain foreign news broadcasts are no longer being jammed.",
+      "startMs": 16800,
+      "endMs": 20700,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-6",
+      "text": "Some economic enterprises have been permitted",
+      "startMs": 21450,
+      "endMs": 23850,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-7",
+      "text": "to operate with greater freedom from state control.",
+      "startMs": 23850,
+      "endMs": 26700,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-8",
+      "text": "Are these the beginnings of profound changes in the Soviet state?",
+      "startMs": 27700,
+      "endMs": 32650,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-9",
+      "text": "Or are they token gestures intended to raise false hopes in the West,",
+      "startMs": 33050,
+      "endMs": 38250,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-10",
+      "text": "or to strengthen the Soviet system without changing it?",
+      "startMs": 38250,
+      "endMs": 42500,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-11",
+      "text": "We welcome change and openness,",
+      "startMs": 43600,
+      "endMs": 46200,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-12",
+      "text": "for we believe that freedom and security go together,",
+      "startMs": 46450,
+      "endMs": 50250,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-13",
+      "text": "that the advance of human liberty —",
+      "startMs": 51050,
+      "endMs": 53350,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-14",
+      "text": "the advance of human liberty",
+      "startMs": 55100,
+      "endMs": 56870,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-15",
+      "text": "can only strengthen the cause of world peace.",
+      "startMs": 56870,
+      "endMs": 59750,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-16",
+      "text": "There is one sign the Soviets can make",
+      "startMs": 61000,
+      "endMs": 63730,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-17",
+      "text": "that would be unmistakable,",
+      "startMs": 63730,
+      "endMs": 65900,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-18",
+      "text": "that would advance dramatically the cause of freedom and peace.",
+      "startMs": 66050,
+      "endMs": 71100,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-19",
+      "text": "General Secretary Gorbachev,",
+      "startMs": 72450,
+      "endMs": 75300,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-20",
+      "text": "if you seek peace,",
+      "startMs": 75500,
+      "endMs": 77000,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-21",
+      "text": "if you seek prosperity for the Soviet Union and Eastern Europe,",
+      "startMs": 77550,
+      "endMs": 81650,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-22",
+      "text": "if you seek liberalization,",
+      "startMs": 82500,
+      "endMs": 84700,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-23",
+      "text": "come here to this gate!",
+      "startMs": 85100,
+      "endMs": 86500,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-24",
+      "text": "Mr. Gorbachev, open this gate!",
+      "startMs": 87450,
+      "endMs": 91250,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-25",
+      "text": "[Sustained audience response]",
+      "startMs": 91300,
+      "endMs": 115350
+    },
+    {
+      "id": "R1-26",
+      "text": "Mr. Gorbachev,",
+      "startMs": 115500,
+      "endMs": 117100,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-27",
+      "text": "tear down this wall!",
+      "startMs": 117650,
+      "endMs": 120000,
+      "speaker": "Ronald Reagan"
+    },
+    {
+      "id": "R1-28",
+      "text": "[Applause]",
+      "startMs": 120000,
+      "endMs": 129350
+    }
+  ]
+}

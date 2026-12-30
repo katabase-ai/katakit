@@ -62,7 +62,8 @@ website consumers. See [EXPORT.md](EXPORT.md) for that boundary and bundle contr
   Tutorial follows its explicit learning order; other children are ordered by filename,
   with pages before subsections, except for the explicit Contributing order. Event Sourcing
   follows Tutorial; Developer widgets sits immediately before Application starters;
-  Contributing sits between Application starters and Reference, with
+  Sample data follows Application starters, with Using sample data first, then
+  Recordings, Video links, and Research collections. Contributing follows Sample data, with
   How to get started immediately after the section overview, then contributor practices,
   Development (including Style guide), Example demos, and Gallery.
   Application starters explicitly orders React, Chrome extension, Electron, and Obsidian directly under

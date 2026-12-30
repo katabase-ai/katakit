@@ -1,0 +1,69 @@
+[I1]
+1614.247 1618.38 B: Um, I had another question briefly about transcription.
+1615.028 1615.500 C: OK.
+1618.38 1621.81 B: So are we going get an external service or are we gonna do it?
+1621.81 1624.132 B: I mean who's gonna generate the transcripts?
+1623.082 1623.526 A: Um.
+1624.513 1626.77 A: I think that one of the neat things
+1626.77 1629.408 A: about having this little pilot thing from today
+1629.408 1631.794 A: is we should try it a couple different ways,
+1631.273 1631.872 B: Mm-hmm.
+1632.282 1634.58 A: so we should try to do it internally,
+1634.58 1637.04 A: maybe ask — ask Jane if we could get her to do it
+1637.04 1640.10 A: or — or — or have her supervise
+1637.421 1637.980 C: Mm-hmm.
+1640.10 1642.335 A: a linguistics student or somebody
+1641.245 1641.889 B: Mm-hmm.
+1642.335 1644.73 A: and uh see how long it takes,
+1644.73 1647.256 A: and you know, multiply out the cost, and then send —
+1647.256 1650.42 A: send the same thing out, or maybe split it in halves
+1650.42 1652.077 A: or something — something like that
+1650.662 1651.259 C: Mm-hmm.
+1652.077 1654.501 A: to a — to an outside service
+1654.501 1657.459 A: and uh see what that costs and how much hassle that is.
+1657.447 1658.016 B: Right.
+1657.903 1661.215 A: And then we can assess it.
+1660.509 1663.51 B: Yeah, the — the problem of course is that it's you know,
+1663.51 1666.73 B: in — in this meeting it's three four five six seven eight,
+1666.73 1669.077 B: it's nine transcripts, potentially.
+1669.975 1670.454 C: Well,
+1670.797 1673.34 C: Except that you wouldn't transcribe them all individually, right?
+1671.294 1672.158 A: No.
+1673.34 1676.43 C: You would send — I mean, uh a transcriber is used —
+1674.929 1675.886 A: No.
+1676.43 1678.31 C: I mean, I don't know, assume — presumably
+1678.31 1681.01 C: a transcriber transcribes a single meeting, right?
+1681.01 1684.615 C: And so they — they just have to indicate that the speaker changes.
+1684.735 1688.586 A: Right. This was — this was the point of having near zero skew. Right?
+1684.936 1685.284 C: Right?
+1688.586 1691.59 A: So you just pick one, with the best sounding one,
+1690.126 1691.671 B: Oh, you're right, yeah, yeah, yeah.
+1691.59 1694.079 A: and give it to somebody and they transcribe it.
+1694.178 1694.576 C: Yeah.
+1694.605 1695.250 B: Right.
+
+[I2]
+1886.15 1888.91 A: I mean what- what's — maybe we should — what are our action items?
+1888.91 1891.90 A: So there's — there's the continuing process of
+1891.90 1894.239 A: cleaning up the stuff and making it easier to do that.
+1894.239 1897.91 A: There's taking the results of this meeting
+1897.91 1900.01 A: and putting it in some kind of decent form,
+1900.01 1903.25 A: probably getting some kind of single channel
+1903.25 1905.31 A: merged sum data or something
+1903.829 1904.434 C: Mm-hmm.
+1905.31 1908.68 A: so that you can give a simple sound file
+1908.68 1910.431 A: of some sort to a transcriber
+1909.861 1910.248 B: Mm-hmm.
+1910.54 1910.945 C: Mm-hmm.
+1911.355 1913.79 A: to deal with it rather than this massive thing.
+1913.79 1917.556 A: That's a little bit of stuff to do. Right?
+1916.43 1916.894 B: Right.
+1917.546 1920.33 B: And then do some segmenting and recognition —
+1920.33 1923.072 B: initial recognition would be interesting to do.
+1923.22 1925.05 A: Yeah, although it — it — it — it may be
+1925.05 1928.314 A: separating out these numbers from the rest. Yeah.
+1926.998 1927.827 B: That's what I mean.
+1929.201 1929.888 A: And then
+1930.10 1932.660 B: Yeah just doing a digits on it — uh, connected digits.
+1932.692 1934.815 A: Yeah and uh
+1935.726 1936.131 A: Right.

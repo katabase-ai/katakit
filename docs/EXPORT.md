@@ -82,8 +82,14 @@ Optional `documentationMaturity` and `featureMaturity` front matter stays in the
 the local viewer displays both ratings where present, while website consumers must
 integrate their own badge rendering. The manifest does not maintain a separate feature inventory.
 `navigation` contains authored pages, with Event Sourcing after Tutorial,
-Developer widgets immediately before Application starters, and Contributing
-between Application starters and the package-named Reference section. Only authored
+Developer widgets immediately before Application starters, then Sample data,
+Contributing and the package-named Reference section. Sample data opens with an
+overview; its child pages are Using sample data, Recordings, Video links, and
+Research collections, in that order. The three indexes link to individual
+Markdown pages under same-named directories. These details appear in `pages`
+and are reached from the tables without adding sidebar entries. Consumers
+should create routes from `pages`. Links point to external sources or published files;
+the export does not bundle recordings. Only authored
 pages appear in `pages` and navigation.
 Navigation placement does not change page slugs or relative content links.
 `packages` records each public

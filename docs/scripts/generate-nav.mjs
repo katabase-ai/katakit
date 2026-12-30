@@ -12,6 +12,7 @@ const sectionOrder = [
   'event-sourcing',
   'developer-widgets.md',
   'starters',
+  'sample-data',
   'contributing',
   'reference',
 ];
@@ -24,6 +25,12 @@ const conceptOrder = [
   'templates.md',
 ];
 const eventSourcingOrder = ['designing.md', 'implementation-standards.md', 'migration.md'];
+const sampleDataOrder = [
+  'using-samples.md',
+  'recordings.md',
+  'video-links.md',
+  'research-collections.md',
+];
 const contributingOrder = [
   'how-to-get-started.md',
   'how-we-design-features-and-changes.md',
@@ -33,6 +40,7 @@ const contributingOrder = [
   'development',
   'example-demos.md',
   'gallery.md',
+  'samples.md',
 ];
 const clientStarters = [
   { label: 'React', slug: 'starters/react-web' },
@@ -79,6 +87,13 @@ export const buildNav = (directory = pages) => {
   const isRoot = directory === pages;
   const items = readdirSync(directory, { withFileTypes: true })
     .filter(entry => {
+      // Catalogue details are reached from the tables. The exporter discovers all pages.
+      if (
+        directory === join(pages, 'sample-data') &&
+        entry.isDirectory() &&
+        sampleDataOrder.includes(`${entry.name}.md`)
+      )
+        return false;
       if (entry.isDirectory()) return !hasReferenceDetails(directory, entry.name);
       if (!entry.isFile() || !entry.name.endsWith('.md') || entry.name === 'README.md')
         return false;
@@ -95,6 +110,8 @@ export const buildNav = (directory = pages) => {
         return conceptOrder.indexOf(a.name) - conceptOrder.indexOf(b.name);
       if (directory === join(pages, 'event-sourcing'))
         return eventSourcingOrder.indexOf(a.name) - eventSourcingOrder.indexOf(b.name);
+      if (directory === join(pages, 'sample-data'))
+        return sampleDataOrder.indexOf(a.name) - sampleDataOrder.indexOf(b.name);
       if (directory === join(pages, 'contributing')) {
         const left = contributingOrder.indexOf(a.name);
         const right = contributingOrder.indexOf(b.name);

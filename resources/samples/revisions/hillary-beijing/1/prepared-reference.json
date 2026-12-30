@@ -1,0 +1,133 @@
+{
+  "sourceId": "hillary-beijing-1995",
+  "sourceStartMs": 885400,
+  "sourceEndMs": 947400,
+  "alignment": "Edited speech cues, clip-relative ms estimated from Whisper base.en, audio levels and transcript comparison. Approximate.",
+  "review": "Local preparation and automated checks. Full listening, viewing and independent transcript review pending.",
+  "segments": [
+    {
+      "id": "H3-1",
+      "text": "If there is one message",
+      "startMs": 550,
+      "endMs": 2250,
+      "speaker": "Hillary Rodham Clinton"
+    },
+    {
+      "id": "H3-2",
+      "text": "that echoes forth from this conference,",
+      "startMs": 2450,
+      "endMs": 5100,
+      "speaker": "Hillary Rodham Clinton"
+    },
+    {
+      "id": "H3-3",
+      "text": "let it be that human rights are women's rights",
+      "startMs": 5700,
+      "endMs": 9150,
+      "speaker": "Hillary Rodham Clinton"
+    },
+    {
+      "id": "H3-4",
+      "text": "and women's rights are human rights,",
+      "startMs": 9250,
+      "endMs": 11950,
+      "speaker": "Hillary Rodham Clinton"
+    },
+    {
+      "id": "H3-5",
+      "text": "once and for all.",
+      "startMs": 12050,
+      "endMs": 14250,
+      "speaker": "Hillary Rodham Clinton"
+    },
+    {
+      "id": "H3-6",
+      "text": "[Applause]",
+      "startMs": 14250,
+      "endMs": 20300
+    },
+    {
+      "id": "H3-7",
+      "text": "And among those rights are",
+      "startMs": 20400,
+      "endMs": 23250,
+      "speaker": "Hillary Rodham Clinton"
+    },
+    {
+      "id": "H3-8",
+      "text": "the right to speak freely",
+      "startMs": 23400,
+      "endMs": 25850,
+      "speaker": "Hillary Rodham Clinton"
+    },
+    {
+      "id": "H3-9",
+      "text": "and the right to be heard.",
+      "startMs": 25950,
+      "endMs": 28100,
+      "speaker": "Hillary Rodham Clinton"
+    },
+    {
+      "id": "H3-10",
+      "text": "Women must enjoy the right to participate fully",
+      "startMs": 28650,
+      "endMs": 31500,
+      "speaker": "Hillary Rodham Clinton"
+    },
+    {
+      "id": "H3-11",
+      "text": "in the social and political lives of their countries",
+      "startMs": 31550,
+      "endMs": 34600,
+      "speaker": "Hillary Rodham Clinton"
+    },
+    {
+      "id": "H3-12",
+      "text": "if we want freedom and democracy to thrive and endure.",
+      "startMs": 34600,
+      "endMs": 38850,
+      "speaker": "Hillary Rodham Clinton"
+    },
+    {
+      "id": "H3-13",
+      "text": "It is indefensible that many women",
+      "startMs": 39500,
+      "endMs": 42150,
+      "speaker": "Hillary Rodham Clinton"
+    },
+    {
+      "id": "H3-14",
+      "text": "in non-governmental organizations",
+      "startMs": 42150,
+      "endMs": 43950,
+      "speaker": "Hillary Rodham Clinton"
+    },
+    {
+      "id": "H3-15",
+      "text": "who wish to participate in this conference",
+      "startMs": 43950,
+      "endMs": 46500,
+      "speaker": "Hillary Rodham Clinton"
+    },
+    {
+      "id": "H3-16",
+      "text": "have not been able to attend",
+      "startMs": 46500,
+      "endMs": 48600,
+      "speaker": "Hillary Rodham Clinton"
+    },
+    {
+      "id": "H3-17",
+      "text": "or have been prohibited from fully taking part.",
+      "startMs": 48600,
+      "endMs": 52000,
+      "speaker": "Hillary Rodham Clinton"
+    },
+    {
+      "id": "H3-18",
+      "text": "[Applause]",
+      "startMs": 52000,
+      "endMs": 62000
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "sources": {
+    "jfk-inaugural-1961": {
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:JFK_inaugural_address.ogg",
+      "clock": "JFK inaugural address.ogg · 20 January 1961",
+      "credit": "John F. Kennedy, Inaugural Address, 20 January 1961. John F. Kennedy Presidential Library and Museum via Wikimedia Commons. U.S. public domain. Audio excerpt trimmed, level adjusted and encoded; edited reference.",
+      "license": "U.S. public domain (federal government work)",
+      "licenseEvidence": "https://commons.wikimedia.org/wiki/File:JFK_inaugural_address.ogg",
+      "referenceEvidence": "https://www.archives.gov/milestone-documents/president-john-f-kennedys-inaugural-address",
+      "speaker": "John F. Kennedy",
+      "cueFile": "addresses-cues.txt",
+      "alignment": "Edited National Archives text. Approximate clip-relative milliseconds from local Whisper base.en estimates and signal levels.",
+      "mediaFile": "JFK_inaugural_address.ogg",
+      "audioOnly": true,
+      "outputRate": 48000,
+      "inputs": {
+        "JFK_inaugural_address.ogg": {
+          "url": "https://upload.wikimedia.org/wikipedia/commons/d/d5/JFK_inaugural_address.ogg",
+          "sha256": "a257580da6eda796ed1c703e545865005753f7cb20cc042e0db3c44de82274fc"
+        }
+      }
+    },
+    "reagan-berlin-1987": {
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Reagan_Brandenburg_Gate_speech.ogg",
+      "clock": "Reagan Brandenburg Gate speech.ogg · 12 June 1987",
+      "credit": "Ronald Reagan, Address from the Brandenburg Gate, 12 June 1987. University of Virginia Miller Center for Public Affairs via Wikimedia Commons. U.S. public domain. Audio excerpt trimmed, mixed to mono, level adjusted and encoded; edited reference.",
+      "license": "U.S. public domain (federal government work)",
+      "licenseEvidence": "https://commons.wikimedia.org/wiki/File:Reagan_Brandenburg_Gate_speech.ogg",
+      "referenceEvidence": "https://www.reaganlibrary.gov/archives/speech/remarks-east-west-relations-brandenburg-gate-west-berlin",
+      "speaker": "Ronald Reagan",
+      "cueFile": "addresses-cues.txt",
+      "alignment": "Edited Reagan Library text with repeated phrase retained. Approximate clip-relative milliseconds from local Whisper base.en estimates and signal levels.",
+      "mediaFile": "Reagan_Brandenburg_Gate_speech.ogg",
+      "audioOnly": true,
+      "outputRate": 48000,
+      "inputs": {
+        "Reagan_Brandenburg_Gate_speech.ogg": {
+          "url": "https://upload.wikimedia.org/wikipedia/commons/7/73/Reagan_Brandenburg_Gate_speech.ogg",
+          "sha256": "9487b497735f6bb3ac82b1fda13d05968fa2e0af836ed9dd7df18f277f14cc0d"
+        }
+      }
+    }
+  },
+  "cuts": [
+    {
+      "shortlistId": "K1", "sourceId": "jfk-inaugural-1961", "id": "jfk-negotiation",
+      "title": "An invitation to negotiate", "sourceStartMs": 434650, "sourceEndMs": 519450, "gainDb": -3,
+      "description": "Kennedy describes a shared danger and proposes negotiations. Track the reversal of “fear” and “negotiate” and the specific proposal that follows.",
+      "boundary": "From the comparison of two groups of nations to the end of the arms-control proposal, before the next appeal about science."
+    },
+    {
+      "shortlistId": "K2", "sourceId": "jfk-inaugural-1961", "id": "jfk-call-to-service",
+      "title": "A call to service", "sourceStartMs": 706950, "sourceEndMs": 834150, "gainDb": 1,
+      "description": "Kennedy turns from a generation’s responsibilities to appeals to Americans and citizens of the world. Compare the parallel questions and the standards he asks of government.",
+      "boundary": "From the end of the preceding audience response through the address’s final words, before the closing applause."
+    },
+    {
+      "shortlistId": "R1", "sourceId": "reagan-berlin-1987", "id": "reagan-open-this-gate",
+      "title": "Open this gate", "sourceStartMs": 629550, "sourceEndMs": 758900, "gainDb": 3,
+      "description": "Reagan weighs signs of Soviet reform and challenges Gorbachev at the Brandenburg Gate. Check whether recognition resumes after the long audience response between the two appeals.",
+      "boundary": "From the discussion of reform through the demand to tear down the wall. Retain the crowd between appeals and end during the response before the next argument."
+    }
+  ]
+}

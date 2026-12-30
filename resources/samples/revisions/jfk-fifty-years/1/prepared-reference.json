@@ -1,0 +1,184 @@
+{
+  "sourceId": "jfk-rice-1962",
+  "sourceStartMs": 117700,
+  "sourceEndMs": 211900,
+  "alignment": "Edited speech cues, clip-relative ms estimated from Whisper base.en, audio levels and transcript comparison. Approximate.",
+  "review": "Local preparation and automated checks. Full listening, viewing and independent transcript review pending.",
+  "segments": [
+    {
+      "id": "J1-1",
+      "text": "No man can fully grasp",
+      "startMs": 800,
+      "endMs": 3200,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J1-2",
+      "text": "how far and how fast we have come.",
+      "startMs": 3300,
+      "endMs": 6400,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J1-3",
+      "text": "But condense, if you will,",
+      "startMs": 7200,
+      "endMs": 9500,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J1-4",
+      "text": "the 50,000 years of man's recorded history",
+      "startMs": 10000,
+      "endMs": 14500,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J1-5",
+      "text": "in a time span of but a half-century.",
+      "startMs": 14900,
+      "endMs": 17800,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J1-6",
+      "text": "Stated in these terms, we know very little",
+      "startMs": 18800,
+      "endMs": 22040,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J1-7",
+      "text": "about the first 40 years, except at the end of them",
+      "startMs": 22040,
+      "endMs": 25900,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J1-8",
+      "text": "advanced man had learned to use the skins of animals to cover them.",
+      "startMs": 26300,
+      "endMs": 30500,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J1-9",
+      "text": "Then about 10 years ago, under this standard,",
+      "startMs": 31250,
+      "endMs": 34500,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J1-10",
+      "text": "man emerged from his caves to construct other kinds of shelter.",
+      "startMs": 35160,
+      "endMs": 39400,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J1-11",
+      "text": "Only five years ago man learned to write",
+      "startMs": 40400,
+      "endMs": 43950,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J1-12",
+      "text": "and use a cart with wheels.",
+      "startMs": 44300,
+      "endMs": 46200,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J1-13",
+      "text": "Christianity began less than two years ago.",
+      "startMs": 47000,
+      "endMs": 50400,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J1-14",
+      "text": "The printing press came this year,",
+      "startMs": 51200,
+      "endMs": 53400,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J1-15",
+      "text": "and then less than two months ago,",
+      "startMs": 54300,
+      "endMs": 56400,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J1-16",
+      "text": "during this whole 50-year span of human history,",
+      "startMs": 56950,
+      "endMs": 60800,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J1-17",
+      "text": "the steam engine provided a new source of power.",
+      "startMs": 61350,
+      "endMs": 64900,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J1-18",
+      "text": "Newton explored the meaning of gravity.",
+      "startMs": 65600,
+      "endMs": 67800,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J1-19",
+      "text": "Last month, electric lights and telephones",
+      "startMs": 68700,
+      "endMs": 72500,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J1-20",
+      "text": "and automobiles and airplanes became available.",
+      "startMs": 72720,
+      "endMs": 75950,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J1-21",
+      "text": "Only last week did we develop penicillin",
+      "startMs": 76450,
+      "endMs": 80100,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J1-22",
+      "text": "and television and nuclear power.",
+      "startMs": 80500,
+      "endMs": 82900,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J1-23",
+      "text": "And now, if America's new spacecraft succeeds",
+      "startMs": 83450,
+      "endMs": 87500,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J1-24",
+      "text": "in reaching Venus, we will have literally reached",
+      "startMs": 87550,
+      "endMs": 91120,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J1-25",
+      "text": "the stars before midnight tonight.",
+      "startMs": 91120,
+      "endMs": 93800,
+      "speaker": "John F. Kennedy"
+    }
+  ]
+}

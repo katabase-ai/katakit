@@ -1,0 +1,177 @@
+{
+  "sourceId": "michelle-farewell-2017",
+  "sourceStartMs": 1003050,
+  "sourceEndMs": 1087560,
+  "alignment": "Edited White House remarks. Clip-relative milliseconds estimated from local Whisper base.en word times, audio levels and sampled video frames.",
+  "review": "Automated preparation checks completed. Full listening, viewing and independent transcript review pending.",
+  "segments": [
+    {
+      "id": "M1-1",
+      "text": "And when you encounter obstacles —",
+      "startMs": 450,
+      "endMs": 2450,
+      "speaker": "Michelle Obama"
+    },
+    {
+      "id": "M1-2",
+      "text": "because I guarantee you, you will,",
+      "startMs": 2450,
+      "endMs": 5250,
+      "speaker": "Michelle Obama"
+    },
+    {
+      "id": "M1-3",
+      "text": "and many of you already have —",
+      "startMs": 5350,
+      "endMs": 7450,
+      "speaker": "Michelle Obama"
+    },
+    {
+      "id": "M1-4",
+      "text": "when you are struggling",
+      "startMs": 7950,
+      "endMs": 10250,
+      "speaker": "Michelle Obama"
+    },
+    {
+      "id": "M1-5",
+      "text": "and you start thinking about giving up,",
+      "startMs": 10250,
+      "endMs": 13300,
+      "speaker": "Michelle Obama"
+    },
+    {
+      "id": "M1-6",
+      "text": "I want you to remember something that my husband",
+      "startMs": 14050,
+      "endMs": 16850,
+      "speaker": "Michelle Obama"
+    },
+    {
+      "id": "M1-7",
+      "text": "and I have talked about since we first started",
+      "startMs": 16850,
+      "endMs": 19650,
+      "speaker": "Michelle Obama"
+    },
+    {
+      "id": "M1-8",
+      "text": "this journey nearly a decade ago,",
+      "startMs": 19650,
+      "endMs": 21950,
+      "speaker": "Michelle Obama"
+    },
+    {
+      "id": "M1-9",
+      "text": "something that has carried us through every moment",
+      "startMs": 23150,
+      "endMs": 26550,
+      "speaker": "Michelle Obama"
+    },
+    {
+      "id": "M1-10",
+      "text": "in this White House and every moment of our lives,",
+      "startMs": 26550,
+      "endMs": 29350,
+      "speaker": "Michelle Obama"
+    },
+    {
+      "id": "M1-11",
+      "text": "and that is the power of hope —",
+      "startMs": 30150,
+      "endMs": 33050,
+      "speaker": "Michelle Obama"
+    },
+    {
+      "id": "M1-12",
+      "text": "the belief that something better is always possible",
+      "startMs": 34250,
+      "endMs": 38250,
+      "speaker": "Michelle Obama"
+    },
+    {
+      "id": "M1-13",
+      "text": "if you're willing to work for it and fight for it.",
+      "startMs": 38250,
+      "endMs": 41250,
+      "speaker": "Michelle Obama"
+    },
+    {
+      "id": "M1-14",
+      "text": "It is our fundamental belief in the power of hope",
+      "startMs": 43650,
+      "endMs": 46250,
+      "speaker": "Michelle Obama"
+    },
+    {
+      "id": "M1-15",
+      "text": "that has allowed us to rise above the voices of doubt",
+      "startMs": 46250,
+      "endMs": 50150,
+      "speaker": "Michelle Obama"
+    },
+    {
+      "id": "M1-16",
+      "text": "and division, of anger",
+      "startMs": 50150,
+      "endMs": 53350,
+      "speaker": "Michelle Obama"
+    },
+    {
+      "id": "M1-17",
+      "text": "and fear that we have faced",
+      "startMs": 53350,
+      "endMs": 55750,
+      "speaker": "Michelle Obama"
+    },
+    {
+      "id": "M1-18",
+      "text": "in our own lives and in the life of this country.",
+      "startMs": 55750,
+      "endMs": 58850,
+      "speaker": "Michelle Obama"
+    },
+    {
+      "id": "M1-19",
+      "text": "Our hope that if we work hard enough and believe in ourselves,",
+      "startMs": 59550,
+      "endMs": 63550,
+      "speaker": "Michelle Obama"
+    },
+    {
+      "id": "M1-20",
+      "text": "then we can be whatever we dream,",
+      "startMs": 64050,
+      "endMs": 66350,
+      "speaker": "Michelle Obama"
+    },
+    {
+      "id": "M1-21",
+      "text": "regardless of the limitations that others may place on us.",
+      "startMs": 66350,
+      "endMs": 70150,
+      "speaker": "Michelle Obama"
+    },
+    {
+      "id": "M1-22",
+      "text": "The hope that when people see us for who we truly are,",
+      "startMs": 71650,
+      "endMs": 75650,
+      "speaker": "Michelle Obama"
+    },
+    {
+      "id": "M1-23",
+      "text": "maybe, just maybe, they too will be inspired",
+      "startMs": 76550,
+      "endMs": 81230,
+      "speaker": "Michelle Obama"
+    },
+    {
+      "id": "M1-24",
+      "text": "to rise to their best possible selves.",
+      "startMs": 81230,
+      "endMs": 83900,
+      "speaker": "Michelle Obama"
+    }
+  ]
+}

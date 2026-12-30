@@ -1,0 +1,3 @@
+revisions/**/*.json text eol=lf
+preparation/**/*.json text eol=lf
+preparation/**/*.txt text eol=lf
