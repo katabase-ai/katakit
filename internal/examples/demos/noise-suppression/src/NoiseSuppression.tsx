@@ -7,7 +7,13 @@ import music from './music.mp3';
 import voices from './voices.mp3';
 import styles from './comparison.module.css';
 
-const sources = ['Sample clip', 'Local file', 'Microphone', 'Tab audio'] as const;
+const sources = ['sample', 'clip', 'microphone', 'tab'] as const;
+const labelsBySource = {
+  sample: 'Sample clip',
+  clip: 'Local file',
+  microphone: 'Microphone',
+  tab: 'Tab audio',
+};
 const samples = [
   { name: 'Speech with fan noise and clicks', url: sample },
   { name: 'Café chatter and clinking cups', url: cafe },
@@ -65,7 +71,7 @@ export const NoiseSuppression = ({
   const [owner] = useState(() => inputs ?? createInputs());
   const { capture } = owner;
   const [example, setExample] = useState(0);
-  const [source, setSource] = useState<Source>('Sample clip');
+  const [source, setSource] = useState<Source>('sample');
   const [phase, setPhase] = useState<Phase>('loading');
   const [track, setTrack] = useState<Track>('Original');
   const [audio, setAudio] = useState<Signals>();
@@ -80,7 +86,7 @@ export const NoiseSuppression = ({
   const stopCapture = useRef<(() => void) | null>(null);
   const origin = useRef(0);
   const file = useRef<HTMLInputElement>(null);
-  const live = source === 'Microphone' || source === 'Tab audio';
+  const live = source === 'microphone' || source === 'tab';
   const recording = phase === 'recording';
   const playing = phase === 'playing';
   const duration = audio ? audio.Original.length / rate : 0;
@@ -100,7 +106,7 @@ export const NoiseSuppression = ({
     reset();
     setSource(kind);
     const selected = samples[index]!;
-    setName(clip?.name ?? (kind === 'Sample clip' ? selected.name : kind));
+    setName(clip?.name ?? (kind === 'sample' ? selected.name : labelsBySource[kind]));
     const controller = new AbortController();
     job.current = controller;
     const { signal } = controller;
@@ -108,11 +114,11 @@ export const NoiseSuppression = ({
     let input: Awaited<ReturnType<typeof capture>> | undefined;
     try {
       let result: Signals;
-      if (kind === 'Microphone' || kind === 'Tab audio') {
+      if (kind === 'microphone' || kind === 'tab') {
         const player = (output.current ??= createOutput());
         player.select();
         [input] = await Promise.all([
-          capture(player.context, kind === 'Tab audio', signal),
+          capture(player.context, kind === 'tab', signal),
           player.context.resume(),
         ]);
         signal.throwIfAborted();
@@ -163,7 +169,7 @@ export const NoiseSuppression = ({
     }
   };
   useEffect(() => {
-    void load('Sample clip');
+    void load('sample');
     const close = () => {
       job.current?.abort();
       void output.current?.context.close();
@@ -225,7 +231,7 @@ export const NoiseSuppression = ({
     }
   };
   const choose = (kind: Source) => {
-    if (kind === 'Local file') file.current?.click();
+    if (kind === 'clip') file.current?.click();
     else void load(kind);
   };
   const playbackIcon = (
@@ -253,7 +259,7 @@ export const NoiseSuppression = ({
               disabled={recording && kind === source}
               onClick={() => choose(kind)}
             >
-              {kind}
+              {labelsBySource[kind]}
             </button>
           ))}
         </div>
@@ -265,20 +271,20 @@ export const NoiseSuppression = ({
         accept="audio/*,video/*"
         onChange={e => {
           const chosen = e.target.files?.[0];
-          if (chosen) void load('Local file', chosen);
+          if (chosen) void load('clip', chosen);
           e.target.value = '';
         }}
       />
       <div className={styles.workbench}>
         <div className={styles.top}>
-          {source === 'Sample clip' ? (
+          {source === 'sample' ? (
             <select
               aria-label="Sample environment"
               value={example}
               onChange={e => {
                 const index = Number(e.target.value);
                 setExample(index);
-                void load('Sample clip', undefined, index);
+                void load('sample', undefined, index);
               }}
             >
               {samples.map(({ name }, index) => (
@@ -389,7 +395,7 @@ export const NoiseSuppression = ({
         </div>
       </div>
       {recording && <p>Use headphones before enabling live monitoring. Stop to replay.</p>}
-      {source === 'Microphone' && (
+      {source === 'microphone' && (
         <p>
           Browser suppression: {suppression === undefined ? 'unknown' : suppression ? 'on' : 'off'}.
         </p>

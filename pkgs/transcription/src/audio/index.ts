@@ -40,6 +40,80 @@ export type ProcessedAudio = AudioSource & {
 
 const queueLimit = 512;
 
+// A blocked processor or read must not prevent stop(). Remove each listener
+// as soon as the operation settles, even on a long-running microphone stream.
+const interruptible = async <T>(pending: Promise<T>, signal: AbortSignal): Promise<T> => {
+  const aborted = Promise.withResolvers<never>();
+  const interrupt = () => aborted.reject(signal.reason);
+  signal.addEventListener('abort', interrupt, { once: true });
+  if (signal.aborted) interrupt();
+  try {
+    return await Promise.race([pending, aborted.promise]);
+  } finally {
+    signal.removeEventListener('abort', interrupt);
+  }
+};
+
+type Reader = ReadableStreamDefaultReader<Float32Array>;
+type Failure = { error: unknown };
+
+// Drain each block through the remaining stages before reading the next block.
+const processStream = async (
+  reader: Reader,
+  sessions: AudioProcessorSession[],
+  publish: (chunk: Float32Array) => void,
+  signal: AbortSignal
+) => {
+  const forward = async (chunks: Chunks, index: number): Promise<void> => {
+    const stage = sessions[index];
+    for (const chunk of chunks) {
+      signal.throwIfAborted();
+      if (stage) {
+        const result = stage.process(chunk);
+        const next = Array.isArray(result)
+          ? result
+          : await interruptible(Promise.resolve(result), signal);
+        await forward(next, index + 1);
+      } else {
+        publish(chunk);
+        // Give readers a turn when one block produces many frames.
+        if (chunks.length > 1) await Promise.resolve();
+      }
+    }
+  };
+
+  while (true) {
+    signal.throwIfAborted();
+    const { value, done } = await interruptible(reader.read(), signal);
+    if (done) break;
+    await forward([value], 0);
+  }
+  // Only normal EOF flushes. A stage's tail still needs downstream processing.
+  for (const [index, session] of sessions.entries()) {
+    signal.throwIfAborted();
+    const tail = await interruptible(Promise.resolve(session.flush()), signal);
+    await forward(tail, index + 1);
+  }
+};
+
+// Attempt every release in reverse acquisition order and preserve the first error.
+const releaseResources = async (sessions: AudioProcessorSession[], reader?: Reader) => {
+  let failure: Failure | undefined;
+  const release = async (fn: () => void | Promise<void>) => {
+    try {
+      await fn();
+    } catch (error) {
+      failure ??= { error };
+    }
+  };
+  if (reader) {
+    await release(() => reader.cancel());
+    await release(() => reader.releaseLock());
+  }
+  for (const session of sessions.toReversed()) await release(() => session.dispose());
+  return failure;
+};
+
 /** Initialize independent sessions and begin reading on the first output subscription. */
 export const processAudio = async (
   source: AudioSource,
@@ -55,93 +129,46 @@ export const processAudio = async (
   options.signal?.addEventListener('abort', cancel, { once: true });
 
   const sessions: AudioProcessorSession[] = [];
+  try {
+    for (const processor of processors) {
+      signal.throwIfAborted();
+      const session = processor.create();
+      sessions.push(session);
+      await interruptible(Promise.resolve(session.start(sampleRate, signal)), signal);
+    }
+    signal.throwIfAborted();
+  } catch (error) {
+    options.signal?.removeEventListener('abort', cancel);
+    controller.abort(error);
+    await releaseResources(sessions);
+    throw error;
+  }
+
   const output = broadcast<Float32Array>();
-  const ready = Promise.withResolvers<void>();
-  const subscribed = Promise.withResolvers<void>();
-  let requested = false;
-  let reader: ReadableStreamDefaultReader<Float32Array> | undefined;
-
-  // Remove the abort listener after each operation: a live session can run for hours.
-  const wait = async <T>(pending: Promise<T>): Promise<T> => {
-    const aborted = Promise.withResolvers<never>();
-    const interrupt = () => aborted.reject(signal.reason);
-    signal.addEventListener('abort', interrupt, { once: true });
-    if (signal.aborted) interrupt();
-    try {
-      return await Promise.race([pending, aborted.promise]);
-    } finally {
-      signal.removeEventListener('abort', interrupt);
-    }
-  };
-
-  const forward = async (chunks: Chunks, index: number): Promise<void> => {
-    const stage = sessions[index];
-    for (const chunk of chunks) {
-      signal.throwIfAborted();
-      if (!stage) {
-        output.publish(chunk);
-        // Give pending reads a turn when one input block produces many frames.
-        if (chunks.length > 1) await Promise.resolve();
-      } else {
-        const result = stage.process(chunk);
-        await forward(
-          Array.isArray(result) ? result : await wait(Promise.resolve(result)),
-          index + 1
-        );
-      }
-    }
-  };
-
+  const subscription = Promise.withResolvers<Reader>();
+  let reader: Reader | undefined;
   const run = async () => {
-    let failure: { error: unknown } | undefined;
+    let failure: Failure | undefined;
     try {
-      for (const processor of processors) {
-        signal.throwIfAborted();
-        const session = processor.create();
-        sessions.push(session);
-        await wait(Promise.resolve(session.start(sampleRate, signal)));
-      }
-      signal.throwIfAborted();
-      ready.resolve();
-      await wait(subscribed.promise);
-      signal.throwIfAborted();
-      if (!reader) throw new Error('Missing input subscription');
-      while (true) {
-        const { value, done } = await wait(reader.read());
-        if (done) break;
-        await forward([value], 0);
-      }
-      for (const [index, session] of sessions.entries()) {
-        signal.throwIfAborted();
-        await forward(await wait(Promise.resolve(session.flush())), index + 1);
-      }
+      const input = await interruptible(subscription.promise, signal);
+      await processStream(input, sessions, output.publish, signal);
     } catch (error) {
       if (!signal.aborted) failure = { error };
       controller.abort(error);
     }
     options.signal?.removeEventListener('abort', cancel);
-    const release = async (fn: () => void | Promise<void>) => {
-      try {
-        await fn();
-      } catch (error) {
-        failure ??= { error };
-      }
-    };
-    if (reader) {
-      await release(() => reader?.cancel());
-      reader.releaseLock();
-    }
-    for (const session of sessions.toReversed()) await release(() => session.dispose());
+    const cleanupFailure = await releaseResources(sessions, reader);
+    failure ??= cleanupFailure;
     output.finish(failure ?? (signal.aborted ? { error: signal.reason } : undefined));
-    if (signal.aborted) ready.reject(failure ? failure.error : signal.reason);
     if (failure) throw failure.error;
   };
 
   const done = run();
   // Stream-only callers also receive failures through their reader.
   // oxlint-disable-next-line promise/prefer-await-to-then
-  void done.catch(ready.reject);
-  await ready.promise;
+  void done.catch(() => {});
+  // Subscribe synchronously so a live source cannot lose its first block.
+  let requested = false;
   return {
     sampleRate,
     done,
@@ -151,9 +178,9 @@ export const processAudio = async (
         requested = true;
         try {
           reader = source.getStream({ maxQueuedChunks: queueLimit }).getReader();
-          subscribed.resolve();
+          subscription.resolve(reader);
         } catch (error) {
-          subscribed.reject(error);
+          subscription.reject(error);
         }
       }
       return stream;

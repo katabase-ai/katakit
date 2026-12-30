@@ -51,6 +51,38 @@ it('shares a run across readers and sends each flush through the remaining stage
   await clean.done;
 });
 
+it('can stop before any reader subscribes without opening the input', async () => {
+  const getStream = vi.fn();
+  const session = stage();
+  const clean = await processAudio({ sampleRate: 48000, getStream }, [
+    { key: 'idle', create: () => session },
+  ]);
+  await clean.stop();
+  expect(getStream).not.toHaveBeenCalled();
+  expect(session.dispose).toHaveBeenCalledOnce();
+});
+
+it('reports a failed subscription once and releases every stage even if disposal fails', async () => {
+  const error = new Error('subscription failed');
+  const getStream = vi.fn(() => {
+    throw error;
+  });
+  const first = stage();
+  const second = stage({
+    dispose() {
+      throw new Error('dispose failed');
+    },
+  });
+  const clean = await processAudio(
+    { sampleRate: 48000, getStream },
+    [first, second].map((session, i) => ({ key: String(i), create: () => session }))
+  );
+  const results = [clean.done, collect(clean.getStream()), collect(clean.getStream())];
+  await Promise.all(results.map(async result => expect(result).rejects.toBe(error)));
+  expect(getStream).toHaveBeenCalledOnce();
+  expect(first.dispose).toHaveBeenCalledOnce();
+});
+
 it('aborts incomplete startup and releases sessions in reverse order', async () => {
   const controller = new AbortController();
   const loading = Promise.withResolvers<void>();
@@ -165,7 +197,7 @@ it('bounds live microphone buffering during slow inference', async () => {
 it.each([44100, 48000])(
   'preserves duration and isolates irregular RNNoise frames at %i Hz',
   async sampleRate => {
-    const definition = rnnoise({ moduleUrl: './fixtures/delayed.ts' });
+    const definition = rnnoise({ moduleUrl: './fixtures/delayedRnnoise.ts' });
     const run = async (amplitude: number) => {
       const mic = live();
       const clean = await processAudio({ ...mic, sampleRate }, [definition]);

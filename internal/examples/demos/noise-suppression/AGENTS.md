@@ -20,7 +20,7 @@ the whole file is decoded locally and only the first 30 seconds are compared.
 `NoiseSuppression.tsx` owns one load or recording. Source changes abort the
 prior operation and discard its result. `audio.ts` uses a Katakit microphone
 session and accepts a tab opener. The standalone host uses its own tab worklet.
-The gallery injects its media opener and owns the input lease. Playback
+An embedding host can inject its media opener and own the input lease. Playback
 closes on unmount or page exit. Live monitoring starts muted; use
 headphones and share a different tab to avoid feedback. Raw audio can
 include browser processing even when the microphone requests suppression off.

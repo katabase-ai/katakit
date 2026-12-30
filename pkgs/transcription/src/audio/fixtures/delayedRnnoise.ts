@@ -1,4 +1,4 @@
-// Simulate the pinned WASM module's frame delay, without downloading model weights.
+// Test-only RNNoise module: delay two frames without loading WASM or modifying samples.
 export const Rnnoise = {
   load: async () => ({
     createDenoiseState() {
