@@ -1,0 +1,133 @@
+{
+  "id": "ami-design-kickoff",
+  "revision": "1",
+  "sourceId": "ami-es2002a",
+  "shortlistId": "A2",
+  "title": "Whose price is €25?",
+  "language": "en",
+  "description": "In a role-played design meeting, two colleagues discuss a remote control. Can your notes distinguish the €25 selling price from the €12.50 production cost ceiling and preserve the uncertainty about retail pricing?",
+  "readiness": "published",
+  "review": "Local preview approved for publication. Reference cues use AMI manual transcript word timings; no independent transcript audit.",
+  "sourceStartMs": 465200,
+  "sourceEndMs": 530800,
+  "clock": "ES2002a.Mix-Headset.wav",
+  "credit": "AMI Meeting Corpus, ES2002a (13 December 2004), Mix-Headset audio, Corner camera and manual annotations 1.6.2. CC BY 4.0 International. Katakit excerpt: trimmed, gain adjusted, peak limited and encoded; transcript regrouped and retimed relative to the cut.",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "licenseEvidence": "https://groups.inf.ed.ac.uk/ami/corpus/license.shtml",
+  "syncEvidence": "https://groups.inf.ed.ac.uk/ami/corpus/dataproblems.shtml",
+  "roleEvidence": "https://groups.inf.ed.ac.uk/ami/corpus/signals.shtml",
+  "inputs": {
+    "ami.wav": {
+      "url": "https://groups.inf.ed.ac.uk/ami/AMICorpusMirror/amicorpus/ES2002a/audio/ES2002a.Mix-Headset.wav",
+      "sha256": "9c76866990fcc8b84006dc32d273ad99df439090b748ebe72103bb78c3216ee7"
+    },
+    "ami.avi": {
+      "url": "https://groups.inf.ed.ac.uk/ami/AMICorpusMirror/amicorpus/ES2002a/video/ES2002a.Corner.avi",
+      "sha256": "40fdbfda266ca2ecdc56c214738234aa1ec1e21dbbf4d5a1fdd53f974cc2e730"
+    },
+    "ami.zip": {
+      "url": "https://groups.inf.ed.ac.uk/ami/AMICorpusAnnotations/ami_public_manual_1.6.2.zip",
+      "sha256": "b56e5babb2496b8795deeeda7e71178d7fbc9963f94276cf2a3f4b56ebbc9f9d"
+    }
+  },
+  "cueEndWordIds": {
+    "B": [
+      635,
+      636,
+      642,
+      654,
+      660,
+      664,
+      676,
+      684,
+      692,
+      700,
+      702,
+      705,
+      709,
+      717,
+      725,
+      731,
+      735,
+      745,
+      747
+    ],
+    "D": [
+      234,
+      244,
+      250,
+      256,
+      266,
+      271,
+      277,
+      282,
+      288,
+      293,
+      295,
+      297
+    ]
+  },
+  "artifacts": {
+    "audio.mp3": {
+      "mime": "audio/mpeg",
+      "bytes": 526286,
+      "sha256": "99f55aca59154b292d9f97b6d699e8d58e18ac2110e18d02a5cc2eb7861c559c",
+      "durationMs": 65600,
+      "streams": [
+        {
+          "codec_name": "mp3",
+          "sample_rate": "16000",
+          "channels": 1,
+          "r_frame_rate": "0/0",
+          "start_time": "0.069062",
+          "duration": "65.600000"
+        }
+      ]
+    },
+    "video.mp4": {
+      "mime": "video/mp4",
+      "bytes": 2371150,
+      "sha256": "1c104938e7f312bbb58ab3564d10b8021a4631ee6015f945aee257c6d8b4d7a2",
+      "durationMs": 65600,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 352,
+          "height": 288,
+          "r_frame_rate": "25/1",
+          "start_time": "0.000000",
+          "duration": "65.600000"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "16000",
+          "channels": 1,
+          "r_frame_rate": "0/0",
+          "start_time": "0.000000",
+          "duration": "65.600000"
+        }
+      ]
+    },
+    "reference.txt": {
+      "mime": "text/plain",
+      "bytes": 937,
+      "sha256": "8458155f391e2b394c9563f4168c9828a5a21766f041dd4490187d9447cf8db5"
+    },
+    "reference.json": {
+      "mime": "application/json",
+      "bytes": 4983,
+      "sha256": "02c233f03aa704e6d69b0df83294fb5a63b5c74b5967adb76a7692346b6c949c"
+    },
+    "captions.vtt": {
+      "mime": "text/vtt",
+      "bytes": 2216,
+      "sha256": "8240de6fd93ee6578e7e62a87601ffd82bdb92c03214cf43bdea45b36ea1d735"
+    }
+  },
+  "audioFilter": "volume=21dB,alimiter=limit=0.75:level=false:latency=true",
+  "encoder": "ffmpeg version 8.0.1 Copyright (c) 2000-2025 the FFmpeg developers",
+  "scriptSha256": "58bb027ba3f621d8c3b7a1261236e069537a6e1363dbcac256001f1bc58579aa",
+  "sourcePage": "https://groups.inf.ed.ac.uk/ami/corpus/",
+  "baseUrl": "https://katakit-samples.katabase.com/ami-design-kickoff/1/",
+  "encoding": "Contiguous interval [465200, 530800) ms. Mix-Headset audio filtered identically for MP3 (libmp3lame, 64 kb/s) and MP4 (AAC, 64 kb/s). Corner video: libx264, one thread, CRF 19, yuv420p, fast start."
+}

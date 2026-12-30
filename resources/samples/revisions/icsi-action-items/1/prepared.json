@@ -1,0 +1,94 @@
+{
+  "sourcePage": "https://groups.inf.ed.ac.uk/ami/icsi/",
+  "collectionId": "icsi",
+  "clock": "ICSI Bmr001.interaction.wav · 2 February 2000",
+  "mediaFile": "Bmr001.interaction.wav",
+  "audioOnly": true,
+  "outputRate": 16000,
+  "speakers": {
+    "A": "me013",
+    "B": "me011",
+    "C": "me025"
+  },
+  "credit": "International Computer Science Institute, Berkeley. ICSI Meeting Corpus Bmr001, signals and annotations release 1.0, original transcript v2. CC BY 4.0 International. Excerpt trimmed, gain adjusted and transcoded; annotations regrouped and rebased. Distributed by Edinburgh via the aaronyee mirror.",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "licenseEvidence": "https://groups.inf.ed.ac.uk/ami/icsi/license.shtml",
+  "cueFile": "icsi-cues.txt",
+  "alignment": "Edited Bmr001.mrt turns with NXT word onsets, clip-relative milliseconds. The transcript notes a channel-length mismatch. Speaker overlap retained; boundaries approximate.",
+  "inputs": {
+    "Bmr001.interaction.wav": {
+      "url": "https://huggingface.co/datasets/aaronyee/icsi-meeting-corpus/resolve/ea358f7db63cd68c59b22d7990918f326480215f/Signals/Bmr001/Bmr001.interaction.wav",
+      "sha256": "ffde13212fd08a1d89e057f7983fabee90c46f448b8ac62d412e6139776940af"
+    },
+    "Bmr001.mrt": {
+      "url": "https://huggingface.co/datasets/aaronyee/icsi-meeting-corpus/resolve/ea358f7db63cd68c59b22d7990918f326480215f/ICSI_original_transcripts/transcripts/Bmr001.mrt",
+      "sha256": "7cb45cfa51b26ea3f8c9f8ae918d900d3b47b75ec54c33a3174d17398a6d5b07"
+    },
+    "Bmr001.A.words.xml": {
+      "url": "https://huggingface.co/datasets/aaronyee/icsi-meeting-corpus/resolve/ea358f7db63cd68c59b22d7990918f326480215f/ICSI/Words/Bmr001.A.words.xml",
+      "sha256": "145ea46d9422455d5ba272f3af0ad36ef31ae813bfe460f36145135e0e00d8fe"
+    },
+    "Bmr001.B.words.xml": {
+      "url": "https://huggingface.co/datasets/aaronyee/icsi-meeting-corpus/resolve/ea358f7db63cd68c59b22d7990918f326480215f/ICSI/Words/Bmr001.B.words.xml",
+      "sha256": "6d11a0950e3131884214ee790895e11691d8fe02e4a367bbdebba536fdf2557a"
+    },
+    "Bmr001.C.words.xml": {
+      "url": "https://huggingface.co/datasets/aaronyee/icsi-meeting-corpus/resolve/ea358f7db63cd68c59b22d7990918f326480215f/ICSI/Words/Bmr001.C.words.xml",
+      "sha256": "af77f344b2509a35ac453d7f065f357bc56ade8bfb0c6c7819b4528d4b3331d6"
+    }
+  },
+  "shortlistId": "I2",
+  "sourceId": "icsi-bmr001",
+  "id": "icsi-action-items",
+  "title": "What are our action items?",
+  "sourceStartMs": 1885990,
+  "sourceEndMs": 1936800,
+  "gainDb": 23,
+  "description": "The team lists follow-up work on a recording and considers testing recognition on spoken digits. Extract the tasks without inventing owners or deadlines.",
+  "boundary": "From the restart before the action-items question through the last acknowledgement, before the next reading exercise.",
+  "revision": "1",
+  "language": "en",
+  "readiness": "prepared",
+  "encoder": "ffmpeg version 8.0.1 Copyright (c) 2000-2025 the FFmpeg developers",
+  "scriptSha256": "2c85c640d41af853d4778734eab49fc8166c9c59b261d5ab6e7d580a90978e73",
+  "recipeSha256": "bd24bddc6c5d967d6a1e44fa991a9ee0783b0e5d3adbab2d24bf772a366ebf1d",
+  "review": "Source and machine checks only. Full listening and independent transcript review pending.",
+  "referenceSourceSha256": "8d29b5ae52212e1b18755fcc090debfb10e1a9d3f6883d0d38ed6404d4f9427a",
+  "audioFilter": "aformat=channel_layouts=mono:sample_rates=16000,atrim=end_sample=812960,volume=23dB,alimiter=limit=0.75:level=false:latency=true,asetnsamples=n=1024:p=0,asetpts=N/SR/TB",
+  "encoding": "Contiguous source interval, end exclusive. Mono libmp3lame, 96 kb/s.",
+  "artifacts": {
+    "audio.mp3": {
+      "mime": "audio/mpeg",
+      "bytes": 611717,
+      "sha256": "37cf77326820130436b80986658da180016c5eb41a8bbe4ef0791982cd446906",
+      "durationMs": 50810,
+      "streams": [
+        {
+          "codec_name": "mp3",
+          "sample_rate": "16000",
+          "channels": 1,
+          "r_frame_rate": "0/0",
+          "start_time": "0.069062",
+          "duration": "50.810000"
+        }
+      ],
+      "integratedLUFS": -22.8,
+      "truePeakDbfs": -2.3
+    },
+    "captions.vtt": {
+      "mime": "text/vtt",
+      "bytes": 1785,
+      "sha256": "ad489f8dc1bf8063fd359a5f7422b68e57a69fe65eb44267f0eb432e9cbef580"
+    },
+    "reference.txt": {
+      "mime": "text/plain",
+      "bytes": 898,
+      "sha256": "82128237e98cab1f1c715b3e095dff5d5575522885095fac831de79cc8b54256"
+    },
+    "reference.json": {
+      "mime": "application/json",
+      "bytes": 4042,
+      "sha256": "2ce61ff817da31e78e057a1bc6e447c338c1468753c49b134a9d605d375f9623"
+    }
+  }
+}

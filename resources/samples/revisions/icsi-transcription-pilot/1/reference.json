@@ -1,0 +1,303 @@
+{
+  "sourceId": "icsi-bmr001",
+  "sourceStartMs": 1613900,
+  "sourceEndMs": 1695430,
+  "alignment": "Edited Bmr001.mrt turns with NXT word onsets, clip-relative milliseconds. The transcript notes a channel-length mismatch. Speaker overlap retained; boundaries approximate.",
+  "review": "Automated preparation checks completed. Full listening and independent transcript review pending.",
+  "segments": [
+    {
+      "id": "I1-1",
+      "text": "Um, I had another question briefly about transcription.",
+      "startMs": 347,
+      "endMs": 4480,
+      "speaker": "B"
+    },
+    {
+      "id": "I1-2",
+      "text": "OK.",
+      "startMs": 1128,
+      "endMs": 1600,
+      "speaker": "C"
+    },
+    {
+      "id": "I1-3",
+      "text": "So are we going get an external service or are we gonna do it?",
+      "startMs": 4480,
+      "endMs": 7910,
+      "speaker": "B"
+    },
+    {
+      "id": "I1-4",
+      "text": "I mean who's gonna generate the transcripts?",
+      "startMs": 7910,
+      "endMs": 10232,
+      "speaker": "B"
+    },
+    {
+      "id": "I1-5",
+      "text": "Um.",
+      "startMs": 9182,
+      "endMs": 9626,
+      "speaker": "A"
+    },
+    {
+      "id": "I1-6",
+      "text": "I think that one of the neat things",
+      "startMs": 10613,
+      "endMs": 12870,
+      "speaker": "A"
+    },
+    {
+      "id": "I1-7",
+      "text": "about having this little pilot thing from today",
+      "startMs": 12870,
+      "endMs": 15508,
+      "speaker": "A"
+    },
+    {
+      "id": "I1-8",
+      "text": "is we should try it a couple different ways,",
+      "startMs": 15508,
+      "endMs": 17894,
+      "speaker": "A"
+    },
+    {
+      "id": "I1-9",
+      "text": "Mm-hmm.",
+      "startMs": 17373,
+      "endMs": 17972,
+      "speaker": "B"
+    },
+    {
+      "id": "I1-10",
+      "text": "so we should try to do it internally,",
+      "startMs": 18382,
+      "endMs": 20680,
+      "speaker": "A"
+    },
+    {
+      "id": "I1-11",
+      "text": "maybe ask — ask Jane if we could get her to do it",
+      "startMs": 20680,
+      "endMs": 23140,
+      "speaker": "A"
+    },
+    {
+      "id": "I1-12",
+      "text": "or — or — or have her supervise",
+      "startMs": 23140,
+      "endMs": 26200,
+      "speaker": "A"
+    },
+    {
+      "id": "I1-13",
+      "text": "Mm-hmm.",
+      "startMs": 23521,
+      "endMs": 24080,
+      "speaker": "C"
+    },
+    {
+      "id": "I1-14",
+      "text": "a linguistics student or somebody",
+      "startMs": 26200,
+      "endMs": 28435,
+      "speaker": "A"
+    },
+    {
+      "id": "I1-15",
+      "text": "Mm-hmm.",
+      "startMs": 27345,
+      "endMs": 27989,
+      "speaker": "B"
+    },
+    {
+      "id": "I1-16",
+      "text": "and uh see how long it takes,",
+      "startMs": 28435,
+      "endMs": 30830,
+      "speaker": "A"
+    },
+    {
+      "id": "I1-17",
+      "text": "and you know, multiply out the cost, and then send —",
+      "startMs": 30830,
+      "endMs": 33356,
+      "speaker": "A"
+    },
+    {
+      "id": "I1-18",
+      "text": "send the same thing out, or maybe split it in halves",
+      "startMs": 33356,
+      "endMs": 36520,
+      "speaker": "A"
+    },
+    {
+      "id": "I1-19",
+      "text": "or something — something like that",
+      "startMs": 36520,
+      "endMs": 38177,
+      "speaker": "A"
+    },
+    {
+      "id": "I1-20",
+      "text": "Mm-hmm.",
+      "startMs": 36762,
+      "endMs": 37359,
+      "speaker": "C"
+    },
+    {
+      "id": "I1-21",
+      "text": "to a — to an outside service",
+      "startMs": 38177,
+      "endMs": 40601,
+      "speaker": "A"
+    },
+    {
+      "id": "I1-22",
+      "text": "and uh see what that costs and how much hassle that is.",
+      "startMs": 40601,
+      "endMs": 43559,
+      "speaker": "A"
+    },
+    {
+      "id": "I1-23",
+      "text": "Right.",
+      "startMs": 43547,
+      "endMs": 44116,
+      "speaker": "B"
+    },
+    {
+      "id": "I1-24",
+      "text": "And then we can assess it.",
+      "startMs": 44003,
+      "endMs": 47315,
+      "speaker": "A"
+    },
+    {
+      "id": "I1-25",
+      "text": "Yeah, the — the problem of course is that it's you know,",
+      "startMs": 46609,
+      "endMs": 49610,
+      "speaker": "B"
+    },
+    {
+      "id": "I1-26",
+      "text": "in — in this meeting it's three four five six seven eight,",
+      "startMs": 49610,
+      "endMs": 52830,
+      "speaker": "B"
+    },
+    {
+      "id": "I1-27",
+      "text": "it's nine transcripts, potentially.",
+      "startMs": 52830,
+      "endMs": 55177,
+      "speaker": "B"
+    },
+    {
+      "id": "I1-28",
+      "text": "Well,",
+      "startMs": 56075,
+      "endMs": 56554,
+      "speaker": "C"
+    },
+    {
+      "id": "I1-29",
+      "text": "Except that you wouldn't transcribe them all individually, right?",
+      "startMs": 56897,
+      "endMs": 59440,
+      "speaker": "C"
+    },
+    {
+      "id": "I1-30",
+      "text": "No.",
+      "startMs": 57394,
+      "endMs": 58258,
+      "speaker": "A"
+    },
+    {
+      "id": "I1-31",
+      "text": "You would send — I mean, uh a transcriber is used —",
+      "startMs": 59440,
+      "endMs": 62530,
+      "speaker": "C"
+    },
+    {
+      "id": "I1-32",
+      "text": "No.",
+      "startMs": 61029,
+      "endMs": 61986,
+      "speaker": "A"
+    },
+    {
+      "id": "I1-33",
+      "text": "I mean, I don't know, assume — presumably",
+      "startMs": 62530,
+      "endMs": 64410,
+      "speaker": "C"
+    },
+    {
+      "id": "I1-34",
+      "text": "a transcriber transcribes a single meeting, right?",
+      "startMs": 64410,
+      "endMs": 67110,
+      "speaker": "C"
+    },
+    {
+      "id": "I1-35",
+      "text": "And so they — they just have to indicate that the speaker changes.",
+      "startMs": 67110,
+      "endMs": 70715,
+      "speaker": "C"
+    },
+    {
+      "id": "I1-36",
+      "text": "Right. This was — this was the point of having near zero skew. Right?",
+      "startMs": 70835,
+      "endMs": 74686,
+      "speaker": "A"
+    },
+    {
+      "id": "I1-37",
+      "text": "Right?",
+      "startMs": 71036,
+      "endMs": 71384,
+      "speaker": "C"
+    },
+    {
+      "id": "I1-38",
+      "text": "So you just pick one, with the best sounding one,",
+      "startMs": 74686,
+      "endMs": 77690,
+      "speaker": "A"
+    },
+    {
+      "id": "I1-39",
+      "text": "Oh, you're right, yeah, yeah, yeah.",
+      "startMs": 76226,
+      "endMs": 77771,
+      "speaker": "B"
+    },
+    {
+      "id": "I1-40",
+      "text": "and give it to somebody and they transcribe it.",
+      "startMs": 77690,
+      "endMs": 80179,
+      "speaker": "A"
+    },
+    {
+      "id": "I1-41",
+      "text": "Yeah.",
+      "startMs": 80278,
+      "endMs": 80676,
+      "speaker": "C"
+    },
+    {
+      "id": "I1-42",
+      "text": "Right.",
+      "startMs": 80705,
+      "endMs": 81350,
+      "speaker": "B"
+    }
+  ]
+}

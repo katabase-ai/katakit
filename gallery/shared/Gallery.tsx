@@ -57,7 +57,6 @@ export const Gallery = ({
   activeDemo,
   activeSection,
   renderSectionLink,
-  renderResourcesLink,
   resourcesPage,
   renderLink,
   children,
@@ -80,7 +79,6 @@ export const Gallery = ({
   activeSection?: GalleryDemoSection;
   /** Hosts can mount the resource browser on a dedicated route. */
   resourcesPage?: ReactNode;
-  renderResourcesLink?: (link: { children: ReactNode; current: boolean }) => ReactNode;
   /** Hosts supply section routes; without this callback section labels remain plain text. */
   renderSectionLink?: (link: {
     section: GalleryDemoSection;
@@ -238,7 +236,6 @@ export const Gallery = ({
                 children: 'Welcome',
                 current: isWelcome,
               })}
-              {renderResourcesLink?.({ children: 'Sample data', current: !!resourcesPage })}
               {galleryDemoSections.map(section => {
                 const sectionDemos = demos.filter(demo => demo.section === section);
                 if (!sectionDemos.length) return null;

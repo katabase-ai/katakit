@@ -7,6 +7,13 @@ their entries with the [gallery](gallery.md). Edit the canonical entries in
 `resources/samples/catalog.json`. A missing file or unverified passage should
 never appear as a public download.
 
+See the [preparation guide](https://github.com/katabase-ai/katakit/tree/main/resources/samples/preparation)
+for local encoding and verification commands. The
+[content worklist](https://github.com/katabase-ai/katakit/blob/main/resources/samples/content-worklist.md)
+tracks selected editions, published excerpts and unresolved rights questions.
+Preserve the exact bytes of preparation plans and cue files: revision
+manifests pin their checksums.
+
 From the repository root, regenerate both views after any catalogue edit:
 
 ```sh
@@ -14,17 +21,50 @@ node scripts/generate-sample-catalogues.mjs
 ```
 
 Review and commit `gallery/shared/resources/catalog.generated.json` and the
-three generated pages under `docs/pages/sample-data/` with the canonical
+three generated indexes under `docs/pages/sample-data/` with the canonical
 change: `recordings.md`, `video-links.md` and `research-collections.md`.
-The generator copies the catalogue and renders Markdown. It does not fetch
-or validate media. The overview and usage guide are authored separately;
-update their availability notes when the first recordings are published.
+Include the detail pages in their same-named directories. Keep each ID stable:
+it determines the page URL. Retire a withdrawn recording to preserve its URL.
+
+Select a single spoken reference cue for each excerpt’s `titleCue`. For a
+long cue, `titleExcerpt` may select a contiguous phrase from it. The
+generator quotes that cue and counts distinct speakers with spoken lines.
+Applause, laughter and audience reactions do not count. Resolve missing
+speaker labels against source evidence before publishing. The original
+manifest title stays with the immutable revision and its old index anchor.
+The generator validates local metadata and renders a portable snapshot and
+Markdown. It never fetches media. Keep the separately authored overview
+and usage guide consistent with the published files.
+
+For a prepared excerpt, save the local `sample.json` as `prepared.json`
+and `reference.json` as `prepared-reference.json` under
+`resources/samples/revisions/<id>/<revision>/`.
+Pin the local manifest checksum and ZIP size and checksum in `preparation`
+on the catalogue entry. Preserve these pins when publishing: adding delivery
+metadata changes the manifest and its enclosing ZIP. Updating the review
+note also changes the reference checksum. The generator checks that the
+reference text, cue timing and other artifact metadata are unchanged.
+
+For a published excerpt, store the exact public `sample.json` and `reference.json`
+bytes under `resources/samples/revisions/<id>/<revision>/`. The catalogue
+entry pins `id`, `sourceId`, `revision`, `readiness` and `manifestSha256`.
+For an optional `<id>-<revision>.zip`, add `bundle` with its `bytes` and
+`sha256` measured separately. Keep media and archives out of the repository.
+See `ami-design-kickoff` for a complete example. The generator checks
+the reference checksum, source offsets and cue bounds against the manifest.
+It derives inline URLs from `baseUrl`; downloads add `?download=1`.
 
 ## Classify the resource
 
 - For an official **watch link**, check the channel, watch page and region
   restrictions. Describe a listening task. Leave the clip, thumbnail and
-  transcript with the publisher.
+  transcript with the publisher. Keep the old `title` for fragment aliases
+  and the exact `publisherTitle` for attribution. For a short spoken title,
+  record the video ID, quote, location, text and role sources, and selection
+  rationale in `dialogue`. Match the actual edit to speaker turns, including
+  other scenes in the upload. A cast list or inferred labels alone cannot
+  establish a count. Omit `speakers` when uncertain and omit `dialogue`
+  altogether when the quote cannot be verified.
 - For a **collection**, link to the dataset and explain the language,
   meeting style, available formats, access terms and licence. Check which
   recordings and annotations the licence covers. A text benchmark can point
@@ -74,7 +114,7 @@ Mark only verified public files as published. Regenerate the gallery snapshot
 and catalogue pages, then run these checks from the repository root:
 
 ```sh
-node scripts/generate-sample-catalogues.mjs --check
+pnpm samples:check
 pnpm -F @katakit/docs check
 pnpm docs:export
 pnpm -F @katakit/gallery test:ci

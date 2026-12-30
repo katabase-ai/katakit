@@ -16,7 +16,17 @@ test('the gallery separates external links and filters excerpts by collection', 
   const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
   render(<GalleryResources catalog={catalog} />);
   for (const sample of catalog.samples) screen.getByRole('heading', { name: sample.title });
+  expect(catalog).not.toHaveProperty('deferred');
+  expect(screen.getAllByRole('button', { name: 'Preview' })).toHaveLength(
+    catalog.samples.filter(sample => sample.readiness === 'published').length
+  );
   click('Video links');
+  for (const clip of catalog.clips) {
+    const heading = screen.getByRole('heading', { name: `${clip.show} — ${clip.title}` });
+    expect(heading.closest('article')?.textContent).toContain(
+      `Active speakers: ${clip.activeSpeakers}`
+    );
+  }
   expect(screen.getAllByText('Watch at source')).toHaveLength(catalog.clips.length);
   fireEvent.click(screen.getAllByText('Copy link')[0]!);
   await screen.findByText('Link copied.');
@@ -24,10 +34,27 @@ test('the gallery separates external links and filters excerpts by collection', 
   click('Research collections');
   expect(screen.getAllByText('Visit dataset')).toHaveLength(catalog.collections.length);
   fireEvent.click(screen.getAllByText('View selected excerpts')[0]!);
-  screen.getByText('Design-team kickoff');
-  expect(screen.queryByText('The Moon speech')).toBeNull();
+  const other = catalog.samples.find(sample => sample.sourceId === 'jfk-rice-1962')!;
+  screen.getByText('“is that wholesale or retail?”');
+  expect(screen.queryByText(other.title)).toBeNull();
   click('Show all excerpts');
-  screen.getByText('The Moon speech');
+  screen.getByText(other.title);
+});
+
+test('AMI preview uses inline video and captions while downloads request attachments', () => {
+  const { container } = render(<GalleryResources catalog={catalog} />);
+  const base = 'https://katakit-samples.katabase.com/ami-design-kickoff/1/';
+  const excerpt = screen.getByText('“is that wholesale or retail?”').closest('section')!;
+  expect(excerpt.textContent).toContain('Active speakers: 2');
+  expect(container.querySelector('video')).toBeNull();
+  fireEvent.click(excerpt.querySelector('button')!);
+  expect(excerpt.querySelector('video')?.src).toBe(`${base}video.mp4`);
+  expect(excerpt.querySelector('track')?.src).toBe(`${base}captions.vtt`);
+  expect(excerpt.querySelectorAll('a[download]')).toHaveLength(6);
+  for (const link of excerpt.querySelectorAll('a[download]')) {
+    expect(link.getAttribute('href')).toMatch(/\?download=1$/);
+  }
+  expect(screen.queryByText(/^Use in/)).toBeNull();
 });
 
 const fixture: ResourceCatalog = {

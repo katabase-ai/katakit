@@ -4,11 +4,22 @@ import './resources.css';
 
 type Entry = { id: string; title: string; description: string };
 type Link = Entry & { sourceUrl: string };
+type VideoLink = Link & {
+  show: string;
+  publisher: string;
+  publisherTitle: string;
+  activeSpeakers?: number;
+};
 type Sample = Entry & {
   revision: string;
   sourceId: string;
   readiness: 'candidate' | 'prepared' | 'published' | 'retired';
   durationMs?: number;
+  activeSpeakers?: number;
+  language?: string;
+  credit?: string;
+  review?: string;
+  manifestUrl?: string;
   artifacts?: readonly {
     kind: 'audio' | 'video' | 'transcript' | 'captions' | 'bundle';
     url: string;
@@ -28,7 +39,7 @@ export type ResourceCatalog = {
     collectionId?: string;
   }[];
   samples: readonly Sample[];
-  clips: readonly Link[];
+  clips: readonly VideoLink[];
   collections: readonly Link[];
 };
 
@@ -38,7 +49,7 @@ export type SampleDestinations = {
   onSelect: (demoId: string, sampleId: string) => void;
 };
 
-const Clip = ({ clip }: { clip: Link }) => {
+const Clip = ({ clip }: { clip: VideoLink }) => {
   const [feedback, setFeedback] = useState('');
   const copy = async () => {
     try {
@@ -50,7 +61,12 @@ const Clip = ({ clip }: { clip: Link }) => {
   };
   return (
     <article>
-      <h2>{clip.title}</h2>
+      <h2>
+        {clip.show} — {clip.title}
+      </h2>
+      <p className="resource-meta">
+        Active speakers: {clip.activeSpeakers ?? 'Unknown'} · {clip.publisherTitle}
+      </p>
       <p>{clip.description}</p>
       <div className="resource-actions">
         <a href={clip.sourceUrl} target="_blank" rel="noreferrer">
@@ -84,6 +100,7 @@ const Excerpt = ({
   const files = sample.readiness === 'published' ? (sample.artifacts ?? []) : [];
   const audio = files.find(file => file.kind === 'audio');
   const video = files.find(file => file.kind === 'video');
+  const captions = files.find(file => file.kind === 'captions');
   const demos = (audio || video) && destinations ? destinations.compatibleDemos(sample) : [];
   return (
     <section>
@@ -91,6 +108,7 @@ const Excerpt = ({
       <p className="resource-meta">
         {sample.readiness} · Revision {sample.revision}
         {sample.durationMs !== undefined && ` · ${sample.durationMs / 1000} s`}
+        {sample.activeSpeakers !== undefined && ` · Active speakers: ${sample.activeSpeakers}`}
       </p>
       <p>{sample.description}</p>
       {(audio || video) && (
@@ -114,7 +132,11 @@ const Excerpt = ({
         <>
           <p>Preview plays the recording without starting recognition.</p>
           {video ? (
-            <video ref={previewRef} controls crossOrigin="anonymous" src={video.url} />
+            <video ref={previewRef} controls crossOrigin="anonymous" src={video.url}>
+              {captions && (
+                <track kind="captions" src={captions.url} srcLang={sample.language} default />
+              )}
+            </video>
           ) : (
             <audio ref={previewRef} controls crossOrigin="anonymous" src={audio?.url} />
           )}
@@ -123,11 +145,17 @@ const Excerpt = ({
       {files.length > 0 && (
         <div className="resource-actions">
           {files.map(file => (
-            <a key={file.url} href={file.url} download>
+            <a key={file.url} href={`${file.url}?download=1`} download>
               Download {file.kind} ({file.mimeType}, {file.bytes.toLocaleString('en-US')} bytes)
             </a>
           ))}
         </div>
+      )}
+      {files.length > 0 && sample.manifestUrl && (
+        <p className="resource-meta">
+          {sample.credit} {sample.review}{' '}
+          <a href={sample.manifestUrl}>File details and provenance</a>
+        </p>
       )}
     </section>
   );
@@ -136,7 +164,7 @@ const Excerpt = ({
 const views = ['Recordings', 'Video links', 'Research collections'] as const;
 const introductions = {
   Recordings:
-    'Choose a short passage from a speech or conversation. Published excerpts offer matching media and reference text; candidates are still being prepared. Preview plays the recording without starting recognition.',
+    'Choose a short passage from a speech or conversation. Only published excerpts offer playback and downloads. Preview plays the recording without starting recognition.',
   'Video links':
     "Explore familiar conversations on official publisher channels. These links open the publisher's player; Katakit does not supply copies or transcripts, and the links cannot be used directly as demo audio input.",
   'Research collections':

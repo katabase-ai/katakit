@@ -1,0 +1,592 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "id": "ami-es2002a",
+      "title": "AMI design meeting ES2002a",
+      "description": "For the AMI Meeting Corpus, four participants role-play a product team’s first meeting. Their task is to design a new remote control.",
+      "sourceUrl": "https://groups.inf.ed.ac.uk/ami/corpus/",
+      "credit": "AMI Meeting Corpus, ES2002a, 13 December 2004. Mix-Headset audio and Corner camera. CC BY 4.0.",
+      "collectionId": "ami",
+      "clock": "ES2002a.Mix-Headset.wav"
+    },
+    {
+      "id": "icsi-bmr001",
+      "title": "ICSI research meeting Bmr001",
+      "description": "This is a real working meeting at the International Computer Science Institute (ICSI) in Berkeley. Three researchers discuss how to record and transcribe meetings for speech research.",
+      "sourceUrl": "https://groups.inf.ed.ac.uk/ami/icsi/",
+      "credit": "International Computer Science Institute, Berkeley. ICSI Meeting Corpus Bmr001, signals and annotations release 1.0, original transcript v2. CC BY 4.0 International. Excerpt trimmed, gain adjusted and transcoded; annotations regrouped and rebased. Edinburgh release, accessed via the aaronyee mirror. A. Janin, D. Baron, J. Edwards, D. Ellis, D. Gelbart, N. Morgan, B. Peskin, T. Pfau, E. Shriberg, A. Stolcke and C. Wooters. “The ICSI Meeting Corpus.” Proc. ICASSP 2003.",
+      "clock": "ICSI Bmr001.interaction.wav · 2 February 2000",
+      "collectionId": "icsi"
+    },
+    {
+      "id": "jfk-inaugural-1961",
+      "title": "John F. Kennedy — Inaugural address",
+      "description": "On 20 January 1961, Kennedy took office as president of the United States. In his inaugural address, he called for public service at home and cooperation abroad.",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:JFK_inaugural_address.ogg",
+      "credit": "John F. Kennedy Presidential Library and Museum via Wikimedia Commons, 20 January 1961.",
+      "clock": "JFK inaugural address.ogg · 20 January 1961"
+    },
+    {
+      "id": "jfk-rice-1962",
+      "title": "John F. Kennedy — Address at Rice University",
+      "description": "Speaking at Rice University in Houston on 12 September 1962, Kennedy made the case for sending astronauts to the Moon before the end of the decade.",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:President_Kennedy%27s_Speech_at_Rice_University.ogv",
+      "credit": "NASA Video via Wikimedia Commons, 12 September 1962. Source times use the 240p VP9 WebM edition.",
+      "clock": "NASA Video, Kennedy at Rice University, Commons 240p VP9 WebM"
+    },
+    {
+      "id": "reagan-berlin-1987",
+      "title": "Ronald Reagan — Brandenburg Gate address",
+      "description": "On 12 June 1987, Reagan spoke in West Berlin near the Brandenburg Gate. With the Berlin Wall still dividing the city, he called on Soviet leader Mikhail Gorbachev to tear it down.",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Reagan_Brandenburg_Gate_speech.ogg",
+      "credit": "University of Virginia Miller Center for Public Affairs via Wikimedia Commons, 12 June 1987.",
+      "clock": "Reagan Brandenburg Gate speech.ogg · 12 June 1987"
+    },
+    {
+      "id": "hillary-beijing-1995",
+      "title": "Hillary Rodham Clinton — Beijing women's conference",
+      "description": "On 5 September 1995, U.S. First Lady Hillary Rodham Clinton addressed the UN’s Fourth World Conference on Women in Beijing. She argued that women’s rights are human rights.",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/51868297",
+      "credit": "Courtesy: William J. Clinton Presidential Library. White House Television, SATLink OA17926, 5 September 1995.",
+      "clock": "White House Television, SATLink OA17926, Commons original WebM"
+    },
+    {
+      "id": "michelle-farewell-2017",
+      "title": "Michelle Obama — School Counselor of the Year remarks",
+      "description": "On 6 January 2017, Michelle Obama honored school counselors at the White House. In her farewell remarks as first lady, she spoke directly to young people about education and hope.",
+      "sourceUrl": "https://obamawhitehouse.archives.gov/photos-and-video/video/2017/01/06/first-lady-honors-2017-school-counselor-year",
+      "credit": "The White House, Office of the First Lady, via the National Archives, 6 January 2017.",
+      "clock": "White House HD MP4 · School Counselor of the Year · 6 January 2017"
+    }
+  ],
+  "samples": [
+    {
+      "id": "ami-team-roles",
+      "titleCue": "A-28",
+      "revision": "1",
+      "sourceId": "ami-es2002a",
+      "readiness": "published",
+      "preparation": {
+        "manifestSha256": "dbe2647ee922758fb451d74b9606b74ae3e5cee066d8240e3c156e121142cf8e",
+        "bundle": {
+          "bytes": 4660896,
+          "sha256": "136229228d81083d7cbcb815303e55705cb75104aea466049b59b01a8cce4484"
+        }
+      },
+      "manifestSha256": "268db700e49c82385246901819133a2310e7eeaf00511092d99ede28c875ce43",
+      "bundle": {
+        "bytes": 4596718,
+        "sha256": "0a8a01c0e8dfe5b957c03f586f3a837cff14136c7eabd797bb0bd0d3ab0195aa"
+      }
+    },
+    {
+      "id": "ami-design-kickoff",
+      "titleCue": "D-272-277",
+      "revision": "1",
+      "sourceId": "ami-es2002a",
+      "readiness": "published",
+      "manifestSha256": "605c8ae1c17f84b2857486400617c0d08f69fe2063544cf9c17bfb49e6358348",
+      "bundle": {
+        "bytes": 2876505,
+        "sha256": "9cd03f00917c2ac631ce460a325ca4bd2e4a4fccb52618d73cd6acefafcb692d"
+      }
+    },
+    {
+      "id": "ami-international-design",
+      "titleCue": "B-790",
+      "revision": "1",
+      "sourceId": "ami-es2002a",
+      "readiness": "published",
+      "preparation": {
+        "manifestSha256": "452aa60783d1fd74e445923c06836be3cc12d0f983e9e440db015818ad85d270",
+        "bundle": {
+          "bytes": 4432989,
+          "sha256": "1e007bf3f7f4b5449f00f61d43604cc812905bfd8ad7aa59daa3590c61fee565"
+        }
+      },
+      "manifestSha256": "f00a9da9fda97c821258a81ebfccf27e158d27d059659386350af4a7b6b10cf8",
+      "bundle": {
+        "bytes": 4366844,
+        "sha256": "411fa073880c3b097c3885a63f899b24e3c36a081bed8f17e7a336192778d2e3"
+      }
+    },
+    {
+      "id": "ami-another-remote",
+      "titleCue": "B-1156",
+      "revision": "1",
+      "sourceId": "ami-es2002a",
+      "readiness": "published",
+      "preparation": {
+        "manifestSha256": "ea7cbc70994f7b31474de33d513899b61faad9ca5f759c781ab552df145251fe",
+        "bundle": {
+          "bytes": 6121309,
+          "sha256": "3e08e0247fdbe1b67f080ce5760da804254db56c4733843af6e7cc976f73f23e"
+        }
+      },
+      "manifestSha256": "fc5f89641eda5e2a820b3c79df6cab3472895a3b17a4ec9571621cc2d03c5df2",
+      "bundle": {
+        "bytes": 6032570,
+        "sha256": "71546b4a5de38e75931cf326d5a8c4f93e5d87ba3973ad036b8b13ac68a895a3"
+      }
+    },
+    {
+      "id": "icsi-transcription-pilot",
+      "titleCue": "I1-4",
+      "titleExcerpt": "who's gonna generate the transcripts?",
+      "revision": "1",
+      "sourceId": "icsi-bmr001",
+      "readiness": "published",
+      "preparation": {
+        "manifestSha256": "8b1412bcc636dccc2aa7481a35c3609e10c959e63e59883f203f38015433882b",
+        "bundle": {
+          "bytes": 997279,
+          "sha256": "393105c31f912df1c26be833180236554ce02c1fe3ff2682a3e0bddee922c910"
+        }
+      },
+      "manifestSha256": "557566908c98f4b24a781db9771fe24de1941eded1b2747993a411dc17d5886b",
+      "bundle": {
+        "bytes": 965843,
+        "sha256": "d52a1503d63a4ce0045b354a1ed83cf2bd98f5e14126885a9cdd92ed22461692"
+      }
+    },
+    {
+      "id": "icsi-action-items",
+      "titleCue": "I2-1",
+      "titleExcerpt": "what are our action items?",
+      "revision": "1",
+      "sourceId": "icsi-bmr001",
+      "readiness": "published",
+      "preparation": {
+        "manifestSha256": "5697345c147da157f2297bacbebe6beca8933cca04051ef9a2f00a99973e2fd4",
+        "bundle": {
+          "bytes": 623842,
+          "sha256": "a476d2c86e43a7986fca36b7745acc646357337036c0ab5eacf40840283bd676"
+        }
+      },
+      "manifestSha256": "f671e2df82465195173903b51a52ac034eceba0f3b13fef08ba0cf2afc906104",
+      "bundle": {
+        "bytes": 602486,
+        "sha256": "726f438e1d6b6ba9a99fc779c70b2a65f43ba8e7a8173a73e6772eb84479adc9"
+      }
+    },
+    {
+      "id": "jfk-negotiation",
+      "titleCue": "K1-11",
+      "revision": "1",
+      "sourceId": "jfk-inaugural-1961",
+      "readiness": "published",
+      "preparation": {
+        "manifestSha256": "0511b24d27064c3306fdef09cfcceff3c1ae1ccba72651f2f514d53cec69ea3f",
+        "bundle": {
+          "bytes": 1029147,
+          "sha256": "c23d96ec207b253dcb87d1e411b6cfc3c460c6b1c35b6cc00841f817a2a67e65"
+        }
+      },
+      "manifestSha256": "85b8837cbabc533f9107a191b2bc7e99f843e6d94e125e33987d472a19fd514e",
+      "bundle": {
+        "bytes": 1009386,
+        "sha256": "cfccb42fc507cc9dcc3d15eda2d6ef34490ce3bfe312ba014265ed726b9a6b60"
+      }
+    },
+    {
+      "id": "jfk-call-to-service",
+      "titleCue": "K2-15",
+      "revision": "1",
+      "sourceId": "jfk-inaugural-1961",
+      "readiness": "published",
+      "preparation": {
+        "manifestSha256": "59b5a2ec776f4038b1b2536fd9ba07c82e43ed91150d7f6f0c97bab6395d439c",
+        "bundle": {
+          "bytes": 1540410,
+          "sha256": "62d714410ff3acef8c0debbc333604a262524fb928afeba74d891e12dfef4bf3"
+        }
+      },
+      "manifestSha256": "8cf13c4b215a51ed972aa69a3fc42a2008c31ee64365ca55a56e1b4434ab86e6",
+      "bundle": {
+        "bytes": 1514419,
+        "sha256": "a68f103d06e39e248ed68890dab64beaf3b255f4306be38c84ed98469cf67c84"
+      }
+    },
+    {
+      "id": "jfk-fifty-years",
+      "titleCue": "J1-2",
+      "revision": "1",
+      "sourceId": "jfk-rice-1962",
+      "readiness": "published",
+      "preparation": {
+        "manifestSha256": "d04809939dbf101f7de9c5095c392d3083ddcf192ad3b51a06847c476497fa2a",
+        "bundle": {
+          "bytes": 8350728,
+          "sha256": "f2168647452e4734743b8b1d55ea4b8691e9052befd62ae7d53d053c544afda6"
+        }
+      },
+      "manifestSha256": "c320e403cbce490cc186b95954ebfcc37a7f1d2bc2baf9410e8a0f5371e915c7",
+      "bundle": {
+        "bytes": 8298340,
+        "sha256": "a84dc85ff86cd1d4f5f2594a5617ad40bca32dda451a3e8eabf51531d912980d"
+      }
+    },
+    {
+      "id": "jfk-moon",
+      "titleCue": "J2-6",
+      "revision": "1",
+      "sourceId": "jfk-rice-1962",
+      "readiness": "published",
+      "preparation": {
+        "manifestSha256": "d4acc1c1fcb56d43d39afd348056f4a07137fb531e8e7d1c03301d5e23e0502e",
+        "bundle": {
+          "bytes": 5570403,
+          "sha256": "c29356447b0176941abba1985dbe2085a7a15d76152312f8cb6f61b39cc9ecb7"
+        }
+      },
+      "manifestSha256": "2b1ee0f9c83849ac898d5b635b39fcbb3ec28e6811b4bb611dd65270ccdad973",
+      "bundle": {
+        "bytes": 5527138,
+        "sha256": "92f9ebde0675b0e0e5ab836e61c3ce7b6a1722af6e9b658a85267b78aef8ca87"
+      }
+    },
+    {
+      "id": "jfk-weekly-cost",
+      "titleCue": "J3-14",
+      "revision": "1",
+      "sourceId": "jfk-rice-1962",
+      "readiness": "published",
+      "preparation": {
+        "manifestSha256": "d54474c0ba7d9e9fa65c99e1c51e486eda4d26772200bb4e39e7bf66f1ef44a9",
+        "bundle": {
+          "bytes": 5589136,
+          "sha256": "5c5de0bddd7543cc721c90023c1bc352d1fd37feccfea004d7406f5f2524e822"
+        }
+      },
+      "manifestSha256": "3cb70ad034ecc4d7b69762e990dbc8ee98ab69172a6ce2e3a9fbbed338f7ddcc",
+      "bundle": {
+        "bytes": 5552443,
+        "sha256": "13935d0f073035d032136f449a4b1359f54d0b2bbb363846c9f7f231d6313d10"
+      }
+    },
+    {
+      "id": "reagan-open-this-gate",
+      "titleCue": "R1-24",
+      "revision": "1",
+      "sourceId": "reagan-berlin-1987",
+      "readiness": "published",
+      "preparation": {
+        "manifestSha256": "84a03ed9cac90f1f4e82e34f6df6f1dec7f5c286f721361c4dd9350706824e61",
+        "bundle": {
+          "bytes": 1566206,
+          "sha256": "607f194319196e18a5c7f0d2830bdf01c18d69252484d7cf39d6a8c88f4540c5"
+        }
+      },
+      "manifestSha256": "cad4571f6358128a3c478e085bd3101403dee4e3c8559b5489bad4b1e5858ce4",
+      "bundle": {
+        "bytes": 1545849,
+        "sha256": "bbbca69030f65b65d6205d24b37695179e89f80a243d892b1100a251a871565c"
+      }
+    },
+    {
+      "id": "hillary-families",
+      "titleCue": "H1-14",
+      "revision": "1",
+      "sourceId": "hillary-beijing-1995",
+      "readiness": "published",
+      "preparation": {
+        "manifestSha256": "a5762caace2c9c98bb9e46ee6818049d139b73d76beb383e5df99f77d108cf75",
+        "bundle": {
+          "bytes": 6670553,
+          "sha256": "d24bcc2b4e4d9561fd61adba804a9c8bacb925464b84e53b558f6acceafba921"
+        }
+      },
+      "manifestSha256": "c1ff1b54c5fa36361d07755b31dee4022602beaa42184c11be9537bff42ead27",
+      "bundle": {
+        "bytes": 6607050,
+        "sha256": "cc7727c7f0a360a09552996e4b67f4d4991a30fd1d9e13ff2cf860e592ec12d2"
+      }
+    },
+    {
+      "id": "hillary-encounters",
+      "titleCue": "H2-6",
+      "revision": "1",
+      "sourceId": "hillary-beijing-1995",
+      "readiness": "published",
+      "preparation": {
+        "manifestSha256": "153e8972d0935510acbb72e6d574f7399501e790e74db34f38afe12162f02bee",
+        "bundle": {
+          "bytes": 7868033,
+          "sha256": "5164336c56ada36b16fb1d07d76a3d968c9a796ec3999f56af95881e71cfecd9"
+        }
+      },
+      "manifestSha256": "e31a57dd4caaf1c6c67ad1b11115c63c06f5de10f338eec3081f554c1708a850",
+      "bundle": {
+        "bytes": 7807332,
+        "sha256": "d9a2cb6e721b17b301f983b9ba8d0915dc7a3ef310562e05fe4189d1197437f6"
+      }
+    },
+    {
+      "id": "hillary-beijing",
+      "titleCue": "H3-4",
+      "revision": "1",
+      "sourceId": "hillary-beijing-1995",
+      "readiness": "published",
+      "preparation": {
+        "manifestSha256": "07dceca36215a2e2f8c02ff903f742a9adb2b3cd897f9f7fd630082e85e19cd5",
+        "bundle": {
+          "bytes": 5600836,
+          "sha256": "09e8d11ef80742ddff3e6ba422f12bcd3bdcb35acf8ac880082cd36b7323a13d"
+        }
+      },
+      "manifestSha256": "a53ef37fb1f482f41ef499211c487af2e562cb6d66ada4d9eafd5703ff1b5580",
+      "bundle": {
+        "bytes": 5548603,
+        "sha256": "e31924d9e145e58160e72ddc15145ea922b50a8722d38764d14fc5ab473b95cf"
+      }
+    },
+    {
+      "id": "michelle-power-of-hope",
+      "titleCue": "M1-11",
+      "revision": "1",
+      "sourceId": "michelle-farewell-2017",
+      "readiness": "published",
+      "preparation": {
+        "manifestSha256": "0aa2970807022eac7d5b95de79571ae4c3657b2efcd4071ced762dfb1451add9",
+        "bundle": {
+          "bytes": 35433750,
+          "sha256": "e6ca39aad8aa831bdb48546e48bd5c98d9ce403f270c726ed466e52e1c25ac9b"
+        }
+      },
+      "manifestSha256": "6fece04dbb0030a43ab086461fcdbe2706f0d27e17621b91fbe76ebdfbfd2c97",
+      "bundle": {
+        "bytes": 35372483,
+        "sha256": "abe3efa15e3a0ec47a5a7844e094a4c98038d6ef073e58c16db3e475723a4e1e"
+      }
+    },
+    {
+      "id": "michelle-message-to-students",
+      "titleCue": "M2-3",
+      "revision": "1",
+      "sourceId": "michelle-farewell-2017",
+      "readiness": "published",
+      "preparation": {
+        "manifestSha256": "caa0061d0cae85776f975ed1742acb74ee4709e045f1dc131826912921e33a90",
+        "bundle": {
+          "bytes": 16528154,
+          "sha256": "cceca388f349f96b8666cf540dac160e44ed2f36d4bb39c8b9551fc47413be61"
+        }
+      },
+      "manifestSha256": "4cefb71f3d4b75d1d372e6320dd31616cbd2cde47dc64abc8e48df5df0665a50",
+      "bundle": {
+        "bytes": 16495787,
+        "sha256": "9b9eb6ce906bfda42b6c1b17e0fc5a177a19d0b375376689497efca4670c671b"
+      }
+    }
+  ],
+  "showDescriptions": {
+    "SNL": "Saturday Night Live (SNL) is an American sketch comedy show where a guest host joins the regular cast to perform short comic scenes.",
+    "Friends": "Friends is an American sitcom about six friends in New York City. Much of the action takes place in their apartments and at their neighborhood coffee shop, Central Perk."
+  },
+  "clips": [
+    {
+      "id": "snl-more-cowbell",
+      "show": "SNL",
+      "publisher": "Saturday Night Live",
+      "publisherTitle": "More Cowbell - SNL",
+      "dialogue": {
+        "videoId": "cVsQLlk-T0s",
+        "quote": "I gotta have more cowbell.",
+        "location": "03:29 turn, Bruce Dickinson",
+        "textUrl": "https://www.sketchtv.lol/sketches/saturday-night-live-1999-s25-e16-more-cowbell",
+        "roleUrl": "https://cowbells.com/pages/snl-more-cowbell-skit-script",
+        "speakers": ["Bruce", "Gene", "Eric", "Buck", "Alan", "Bobby"],
+        "basis": "The producer and five musicians exchange dialogue. The 00:33 turn groups multiple band responses; the role script separates them. Exclude the opening narrator and singing."
+      },
+      "focus": "Ensemble dialogue",
+      "title": "SNL — More Cowbell",
+      "description": "An ensemble recording-session sketch. Watch on the official channel; this is an external link, not a downloadable sample.",
+      "sourceUrl": "https://www.youtube.com/watch?v=cVsQLlk-T0s"
+    },
+    {
+      "id": "snl-matt-foley",
+      "show": "SNL",
+      "publisher": "Saturday Night Live",
+      "publisherTitle": "Matt Foley: Van Down By The River - SNL",
+      "dialogue": {
+        "videoId": "Xv2VIEY9-A8",
+        "quote": "I live in a van down by the river.",
+        "location": "02:06 turn, Matt Foley",
+        "textUrl": "https://www.sketchtv.lol/sketches/saturday-night-live-1992-s18-e19-matt-foley-van-down-by-the-river",
+        "roleUrl": "https://snltranscripts.jt.org/92/92smattfoley.phtml",
+        "speakers": ["Brian", "Dad", "Stacy", "Mom", "Matt Foley"],
+        "basis": "The family exchange begins at 00:00, 00:01, 00:10 and 00:13. Foley joins at 01:49 in the May 8, 1993 sketch."
+      },
+      "focus": "Emphatic delivery",
+      "title": "SNL — Matt Foley",
+      "description": "An energetic motivational speech with conversational reactions. Watch on the official channel.",
+      "sourceUrl": "https://www.youtube.com/watch?v=Xv2VIEY9-A8"
+    },
+    {
+      "id": "snl-debbie-downer",
+      "show": "SNL",
+      "publisher": "Saturday Night Live",
+      "publisherTitle": "Debbie Downer: Disney World - SNL",
+      "dialogue": {
+        "videoId": "TfE93xON8jk",
+        "quote": "Who's ready for Mickey waffles?",
+        "location": "02:36, waiter",
+        "textUrl": "https://www.sketchtv.lol/sketches/saturday-night-live-2003-s29-e18-debbie-downer-disney-world",
+        "roleUrl": "https://snltranscripts.jt.org/03/03rdowner.phtml",
+        "speakers": ["Waiter", "Dad", "Debbie", "Brother 1", "Sister 1", "Brother 2", "Sister 2"],
+        "basis": "The waiter speaks at 00:10, Dad at 00:18 and Debbie at 00:37. The two brothers and two sisters have individual lines at 01:13, 01:20, 01:31 and 01:59. Exclude the theme song and group laughter."
+      },
+      "focus": "Laughter and interruptions",
+      "title": "SNL — Debbie Downer: Disney World",
+      "description": "A group conversation with interruptions and cast laughter. Watch on the official channel.",
+      "sourceUrl": "https://www.youtube.com/watch?v=TfE93xON8jk"
+    },
+    {
+      "id": "snl-close-encounter",
+      "show": "SNL",
+      "publisher": "Saturday Night Live",
+      "publisherTitle": "Close Encounter - SNL",
+      "dialogue": {
+        "videoId": "PfPdYYsEfAE",
+        "quote": "These fancy cats are seeing God.",
+        "location": "02:39 turn, Colleen Rafferty",
+        "textUrl": "https://www.sketchtv.lol/sketches/snl-2015-s41-close-encounter",
+        "roleUrl": "https://snltranscripts.jt.org/15/close-encounter.phtml",
+        "speakers": ["First agent", "Second agent", "Todd", "Sharon", "Colleen"],
+        "basis": "Two interviewers speak at 00:00 and 00:11. Three accounts start at 00:18, 00:31 and 00:48. Exclude the subscription prompt at 05:32."
+      },
+      "focus": "Contrasting accounts",
+      "title": "SNL — Close Encounter",
+      "description": "Contrasting accounts of an encounter, with distinct speaking styles and comic timing. Watch on the official channel.",
+      "sourceUrl": "https://www.youtube.com/watch?v=PfPdYYsEfAE"
+    },
+    {
+      "id": "friends-pivot",
+      "show": "Friends",
+      "publisher": "Friends",
+      "publisherTitle": "Ross Can't Get His New Couch up the Stairs | Friends",
+      "dialogue": {
+        "videoId": "UJHa8Bjjy1k",
+        "quote": "Pivot!",
+        "location": "02:52–03:07, Ross; the official description also quotes the command",
+        "textUrl": "https://youtube2text.diguardia.org/v/ross-can-t-get-his-new-couch-up-the-stairs-friends-UJHa8Bjjy1k",
+        "roleUrl": "https://edersoncorbari.github.io/friends-scripts/season/0516.html",
+        "speakers": ["Salesman", "Ross", "Rachel", "Chandler", "Saleswoman"],
+        "basis": "The purchase begins at 00:00. Ross and Rachel are joined by Chandler on the stairs. A different store employee handles the return at 03:56."
+      },
+      "focus": "Escalating dialogue",
+      "title": "Friends — Pivot",
+      "description": "Follow the purchase, the escalating three-person exchange on the stairs and the return to the store.",
+      "sourceUrl": "https://www.youtube.com/watch?v=UJHa8Bjjy1k"
+    },
+    {
+      "id": "friends-unagi",
+      "show": "Friends",
+      "publisher": "TBS",
+      "publisherTitle": "Friends: Ross Explains Unagi (Season 6 Clip) | TBS",
+      "dialogue": {
+        "videoId": "A2ijjjk2kEQ",
+        "quote": "Isn't that a kind of sushi?",
+        "location": "00:05, Rachel",
+        "textUrl": "https://www.youtube.com/watch?v=A2ijjjk2kEQ",
+        "roleUrl": "https://edersoncorbari.github.io/friends-scripts/season/0617.html",
+        "speakers": ["Ross", "Rachel", "Phoebe", "Chandler", "Joey", "Monica"],
+        "basis": "The TBS description and indexed captions cover the opening exchange, Chandler asking for gift advice, Joey's spa suggestion and the final conversation with Monica. The earlier Gunther exchange precedes this edit."
+      },
+      "focus": "Disagreement",
+      "title": "Friends — Unagi",
+      "description": "An explanation turns into a disagreement. Listen for the change of topic when Chandler asks for help with a Valentine’s Day gift.",
+      "sourceUrl": "https://www.youtube.com/watch?v=A2ijjjk2kEQ"
+    },
+    {
+      "id": "friends-trifle",
+      "show": "Friends",
+      "publisher": "TBS",
+      "publisherTitle": "Friends: The Friends Pretend To Like Rachel’s English Trifle (Season 6 Clip) | TBS",
+      "dialogue": {
+        "videoId": "ky3KiiUK_D0",
+        "quote": "It tastes like feet.",
+        "location": "04:24, Ross",
+        "textUrl": "https://www.voicetube.com/videos/199661",
+        "roleUrl": "https://edersoncorbari.github.io/friends-scripts/season/0609.html",
+        "speakers": [
+          "Rachel",
+          "Phoebe",
+          "Monica",
+          "Ross",
+          "Joey",
+          "Chandler",
+          "Judy Geller",
+          "Jack Geller"
+        ],
+        "basis": "Match the dessert announcement and replies, the kitchen exchange and the tasting to the episode dialogue. Chandler speaks at 03:37, followed by both parents at 03:48 and 03:53."
+      },
+      "focus": "Group reactions",
+      "title": "Friends — Rachel's trifle",
+      "description": "Several characters react to an unusual dessert. Watch through the official TBS channel.",
+      "sourceUrl": "https://www.youtube.com/watch?v=ky3KiiUK_D0"
+    },
+    {
+      "id": "friends-chandlers-job",
+      "show": "Friends",
+      "publisher": "Friends",
+      "publisherTitle": "What Is Chandler Bing's Job? | Friends",
+      "dialogue": {
+        "videoId": "fXpVEwEhamw",
+        "quote": "That's not even a word!",
+        "location": "Monica's reply to Rachel's final guess",
+        "textUrl": "https://www.youtube.com/watch?v=fXpVEwEhamw",
+        "roleUrl": "https://edersoncorbari.github.io/friends-scripts/season/0412.html",
+        "speakers": ["Ross", "Rachel", "Monica"],
+        "basis": "The short edit starts with Ross asking the final question. Rachel and Monica answer; the indexed captions end with applause and music. Exclude cheering after the timer."
+      },
+      "focus": "Rapid questions",
+      "title": "Friends — Chandler's job",
+      "description": "Rapid question-and-answer turns during a quiz. Watch on the official channel.",
+      "sourceUrl": "https://www.youtube.com/watch?v=fXpVEwEhamw"
+    }
+  ],
+  "collections": [
+    {
+      "id": "ami",
+      "focus": "English meetings with video",
+      "title": "AMI Meeting Corpus",
+      "description": "About 100 hours of English meetings with audio, video and annotations, distributed under CC BY 4.0. Approximately two-thirds are role-played design meetings, including ES2002a. The remainder are naturally occurring meetings.",
+      "sourceUrl": "https://groups.inf.ed.ac.uk/ami/corpus/"
+    },
+    {
+      "id": "icsi",
+      "focus": "English research discussions",
+      "title": "ICSI Meeting Corpus",
+      "description": "About 70 hours of naturally occurring English research meetings, with audio and transcripts available under CC BY 4.0. In Bmr001, listen for overlapping voices as three researchers weigh transcription options and identify follow-up tasks.",
+      "sourceUrl": "https://groups.inf.ed.ac.uk/ami/icsi/"
+    },
+    {
+      "id": "alimeeting",
+      "focus": "Mandarin meetings",
+      "title": "AliMeeting",
+      "description": "118.75 hours of Mandarin meeting recordings with two to four participants and transcripts, distributed under CC BY-SA 4.0. Check recognition-language support and share-alike requirements before preparing an excerpt.",
+      "sourceUrl": "https://openslr.org/119"
+    },
+    {
+      "id": "qmsum",
+      "focus": "Text and summaries",
+      "title": "QMSum",
+      "description": "A text benchmark covering 232 meetings and 1,808 query-summary pairs. Useful for exploring questions and summaries over meeting transcripts; it is not a standalone audio collection. Consult the underlying datasets for media and reuse terms.",
+      "sourceUrl": "https://github.com/Yale-LILY/QMSum"
+    }
+  ],
+  "deferred": [
+    {
+      "source": "Night of the Living Dead",
+      "shortlistIds": ["N1", "N2", "N3"],
+      "reason": "Awaiting a supplied copy or authorized library access to check the edition, soundtrack rights and dialogue-only intervals."
+    },
+    {
+      "source": "Animal Crackers",
+      "shortlistIds": ["C1", "C2"],
+      "reason": "Awaiting a supplied copy or authorized library access to check the community edition, soundtrack rights and dialogue-only intervals."
+    }
+  ]
+}

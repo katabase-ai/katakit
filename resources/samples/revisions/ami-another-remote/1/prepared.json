@@ -1,0 +1,103 @@
+{
+  "sourcePage": "https://groups.inf.ed.ac.uk/ami/corpus/",
+  "clock": "ES2002a.Mix-Headset.wav",
+  "inputs": {
+    "ami.wav": {
+      "url": "https://groups.inf.ed.ac.uk/ami/AMICorpusMirror/amicorpus/ES2002a/audio/ES2002a.Mix-Headset.wav",
+      "sha256": "9c76866990fcc8b84006dc32d273ad99df439090b748ebe72103bb78c3216ee7"
+    },
+    "ami.avi": {
+      "url": "https://groups.inf.ed.ac.uk/ami/AMICorpusMirror/amicorpus/ES2002a/video/ES2002a.Corner.avi",
+      "sha256": "40fdbfda266ca2ecdc56c214738234aa1ec1e21dbbf4d5a1fdd53f974cc2e730"
+    },
+    "ami.zip": {
+      "url": "https://groups.inf.ed.ac.uk/ami/AMICorpusAnnotations/ami_public_manual_1.6.2.zip",
+      "sha256": "b56e5babb2496b8795deeeda7e71178d7fbc9963f94276cf2a3f4b56ebbc9f9d"
+    }
+  },
+  "credit": "AMI Meeting Corpus, ES2002a (13 December 2004), Mix-Headset audio, Corner camera and manual annotations 1.6.2. CC BY 4.0 International. Katakit excerpt: trimmed, gain adjusted, peak limited and encoded; transcript regrouped and retimed relative to the cut.",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "licenseEvidence": "https://groups.inf.ed.ac.uk/ami/corpus/license.shtml",
+  "syncEvidence": "https://groups.inf.ed.ac.uk/ami/corpus/dataproblems.shtml",
+  "roleEvidence": "https://groups.inf.ed.ac.uk/ami/corpus/signals.shtml",
+  "shortlistId": "A4",
+  "sourceId": "ami-es2002a",
+  "id": "ami-another-remote",
+  "title": "Why buy another remote?",
+  "sourceStartMs": 753200,
+  "sourceEndMs": 879520,
+  "gainDb": 23,
+  "description": "A question about buying a remote leads to suggestions for combining devices. Separate proposed features from the time reminder and follow the device acronyms.",
+  "boundary": "From the purchasing question through the example of a single system with separate controls. End on the next frame boundary after the proposed cut.",
+  "revision": "1",
+  "language": "en",
+  "readiness": "prepared",
+  "encoder": "ffmpeg version 8.0.1 Copyright (c) 2000-2025 the FFmpeg developers",
+  "scriptSha256": "57c2ec9e3b11e3fe0ace3ff25a6e476ec41863eac4cf6b0cef8dcf053966930e",
+  "recipeSha256": "d99f51c0037a080c317cac656fc088eb22dfcbbf7a83c23d47bee14be4aec129",
+  "review": "Local preparation and automated checks. Full listening, viewing and independent transcript review pending.",
+  "alignment": "AMI manual words grouped by speaker; clip-relative ms. IDs identify speaker and first word. Nonverbal marks omitted.",
+  "audioFilter": "aformat=channel_layouts=mono:sample_rates=16000,atrim=end_sample=2021120,volume=23dB,alimiter=limit=0.75:level=false:latency=true,asetnsamples=n=1024:p=0,asetpts=N/SR/TB",
+  "encoding": "Contiguous source interval, end exclusive. MP3 libmp3lame and MP4 AAC at 96 kb/s. Video libx264, one thread, CRF 19, yuv420p, fast start. First included frame at zero; duration rounded to source frame rate.",
+  "artifacts": {
+    "video.mp4": {
+      "mime": "video/mp4",
+      "bytes": 4580143,
+      "sha256": "60f61f5b205d2754232a65d9c50cbb15bd45fc0549aad71a4ffb76297bff4056",
+      "durationMs": 126320,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 352,
+          "height": 288,
+          "r_frame_rate": "25/1",
+          "start_time": "0.000000",
+          "duration": "126.320000"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "16000",
+          "channels": 1,
+          "r_frame_rate": "0/0",
+          "start_time": "0.000000",
+          "duration": "126.320000"
+        }
+      ],
+      "integratedLUFS": -21.9,
+      "truePeakDbfs": -2.4
+    },
+    "audio.mp3": {
+      "mime": "audio/mpeg",
+      "bytes": 1517579,
+      "sha256": "5abf6b70feceb00b951da88948d64379e8f7e9309099e7839bbaabf834c10392",
+      "durationMs": 126320,
+      "streams": [
+        {
+          "codec_name": "mp3",
+          "sample_rate": "16000",
+          "channels": 1,
+          "r_frame_rate": "0/0",
+          "start_time": "0.069062",
+          "duration": "126.320000"
+        }
+      ],
+      "integratedLUFS": -22.3,
+      "truePeakDbfs": -2.8
+    },
+    "captions.vtt": {
+      "mime": "text/vtt",
+      "bytes": 5016,
+      "sha256": "5fb9768391878e5b7d7f6a12904a39655743ee78363b8c68372cf5f26c2a47f8"
+    },
+    "reference.txt": {
+      "mime": "text/plain",
+      "bytes": 2480,
+      "sha256": "c6fedf586253a374bbae70af881e7b55f3034efad4f394f1694f5a7ea94b8bf3"
+    },
+    "reference.json": {
+      "mime": "application/json",
+      "bytes": 10686,
+      "sha256": "fe3393d1d5333dd8030c1b0e738b9ef561d6b629a5ddd07ce49383baa880a923"
+    }
+  }
+}

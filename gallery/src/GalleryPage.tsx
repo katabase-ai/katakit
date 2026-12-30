@@ -41,11 +41,6 @@ export const GalleryPage = ({
     <Gallery
       demos={galleryDemos}
       resourcesPage={resourcesPage}
-      renderResourcesLink={({ children, current }) => (
-        <Link to="/sample-data" aria-current={current ? 'page' : undefined}>
-          {children}
-        </Link>
-      )}
       activeSection={section}
       renderSectionLink={({ section, children, current }) => (
         <Link

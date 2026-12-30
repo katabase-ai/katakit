@@ -1,8 +1,13 @@
+---
+documentationMaturity:
+  level: reviewed
+---
+
 # Sample data
 
 Find speech and conversations to try with Katakit demos or use in your own
-application. Explore selected recordings with reference transcripts, official
-video links, and research collections.
+application. Explore 17 recordings with reference transcripts, eight official
+video links and four research collections.
 
 Start with [Using sample data](using-samples.md) to learn how to preview a
 recording, supply audio to an application and compare the recognized text
@@ -20,9 +25,12 @@ with a reference transcript.
   testing across more speakers and conversations. Compare languages, meeting
   styles, available formats and access terms before choosing a collection.
 
-**Availability:** The first recordings are being prepared and are listed as
-candidates, without downloads. The video links and research collection sites
-can be explored now.
+Open [the AMI pricing discussion](recordings/ami-design-kickoff.md)
+and listen for the difference between the selling price and the production
+cost limit. All 17 [recordings](recordings.md) include audio, captions and
+reference transcripts. Twelve also include video. The two ICSI meeting
+excerpts, two passages from Kennedy’s inaugural address and Reagan’s Berlin
+excerpt are audio only.
 
 To suggest a passage or prepare an excerpt, see
 [Preparing samples](../contributing/samples.md).

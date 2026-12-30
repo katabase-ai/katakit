@@ -1,0 +1,75 @@
+{
+  "sourcePage": "https://commons.wikimedia.org/wiki/File:Reagan_Brandenburg_Gate_speech.ogg",
+  "clock": "Reagan Brandenburg Gate speech.ogg · 12 June 1987",
+  "credit": "Ronald Reagan, Address from the Brandenburg Gate, 12 June 1987. University of Virginia Miller Center for Public Affairs via Wikimedia Commons. U.S. public domain. Audio excerpt trimmed, mixed to mono, level adjusted and encoded; edited reference.",
+  "license": "U.S. public domain (federal government work)",
+  "licenseEvidence": "https://commons.wikimedia.org/wiki/File:Reagan_Brandenburg_Gate_speech.ogg",
+  "referenceEvidence": "https://www.reaganlibrary.gov/archives/speech/remarks-east-west-relations-brandenburg-gate-west-berlin",
+  "speaker": "Ronald Reagan",
+  "cueFile": "addresses-cues.txt",
+  "alignment": "Edited Reagan Library text with repeated phrase retained. Approximate clip-relative milliseconds from local Whisper base.en estimates and signal levels.",
+  "mediaFile": "Reagan_Brandenburg_Gate_speech.ogg",
+  "audioOnly": true,
+  "outputRate": 48000,
+  "inputs": {
+    "Reagan_Brandenburg_Gate_speech.ogg": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/73/Reagan_Brandenburg_Gate_speech.ogg",
+      "sha256": "9487b497735f6bb3ac82b1fda13d05968fa2e0af836ed9dd7df18f277f14cc0d"
+    }
+  },
+  "shortlistId": "R1",
+  "sourceId": "reagan-berlin-1987",
+  "id": "reagan-open-this-gate",
+  "title": "Open this gate",
+  "sourceStartMs": 629550,
+  "sourceEndMs": 758900,
+  "gainDb": 3,
+  "description": "Reagan weighs signs of Soviet reform and challenges Gorbachev at the Brandenburg Gate. Check whether recognition resumes after the long audience response between the two appeals.",
+  "boundary": "From the discussion of reform through the demand to tear down the wall. Retain the crowd between appeals and end during the response before the next argument.",
+  "revision": "1",
+  "language": "en",
+  "readiness": "published",
+  "encoder": "ffmpeg version 8.0.1 Copyright (c) 2000-2025 the FFmpeg developers",
+  "scriptSha256": "2c85c640d41af853d4778734eab49fc8166c9c59b261d5ab6e7d580a90978e73",
+  "recipeSha256": "c68e2f8ff4214fe8a5a78434720ae3d1d7e8b6fa93f5d2c58a211126bf84b186",
+  "review": "Automated preparation checks completed. Full listening and independent transcript review pending.",
+  "referenceSourceSha256": "9918aa083fd5d11aa6c89ade8cc620edf769199e27bcf41e1af6229ed3d4853f",
+  "audioFilter": "aformat=channel_layouts=mono:sample_rates=48000,atrim=end_sample=6208800,volume=3dB,alimiter=limit=0.75:level=false:latency=true,asetnsamples=n=1024:p=0,asetpts=N/SR/TB",
+  "encoding": "Contiguous source interval, end exclusive. Mono libmp3lame, 96 kb/s.",
+  "artifacts": {
+    "audio.mp3": {
+      "mime": "audio/mpeg",
+      "bytes": 1553307,
+      "sha256": "df28ae85845153c91cf221a7cb763cfc7e4d2cdc86a4a9301f52bc9be30f3ad4",
+      "durationMs": 129350,
+      "streams": [
+        {
+          "codec_name": "mp3",
+          "sample_rate": "48000",
+          "channels": 1,
+          "r_frame_rate": "0/0",
+          "start_time": "0.023021",
+          "duration": "129.350000"
+        }
+      ],
+      "integratedLUFS": -18.8,
+      "truePeakDbfs": -2.3
+    },
+    "captions.vtt": {
+      "mime": "text/vtt",
+      "bytes": 2199,
+      "sha256": "5eeda8c80ac393fa58ef57d5be374a83ab4557a9e87db92c4858bddd89301dd1"
+    },
+    "reference.txt": {
+      "mime": "text/plain",
+      "bytes": 1164,
+      "sha256": "670d6ee00ccc4e36a2fbbe62449aed8933c6e6d4d4052e1a3f36993eacab7022"
+    },
+    "reference.json": {
+      "mime": "application/json",
+      "bytes": 5123,
+      "sha256": "06aec51e38e15632ed6ee8a6c7ab6f02fb63a13b12bcaa82339903069a9caa3b"
+    }
+  },
+  "baseUrl": "https://katakit-samples.katabase.com/reagan-open-this-gate/1/"
+}

@@ -47,8 +47,8 @@ responses are handled by Start. Browser-only demo modules mount after hydration,
 
 ### Hosting Sample data
 
-Supply `renderResourcesLink` to `Gallery` and mount `GalleryResources` as
-`resourcesPage` on the host's sample-data route. Pass the matching
+The gallery navigation lists demos. For a direct preview route, mount
+`GalleryResources` as `resourcesPage` on `Gallery`. Pass the matching
 `shared/resources/catalog.generated.json` as `catalog`. The snapshot travels
 with a gallery copy. Browsing requires no recording, model or microphone.
 

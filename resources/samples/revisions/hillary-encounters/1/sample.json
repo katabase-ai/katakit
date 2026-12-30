@@ -1,0 +1,97 @@
+{
+  "sourcePage": "https://commons.wikimedia.org/wiki/Special:Redirect/page/51868297",
+  "clock": "White House Television, SATLink OA17926, Commons original WebM",
+  "credit": "Courtesy: William J. Clinton Presidential Library. Hillary Rodham Clinton in Beijing, 5 September 1995. White House Television crew, SATLink OA17926 via Wikimedia Commons. U.S. public domain. Excerpt trimmed, gain adjusted and transcoded; edited speech reference.",
+  "license": "U.S. public domain (federal government work)",
+  "referenceEvidence": "https://clintonwhitehouse3.archives.gov/WH/EOP/First_Lady/html/China/plenary.html",
+  "speaker": "Hillary Rodham Clinton",
+  "inputs": {
+    "beijing.webm": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/6/6f/First_Lady_Hillary_Rodham_Clinton%27s_Remarks_to_the_Fourth_Women%27s_Conference_in_Beijing%2C_China.webm",
+      "sha256": "1878fea14f65b334b61f7f1de9c25839dd773d79be1d4a5dc2649cdc080212a9"
+    }
+  },
+  "shortlistId": "H2",
+  "sourceId": "hillary-beijing-1995",
+  "id": "hillary-encounters",
+  "title": "What women told me",
+  "sourceStartMs": 295700,
+  "sourceEndMs": 374200,
+  "gainDb": 11,
+  "description": "Clinton recalls conversations with parents, organizers, borrowers and health workers. Match each place to its example despite repeated sentence openings.",
+  "boundary": "From the retrospective through the Chernobyl example, before the next conference challenge.",
+  "revision": "1",
+  "language": "en",
+  "readiness": "published",
+  "encoder": "ffmpeg version 8.0.1 Copyright (c) 2000-2025 the FFmpeg developers",
+  "scriptSha256": "57c2ec9e3b11e3fe0ace3ff25a6e476ec41863eac4cf6b0cef8dcf053966930e",
+  "recipeSha256": "d99f51c0037a080c317cac656fc088eb22dfcbbf7a83c23d47bee14be4aec129",
+  "review": "Automated preparation checks completed. Full listening, viewing and independent transcript review pending.",
+  "licenseEvidence": "https://commons.wikimedia.org/wiki/Special:Redirect/page/51868297",
+  "referenceSha256": "eff3f7b832bafa3345c0eaf7c17915eaaad70036066008ad03ca9b0dbfaac337",
+  "alignment": "Edited speech cues, clip-relative ms estimated from Whisper base.en, audio levels and transcript comparison. Approximate.",
+  "audioFilter": "aformat=channel_layouts=mono:sample_rates=48000,atrim=end_sample=3768000,volume=11dB,alimiter=limit=0.75:level=false:latency=true,asetnsamples=n=1024:p=0,asetpts=N/SR/TB",
+  "encoding": "Contiguous source interval, end exclusive. MP3 libmp3lame and MP4 AAC at 96 kb/s. Video libx264, one thread, CRF 19, yuv420p, fast start. First included frame at zero; duration rounded to source frame rate.",
+  "artifacts": {
+    "video.mp4": {
+      "mime": "video/mp4",
+      "bytes": 6911639,
+      "sha256": "ac48b11743cc38ea6ad1f37fe89bd29dc3ab15eff4e78640b59e1dc33ed5bc01",
+      "durationMs": 78500,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 654,
+          "height": 480,
+          "r_frame_rate": "30000/1001",
+          "start_time": "0.000000",
+          "duration": "78.511767"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 1,
+          "r_frame_rate": "0/0",
+          "start_time": "0.000000",
+          "duration": "78.500000"
+        }
+      ],
+      "integratedLUFS": -18.7,
+      "truePeakDbfs": -1.0
+    },
+    "audio.mp3": {
+      "mime": "audio/mpeg",
+      "bytes": 943047,
+      "sha256": "49c482c15d3702fb8d8baab5ddc3e24213e88d932052258a3cb94ca6106bb672",
+      "durationMs": 78500,
+      "streams": [
+        {
+          "codec_name": "mp3",
+          "sample_rate": "48000",
+          "channels": 1,
+          "r_frame_rate": "0/0",
+          "start_time": "0.023021",
+          "duration": "78.500000"
+        }
+      ],
+      "integratedLUFS": -19.1,
+      "truePeakDbfs": -3.3
+    },
+    "captions.vtt": {
+      "mime": "text/vtt",
+      "bytes": 2064,
+      "sha256": "d937364015962ab8696608bbe8f0990f264dd67125443a01af44effd0596771a"
+    },
+    "reference.txt": {
+      "mime": "text/plain",
+      "bytes": 1140,
+      "sha256": "bab67f3bc42d3a25a097880940e84c6bafb39edda1bac0203e4c9e6c6288a875"
+    },
+    "reference.json": {
+      "mime": "application/json",
+      "bytes": 4973,
+      "sha256": "8be2cfc0647d0ae7176695e23ee247d048b35f26b4bdeb8ae9e73c6782686a0b"
+    }
+  },
+  "baseUrl": "https://katakit-samples.katabase.com/hillary-encounters/1/"
+}

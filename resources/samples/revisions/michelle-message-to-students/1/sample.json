@@ -1,0 +1,114 @@
+{
+  "sourcePage": "https://obamawhitehouse.archives.gov/photos-and-video/video/2017/01/06/first-lady-honors-2017-school-counselor-year",
+  "clock": "White House HD MP4 · School Counselor of the Year · 6 January 2017",
+  "credit": "Michelle Obama, First Lady Honors the 2017 School Counselor of the Year. The White House, Office of the First Lady, 6 January 2017, via the National Archives. Excerpt trimmed, level adjusted and encoded; edited reference.",
+  "license": "U.S. public domain (White House event page)",
+  "licenseEvidence": "https://obamawhitehouse.archives.gov/photos-and-video/video/2017/01/06/first-lady-honors-2017-school-counselor-year",
+  "referenceEvidence": "https://obamawhitehouse.archives.gov/the-press-office/2017/01/06/remarks-first-lady-national-school-counselor-year-event",
+  "speaker": "Michelle Obama",
+  "cueFile": "farewell-cues.txt",
+  "alignment": "Edited White House remarks. Clip-relative milliseconds estimated from local Whisper base.en word times, audio levels and sampled video frames.",
+  "mediaFile": "michelle.mp4",
+  "outputRate": 48000,
+  "indexedRange": {
+    "sourceBytes": 879614882,
+    "headerBytes": [
+      0,
+      630755
+    ],
+    "headerSha256": "d9a00fbc13dd90bd1fd20afa3b73acb757ba0af11a47cf4e0663539149c15d01",
+    "speechBytes": [
+      659497472,
+      846715392
+    ],
+    "speechSha256": "9bf6f5d7749172de047ea45dd052276d76edb99f61f51825e2a37d06841327ea",
+    "method": "Byte intervals are end-exclusive. Copy header; append big-endian uint32 (sourceBytes minus header length) and ASCII mdat. Write speech bytes at their original offset in a new sparse file. Input hash identifies this partial cache; original presentation timestamps retained."
+  },
+  "inputs": {
+    "michelle.mp4": {
+      "url": "https://obamawhitehouse.archives.gov/videos/2017/January/20170106_FLOTUS_Reach_Higher_Counselor_Year_HD.mp4",
+      "sha256": "ef27e4ec6e4df41064d27bcb5bd56f60f03c47f4b000815fff1a9191524eedea"
+    }
+  },
+  "shortlistId": "M2",
+  "sourceId": "michelle-farewell-2017",
+  "id": "michelle-message-to-students",
+  "title": "A final message to young people",
+  "sourceStartMs": 1179880,
+  "sourceEndMs": 1220620,
+  "gainDb": 2,
+  "description": "After the audience settles, Michelle Obama gives students a series of short instructions and makes a promise. Try extracting the advice in order.",
+  "boundary": "Start as the audience quiets before “I want our young people to know”. End after “the rest of my life”, before acknowledgements to educators.",
+  "revision": "1",
+  "language": "en",
+  "readiness": "published",
+  "encoder": "ffmpeg version 8.0.1 Copyright (c) 2000-2025 the FFmpeg developers",
+  "scriptSha256": "2c85c640d41af853d4778734eab49fc8166c9c59b261d5ab6e7d580a90978e73",
+  "recipeSha256": "46c110b1ed64a85dccff4c949869dfa8fd26c83a2d859f4388949ef8e0c5be79",
+  "review": "Automated preparation checks completed. Full listening, viewing and independent transcript review pending.",
+  "referenceSourceSha256": "d06aac7438fdea4c9338a85d5ba57c3a5537d714fc1b6568f91bff253bd540a0",
+  "audioFilter": "aformat=channel_layouts=mono:sample_rates=48000,atrim=end_sample=1955520,volume=2dB,alimiter=limit=0.75:level=false:latency=true,asetnsamples=n=1024:p=0,asetpts=N/SR/TB",
+  "encoding": "Contiguous source interval, end exclusive. MP3 libmp3lame and MP4 AAC at 96 kb/s. Video libx264, one thread, CRF 19, yuv420p, fast start. First included frame at zero; duration rounded to source frame rate.",
+  "artifacts": {
+    "video.mp4": {
+      "mime": "video/mp4",
+      "bytes": 16027569,
+      "sha256": "1dc9e790a629f9fd2f53ec70e0197942cee7562ed8ad353accfea63949ecc336",
+      "durationMs": 40740,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1280,
+          "height": 720,
+          "r_frame_rate": "30000/1001",
+          "start_time": "0.000000",
+          "duration": "40.740700"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 1,
+          "r_frame_rate": "0/0",
+          "start_time": "0.000000",
+          "duration": "40.740000"
+        }
+      ],
+      "integratedLUFS": -19.4,
+      "truePeakDbfs": -2.4
+    },
+    "audio.mp3": {
+      "mime": "audio/mpeg",
+      "bytes": 490137,
+      "sha256": "371095e6731fa3c7a8e892b87c9aabd8adf412c8c06076d8b06dc73c95ac0ef7",
+      "durationMs": 40740,
+      "streams": [
+        {
+          "codec_name": "mp3",
+          "sample_rate": "48000",
+          "channels": 1,
+          "r_frame_rate": "0/0",
+          "start_time": "0.023021",
+          "duration": "40.740000"
+        }
+      ],
+      "integratedLUFS": -19.8,
+      "truePeakDbfs": -2.8
+    },
+    "captions.vtt": {
+      "mime": "text/vtt",
+      "bytes": 1017,
+      "sha256": "23ae4eb8a9f02a5ce41a940d6019fbb6851ce14c7f638ec12ae96626dd5cc62e"
+    },
+    "reference.txt": {
+      "mime": "text/plain",
+      "bytes": 463,
+      "sha256": "9d0f63d88ba80e50d16dae73969a3d6d0a2bbb0debf1fa878e7a02eff355af02"
+    },
+    "reference.json": {
+      "mime": "application/json",
+      "bytes": 2812,
+      "sha256": "97c3682182bf340f9b022b485f64b924a01691dae823dc4fc3fb01ce591a7e49"
+    }
+  },
+  "baseUrl": "https://katakit-samples.katabase.com/michelle-message-to-students/1/"
+}

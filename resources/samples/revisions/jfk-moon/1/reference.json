@@ -1,0 +1,161 @@
+{
+  "sourceId": "jfk-rice-1962",
+  "sourceStartMs": 525800,
+  "sourceEndMs": 599000,
+  "alignment": "Edited speech cues, clip-relative ms estimated from Whisper base.en, audio levels and transcript comparison. Approximate.",
+  "review": "Automated preparation checks completed. Full listening, viewing and independent transcript review pending.",
+  "segments": [
+    {
+      "id": "J2-1",
+      "text": "But why, some say, the Moon?",
+      "startMs": 500,
+      "endMs": 2450,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J2-2",
+      "text": "Why choose this as our goal?",
+      "startMs": 3100,
+      "endMs": 5300,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J2-3",
+      "text": "And they may well ask, why climb the highest mountain?",
+      "startMs": 6250,
+      "endMs": 9900,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J2-4",
+      "text": "Why, 35 years ago, fly the Atlantic?",
+      "startMs": 10650,
+      "endMs": 13850,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J2-5",
+      "text": "Why does Rice play Texas?",
+      "startMs": 14500,
+      "endMs": 16250,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J2-6",
+      "text": "We choose to go to the Moon.",
+      "startMs": 16900,
+      "endMs": 18500,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J2-7",
+      "text": "We choose to go to the Moon.",
+      "startMs": 19600,
+      "endMs": 21250,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J2-8",
+      "text": "[Applause]",
+      "startMs": 21250,
+      "endMs": 27500
+    },
+    {
+      "id": "J2-9",
+      "text": "We choose to go to the Moon in this decade",
+      "startMs": 27600,
+      "endMs": 30200,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J2-10",
+      "text": "and do the other things,",
+      "startMs": 30200,
+      "endMs": 31750,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J2-11",
+      "text": "not because they are easy, but because they are hard,",
+      "startMs": 31900,
+      "endMs": 35400,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J2-12",
+      "text": "because that goal will serve to organize and measure",
+      "startMs": 36100,
+      "endMs": 40000,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J2-13",
+      "text": "the best of our energies and skills,",
+      "startMs": 40000,
+      "endMs": 42800,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J2-14",
+      "text": "because that challenge is one that we are willing to accept,",
+      "startMs": 43350,
+      "endMs": 46900,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J2-15",
+      "text": "one we are unwilling to postpone,",
+      "startMs": 47450,
+      "endMs": 49800,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J2-16",
+      "text": "and one we intend to win, and the others, too.",
+      "startMs": 50150,
+      "endMs": 53300,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J2-17",
+      "text": "[Applause]",
+      "startMs": 53300,
+      "endMs": 56600
+    },
+    {
+      "id": "J2-18",
+      "text": "It is for these reasons that I regard",
+      "startMs": 56800,
+      "endMs": 59550,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J2-19",
+      "text": "the decision last year to shift our efforts in space",
+      "startMs": 59550,
+      "endMs": 63950,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J2-20",
+      "text": "from low to high gear",
+      "startMs": 64000,
+      "endMs": 66700,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J2-21",
+      "text": "as among the most important decisions that will be made",
+      "startMs": 66800,
+      "endMs": 69500,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J2-22",
+      "text": "during my incumbency in the office of the presidency.",
+      "startMs": 69500,
+      "endMs": 72650,
+      "speaker": "John F. Kennedy"
+    }
+  ]
+}

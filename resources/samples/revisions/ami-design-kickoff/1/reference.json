@@ -1,0 +1,226 @@
+{
+  "sourceId": "ami-es2002a",
+  "sourceStartMs": 465200,
+  "sourceEndMs": 530800,
+  "alignment": "Clip-relative milliseconds from AMI words; IDs: speaker-first-last (inclusive).",
+  "review": "Local preview. AMI manual transcript with source word timings grouped into cues. Full listening, viewing and independent transcript review pending.",
+  "segments": [
+    {
+      "id": "B-624-635",
+      "speaker": "B",
+      "startMs": 310,
+      "endMs": 4810,
+      "text": "Okay, uh we now need to discuss the project finance."
+    },
+    {
+      "id": "B-636-636",
+      "speaker": "B",
+      "startMs": 4810,
+      "endMs": 5460,
+      "text": "Um"
+    },
+    {
+      "id": "B-637-642",
+      "speaker": "B",
+      "startMs": 7210,
+      "endMs": 8910,
+      "text": "so according to the brief um"
+    },
+    {
+      "id": "B-643-654",
+      "speaker": "B",
+      "startMs": 8910,
+      "endMs": 11330,
+      "text": "we're gonna be selling this remote control for twenty five Euro,"
+    },
+    {
+      "id": "B-655-660",
+      "speaker": "B",
+      "startMs": 11330,
+      "endMs": 15090,
+      "text": "um and we're aiming to make"
+    },
+    {
+      "id": "B-661-664",
+      "speaker": "B",
+      "startMs": 15090,
+      "endMs": 17570,
+      "text": "fifty million Euro."
+    },
+    {
+      "id": "B-665-676",
+      "speaker": "B",
+      "startMs": 17570,
+      "endMs": 22010,
+      "text": "Um so we're gonna be selling this on an international scale."
+    },
+    {
+      "id": "B-677-684",
+      "speaker": "B",
+      "startMs": 22010,
+      "endMs": 24030,
+      "text": "And uh we don't want it to cost"
+    },
+    {
+      "id": "D-233-234",
+      "speaker": "D",
+      "startMs": 23360,
+      "endMs": 23710,
+      "text": "'Kay."
+    },
+    {
+      "id": "B-685-692",
+      "speaker": "B",
+      "startMs": 24030,
+      "endMs": 26760,
+      "text": "any more than uh twelve fifty Euros,"
+    },
+    {
+      "id": "B-693-700",
+      "speaker": "B",
+      "startMs": 26760,
+      "endMs": 29800,
+      "text": "so fifty percent of the selling price."
+    },
+    {
+      "id": "D-235-244",
+      "speaker": "D",
+      "startMs": 30820,
+      "endMs": 32400,
+      "text": "Um, can we just go over that again?"
+    },
+    {
+      "id": "B-701-702",
+      "speaker": "B",
+      "startMs": 32790,
+      "endMs": 33260,
+      "text": "Sure."
+    },
+    {
+      "id": "D-245-250",
+      "speaker": "D",
+      "startMs": 33960,
+      "endMs": 36910,
+      "text": "Uh, so bas- at twel-"
+    },
+    {
+      "id": "D-251-256",
+      "speaker": "D",
+      "startMs": 36910,
+      "endMs": 38900,
+      "text": "Alright, yeah. Okay."
+    },
+    {
+      "id": "D-257-266",
+      "speaker": "D",
+      "startMs": 40080,
+      "endMs": 44060,
+      "text": "So cost — like production cost is twelve fifty,"
+    },
+    {
+      "id": "B-703-705",
+      "speaker": "B",
+      "startMs": 42970,
+      "endMs": 43720,
+      "text": "All together."
+    },
+    {
+      "id": "D-267-271",
+      "speaker": "D",
+      "startMs": 44060,
+      "endMs": 45640,
+      "text": "but selling price is —"
+    },
+    {
+      "id": "D-272-277",
+      "speaker": "D",
+      "startMs": 45640,
+      "endMs": 47860,
+      "text": "is that wholesale or retail?"
+    },
+    {
+      "id": "D-278-282",
+      "speaker": "D",
+      "startMs": 47860,
+      "endMs": 48800,
+      "text": "Like on the shelf."
+    },
+    {
+      "id": "B-706-709",
+      "speaker": "B",
+      "startMs": 49960,
+      "endMs": 51580,
+      "text": "Um I dunno."
+    },
+    {
+      "id": "B-710-717",
+      "speaker": "B",
+      "startMs": 51580,
+      "endMs": 53710,
+      "text": "I imagine — That's a good question."
+    },
+    {
+      "id": "D-283-288",
+      "speaker": "D",
+      "startMs": 53110,
+      "endMs": 55450,
+      "text": "Our sale our sale anyway."
+    },
+    {
+      "id": "B-718-725",
+      "speaker": "B",
+      "startMs": 54470,
+      "endMs": 56380,
+      "text": "I imagine it probably is our sale actually"
+    },
+    {
+      "id": "D-289-293",
+      "speaker": "D",
+      "startMs": 55450,
+      "endMs": 57370,
+      "text": "Yeah, okay okay."
+    },
+    {
+      "id": "B-726-731",
+      "speaker": "B",
+      "startMs": 56380,
+      "endMs": 57710,
+      "text": "because it's probably up to the"
+    },
+    {
+      "id": "B-732-735",
+      "speaker": "B",
+      "startMs": 59010,
+      "endMs": 61310,
+      "text": "the um the retailer"
+    },
+    {
+      "id": "B-736-745",
+      "speaker": "B",
+      "startMs": 61310,
+      "endMs": 64360,
+      "text": "to uh sell it for whatever price they want."
+    },
+    {
+      "id": "D-294-295",
+      "speaker": "D",
+      "startMs": 61590,
+      "endMs": 61850,
+      "text": "Okay."
+    },
+    {
+      "id": "D-296-297",
+      "speaker": "D",
+      "startMs": 63700,
+      "endMs": 63940,
+      "text": "Mm-hmm."
+    },
+    {
+      "id": "B-746-747",
+      "speaker": "B",
+      "startMs": 64360,
+      "endMs": 65000,
+      "text": "Um."
+    }
+  ]
+}

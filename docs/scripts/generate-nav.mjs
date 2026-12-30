@@ -87,6 +87,13 @@ export const buildNav = (directory = pages) => {
   const isRoot = directory === pages;
   const items = readdirSync(directory, { withFileTypes: true })
     .filter(entry => {
+      // Catalogue details are reached from the tables. The exporter discovers all pages.
+      if (
+        directory === join(pages, 'sample-data') &&
+        entry.isDirectory() &&
+        sampleDataOrder.includes(`${entry.name}.md`)
+      )
+        return false;
       if (entry.isDirectory()) return !hasReferenceDetails(directory, entry.name);
       if (!entry.isFile() || !entry.name.endsWith('.md') || entry.name === 'README.md')
         return false;

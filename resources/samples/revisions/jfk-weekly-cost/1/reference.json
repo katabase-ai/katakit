@@ -1,0 +1,141 @@
+{
+  "sourceId": "jfk-rice-1962",
+  "sourceStartMs": 856900,
+  "sourceEndMs": 921200,
+  "alignment": "Edited speech cues, clip-relative ms estimated from Whisper base.en, audio levels and transcript comparison. Approximate.",
+  "review": "Automated preparation checks completed. Full listening, viewing and independent transcript review pending.",
+  "segments": [
+    {
+      "id": "J3-1",
+      "text": "To be sure, all this costs us all a good deal of money.",
+      "startMs": 650,
+      "endMs": 4300,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J3-2",
+      "text": "This year's space budget is three times",
+      "startMs": 5000,
+      "endMs": 7820,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J3-3",
+      "text": "what it was in January 1961,",
+      "startMs": 7820,
+      "endMs": 11050,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J3-4",
+      "text": "and it is greater than the space budget",
+      "startMs": 12150,
+      "endMs": 14050,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J3-5",
+      "text": "of the previous eight years combined.",
+      "startMs": 14050,
+      "endMs": 16300,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J3-6",
+      "text": "That budget now stands at",
+      "startMs": 16700,
+      "endMs": 19200,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J3-7",
+      "text": "five billion, four hundred million dollars a year,",
+      "startMs": 19200,
+      "endMs": 22350,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J3-8",
+      "text": "a staggering sum, though somewhat less",
+      "startMs": 22800,
+      "endMs": 25900,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J3-9",
+      "text": "than we pay for cigarettes and cigars every year.",
+      "startMs": 25900,
+      "endMs": 29150,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J3-10",
+      "text": "Space expenditures —",
+      "startMs": 29750,
+      "endMs": 31050,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J3-11",
+      "text": "[Audience reaction]",
+      "startMs": 31050,
+      "endMs": 36050
+    },
+    {
+      "id": "J3-12",
+      "text": "Space expenditures will soon rise some more,",
+      "startMs": 36300,
+      "endMs": 40050,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J3-13",
+      "text": "from 40 cents per person per week",
+      "startMs": 40500,
+      "endMs": 42900,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J3-14",
+      "text": "to more than 50 cents a week",
+      "startMs": 42900,
+      "endMs": 45450,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J3-15",
+      "text": "for every man, woman and child in the United States,",
+      "startMs": 45450,
+      "endMs": 49050,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J3-16",
+      "text": "for we have given this program a high national priority,",
+      "startMs": 49850,
+      "endMs": 53550,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J3-17",
+      "text": "even though I realize that this is in some measure",
+      "startMs": 54750,
+      "endMs": 57200,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J3-18",
+      "text": "an act of faith and vision,",
+      "startMs": 57200,
+      "endMs": 60200,
+      "speaker": "John F. Kennedy"
+    },
+    {
+      "id": "J3-19",
+      "text": "for we do not now know what benefits await us.",
+      "startMs": 60650,
+      "endMs": 64050,
+      "speaker": "John F. Kennedy"
+    }
+  ]
+}

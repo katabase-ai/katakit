@@ -1,0 +1,485 @@
+{
+  "sourceId": "ami-es2002a",
+  "sourceStartMs": 753200,
+  "sourceEndMs": 879520,
+  "alignment": "AMI manual words grouped by speaker; clip-relative ms. IDs identify speaker and first word. Nonverbal marks omitted.",
+  "review": "Automated preparation checks completed. Full listening, viewing and independent transcript review pending.",
+  "segments": [
+    {
+      "id": "D-570",
+      "speaker": "D",
+      "startMs": 470,
+      "text": "Yeah, interesting thing about discussing um",
+      "endMs": 3990
+    },
+    {
+      "id": "D-577",
+      "speaker": "D",
+      "startMs": 3990,
+      "text": "production of a remote control for me is that l-",
+      "endMs": 6380
+    },
+    {
+      "id": "D-587",
+      "speaker": "D",
+      "startMs": 6380,
+      "text": "as you point out,",
+      "endMs": 7390
+    },
+    {
+      "id": "D-592",
+      "speaker": "D",
+      "startMs": 7390,
+      "text": "I just don't think of remote controls as somethin-",
+      "endMs": 9350
+    },
+    {
+      "id": "D-601",
+      "speaker": "D",
+      "startMs": 9350,
+      "text": "something people consciously assess in their purchasing habits.",
+      "endMs": 14540
+    },
+    {
+      "id": "B-1053",
+      "speaker": "B",
+      "startMs": 14490,
+      "text": "Yeah, yeah.",
+      "endMs": 15050
+    },
+    {
+      "id": "D-610",
+      "speaker": "D",
+      "startMs": 14540,
+      "text": "It's just like getting shoelaces with shoes or something.",
+      "endMs": 19290
+    },
+    {
+      "id": "B-1057",
+      "speaker": "B",
+      "startMs": 18810,
+      "text": "Oh.",
+      "endMs": 18940
+    },
+    {
+      "id": "D-620",
+      "speaker": "D",
+      "startMs": 19290,
+      "text": "It just comes along.",
+      "endMs": 20210
+    },
+    {
+      "id": "B-1059",
+      "speaker": "B",
+      "startMs": 19600,
+      "text": "Five minutes to end of meeting.",
+      "endMs": 20970
+    },
+    {
+      "id": "B-1066",
+      "speaker": "B",
+      "startMs": 20970,
+      "text": "Oh, okay.",
+      "endMs": 22130
+    },
+    {
+      "id": "B-1070",
+      "speaker": "B",
+      "startMs": 22130,
+      "text": "We're a bit behind.",
+      "endMs": 23770
+    },
+    {
+      "id": "D-625",
+      "speaker": "D",
+      "startMs": 22920,
+      "text": "Do you know what I mean?",
+      "endMs": 24470
+    },
+    {
+      "id": "C-58",
+      "speaker": "C",
+      "startMs": 24120,
+      "text": "Yeah.",
+      "endMs": 24690
+    },
+    {
+      "id": "D-632",
+      "speaker": "D",
+      "startMs": 24470,
+      "text": "Like so- sort of like how do you I-",
+      "endMs": 26180
+    },
+    {
+      "id": "A-210",
+      "speaker": "A",
+      "startMs": 24500,
+      "text": "Yeah.",
+      "endMs": 24820
+    },
+    {
+      "id": "D-641",
+      "speaker": "D",
+      "startMs": 26180,
+      "text": "I mean one one way of looking at it would be,",
+      "endMs": 27710
+    },
+    {
+      "id": "D-653",
+      "speaker": "D",
+      "startMs": 27710,
+      "text": "well the people producing television sets,",
+      "endMs": 30900
+    },
+    {
+      "id": "D-660",
+      "speaker": "D",
+      "startMs": 30900,
+      "text": "maybe they have to buy remote controls.",
+      "endMs": 33290
+    },
+    {
+      "id": "D-668",
+      "speaker": "D",
+      "startMs": 33290,
+      "text": "Or another way is maybe people who have TV sets",
+      "endMs": 35370
+    },
+    {
+      "id": "D-678",
+      "speaker": "D",
+      "startMs": 35370,
+      "text": "are really fed up with their remote control",
+      "endMs": 37970
+    },
+    {
+      "id": "D-686",
+      "speaker": "D",
+      "startMs": 37970,
+      "text": "and they really want a better one or something.",
+      "endMs": 40430
+    },
+    {
+      "id": "C-60",
+      "speaker": "C",
+      "startMs": 39320,
+      "text": "I know um —",
+      "endMs": 40020
+    },
+    {
+      "id": "C-64",
+      "speaker": "C",
+      "startMs": 41320,
+      "text": "My parents went out and bought um remote controls because um they got",
+      "endMs": 43880
+    },
+    {
+      "id": "D-696",
+      "speaker": "D",
+      "startMs": 41330,
+      "text": "But —",
+      "endMs": 41770
+    },
+    {
+      "id": "C-77",
+      "speaker": "C",
+      "startMs": 43880,
+      "text": "fed up of having four or five different remote controls for each",
+      "endMs": 46610
+    },
+    {
+      "id": "C-89",
+      "speaker": "C",
+      "startMs": 46610,
+      "text": "things the house.",
+      "endMs": 48180
+    },
+    {
+      "id": "D-698",
+      "speaker": "D",
+      "startMs": 46680,
+      "text": "Right.",
+      "endMs": 47510
+    },
+    {
+      "id": "D-700",
+      "speaker": "D",
+      "startMs": 47510,
+      "text": "Right.",
+      "endMs": 48550
+    },
+    {
+      "id": "C-93",
+      "speaker": "C",
+      "startMs": 48180,
+      "text": "So um for them it was just how many devices control.",
+      "endMs": 51130
+    },
+    {
+      "id": "D-702",
+      "speaker": "D",
+      "startMs": 48550,
+      "text": "Okay so —",
+      "endMs": 49000
+    },
+    {
+      "id": "D-705",
+      "speaker": "D",
+      "startMs": 51270,
+      "text": "Right, so in function one of the priorities",
+      "endMs": 52810
+    },
+    {
+      "id": "D-714",
+      "speaker": "D",
+      "startMs": 52810,
+      "text": "might be to combine as many uses —",
+      "endMs": 57190
+    },
+    {
+      "id": "B-1075",
+      "speaker": "B",
+      "startMs": 53260,
+      "text": "Yeah.",
+      "endMs": 53780
+    },
+    {
+      "id": "B-1077",
+      "speaker": "B",
+      "startMs": 58310,
+      "text": "Right, so do you think that should be like",
+      "endMs": 59620
+    },
+    {
+      "id": "B-1087",
+      "speaker": "B",
+      "startMs": 59620,
+      "text": "a main design aim of our remote control d- you know,",
+      "endMs": 62360
+    },
+    {
+      "id": "D-722",
+      "speaker": "D",
+      "startMs": 61780,
+      "text": "I think so.",
+      "endMs": 62610
+    },
+    {
+      "id": "B-1099",
+      "speaker": "B",
+      "startMs": 62360,
+      "text": "do your your satellite and your regular telly and your VCR and",
+      "endMs": 66010
+    },
+    {
+      "id": "D-726",
+      "speaker": "D",
+      "startMs": 62610,
+      "text": "Yeah, yeah.",
+      "endMs": 63840
+    },
+    {
+      "id": "D-730",
+      "speaker": "D",
+      "startMs": 65250,
+      "text": "Yeah.",
+      "endMs": 65470
+    },
+    {
+      "id": "B-1111",
+      "speaker": "B",
+      "startMs": 66010,
+      "text": "everything?",
+      "endMs": 67630
+    },
+    {
+      "id": "D-732",
+      "speaker": "D",
+      "startMs": 66590,
+      "text": "Well like um, maybe what we could use",
+      "endMs": 68820
+    },
+    {
+      "id": "D-741",
+      "speaker": "D",
+      "startMs": 68820,
+      "text": "is a sort of like a example of a successful other piece technology",
+      "endMs": 72690
+    },
+    {
+      "id": "D-754",
+      "speaker": "D",
+      "startMs": 72690,
+      "text": "is palm palm pilots.",
+      "endMs": 75080
+    },
+    {
+      "id": "D-759",
+      "speaker": "D",
+      "startMs": 75080,
+      "text": "They're gone from being just like little sort of scribble boards to",
+      "endMs": 78160
+    },
+    {
+      "id": "D-771",
+      "speaker": "D",
+      "startMs": 78160,
+      "text": "cameras, MP three players, telephones, everything, agenda.",
+      "endMs": 83110
+    },
+    {
+      "id": "B-1113",
+      "speaker": "B",
+      "startMs": 79560,
+      "text": "Mm-hmm.",
+      "endMs": 80000
+    },
+    {
+      "id": "D-783",
+      "speaker": "D",
+      "startMs": 83110,
+      "text": "So, like, I wonder if we might add something new to the to the remote",
+      "endMs": 86790
+    },
+    {
+      "id": "D-800",
+      "speaker": "D",
+      "startMs": 86790,
+      "text": "control market, such as the lighting in your house, or um —",
+      "endMs": 90860
+    },
+    {
+      "id": "B-1116",
+      "speaker": "B",
+      "startMs": 87050,
+      "text": "Yeah.",
+      "endMs": 87490
+    },
+    {
+      "id": "B-1118",
+      "speaker": "B",
+      "startMs": 90790,
+      "text": "Or even like, you know, notes about um what you wanna watch.",
+      "endMs": 94420
+    },
+    {
+      "id": "B-1133",
+      "speaker": "B",
+      "startMs": 94420,
+      "text": "Like you might put in there",
+      "endMs": 95560
+    },
+    {
+      "id": "B-1139",
+      "speaker": "B",
+      "startMs": 95560,
+      "text": "oh I want to watch such and such and look a- Oh that's a good idea.",
+      "endMs": 98350
+    },
+    {
+      "id": "D-814",
+      "speaker": "D",
+      "startMs": 95880,
+      "text": "Yeah, yeah.",
+      "endMs": 97860
+    },
+    {
+      "id": "D-818",
+      "speaker": "D",
+      "startMs": 97860,
+      "text": "An-",
+      "endMs": 98220
+    },
+    {
+      "id": "B-1156",
+      "speaker": "B",
+      "startMs": 98350,
+      "text": "So extra functionalities.",
+      "endMs": 99830
+    },
+    {
+      "id": "D-819",
+      "speaker": "D",
+      "startMs": 99590,
+      "text": "Yeah.",
+      "endMs": 100340
+    },
+    {
+      "id": "D-821",
+      "speaker": "D",
+      "startMs": 100340,
+      "text": "Like, p- personally for me, at home I've I've combined the um the",
+      "endMs": 104240
+    },
+    {
+      "id": "D-836",
+      "speaker": "D",
+      "startMs": 104240,
+      "text": "audio video of my television set",
+      "endMs": 106690
+    },
+    {
+      "id": "D-842",
+      "speaker": "D",
+      "startMs": 106690,
+      "text": "and my DVD player and my CD player.",
+      "endMs": 109700
+    },
+    {
+      "id": "D-851",
+      "speaker": "D",
+      "startMs": 109700,
+      "text": "So they w- all work actually function together but I have different",
+      "endMs": 111910
+    },
+    {
+      "id": "D-863",
+      "speaker": "D",
+      "startMs": 111910,
+      "text": "remote controls for each of them.",
+      "endMs": 113710
+    },
+    {
+      "id": "B-1160",
+      "speaker": "B",
+      "startMs": 113390,
+      "text": "Mm-hmm.",
+      "endMs": 114040
+    },
+    {
+      "id": "D-870",
+      "speaker": "D",
+      "startMs": 113710,
+      "text": "So it's sort of ironic that that then they're in there",
+      "endMs": 117070
+    },
+    {
+      "id": "D-881",
+      "speaker": "D",
+      "startMs": 118830,
+      "text": "um",
+      "endMs": 119360
+    },
+    {
+      "id": "D-882",
+      "speaker": "D",
+      "startMs": 120820,
+      "text": "you know, the sound and everything it's just one system.",
+      "endMs": 123250
+    },
+    {
+      "id": "D-894",
+      "speaker": "D",
+      "startMs": 123250,
+      "text": "But each one's got its own little part.",
+      "endMs": 126020
+    },
+    {
+      "id": "B-1162",
+      "speaker": "B",
+      "startMs": 123680,
+      "text": "Hmm.",
+      "endMs": 124260
+    }
+  ]
+}
