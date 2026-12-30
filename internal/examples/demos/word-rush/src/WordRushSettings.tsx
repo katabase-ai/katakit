@@ -10,11 +10,8 @@ type WordRushSettingsProps = {
   children?: ReactNode;
 };
 
-const durationLabel = (seconds: number | null) =>
-  seconds === null ? 'Unlimited' : seconds % 60 === 0 ? `${seconds / 60} min` : `${seconds} sec`;
-
-export const roundSettingsLabel = (category: string, seconds: number | null) =>
-  `${category ? `${challengeCategories.find(item => item.id === category)?.title ?? category} · ` : ''}${durationLabel(seconds)}`;
+export const selectedCategoryLabel = (category: string) =>
+  challengeCategories.find(item => item.id === category)?.title ?? category;
 
 const GearIcon = () => (
   <svg

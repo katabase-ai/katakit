@@ -64,6 +64,9 @@
   min-height: 92px;
   padding-bottom: 20px;
 }
+.word-rush-game-header[data-in-round='false'] {
+  justify-content: flex-end;
+}
 .word-rush-header-start {
   display: flex;
   flex-wrap: wrap;
@@ -75,7 +78,6 @@
   justify-self: end;
 }
 .word-rush-settings-summary {
-  margin-left: auto;
   min-width: 0;
   color: var(--color-muted, #60646c);
   font-size: 0.875rem;
@@ -345,7 +347,7 @@
   display: flex;
   align-items: center;
   min-height: 52px;
-  padding: 4px 24px;
+  padding: 4px 24px 4px 12px;
   border-top: 1px solid var(--color-rule, #e0e1e6);
 }
 .word-rush-transcript-action {
@@ -521,6 +523,7 @@
   }
   .word-rush-live-strip {
     padding-inline: 16px;
+    padding-left: 8px;
   }
   .word-rush-notes {
     gap: 12px;

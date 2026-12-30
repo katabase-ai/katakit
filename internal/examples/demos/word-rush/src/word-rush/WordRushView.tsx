@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useObservableLatest } from '@katakit/react';
 import { of } from 'rxjs';
-import { WordRushSettings, roundSettingsLabel } from '../WordRushSettings';
+import { WordRushSettings, selectedCategoryLabel } from '../WordRushSettings';
 import type { WordRushRound } from './round';
 import type { RoundContent, RoundSettings } from './plugin';
 import type {
@@ -72,9 +72,9 @@ export const WordRushView = ({
                 )}
               </div>
             )}
-            {!game && (
+            {!game && settings.category && (
               <span className="word-rush-settings-summary">
-                {roundSettingsLabel(settings.category, settings.seconds)}
+                {selectedCategoryLabel(settings.category)}
               </span>
             )}
             {game && <Countdown game={game} seconds={game.seconds} />}

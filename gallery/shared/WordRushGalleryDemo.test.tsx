@@ -146,11 +146,7 @@ test.skipIf(!developmentDemoAlias.length)(
     );
     expect(screen.queryByText('Your answers will appear here.')).toBeNull();
     expect(screen.queryByRole('timer')).toBeNull();
-    expect(
-      screen
-        .getByText('1 min', { selector: '.word-rush-settings-summary' })
-        .closest('.word-rush-game-header')
-    ).not.toBeNull();
+    expect(screen.queryByText('1 min', { selector: '.word-rush-settings-summary' })).toBeNull();
     const dialog = settings();
     expect(
       dialog.getByRole('heading', { name: 'Word rush settings' }).querySelector('svg')
@@ -207,27 +203,20 @@ test.skipIf(!developmentDemoAlias.length)(
 );
 
 test.skipIf(!developmentDemoAlias.length)(
-  'settings summarize round lengths with spaced units',
+  'the idle header shows a selected category but not its duration',
   () => {
     fixture();
-    for (const [value, label] of [
-      ['30', '30 sec'],
-      ['120', '2 min'],
-      ['60', '1 min'],
-    ] as const) {
+    for (const value of ['30', '120', '60']) {
       const dialog = settings();
       fireEvent.change(dialog.getByLabelText('Round length'), { target: { value } });
       fireEvent.click(dialog.getByRole('button', { name: 'Apply' }));
-      expect(
-        screen
-          .getByText(label, { selector: '.word-rush-settings-summary' })
-          .closest('.word-rush-game-header')
-      ).not.toBeNull();
+      expect(document.querySelector('.word-rush-settings-summary')).toBeNull();
     }
     const dialog = settings();
     fireEvent.change(dialog.getByLabelText('Category'), { target: { value: 'animals' } });
     fireEvent.click(dialog.getByRole('button', { name: 'Apply' }));
-    expect(screen.getByText('Animals · 1 min')).toBeDefined();
+    expect(screen.getByText('Animals', { selector: '.word-rush-settings-summary' })).toBeDefined();
+    expect(screen.queryByText('1 min', { selector: '.word-rush-settings-summary' })).toBeNull();
   }
 );
 
