@@ -5,7 +5,7 @@ import { renderSamplePages } from './render-samples.mjs';
 import { buildNav } from './generate-nav.mjs';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
-const catalog = JSON.parse(read('../../gallery/shared/resources/catalog.generated.json'));
+const catalog = JSON.parse(read('../../internal/gallery/shared/resources/catalog.generated.json'));
 const pages = renderSamplePages(catalog);
 const reviewed = '---\ndocumentationMaturity:\n  level: reviewed\n---\n\n';
 

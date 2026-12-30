@@ -58,7 +58,8 @@ internal/
 examples/
   demos/<name>/            reviewed, independently copyable public snapshot
   starters/                unchanged; no second starter tree
-gallery/                   one host, selecting development or public demos
+internal/gallery/          editable host, consuming editable demos
+gallery/                   promoted host with its own frozen demo sources
 ```
 
 - **Development:** Maintainers edit internal demos against local packages without
@@ -72,7 +73,7 @@ gallery/                   one host, selecting development or public demos
   release, promote all demos with `pnpm demos:promote --all --write`. Verify the
   promoted copies with `pnpm demos:copy-check --registry`.
 - **Gallery and website:** Local gallery development and PR previews use editable demos;
-  normal builds and standalone gallery copies use public copies. A website still chooses
+  [gallery promotion](gallery.md#publication-and-verification) freezes its own copies of selected public demos. A website still chooses
   demos from a pinned Katakit revision, so promotion will not update it
   automatically. Public source links and copy commands will point to the promoted
   snapshots at the revision the website adopts.
@@ -116,7 +117,7 @@ That leaves us with three types of code:
   relative file symlinks to this directory; the UI sync/check commands maintain
   the current three links. Promotion resolves approved links to regular files.
   Public copies change only through promotion and contain no symlinks.
-- **Gallery code** stays in `gallery/`, which can import demos but is not imported
+- **Editable gallery code** stays in `internal/gallery/`, which can import demos but is not imported
   by them. A standalone gallery copy carries the demo sources and styles it
   composes as regular files.
 

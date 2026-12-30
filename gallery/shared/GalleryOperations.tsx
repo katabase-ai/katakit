@@ -41,7 +41,7 @@ export const GalleryOperationSetup = () => {
   const loading = snapshot.input.phase === 'loading';
   const ready = ['ready', 'running', 'starting', 'stopping'].includes(snapshot.input.phase);
   return (
-    <section className="gallery-settings" aria-label="Configure models">
+    <section className="gallery-developer-page" aria-label="Configure models">
       <h1>Configure models</h1>
       <p>
         An operation is a kind of work a demo needs. Choose how each operation runs; saved
@@ -64,7 +64,7 @@ export const GalleryOperationSetup = () => {
             <span className="gallery-field-label">Provider</span>
             <p>Local</p>
           </div>
-          <GalleryTranscriptionModel />
+          <GalleryTranscriptionModel setup />
         </div>
         <button
           type="button"
@@ -238,7 +238,7 @@ export const GalleryOperationGrid = ({
   const { connect } = useContext(GalleryModelContext);
   if (!isDeveloperView) return null;
   return (
-    <section className="gallery-settings" aria-label="Operation Grid">
+    <section className="gallery-developer-page" aria-label="Operation Grid">
       <h1>Operation Grid</h1>
       <p>See which operations each demo needs. Select a demo to open it.</p>
       <p>

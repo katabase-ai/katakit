@@ -1,0 +1,127 @@
+.structured-notes,
+.structured-notes-model-controls {
+  color: inherit;
+  font: inherit;
+}
+.structured-notes {
+  max-width: 52rem;
+}
+.structured-notes-intro {
+  max-width: 55ch;
+  line-height: 1.6;
+}
+.structured-notes button,
+.structured-notes-model-controls button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 0.4rem;
+  background: transparent;
+}
+.structured-notes button:disabled,
+.structured-notes-model-controls button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.structured-notes button:focus-visible,
+.structured-notes-model-controls button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.structured-notes-model-controls {
+  margin-block: 0;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.structured-notes-model-controls h2 {
+  font-size: 0.875rem;
+  margin: 0 0 0.5rem;
+}
+.structured-notes-model-controls p {
+  margin-block: 0.5rem;
+  line-height: 1.5;
+}
+.structured-notes-output {
+  margin-block: 0 2rem;
+  overflow-wrap: anywhere;
+}
+/* The same heading-above-a-rule as the Transcript column beside it, so the two line up. */
+.structured-notes-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--color-rule, color-mix(in srgb, currentColor 18%, transparent));
+}
+.structured-notes-heading h2 {
+  margin: 0;
+  color: var(--color-ink, inherit);
+  font-size: var(--text-lg, 1.25rem);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: normal;
+}
+/* A text button beside the notes it clears, present only once there is something to clear. */
+.structured-notes-heading button {
+  padding: 0;
+  border: 0;
+  color: var(--color-muted, color-mix(in srgb, currentColor 70%, transparent));
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.structured-notes-heading button:hover {
+  color: inherit;
+}
+/* A placeholder, not content: centered and quieter than the notes that replace it. */
+.structured-notes-empty {
+  margin: 2rem 0;
+  color: var(--color-muted, color-mix(in srgb, currentColor 70%, transparent));
+  font-style: italic;
+  text-align: center;
+}
+.structured-notes-output li {
+  margin-block: 0.6rem;
+  line-height: 1.6;
+}
+.structured-notes-output ul {
+  padding-left: 1.3rem;
+}
+/* Notes on the left, a thin transcript column on the right that stays in view as notes grow. */
+.structured-notes-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 270px);
+  align-items: start;
+  gap: 2.5rem;
+}
+.structured-notes-output {
+  min-height: 12rem;
+}
+.structured-notes-layout > .transcript-turns {
+  position: sticky;
+  top: 0;
+  /* To the bottom of the page; a host with its own chrome sets the variable. */
+  height: var(--transcript-column-height, calc(100dvh - 14rem));
+}
+@media (max-width: 640px) {
+  .structured-notes-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+  .structured-notes-layout > .transcript-turns {
+    position: static;
+    height: auto;
+  }
+}
+.structured-notes-hint {
+  color: var(--color-muted, color-mix(in srgb, currentColor 70%, transparent));
+}
+.structured-notes-hint {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}

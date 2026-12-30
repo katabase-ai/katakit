@@ -5,6 +5,7 @@ packages:
   - 'internal/examples/shared'
   - 'examples/demos/*'
   - 'docs'
+  - 'internal/gallery'
   - 'gallery'
 
 allowBuilds:

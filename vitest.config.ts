@@ -6,7 +6,7 @@ export default defineConfig({
     projects: [
       'pkgs/*/vite.config.ts',
       'internal/examples/demos/*/vitest.config.ts',
-      'gallery/vitest.config.ts',
+      'internal/gallery/vitest.config.ts',
     ],
   },
 });

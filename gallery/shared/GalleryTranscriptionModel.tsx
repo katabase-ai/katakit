@@ -1,36 +1,36 @@
-import { useId } from 'react';
 import { transcriptionModels } from './galleryCapture';
 import { useGallerySpeech } from './GallerySpeechProvider';
 
-export const GalleryTranscriptionModel = ({ heading = false }: { heading?: boolean }) => {
-  const id = useId();
+/** The current host supplies the available local adapters and owns the selection across visits. */
+export const GalleryTranscriptionModel = ({
+  setup = false,
+  stopBeforeChange = false,
+}: {
+  setup?: boolean;
+  /** A finished game may still have the microphone open for an immediate replay. */
+  stopBeforeChange?: boolean;
+}) => {
   const session = useGallerySpeech();
   if (!session) return null;
   const { snapshot, owner } = session;
   const locked =
     snapshot.blocked ||
     snapshot.transitioning ||
-    ['loading', 'starting', 'stopping', 'running'].includes(snapshot.input.phase);
-  const label = 'Default transcription model';
-  const Field = heading ? 'section' : 'label';
+    ['loading', 'starting', 'stopping'].includes(snapshot.input.phase) ||
+    (snapshot.input.phase === 'running' && !stopBeforeChange);
   return (
-    <Field>
-      {heading ? (
-        <h2>
-          <label htmlFor={id}>{label}</label>
-        </h2>
-      ) : (
-        label
-      )}
+    <label className={setup ? undefined : 'gallery-transcription-model'}>
+      {setup ? 'Model' : 'Transcription model'}
       <select
-        id={id}
-        className={heading ? undefined : 'site-select'}
+        className={setup ? undefined : 'site-select'}
+        aria-label="Transcription model"
         value={snapshot.model}
         disabled={locked}
-        onChange={event => {
+        onChange={async event => {
           const model = transcriptionModels.find(choice => choice.id === event.target.value);
           if (!model || model.id === snapshot.model) return;
-          void owner.select(model.id);
+          if (stopBeforeChange && snapshot.input.phase === 'running') await owner.stop();
+          await owner.select(model.id);
         }}
       >
         {transcriptionModels.map(({ id, label }) => (
@@ -39,6 +39,6 @@ export const GalleryTranscriptionModel = ({ heading = false }: { heading?: boole
           </option>
         ))}
       </select>
-    </Field>
+    </label>
   );
 };

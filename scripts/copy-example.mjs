@@ -1,15 +1,6 @@
-import {
-  cpSync,
-  existsSync,
-  lstatSync,
-  readFileSync,
-  realpathSync,
-  readdirSync,
-  writeFileSync,
-} from 'node:fs';
+import { cpSync, existsSync, lstatSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { galleryDemoSources } from './gallery-demo-sources.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const [example, destination] = process.argv.slice(2);
@@ -60,31 +51,6 @@ const copy = (from, to) =>
     },
   });
 copy(source, target);
-if (example === 'gallery') {
-  copy(join(root, 'internal/site-ui'), join(target, 'styles'));
-  // The gallery is a composition: carry each imported example's source in this copy.
-  for (const name of galleryDemoSources) {
-    copy(join(root, 'examples/demos', name, 'src'), join(target, 'sources', name, 'src'));
-  }
-  const demoImport = new RegExp(
-    `\\.\\./\\.\\./examples/demos/(${galleryDemoSources.join('|')})/`,
-    'g'
-  );
-  const rewrite = directory => {
-    for (const entry of readdirSync(directory, { withFileTypes: true })) {
-      const path = join(directory, entry.name);
-      if (entry.isDirectory()) rewrite(path);
-      else if (/\.(tsx?|css)$/.test(entry.name)) {
-        const text = readFileSync(path, 'utf8')
-          .replace(demoImport, '../sources/$1/')
-          .replaceAll('../../internal/site-ui/', '../styles/');
-        writeFileSync(path, text);
-      }
-    }
-  };
-  rewrite(join(target, 'src'));
-  rewrite(join(target, 'shared'));
-}
 console.log(
   `Copied ${example} to ${target}. Run pnpm install and pnpm build there; follow the README and its linked guide for run instructions.`
 );

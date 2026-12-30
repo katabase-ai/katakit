@@ -592,28 +592,28 @@ importers:
         specifier: 1.7.1
         version: 1.7.1(valibot@1.4.1(typescript@7.0.2))
       es-toolkit:
-        specifier: ^1.39.8
+        specifier: 1.53.2
         version: 1.53.2
       lucide-react:
         specifier: 1.70.0
         version: 1.70.0(@types/react@19.0.0)(react@19.3.1)
       mitt:
-        specifier: ^3.0.1
+        specifier: 3.0.1
         version: 3.0.1
       react:
-        specifier: ^19.0.0
+        specifier: 19.3.1
         version: 19.3.1
       react-dom:
-        specifier: ^19.0.0
+        specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
       react-markdown:
-        specifier: ^10.1.0
+        specifier: 10.1.0
         version: 10.1.0(@types/react@19.0.0)(react@19.3.1)
       rxjs:
-        specifier: ^7.8.2
+        specifier: 7.8.2
         version: 7.8.2
       ts-pattern:
-        specifier: ^5.7.1
+        specifier: 5.9.2
         version: 5.9.2
       valibot:
         specifier: 1.4.1
@@ -623,31 +623,31 @@ importers:
         specifier: 1.69.1
         version: 1.69.1(@types/node@24.13.3)(vite@8.2.2(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(workerd@1.20261113.1)(wrangler@4.162.0(@types/node@24.13.3))
       '@testing-library/react':
-        specifier: ^16.1.0
+        specifier: 16.3.3
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.0.0)(@types/react@19.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@types/node':
         specifier: 24.13.3
         version: 24.13.3
       '@types/react':
-        specifier: ^19.0.0
+        specifier: 19.0.0
         version: 19.0.0
       '@types/react-dom':
-        specifier: ^19.0.0
+        specifier: 19.0.0
         version: 19.0.0
       '@vitejs/plugin-react':
         specifier: 6.1.1
         version: 6.1.1(vite@8.2.2(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       happy-dom:
-        specifier: ^18.0.1
+        specifier: 18.0.1
         version: 18.0.1
       typescript:
-        specifier: ^7.0.2
+        specifier: 7.0.2
         version: 7.0.2
       vite:
         specifier: 8.2.2
         version: 8.2.2(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
       vitest:
-        specifier: ^3.2.4
+        specifier: 3.2.7
         version: 3.2.7(@types/debug@4.1.13)(@types/node@24.13.3)(happy-dom@18.0.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1)
       wrangler:
         specifier: 4.162.0
@@ -1148,6 +1148,94 @@ importers:
       '@types/react-dom':
         specifier: ^19.0.0
         version: 19.0.0
+
+  internal/gallery:
+    dependencies:
+      '@katakit/core':
+        specifier: workspace:*
+        version: link:../../pkgs/core
+      '@katakit/react':
+        specifier: workspace:*
+        version: link:../../pkgs/react
+      '@katakit/transcript-ingestion':
+        specifier: workspace:*
+        version: link:../../pkgs/transcript-ingestion
+      '@katakit/transcription':
+        specifier: workspace:*
+        version: link:../../pkgs/transcription
+      '@tanstack/react-router':
+        specifier: 1.170.0
+        version: 1.170.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@tanstack/react-start':
+        specifier: 1.168.0
+        version: 1.168.0(crossws@0.4.17(srvx@1.0.8))(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.2.19)(rollup@4.68.2)(vite@8.2.2(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      '@toon-format/toon':
+        specifier: 2.1.0
+        version: 2.1.0
+      '@valibot/to-json-schema':
+        specifier: 1.7.1
+        version: 1.7.1(valibot@1.4.1(typescript@7.0.2))
+      es-toolkit:
+        specifier: ^1.39.8
+        version: 1.53.2
+      lucide-react:
+        specifier: 1.70.0
+        version: 1.70.0(@types/react@19.0.0)(react@19.3.1)
+      mitt:
+        specifier: ^3.0.1
+        version: 3.0.1
+      react:
+        specifier: ^19.0.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.3.1(react@19.3.1)
+      react-markdown:
+        specifier: ^10.1.0
+        version: 10.1.0(@types/react@19.0.0)(react@19.3.1)
+      rxjs:
+        specifier: ^7.8.2
+        version: 7.8.2
+      ts-pattern:
+        specifier: ^5.7.1
+        version: 5.9.2
+      valibot:
+        specifier: 1.4.1
+        version: 1.4.1(typescript@7.0.2)
+    devDependencies:
+      '@cloudflare/vite-plugin':
+        specifier: 1.69.1
+        version: 1.69.1(@types/node@24.13.3)(vite@8.2.2(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(workerd@1.20261113.1)(wrangler@4.162.0(@types/node@24.13.3))
+      '@testing-library/react':
+        specifier: ^16.1.0
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.0.0)(@types/react@19.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@types/node':
+        specifier: 24.13.3
+        version: 24.13.3
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.0.0
+      '@types/react-dom':
+        specifier: ^19.0.0
+        version: 19.0.0
+      '@vitejs/plugin-react':
+        specifier: 6.1.1
+        version: 6.1.1(vite@8.2.2(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      happy-dom:
+        specifier: ^18.0.1
+        version: 18.0.1
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vite:
+        specifier: 8.2.2
+        version: 8.2.2(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@24.13.3)(happy-dom@18.0.1)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1)
+      wrangler:
+        specifier: 4.162.0
+        version: 4.162.0(@types/node@24.13.3)
 
   internal/pkgs/docs-export:
     dependencies:

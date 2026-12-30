@@ -1,26 +1,22 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { createTranscriptionDemo } from '../../examples/demos/transcription/src/transcription/createTranscriptionDemo';
-import { createNotesDemo } from '../../examples/demos/notes/src/createNotesDemo';
+import { createTranscriptionDemo } from '../sources/transcription/src/transcription/createTranscriptionDemo';
+import { createNotesDemo } from '../sources/notes/src/createNotesDemo';
 import {
   transcriptionDemoDetails,
-  transcriptCleanupDemoDetails,
   sideBySideDemoDetails,
   bingoDemoDetails,
   notesDemoDetails,
   colorClashDemoDetails,
   listExtractionDemoDetails,
-  topicDetectionDemoDetails,
   wordRushDemoDetails,
 } from './galleryDemoDetails';
 import {
   transcriptionGalleryDemo,
-  transcriptCleanupGalleryDemo,
   sideBySideGalleryDemo,
   bingoGalleryDemo,
   notesGalleryDemo,
   colorClashGalleryDemo,
   listExtractionGalleryDemo,
-  topicDetectionGalleryDemo,
   wordRushGalleryDemo,
 } from './galleryDemos';
 
@@ -39,13 +35,10 @@ test('the comparison has its own public source and catalogue entry', () => {
 test('each named loader carries its matching metadata independent of catalogue position', () => {
   for (const [entry, details] of [
     [transcriptionGalleryDemo, transcriptionDemoDetails],
-    [transcriptCleanupGalleryDemo, transcriptCleanupDemoDetails],
-    [sideBySideGalleryDemo, sideBySideDemoDetails],
     [bingoGalleryDemo, bingoDemoDetails],
     [notesGalleryDemo, notesDemoDetails],
     [colorClashGalleryDemo, colorClashDemoDetails],
     [listExtractionGalleryDemo, listExtractionDemoDetails],
-    [topicDetectionGalleryDemo, topicDetectionDemoDetails],
     [wordRushGalleryDemo, wordRushDemoDetails],
   ] as const) {
     expect(entry).toMatchObject(details);

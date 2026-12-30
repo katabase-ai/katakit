@@ -20,7 +20,7 @@ From the repository root, regenerate both views after any catalogue edit:
 node scripts/generate-sample-catalogues.mjs
 ```
 
-Review and commit `gallery/shared/resources/catalog.generated.json` and the
+Review and commit `internal/gallery/shared/resources/catalog.generated.json` and the
 three generated indexes under `docs/pages/sample-data/` with the canonical
 change: `recordings.md`, `video-links.md` and `research-collections.md`.
 Include the detail pages in their same-named directories. Keep each ID stable:
@@ -115,7 +115,7 @@ and catalogue pages, then run these checks from the repository root:
 pnpm samples:check
 pnpm -F @katakit/docs check
 pnpm docs:export
-pnpm -F @katakit/gallery test:ci
+pnpm -F @katakit/gallery-dev test:ci
 pnpm gallery:copy-check
 ```
 

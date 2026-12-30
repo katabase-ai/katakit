@@ -1,7 +1,7 @@
 import type { ContextType, ReactNode } from 'react';
 import mitt from 'mitt';
 import type { GalleryInputSink } from './createGallerySpeech';
-import { TranscriberContext } from '../../examples/demos/bingo/src/bingo/TranscriberContext';
+import { TranscriberContext } from '../sources/bingo/src/bingo/TranscriberContext';
 
 type Transcriber = ContextType<typeof TranscriberContext>;
 // Each lease has its own emitter so draining speech stays with the outgoing demo.

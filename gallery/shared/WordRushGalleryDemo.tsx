@@ -1,13 +1,14 @@
 import { useCallback } from 'react';
-import { WordRushDemo } from '../../examples/demos/word-rush/src/WordRushDemo';
-import { createWordRushSession } from '../../examples/demos/word-rush/src/word-rush/session';
-import { WordRushRequestError } from '../../examples/demos/word-rush/src/wordRushModel';
+import { WordRushDemo } from '../sources/word-rush/src/WordRushDemo';
+import { createWordRushSession } from '../sources/word-rush/src/word-rush/session';
+import { WordRushRequestError } from '../sources/word-rush/src/wordRushModel';
 import { GalleryDemo } from './GalleryDemo';
 import { GalleryModelError, useGalleryModel } from './galleryModel';
 import { useGallerySpeech } from './GallerySpeechProvider';
-import { useGalleryDemoHeader } from './GalleryDemoHeader';
+import { GalleryDemoCapture, useGalleryDemoHeader } from './GalleryDemoHeader';
 import { GalleryMicrophoneIndicator } from './GalleryMicrophoneIndicator';
 import { GalleryCaptureControls } from './GalleryCaptureControls';
+import { GalleryTranscriptionModel } from './GalleryTranscriptionModel';
 
 const toGameError = (error: unknown) =>
   error instanceof GalleryModelError
@@ -91,7 +92,6 @@ export const WordRushGalleryDemo = () => {
         </>
       )}
       <GalleryDemo
-        preload={!!connectGallery}
         create={createWordRushSession}
         render={runtime => (
           <WordRushDemo
@@ -110,33 +110,19 @@ export const WordRushGalleryDemo = () => {
             connect={connectGallery && connect}
             renderConnection={model.renderControls}
             renderAction={action => (
-              <div className="gallery-capture-controls gallery-capture-action">
-                {action.label === 'End round' || action.label === 'Finishing…' ? (
-                  <button
-                    type="button"
-                    className="word-rush-mic-stop"
-                    aria-label={action.label === 'End round' ? 'Stop round' : 'Finishing round'}
-                    title={action.label === 'End round' ? 'Stop round' : 'Finishing round'}
-                    disabled={action.disabled}
-                    onClick={action.onClick}
-                  >
-                    <GalleryMicrophoneIndicator
-                      recording={input?.phase === 'running'}
-                      level={session?.snapshot.level ?? 0}
-                      size="small"
-                    />
-                  </button>
-                ) : (
+              <GalleryDemoCapture>
+                <div className="gallery-capture-controls gallery-capture-action">
+                  <GalleryMicrophoneIndicator
+                    recording={input?.phase === 'running'}
+                    level={session?.snapshot.level ?? 0}
+                  />
                   <GalleryCaptureControls
                     action={{ ...action, className: 'gallery-capture-toggle' }}
                   />
-                )}
-                {input?.phase === 'loading' && !action.status ? (
-                  <span role="status">Downloading speech model…</span>
-                ) : (
-                  action.status && <span role="status">{action.status}</span>
-                )}
-              </div>
+                  <GalleryTranscriptionModel />
+                  {action.status && <span role="status">{action.status}</span>}
+                </div>
+              </GalleryDemoCapture>
             )}
           />
         )}

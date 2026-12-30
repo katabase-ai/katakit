@@ -3,13 +3,12 @@ import { tanstackStart } from '@tanstack/react-start/plugin/vite';
 import { cloudflare } from '@cloudflare/vite-plugin';
 import react from '@vitejs/plugin-react';
 import { localInferenceProxy } from './localInferenceProxy';
-import { developmentDemoAlias, developmentKatakitPlugin } from './demoSourceAlias';
+import { editableGallery } from './galleryMode';
 
-export default defineConfig(({ mode, command }) => {
-  if (mode === 'pr-preview' && !developmentKatakitPlugin) {
+export default defineConfig(({ mode }) => {
+  if (mode === 'pr-preview' && !editableGallery) {
     throw new Error('Gallery PR previews require the editable demos in a Katakit checkout.');
   }
-  const useWorkspaceDemos = command === 'serve' || mode === 'pr-preview';
   return {
     server: {
       headers: {
@@ -18,19 +17,17 @@ export default defineConfig(({ mode, command }) => {
       },
     },
     // Keep Vite's scanner from caching registry packages ahead of the workspace resolver.
-    optimizeDeps:
-      useWorkspaceDemos && developmentKatakitPlugin
-        ? {
-            exclude: [
-              '@katakit/react',
-              '@katakit/core',
-              '@katakit/transcript-ingestion',
-              '@katakit/transcription',
-            ],
-          }
-        : undefined,
+    optimizeDeps: editableGallery
+      ? {
+          exclude: [
+            '@katakit/react',
+            '@katakit/core',
+            '@katakit/transcript-ingestion',
+            '@katakit/transcription',
+          ],
+        }
+      : undefined,
     plugins: [
-      useWorkspaceDemos && developmentKatakitPlugin,
       {
         name: 'gallery-dev-client-entry',
         configureServer(server) {
@@ -55,7 +52,7 @@ export default defineConfig(({ mode, command }) => {
       dedupe: [
         'react',
         'react-dom',
-        ...(!useWorkspaceDemos
+        ...(!editableGallery
           ? [
               '@katakit/core',
               '@katakit/react',
@@ -64,7 +61,6 @@ export default defineConfig(({ mode, command }) => {
             ]
           : []),
       ],
-      alias: useWorkspaceDemos ? developmentDemoAlias : [],
     },
     ssr: { resolve: { conditions: ['source'] } },
   };

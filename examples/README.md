@@ -4,7 +4,9 @@
 [`internal/examples/demos/`](../internal/examples/demos/). [Starters](starters/README.md)
 provide a small application for a particular platform. Each example owns its setup instructions.
 Demos participate in the root workspace; starters are independent pnpm projects.
-The [gallery](../gallery/README.md) is a separate host that composes the demos.
+The [editable gallery](../internal/gallery/README.md) is a separate host that composes the demos.
+The gallery copy reads only the frozen `gallery/` application. [Promote the gallery](../docs/pages/contributing/gallery.md#publication-and-verification)
+separately to include a new standalone snapshot.
 All feature demos follow the [copyable example standards](demos/AGENTS.md);
 each demo's own guide covers its setup and manual checks.
 For the rationale behind independent demos, gallery composition, versioned releases,
@@ -90,9 +92,9 @@ From an installed checkout, build the libraries with `pnpm build:pkgs`, then run
 `pnpm -F @katakit/demo-transcription dev`. Prepare an independent copy with
 `pnpm examples:copy demos/transcription <destination>` and follow its `AGENTS.md`.
 
-Verify demo changes with `pnpm demos:copy-check transcription` and changes to
-gallery consumption with `pnpm gallery:copy-check`. Gallery adapters and introductions
-belong in `gallery/shared/`; keep those concerns out of the copied demo.
+Verify demo changes with `pnpm demos:copy-check transcription`, editable gallery integration
+with `pnpm -F @katakit/gallery-dev test:ci`, and the promoted copy with `pnpm gallery:copy-check`. Gallery adapters and introductions
+belong in `internal/gallery/shared/`; keep those concerns out of the copied demo.
 
 ## Maintaining side-by-side transcription
 

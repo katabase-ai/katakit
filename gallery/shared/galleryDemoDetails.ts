@@ -54,29 +54,11 @@ export const transcriptionDemoDetails = {
   copyDirectory: 'local-transcription',
   title: 'Transcription',
   section: 'Basics',
-  description: 'Transcribe your microphone, a shared tab, or a local clip on this device.',
+  description: 'Your browser turns microphone audio into text on this device.',
   requiredCapabilities: { microphone: true, localTranscription: { audio: 'device' } },
   tags: ['transcription'],
   load: async () => ({
     default: (await import('./TranscriptionGalleryDemo')).TranscriptionGalleryDemo,
-  }),
-} as const satisfies GalleryDemoMetadata;
-export const transcriptCleanupDemoDetails = {
-  id: 'transcript-cleanup',
-  sourcePath: 'examples/demos/transcript-cleanup',
-  copyDirectory: 'transcript-cleanup',
-  title: 'Transcript cleanup',
-  section: 'Basics',
-  description:
-    'Speak, choose a cleanup prompt, then compare the model’s result with your original transcript.',
-  requiredCapabilities: {
-    microphone: true,
-    localTranscription: { audio: 'device' },
-    remoteModel: { transcribedText: 'cloud' },
-  },
-  tags: ['transcription', 'productivity'],
-  load: async () => ({
-    default: (await import('./CleanupGalleryDemo')).CleanupGalleryDemo,
   }),
 } as const satisfies GalleryDemoMetadata;
 export const sideBySideDemoDetails = {
@@ -164,33 +146,13 @@ export const listExtractionDemoDetails = {
   }),
 } as const satisfies GalleryDemoMetadata;
 
-export const topicDetectionDemoDetails = {
-  id: 'topic-detection',
-  sourcePath: 'examples/demos/topic-detection',
-  title: 'Topic detection',
-  section: 'Meetings',
-  description:
-    'Combine microphones, clips, and shared tabs in one transcript. Confirm or edit the topic as the conversation develops.',
-  requiredCapabilities: {
-    microphone: true,
-    localTranscription: { audio: 'device' },
-    remoteModel: { transcribedText: 'cloud' },
-  },
-  tags: ['productivity'],
-  load: async () => ({
-    default: (await import('./TopicDetectionGalleryDemo')).TopicDetectionGalleryDemo,
-  }),
-} as const satisfies GalleryDemoMetadata;
-
 /** Ordered directory for gallery hosts; the named loaders do not depend on these positions. */
 export const galleryDemoDetails = /* @__PURE__ */ [
   transcriptionDemoDetails,
-  transcriptCleanupDemoDetails,
   sideBySideDemoDetails,
-  colorClashDemoDetails,
   bingoDemoDetails,
+  colorClashDemoDetails,
   wordRushDemoDetails,
   notesDemoDetails,
   listExtractionDemoDetails,
-  topicDetectionDemoDetails,
 ] satisfies readonly GalleryDemoMetadata[];

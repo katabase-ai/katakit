@@ -29,11 +29,11 @@ To explore the demos, build the local libraries and start the gallery from the r
 
 ```sh
 pnpm build:pkgs
-pnpm -F @katakit/gallery dev
+pnpm -F @katakit/gallery-dev dev
 ```
 
 Open the local URL printed in your terminal. The
-[gallery README](https://github.com/katabase-ai/katakit/blob/main/gallery/README.md)
+[gallery README](https://github.com/katabase-ai/katakit/blob/main/internal/gallery/README.md)
 covers microphone setup and the demos' other requirements. To work on an independent
 application starter, follow its own README; starters install and run from their own directories.
 
@@ -45,7 +45,7 @@ Keep your first pull request focused on one problem. These are good places to lo
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | A guide or explanation                | [`docs/pages/`](https://github.com/katabase-ai/katakit/tree/main/docs/pages) and the [docs editing instructions](https://github.com/katabase-ai/katakit/blob/main/docs/AGENTS.md)                            |
 | A demo or its UI                      | [`internal/examples/demos/`](https://github.com/katabase-ai/katakit/tree/main/internal/examples/demos) and that demo's README; promote reviewed changes to the public copy in `examples/demos/`              |
-| The gallery host or shared gallery UI | [`gallery/`](https://github.com/katabase-ai/katakit/tree/main/gallery) and its README                                                                                                                        |
+| The gallery host or shared gallery UI | [`internal/gallery/`](https://github.com/katabase-ai/katakit/tree/main/internal/gallery) and its README                                                                                                      |
 | An application starter                | [`examples/starters/`](https://github.com/katabase-ai/katakit/tree/main/examples/starters) and the [starter contributor guide](https://github.com/katabase-ai/katakit/blob/main/examples/starters/README.md) |
 | A reusable package or plugin          | [`pkgs/`](https://github.com/katabase-ai/katakit/tree/main/pkgs) and the [library contributor guidance](https://github.com/katabase-ai/katakit/blob/main/pkgs/AGENTS.md)                                     |
 

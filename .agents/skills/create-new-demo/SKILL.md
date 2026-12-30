@@ -12,7 +12,7 @@ and why that matters.
 
 This skill organizes the demo's purpose, experience, operations, UI, events, and explanation. The
 [demo standards](../../../examples/demos/AGENTS.md) own engineering and copyability;
-the [shared gallery guidance](../../../gallery/shared/AGENTS.md) owns gallery
+the [shared gallery guidance](../../../internal/gallery/shared/AGENTS.md) owns gallery
 integration. Use [event-sourced-application](../event-sourced-application/SKILL.md)
 for the event-design and implementation work in this workflow. For a platform
 starter rather than a feature demonstration, use
@@ -251,7 +251,7 @@ Explore these only when they help resolve the event model:
    require exposing an event log or replay controls in every demo's UI.
 4. Build the standalone demo under `examples/demos/<name>/` with its own dependencies,
    local UI, assets, real license, and run instructions. Follow the copyable-demo contract.
-5. Add gallery integration when in scope, following its authoring guide: catalogue metadata,
+5. Add gallery integration in `internal/gallery/` when in scope, following its authoring guide: catalogue metadata,
    requirements, lazy adapter, dependencies, copy inputs, and structural allowances. A
    consuming host adopts a pinned revision and explicitly selects entries for publication.
 6. For an existing demo, compare its current interaction and copy with the brief. Make the
@@ -275,8 +275,9 @@ Explore these only when they help resolve the event model:
    event model using the event-sourced application's verification workflow. Confirm
    recorded content can be reconstructed without repeating model calls or other live work.
 5. Run meaningful focused behavior checks, formatting, `pnpm check`, and
-   `pnpm demos:copy-check <name>` for a new demo. Run `pnpm gallery:copy-check` when gallery
-   consumption changes. For scoped revisions, follow the checks required by affected
+   `pnpm demos:copy-check <name>` for a new demo. Test integration with `pnpm -F @katakit/gallery-dev test:ci`.
+   `pnpm gallery:copy-check` verifies only the frozen application until [gallery promotion](../promote-gallery/SKILL.md).
+   For scoped revisions, follow the checks required by affected
    instructions; run documentation checks when authored docs change.
 6. Report the purpose, changes, and whether the intended experience was observed. List
    commands and outcomes, separating automated/copy evidence from live input/model and

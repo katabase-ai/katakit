@@ -9,7 +9,7 @@ import {
 } from 'react';
 import type { GalleryModelConnect } from './galleryModel';
 
-/** Demo credits remaining out of the host's allowed total; never predicted from local requests. */
+/** Model calls remaining out of the host's allowed total; never predicted from local requests. */
 export type GalleryAllowance = { remaining: number; total: number };
 
 /** Provider-reported tokens across personal-key requests in this page session. */

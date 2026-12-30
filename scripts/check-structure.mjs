@@ -90,6 +90,7 @@ export const checkStructure = (root = repository) => {
     'internal/examples/shared',
     'examples/demos/*',
     'docs',
+    'internal/gallery',
     'gallery',
   ].toSorted();
   if (JSON.stringify(patterns) !== JSON.stringify(expected))
@@ -116,7 +117,10 @@ export const checkStructure = (root = repository) => {
   const publicDemos = packages('examples/demos', 'demo');
   const starters = packages('examples/starters', 'starter');
   const shared = readPackage(join(root, 'internal/examples/shared'), 'shared');
-  const gallery = readPackage(join(root, 'gallery'), 'gallery');
+  const gallery = [
+    ...readPackage(join(root, 'gallery'), 'gallery'),
+    ...readPackage(join(root, 'internal/gallery'), 'gallery'),
+  ];
   const privatePackages = [...tools, ...shared, ...demos, ...publicDemos, ...starters, ...gallery];
   const all = [...libraries, ...privatePackages];
   const publicNames = new Set(libraries.map(pkg => pkg.manifest.name));
@@ -200,10 +204,10 @@ export const checkStructure = (root = repository) => {
         const target = resolve(dirname(file), specifier.split(/[?#]/)[0]);
         const gallerySource =
           kind === 'gallery' &&
-          path === join(root, 'gallery') &&
-          manifest.name === '@katakit/gallery' &&
+          path === join(root, 'internal/gallery') &&
+          manifest.name === '@katakit/gallery-dev' &&
           (galleryDemoSources.some(name =>
-            inside(join(root, 'examples/demos', name, 'src'), target)
+            inside(join(root, 'internal/examples/demos', name, 'src'), target)
           ) ||
             (file.endsWith('.css') &&
               target.endsWith('.css') &&
@@ -223,14 +227,19 @@ export const checkStructure = (root = repository) => {
     }
   }
   problems.push(...checkTemplateManifests(root, ['gallery']));
+  problems.push(
+    ...checkTemplateManifests(join(root, 'internal'), ['gallery'], { editableDemo: true })
+  );
   walk(join(root, 'internal'), file => {
     if (
       file.endsWith(`${sep}package.json`) &&
-      ![...tools, ...shared, ...demos].some(pkg => file === join(pkg.path, 'package.json'))
+      ![...tools, ...shared, ...demos, ...gallery].some(
+        pkg => file === join(pkg.path, 'package.json')
+      )
     ) {
       report(
         file,
-        'internal workspace manifests belong directly in a tool, editable demo, or internal/examples/shared'
+        'internal workspace manifests belong directly in a tool, editable demo, internal/gallery or internal/examples/shared'
       );
     }
   });

@@ -2,9 +2,9 @@ import {
   comparisonDescription,
   comparisonTitle,
   ComparisonView,
-} from '../../examples/demos/side-by-side-transcription/src/ComparisonView';
-import { createComparison } from '../../examples/demos/side-by-side-transcription/src/createComparison';
-import { transcriptionModels } from '../../examples/demos/side-by-side-transcription/src/ui/TranscriptionModel';
+} from '../sources/side-by-side-transcription/src/ComparisonView';
+import { createComparison } from '../sources/side-by-side-transcription/src/createComparison';
+import { transcriptionModels } from '../sources/side-by-side-transcription/src/ui/TranscriptionModel';
 import { GalleryCaptureControls } from './GalleryCaptureControls';
 import { GalleryDemo } from './GalleryDemo';
 import { useGalleryDemoHeader } from './GalleryDemoHeader';
@@ -26,7 +26,6 @@ export const SideBySideGalleryDemo = () => {
   const session = useGallerySpeech();
   return (
     <GalleryDemo
-      preload
       create={createVisit}
       render={runtime => {
         if (!session) return null;
@@ -42,7 +41,7 @@ export const SideBySideGalleryDemo = () => {
                 <p>{comparisonDescription}</p>
               </>
             )}
-            <GalleryCaptureControls mode="single-source" />
+            <GalleryCaptureControls />
             <ComparisonView
               runtime={runtime}
               a={{ model: a, select: model => void owner.select(model.id) }}

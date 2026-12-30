@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
-import { createListExtractionDemo } from '../../examples/demos/list-extraction/src/createListExtractionDemo';
-import { ListExtractionDemo } from '../../examples/demos/list-extraction/src/ListExtractionDemo';
-import { ExtractionError } from '../../examples/demos/list-extraction/src/extractionModel';
+import { createListExtractionDemo } from '../sources/list-extraction/src/createListExtractionDemo';
+import { ListExtractionDemo } from '../sources/list-extraction/src/ListExtractionDemo';
+import { ExtractionError } from '../sources/list-extraction/src/extractionModel';
 import { GalleryCaptureControls } from './GalleryCaptureControls';
 import { GalleryDemo } from './GalleryDemo';
 import { useGalleryDemoHeader } from './GalleryDemoHeader';
@@ -53,7 +53,7 @@ export const ListExtractionGalleryDemo = () => {
             phase === 'starting' ||
             phase === 'stopping'
           }
-          controls={<GalleryCaptureControls mode="single-source" startOnSelect="tab" />}
+          controls={<GalleryCaptureControls />}
           renderModelControls={model.renderControls}
           connectionHelp={
             model.settingsNotice ? (

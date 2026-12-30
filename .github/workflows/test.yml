@@ -65,7 +65,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
-      - run: node --test scripts/copy-example.test.mjs
+      - run: node --test scripts/copy-example.test.mjs scripts/promote-gallery.test.mjs
   standalone-copy:
     name: Standalone ${{ matrix.kind }} copies
     runs-on: ubuntu-latest

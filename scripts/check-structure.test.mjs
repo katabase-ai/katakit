@@ -20,7 +20,7 @@ const fixture = t => {
   };
   write(
     'pnpm-workspace.yaml',
-    "packages:\n  - 'pkgs/*'\n  - 'internal/pkgs/*'\n  - 'internal/examples/demos/*'\n  - 'internal/examples/shared'\n  - 'examples/demos/*'\n  - 'docs'\n  - 'gallery'\n\nlinkWorkspacePackages: false\n"
+    "packages:\n  - 'pkgs/*'\n  - 'internal/pkgs/*'\n  - 'internal/examples/demos/*'\n  - 'internal/examples/shared'\n  - 'examples/demos/*'\n  - 'docs'\n  - 'internal/gallery'\n  - 'gallery'\n\nlinkWorkspacePackages: false\n"
   );
   write(
     'pkgs/core/package.json',
@@ -59,6 +59,7 @@ const fixture = t => {
       'examples/demos/side-by-side-transcription',
       '@katakit/public-demo-side-by-side-transcription',
     ],
+    ['internal/gallery', '@katakit/gallery-dev'],
     ['gallery', '@katakit/gallery'],
     ['examples/starters/react-web', '@katakit/react-starter'],
   ]) {
@@ -75,9 +76,9 @@ const fixture = t => {
     write(`${path}/LICENSE`, 'fixture license');
     write(`${path}/src/main.ts`, 'export const value = 1;');
   }
-  write('gallery/shared/view.ts', "import '../../examples/demos/bingo/src/main';");
+  write('internal/gallery/shared/view.ts', "import '../../examples/demos/bingo/src/main';");
   write(
-    'gallery/shared/cleanup-view.ts',
+    'internal/gallery/shared/cleanup-view.ts',
     "import '../../examples/demos/transcript-cleanup/src/CleanupDemo';"
   );
   write(
@@ -85,10 +86,10 @@ const fixture = t => {
     'export const CleanupDemo = () => null;'
   );
   write(
-    'gallery/shared/comparison.ts',
+    'internal/gallery/shared/comparison.ts',
     "import '../../examples/demos/side-by-side-transcription/src/main';"
   );
-  write('gallery/shared/style.css', "@import '../../internal/site-ui/components.css';");
+  write('internal/gallery/shared/style.css', "@import '../../site-ui/components.css';");
   return { root, write, manifest };
 };
 const rejects = (t, mutate, expected) => {
@@ -225,7 +226,7 @@ test('gallery composition does not allow arbitrary repository imports', t =>
     ({ write }) => write('gallery/shared/view.ts', "import '../../pkgs/core/src/index';"),
     /escapes its gallery directory/
   ));
-test('the gallery must reach editable demos through its development resolver', t =>
+test('the public gallery cannot reach editable demos', t =>
   rejects(
     t,
     ({ write }) =>
@@ -235,7 +236,7 @@ test('the gallery must reach editable demos through its development resolver', t
       ),
     /escapes its gallery directory/
   ));
-test('the gallery must not import editable cleanup sources directly', t =>
+test('the public gallery must not import editable cleanup sources directly', t =>
   rejects(
     t,
     ({ write }) =>
@@ -245,15 +246,30 @@ test('the gallery must not import editable cleanup sources directly', t =>
       ),
     /escapes its gallery directory/
   ));
-test('the gallery cannot import comparison files outside the copied source', t =>
+test('the editable gallery cannot import comparison files outside the demo source', t =>
   rejects(
     t,
     ({ write }) =>
       write(
-        'gallery/shared/view.ts',
+        'internal/gallery/shared/view.ts',
         "import '../../examples/demos/side-by-side-transcription/tests/helper';"
       ),
     /escapes its gallery directory/
+  ));
+test('the public gallery cannot reach a separately promoted demo', t =>
+  rejects(
+    t,
+    ({ write }) => write('gallery/shared/view.ts', "import '../../examples/demos/bingo/src/main';"),
+    /escapes its gallery directory/
+  ));
+test('the editable gallery requires workspace libraries', t =>
+  rejects(
+    t,
+    ({ manifest }) =>
+      manifest('internal/gallery', value => {
+        value.dependencies['@katakit/core'] = '0.1.0';
+      }),
+    /must use workspace:\*/
   ));
 test('the comparison demo cannot borrow the original transcription demo at runtime', t =>
   rejects(

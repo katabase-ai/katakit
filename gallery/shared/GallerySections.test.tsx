@@ -44,7 +44,7 @@ test('section pages list only selected demos and mark their own navigation link 
     within(content)
       .getAllByRole('link')
       .map(link => link.textContent)
-  ).toEqual(['Structured notes', 'Topic detection']);
+  ).toEqual(['Structured notes']);
 });
 
 test('disclosures hide only their own children and leave section links and page content accessible', () => {

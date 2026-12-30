@@ -15,22 +15,19 @@ export type GalleryDemoViewProps<T> = {
 export const createGalleryDemo = <T extends GalleryInputSink>({
   createRuntime,
   View,
-  captureMode = 'microphone',
 }: {
   createRuntime: () => T;
   View: ComponentType<GalleryDemoViewProps<T>>;
-  captureMode?: 'microphone' | 'single-source';
 }) => {
   const HostedDemo = () => {
     const hasHeader = useGalleryDemoHeader();
     return (
       <GalleryDemo
-        preload
         create={createRuntime}
         render={runtime => (
           <View
             runtime={runtime}
-            controls={<GalleryCaptureControls mode={captureMode} />}
+            controls={<GalleryCaptureControls />}
             showIntroduction={!hasHeader}
           />
         )}
