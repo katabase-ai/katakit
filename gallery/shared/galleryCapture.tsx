@@ -58,6 +58,7 @@ export const createGalleryCapture = (
   if (!model) throw new Error(`Unknown streaming model: ${options.model}`);
   let ready: ReturnType<typeof Promise.withResolvers<void>> | undefined;
   let media: GalleryMedia | undefined;
+  let failedRelease: Promise<void> | undefined;
   let stream: GalleryStream | undefined;
   let comparison: ComparisonInput | undefined;
   const drains = new Set<Drain>();
@@ -67,6 +68,7 @@ export const createGalleryCapture = (
   const releaseInput = async () => {
     const recording = sourceId;
     const input = media;
+    if (input) input.onEnded = undefined;
     media = undefined;
     stream = undefined;
     try {
@@ -85,7 +87,7 @@ export const createGalleryCapture = (
       new Error(reason instanceof Error ? reason.message : String(reason)),
       { code }
     );
-    void (async () => {
+    failedRelease = (async () => {
       try {
         await releaseInput();
       } catch {
@@ -166,7 +168,7 @@ export const createGalleryCapture = (
     return ready.promise;
   };
   const stop = async () => {
-    if (!media) return;
+    if (!media) return failedRelease;
     try {
       await releaseInput();
     } finally {
@@ -186,11 +188,13 @@ export const createGalleryCapture = (
       else if (ready) mount();
     },
     start: async (input?: { sourceId?: string; media?: GalleryMedia }) => {
-      await load();
-      if (disposed || !ready || media) return;
+      if (disposed || media) return input?.media?.stop();
+      // Own prepared grants through loading. A microphone stays idle until open().
       const source = input?.media ?? createGalleryMicrophone();
-      if (!input?.media) source.onEnded = options.onEnded;
       media = source;
+      source.onEnded = options.onEnded;
+      await load();
+      if (disposed || !ready || media !== source) return;
       phase({ phase: 'starting' });
       try {
         const opened = await source.open();

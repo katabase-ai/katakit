@@ -355,7 +355,7 @@ test('Color clash reuses the configured model between rounds without a picker', 
   }
 });
 
-const pendingStart = async () => {
+const pendingStart = async (source?: galleryMedia.GalleryMedia | 'browser') => {
   const adapter = moonshine({ arch: 'small' });
   const { emitter } = adapter.create();
   const startup = Promise.withResolvers<void>();
@@ -371,8 +371,9 @@ const pendingStart = async () => {
   const lease = owner.attach(() => first);
   await lease.ready;
   let starting!: ReturnType<typeof owner.start>;
+  if (source === 'browser') vi.mocked(galleryMedia.createGalleryMicrophone).mockRestore();
   await act(async () => {
-    starting = owner.start();
+    starting = owner.start(source === 'browser' ? undefined : source);
   });
   expect(start).toHaveBeenCalledOnce();
   return { view, owner, microphone, first, lease, start, starting, startup, emitter };
@@ -390,6 +391,34 @@ test('navigating away while Start is pending aborts recognition before opening t
   expect(first.close).toHaveBeenCalledOnce();
   await act(() => owner.dispose());
   view.unmount();
+});
+
+test('navigation during model loading releases the handed-off tab without opening it', async () => {
+  const source = { ready: Promise.resolve(), open: vi.fn(), stop: vi.fn(async () => {}) };
+  const { owner, lease, startup, starting } = await pendingStart(source);
+  await act(() => lease.release());
+  await act(async () => startup.resolve());
+  await starting;
+  expect(source.open).not.toHaveBeenCalled();
+  expect(source.stop).toHaveBeenCalledOnce();
+  await act(() => owner.dispose());
+});
+
+test('a failed model load releases prepared media before the visit closes', async () => {
+  const release = Promise.withResolvers<void>();
+  const source = { ready: Promise.resolve(), open: vi.fn(), stop: vi.fn(() => release.promise) };
+  const { owner, first, lease, startup } = await pendingStart(source);
+  await act(async () => startup.reject(new Error('Model unavailable')));
+  const leaving = lease.release();
+  await act(async () => {});
+  expect(source.open).not.toHaveBeenCalled();
+  expect(source.stop).toHaveBeenCalledOnce();
+  expect(first.close).not.toHaveBeenCalled();
+  release.resolve();
+  await act(() => leaving);
+  expect(first.close).toHaveBeenCalledOnce();
+  expect(source.stop).toHaveBeenCalledOnce();
+  await act(() => owner.dispose());
 });
 
 test('a microphone granted after navigation is stopped without reaching either visit', async () => {
@@ -412,7 +441,6 @@ test('a microphone granted after navigation is stopped without reaching either v
 // The registry copy has only the legacy opener exercised above. In the
 // workspace, exercise the real input lifecycle through the gallery lease.
 const browserMicrophone = () => {
-  vi.mocked(galleryMedia.createGalleryMicrophone).mockRestore();
   const track = { stop: vi.fn(), onended: null as (() => void) | null };
   const grant = { getTracks: () => [track], getAudioTracks: () => [track] };
   const getUserMedia = vi.fn(async () => grant);
@@ -446,7 +474,7 @@ const browserMicrophone = () => {
 };
 
 test.skipIf(!inputs)('navigation closes the microphone context before a late grant', async () => {
-  const { owner, lease, starting, startup } = await pendingStart();
+  const { owner, lease, starting, startup } = await pendingStart('browser');
   const { grant, track, getUserMedia, close, addModule } = browserMicrophone();
   const permission = Promise.withResolvers<typeof grant>();
   getUserMedia.mockReturnValueOnce(permission.promise);
@@ -464,7 +492,7 @@ test.skipIf(!inputs)('navigation closes the microphone context before a late gra
 test.skipIf(!inputs)(
   'a microphone ending drains the lease and the next start reacquires',
   async () => {
-    const { owner, starting, startup } = await pendingStart();
+    const { owner, starting, startup } = await pendingStart('browser');
     const { track, getUserMedia, close } = browserMicrophone();
     await act(async () => startup.resolve());
     await starting;
