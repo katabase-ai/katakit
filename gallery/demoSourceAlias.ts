@@ -7,6 +7,10 @@ export const developmentDemoAlias = existsSync(
 )
   ? [
       {
+        find: /^\.\.?\/hostDemos$/,
+        replacement: resolve(import.meta.dirname, 'preview/hostDemos.ts'),
+      },
+      {
         find: /^\.\.\/\.\.\/examples\/demos\//,
         replacement: `${resolve(import.meta.dirname, '../internal/examples/demos')}/`,
       },

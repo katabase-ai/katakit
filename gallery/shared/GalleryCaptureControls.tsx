@@ -93,22 +93,27 @@ const useCaptureConsent = (primary: boolean) => {
 
 /** Only explicit activation can start capture. Arrow keys, focus and opening the
  * menu never accept Terms or request a browser grant. */
-const SourcePicker = ({
+const SourcePicker = <K extends string = Source>({
   value,
+  labels = sources as Record<string, string>,
+  help = descriptions as Record<string, string>,
   automatic,
   disabled,
   onChoose,
 }: {
-  value?: Source;
-  automatic: boolean | Source;
+  value?: K;
+  labels?: Record<K, string>;
+  help?: Record<K, string>;
+  automatic: boolean | K;
   disabled: boolean;
-  onChoose: (source: Source, start: boolean) => void;
+  onChoose: (source: K, start: boolean) => void;
 }) => {
   const consent = useCaptureConsent(!!automatic);
-  const starts = (source: Source) => automatic === true || automatic === source;
+  const starts = (source: K) => automatic === true || automatic === source;
   const menu = useRef<HTMLDetailsElement>(null);
   const id = useId();
-  const [preview, setPreview] = useState<Source>(value ?? 'microphone');
+  const initial = value ?? (Object.keys(labels)[0] as K);
+  const [preview, setPreview] = useState<K>(initial);
   const { report } = useGalleryEvents();
   useEffect(() => {
     const dismiss = (event: Event) => {
@@ -143,7 +148,7 @@ const SourcePicker = ({
       className="gallery-source-picker"
       ref={menu}
       onToggle={event => {
-        if (!event.currentTarget.open) setPreview(value ?? 'microphone');
+        if (!event.currentTarget.open) setPreview(initial);
       }}
       onKeyDown={event => {
         if (event.key === 'Escape') close();
@@ -158,14 +163,14 @@ const SourcePicker = ({
       }}
     >
       <summary
-        aria-label={value ? `Choose audio source: ${sources[value]}` : 'Add audio source'}
+        aria-label={value ? `Choose audio source: ${labels[value]}` : 'Add audio source'}
         aria-describedby={consent.description}
       >
-        {value ? sources[value] : 'Add audio source'}
+        {value ? labels[value] : 'Add audio source'}
       </summary>
       <div className="gallery-source-panel">
         <div className="gallery-source-options">
-          {(Object.keys(sources) as Source[]).map(source => (
+          {(Object.keys(labels) as K[]).map(source => (
             <button
               key={source}
               type="button"
@@ -179,23 +184,23 @@ const SourcePicker = ({
               onClick={() => {
                 const start = starts(source);
                 if (start) {
-                  consent.accept(sources[source]);
+                  consent.accept(labels[source]);
                   report({ type: 'captureStartClicked' });
                 }
                 close();
                 onChoose(source, start);
               }}
             >
-              {sources[source]}
+              {labels[source]}
               <span hidden id={`${id}-${source}`}>
-                {descriptions[source]}
+                {help[source]}
               </span>
             </button>
           ))}
         </div>
         <div className="gallery-source-preview" aria-hidden="true">
-          <strong>{sources[preview]}</strong>
-          <p>{descriptions[preview]}</p>
+          <strong>{labels[preview]}</strong>
+          <p>{help[preview]}</p>
         </div>
         {consent.notice}
       </div>
@@ -203,12 +208,45 @@ const SourcePicker = ({
   );
 };
 
+const audioSources = { sample: 'Sample clip', ...sources };
+type AudioSource = keyof typeof audioSources;
+export const GalleryAudioPicker = ({
+  value,
+  onChoose,
+}: {
+  value: AudioSource;
+  onChoose: (source: AudioSource) => void;
+}) => (
+  <GalleryDemoCapture>
+    <div className="gallery-capture-controls gallery-capture-action">
+      <SourcePicker<AudioSource>
+        labels={audioSources}
+        help={{
+          sample: 'Try a noisy speech recording without granting microphone access.',
+          microphone: 'Record up to 30 seconds. Use headphones for live monitoring.',
+          tab: 'Choose a different tab and enable Share tab audio.',
+          clip: 'Compare the first 30 seconds of a local audio or video file.',
+        }}
+        automatic
+        disabled={false}
+        value={value}
+        onChoose={onChoose}
+      />
+    </div>
+  </GalleryDemoCapture>
+);
+
 /** One button presentation for shared speech capture and host-owned actions such as timed games. */
 const CaptureButton = ({
   secondary,
+  icon,
   className = '',
   ...button
-}: ButtonHTMLAttributes<HTMLButtonElement> & { secondary?: boolean; children: string }) => {
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  secondary?: boolean;
+  children: string;
+  icon?: ReactNode;
+}) => {
   const consent = useCaptureConsent(!secondary);
   return (
     <>
@@ -225,7 +263,10 @@ const CaptureButton = ({
           [button['aria-describedby'], consent.description].filter(Boolean).join(' ') || undefined
         }
         className={`site-button ${secondary ? 'site-button--slate' : 'site-button--blue'} ${className}`.trim()}
-      />
+      >
+        {icon}
+        {button.children}
+      </button>
       {consent.notice}
     </>
   );
@@ -243,6 +284,7 @@ export const GalleryCaptureControls = (
     | {
         action: {
           label: string;
+          icon?: ReactNode;
           onClick: () => void;
           disabled?: boolean;
           'aria-disabled'?: boolean;

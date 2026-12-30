@@ -1,21 +1,21 @@
 import { useCallback, useEffect, useId, useState, type RefCallback } from 'react';
 import { Check, Copy, SquareTerminal } from 'lucide-react';
-import { requiresGalleryCapability, type galleryDemoDetails } from './galleryDemoDetails';
+import { requiresGalleryCapability, type GalleryDemoMetadata } from './galleryDemoDetails';
 import { useGalleryEvents } from './galleryEvents';
 import './galleryRunLocally.css';
 import './galleryTooltip.css';
 
-type Demo = (typeof galleryDemoDetails)[number];
+type Demo = GalleryDemoMetadata;
+type Copyable = Demo & { copyDirectory: string };
 
 /** Demos with their own example directory can be copied; gallery-only demos cannot. */
-export const canRunLocally = (demo: Demo): demo is Extract<Demo, { copyDirectory: string }> =>
-  'copyDirectory' in demo;
+export const canRunLocally = (demo: Demo): demo is Copyable => !!demo.copyDirectory;
 
 /**
  * The shell commands that copy one demo out of the public repository and start it. `degit`
  * downloads the current public directory from the default branch without Git history.
  */
-export const runLocallyCommand = (demo: Extract<Demo, { copyDirectory: string }>) =>
+export const runLocallyCommand = (demo: Copyable) =>
   [
     `npx degit katabase-ai/katakit/${demo.sourcePath} ${demo.copyDirectory}`,
     `cd ${demo.copyDirectory}`,
@@ -24,7 +24,7 @@ export const runLocallyCommand = (demo: Extract<Demo, { copyDirectory: string }>
   ].join('\n');
 
 /** A prompt a coding agent can follow to copy, start, and then extend the demo. */
-export const runLocallyPrompt = (demo: Extract<Demo, { copyDirectory: string }>) =>
+export const runLocallyPrompt = (demo: Copyable) =>
   [
     `Copy the Katakit "${demo.title}" demo and run it on my machine so I can build on it.`,
     '',

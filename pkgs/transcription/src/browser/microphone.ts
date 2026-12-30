@@ -18,9 +18,9 @@ const makeWorkletUrl = () =>
     )
   );
 
-const getMicMediaStream = async () => {
+const getMicMediaStream = async (noiseSuppression: boolean) => {
   return await navigator.mediaDevices.getUserMedia({
-    audio: { echoCancellation: true, noiseSuppression: true },
+    audio: { echoCancellation: true, noiseSuppression },
   });
 };
 
@@ -48,8 +48,12 @@ const createGetLevel = ({
   return readLevel;
 };
 
-export const createMicrophoneStream = async () => {
-  const audioContext = new AudioContext();
+/** Open one microphone. Browser noise suppression defaults to requested; inspect the reported setting on the handle. */
+export const createMicrophoneStream = async ({
+  noiseSuppression = true,
+  sampleRate,
+}: { noiseSuppression?: boolean; sampleRate?: number } = {}) => {
+  const audioContext = new AudioContext(sampleRate === undefined ? undefined : { sampleRate });
 
   const workletUrl = makeWorkletUrl();
 
@@ -57,7 +61,7 @@ export const createMicrophoneStream = async () => {
 
   try {
     await audioContext.resume();
-    mic = await getMicMediaStream();
+    mic = await getMicMediaStream(noiseSuppression);
     await audioContext.audioWorklet.addModule(workletUrl);
 
     const track = mic.getAudioTracks()[0]!;
@@ -98,8 +102,15 @@ export const createMicrophoneStream = async () => {
     });
 
     const { subscribe: getStream } = multicast(stream);
+    const reported = track.getSettings?.().noiseSuppression;
 
-    return { getStream, sampleRate: audioContext.sampleRate, getLevel, stop };
+    return {
+      getStream,
+      sampleRate: audioContext.sampleRate,
+      getLevel,
+      stop,
+      ...(reported === undefined ? {} : { noiseSuppression: reported }),
+    };
   } catch (error) {
     for (const track of mic?.getTracks() ?? []) {
       track.stop();

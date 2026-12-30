@@ -26,6 +26,9 @@ recognizer session. Wait for its `start(signal)` promise before submitting
 audio. The root entry point exports shared adapter types without importing a
 provider, browser runtime, or React.
 
+Use [`processAudio`](transcription/process-audio.md) or `useProcessedAudio` to
+send noise-suppressed audio to recognition while retaining the original capture.
+
 Choose [`moonshine`](transcription/moonshine.md) for English streaming
 recognition with a `tiny`, `small`, or `medium` model, or
 [`vosk`](transcription/vosk.md) for US English recognition with word-timed

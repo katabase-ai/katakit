@@ -4,7 +4,11 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { createMicrophoneStream } from './index';
 
 const mockMicrophone = () => {
-  const track = { stop: vi.fn(), onended: null as null | (() => void) };
+  const track = {
+    stop: vi.fn(),
+    onended: null as null | (() => void),
+    getSettings: vi.fn(() => ({ noiseSuppression: true })),
+  };
   const mic = { getTracks: () => [track], getAudioTracks: () => [track] };
   const getUserMedia = vi.fn(async () => mic);
   vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
@@ -15,7 +19,10 @@ const mockMicrophone = () => {
   vi.stubGlobal(
     'AudioContext',
     class {
-      sampleRate = 48_000;
+      constructor(options?: AudioContextOptions) {
+        this.sampleRate = options?.sampleRate ?? 48_000;
+      }
+      sampleRate: number;
       audioWorklet = { addModule };
       resume = async () => {};
       close = closeContext;
@@ -33,6 +40,17 @@ const mockMicrophone = () => {
 };
 
 afterEach(() => vi.unstubAllGlobals());
+
+it('reports the actual browser setting even when the requested setting differs', async () => {
+  const { getUserMedia } = mockMicrophone();
+  const mic = await createMicrophoneStream({ noiseSuppression: false, sampleRate: 44100 });
+  expect(mic.sampleRate).toBe(44100);
+  expect(getUserMedia).toHaveBeenCalledWith({
+    audio: { echoCancellation: true, noiseSuppression: false },
+  });
+  expect(mic.noiseSuppression).toBe(true);
+  await mic.stop();
+});
 
 it('requests echo cancellation and noise suppression when opening the microphone', async () => {
   const { getUserMedia } = mockMicrophone();

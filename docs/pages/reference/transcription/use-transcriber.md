@@ -15,6 +15,8 @@ its own stream reader and submits chunks with `sampleRate`. Replacing or
 removing the input cancels that reader, but does not stop shared microphone
 capture or the adapter. Unmounting or changing `adapter.key` aborts the old
 session; a new key starts its replacement.
+If the input stream fails or the recognizer rejects a chunk, the hook reports
+`error`. Supplying a new input subscription lets a ready recognizer resume.
 
 ```tsx
 import { moonshine } from '@katakit/transcription/adapters/moonshine';

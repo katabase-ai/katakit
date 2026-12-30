@@ -6,6 +6,15 @@ Microphone capture and speech recognition are separate.
 not select or load a model. An application can supply another PCM source to a
 [transcriber](transcriber-adapter.md).
 
+Browser noise suppression is requested by default. To try [local suppression](process-audio.md),
+call `createMicrophoneStream({ noiseSuppression: false })`. The handle's
+`noiseSuppression` reports the browser setting at capture time, or `undefined`
+when unavailable. Echo cancellation stays requested.
+
+Pass `sampleRate: 48000` to request a 48 kHz audio context for an aligned
+comparison. The browser resamples the input and can reject unsupported rates.
+Omit this option to use the device's default context rate.
+
 ## Capture and release
 
 ```ts

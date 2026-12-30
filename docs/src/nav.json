@@ -279,6 +279,10 @@
             "slug": "reference/transcription/use-microphone"
           },
           {
+            "label": "processAudio",
+            "slug": "reference/transcription/process-audio"
+          },
+          {
             "label": "TranscriberAdapter",
             "slug": "reference/transcription/transcriber-adapter"
           },

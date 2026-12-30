@@ -15,7 +15,7 @@ import {
   galleryDemoSections,
   type GalleryDemoSection,
   requiresGalleryCapability,
-  type galleryDemoDetails,
+  type GalleryDemoMetadata,
 } from './galleryDemoDetails';
 import { GalleryModelContext, type GalleryModelConnect } from './galleryModel';
 import { useGalleryInference } from './GalleryInferenceProvider';
@@ -73,8 +73,8 @@ export const Gallery = ({
   onOpenSettings,
   account,
 }: {
-  demos: readonly (typeof galleryDemoDetails)[number][];
-  activeDemo?: (typeof galleryDemoDetails)[number];
+  demos: readonly GalleryDemoMetadata[];
+  activeDemo?: GalleryDemoMetadata;
   /** Show an overview of the host's selected demos in this section. */
   activeSection?: GalleryDemoSection;
   /** Hosts can mount the resource browser on a dedicated route. */
@@ -86,7 +86,7 @@ export const Gallery = ({
     current: boolean;
   }) => ReactNode;
   renderLink: (link: {
-    demo?: (typeof galleryDemoDetails)[number];
+    demo?: GalleryDemoMetadata;
     children: ReactNode;
     current: boolean;
   }) => ReactNode;

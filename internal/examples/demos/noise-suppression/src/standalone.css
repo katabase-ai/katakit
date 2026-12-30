@@ -1,0 +1,36 @@
+/* Hallmark · scope: app · theme: Cobalt adapted to Katakit · signature: aligned waveforms on one clock */
+/* Critique: the difference track needs the same amplitude scale as speech. */
+:root {
+  color-scheme: light dark;
+  --color-paper: light-dark(#fafbfd, #111820);
+  --color-panel: light-dark(#ffffff, #151e29);
+  --color-paper-2: light-dark(#f0f3f8, #19212c);
+  --color-ink: light-dark(#1a2333, #edf1f7);
+  --color-muted: light-dark(#536176, #b0baca);
+  --color-wave: light-dark(#647a96, #93aac8);
+  --color-rule: light-dark(#dce1e9, #374254);
+  --color-rule-2: light-dark(#788599, #78879e);
+  --color-accent: light-dark(#175fc9, #82b1fa);
+  --color-accent-ink: light-dark(#fafbfe, #111820);
+  --color-accent-deep: light-dark(#164d9c, #b4d2ff);
+  --color-accent-wash: light-dark(#e8f0fd, #203451);
+  --color-error: light-dark(#ae301a, #ff9c85);
+  --font-body: system-ui, sans-serif;
+  --radius-input: 6px;
+  --radius-card: 8px;
+}
+html,
+body {
+  overflow-x: clip;
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: 400 1rem/1.5 var(--font-body);
+  accent-color: var(--color-accent);
+  caret-color: var(--color-accent);
+  scrollbar-color: var(--color-rule-2) var(--color-paper);
+}
+::selection {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}

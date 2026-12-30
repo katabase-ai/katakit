@@ -13,6 +13,15 @@ export type GalleryInputSink = {
   comparison?: Pick<GalleryInputSink, 'ingestSegment' | 'updateProvisional' | 'completeTurn'>;
 };
 
+export type GalleryVisit =
+  | GalleryInputSink
+  | {
+      audioOnly: true;
+      comparison?: never;
+      close: () => void | Promise<void>;
+      stopCapture: () => void;
+    };
+
 export type ComparisonInput = {
   model: TranscriptionModelId;
   sink: NonNullable<GalleryInputSink['comparison']>;
@@ -88,7 +97,7 @@ export const createGallerySpeech = ({
     media = undefined;
     return previous?.stop();
   };
-  let active: { sink: GalleryInputSink; cancelled: boolean } | undefined;
+  let active: { sink: GalleryVisit; cancelled: boolean } | undefined;
   let capture: { sink: GalleryInputSink; sourceId: string } | undefined;
   // A boundary may arrive after pause. Keep it with the visit that received the final.
   let pendingTurn: GalleryInputSink | undefined;
@@ -316,7 +325,7 @@ export const createGallerySpeech = ({
         listeners = listeners.filter(current => current !== listener);
       };
     },
-    attach: <T extends GalleryInputSink>(create: () => T) => {
+    attach: <T extends GalleryVisit>(create: () => T) => {
       const lease = { cancelled: false, sink: undefined as T | undefined };
       const ready = enqueue(async () => {
         await leave();
@@ -350,9 +359,10 @@ export const createGallerySpeech = ({
         },
       };
     },
-    load: (visit?: GalleryInputSink) =>
+    load: (visit?: GalleryVisit) =>
       enqueue(async () => {
         if (disposed || snapshot.blocked) return;
+        if (active && 'audioOnly' in active.sink) return;
         if (visit && (active?.sink !== visit || active.cancelled)) return;
         update({ error: undefined });
         const current = forVisit();
@@ -363,6 +373,7 @@ export const createGallerySpeech = ({
         }
       }),
     start: (source?: GalleryMedia) => {
+      if (active && 'audioOnly' in active.sink) return source?.stop() ?? Promise.resolve();
       if (source) {
         if (
           !active ||
@@ -392,6 +403,7 @@ export const createGallerySpeech = ({
           snapshot.blocked ||
           !wantsRecording ||
           !requested ||
+          'audioOnly' in requested.sink ||
           active !== requested ||
           requested.cancelled
         )
@@ -435,6 +447,7 @@ export const createGallerySpeech = ({
       });
     },
     stop: (reason?: 'tabHidden') => {
+      if (active && 'audioOnly' in active.sink) active.sink.stopCapture();
       // The first stop wins even while the transcriber is still draining a manual pause.
       if (
         reason === 'tabHidden' &&
