@@ -26,26 +26,34 @@ it again; dependencies and runtime asset setup are declared locally.
 ## Use the demo
 
 Choose a **Transcription model** (Moonshine Small Streaming by default, other Moonshine
-sizes or Vosk Small US English), then start listening and grant microphone permission.
-Models download on first use. Audio stays in the browser. Pause to change models
-without clearing the board or transcript. Both reset on reload.
+sizes or Vosk Small US English), then choose Play and grant microphone permission.
+Models download on first use. The card is dealt only after capture starts. Audio stays
+in the browser. Play is centered in the empty play area; once dealt, a separate
+control above the card pauses and resumes listening without replacing the card.
+Pause to change models without clearing the board or transcript. Both reset on reload.
 
-Choose a word list to start a new round; changing lists stops and drains active
-microphone capture before dealing the new card. Finalized speech feeds transcript ingestion
+Choose a word list in Settings to prepare a new round; changing lists stops and drains
+active microphone capture before clearing the old card. Play deals the new card. Finalized speech feeds transcript ingestion
 and Bingo matching; provisional recognition appears in italics without marking squares.
 Click a square to mark or unmark it, including to correct recognition mistakes.
 
 ## Code organization
 
 - `src/App.tsx` mounts React, loads the standalone base styles, and owns the
-  standalone microphone hook, capture controls, and DevTools. Import the domain
+  standalone microphone hook and floating DevTools. Import the domain
   component directly when embedding the demo; the app entry mounts the page on load.
-- `src/bingo/bingo.tsx` renders the card and word-list picker, passes transcript data
-  to the local UI widget, and imports the Bingo-specific `style.css`.
+- `src/bingo/bingo.tsx` renders the game box with centered initial Play, the
+  in-round Pause/Resume control, Settings, card, and live
+  transcript bar; it places the detailed transcript widget beside the game.
+  A view-only portal keeps the game controls mounted while the round initializes
+  and places the round-owned transcript in the sibling side panel. It imports
+  the Bingo-specific `style.css`.
 - `src/bingo/` also contains events, the plugin, word lists, and `useBingoKatakit.ts`.
 - `tests/` covers the plugin and word lists.
-- `src/ui/TranscriptColumn.tsx` links the shared plain-props sidebar frame and uses the
-  `@katakit/react` Transcript Turns widget.
+- `src/ui/TranscriptColumn.tsx` frames the side panel outside the game box and
+  links the shared plain-props sidebar frame and renders the `@katakit/react`
+  Transcript Turns widget. The bar below the card is a compact live view of the
+  same data and does not announce speech twice.
 - `src/ui/` contains local controls, the standalone page header and passive microphone
   display. The latter two are complete local copies shared with other demos; they do not
   own capture or depend on the gallery. Keep domain components outside this directory.
@@ -75,8 +83,9 @@ player's explicit mark or unmark; `squareSpoken` records a speech match that mar
 The two input events preserve their different behavior and provenance. The plugin derives
 `squares$`, `marked$`, and `winningLanes$` from these facts, without a second writable board.
 
-A new round gets a new runtime and history. The microphone owner can keep transcription
-running while the board changes. Replay reads the recorded layout and marks rather than
+A new round gets a new runtime and history. Play starts capture before the runtime is
+created and the card is dealt. Changing lists drains capture before discarding the old
+round; pausing and resuming preserves its card. Replay reads the recorded layout and marks rather than
 dealing again or matching the transcript again. History remains in memory for the round;
 this demo does not import saved games. [Projection tests](tests/plugin.test.ts) compare
 live board content with a fresh runtime seeded with the recorded Bingo events.

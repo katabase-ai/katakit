@@ -4,6 +4,7 @@
 
 - `@katakit/transcription` exports the `TranscriberAdapter`, `TranscriberEvents`, and `LoadingEventData` types.
 - `@katakit/transcription/browser` exports `createMicrophoneStream`. Call it from a user action to request microphone access and receive `{ getStream, sampleRate, getLevel, stop }`. Call `getStream()` once per consumer.
+- [`createMicrophoneSession`](../../docs/pages/reference/transcription/create-microphone-stream.md#cancel-a-pending-microphone-request) shares pending permission requests and releases late grants after cancellation. `useMicrophone` uses the same session in React.
 - The same browser entry point exports [`createCameraStream`](../../docs/pages/reference/transcription/create-camera-stream.md). Call `getStream()` once per model for an independent `ReadableStream<VideoFrame>`. Call `stop()` to release the camera.
 - `@katakit/transcription/adapters/mediapipe` exports [`gestureRecognizer()`](../../docs/pages/reference/transcription/gesture-recognizer.md), [`faceDetector()`](../../docs/pages/reference/transcription/face-detector.md), and [`poseLandmarker()`](../../docs/pages/reference/transcription/pose-landmarker.md). Each session loads MediaPipe Tasks Vision and its own model on startup. `await started.addVideoFrame(frame)` transfers the frame to the worker, which processes it locally and closes it.
 - `@katakit/transcription/adapters/moonshine` exports `moonshine({ arch })`. Its browser worker loads the Moonshine WASM SDK from jsDelivr and downloads the selected English model on first use. Audio is processed locally.

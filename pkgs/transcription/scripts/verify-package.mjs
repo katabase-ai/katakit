@@ -53,7 +53,7 @@ try {
     `
     import assert from 'node:assert/strict';
     import '@katakit/transcription';
-    import { createMicrophoneStream, createCameraStream } from '@katakit/transcription/browser';
+    import { createMicrophoneSession, createMicrophoneStream, createCameraStream } from '@katakit/transcription/browser';
     import { faceDetector, gestureRecognizer, poseLandmarker } from '@katakit/transcription/adapters/mediapipe';
     import { moonshine } from '@katakit/transcription/adapters/moonshine';
     import { vosk } from '@katakit/transcription/adapters/vosk';
@@ -64,7 +64,7 @@ try {
     assert.equal(new Set([faceDetector().key, gestureRecognizer().key, poseLandmarker().key]).size, 3);
     assert.equal(typeof moonshine({ arch: 'small' }).create().start, 'function');
     assert.equal(typeof vosk().create().start, 'function');
-    for (const fn of [createMicrophoneStream, createCameraStream, useMicrophone, useMicrophoneLevel, useTranscriber])
+    for (const fn of [createMicrophoneSession, createMicrophoneStream, createCameraStream, useMicrophone, useMicrophoneLevel, useTranscriber])
       assert.equal(typeof fn, 'function');
   `
   );
@@ -80,7 +80,7 @@ try {
   await writeFile(
     join(fixture, 'browser.ts'),
     `
-    import { createMicrophoneStream, createCameraStream } from '@katakit/transcription/browser';
+    import { createMicrophoneSession, createMicrophoneStream, createCameraStream } from '@katakit/transcription/browser';
     import {
       faceDetector, gestureRecognizer, poseLandmarker,
       type FaceDetectorEvents, type GestureRecognizerEvents, type PoseLandmarkerEvents,
@@ -128,7 +128,10 @@ try {
     if (!poseFrame.done) await landmarker.addVideoFrame(poseFrame.value);
     controller.abort();
     camera.stop();
-    const input = await createMicrophoneStream();
+    const session = createMicrophoneSession(createMicrophoneStream);
+    const input = await session.enable();
+    if (!input) throw new Error('Capture cancelled');
+    await session.disable();
     const { emitter } = useTranscriber({ adapter: moonshine({ arch: 'small', turnSilenceMs: 500 }), input, sampleRate: input.sampleRate });
     emitter?.on('segment', ({ text }) => text.toUpperCase());
     emitter?.on('turnEnd', () => {});

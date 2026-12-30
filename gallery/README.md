@@ -38,7 +38,7 @@ pnpm -F @katakit/gallery dev
 
 Open <http://127.0.0.1:4347>. Welcome is `/`. Browse excerpts, official watch
 links and research collections at `/sample-data`. React demos are at `/demos/transcription`,
-`/demos/side-by-side-transcription`, `/demos/bingo`, `/demos/notes`, `/demos/list-extraction`, `/demos/color-clash`, and
+`/demos/side-by-side-transcription`, `/demos/bingo`, `/demos/notes`, `/demos/list-extraction`, `/demos/topic-detection`, `/demos/color-clash`, and
 `/demos/word-rush`. Color Clash uses local transcription
 and its Play button starts capture and a timed round; it needs no inference connection. Notes
 transcription runs locally; generating notes requires
@@ -55,11 +55,11 @@ with a gallery copy. Browsing requires no recording, model or microphone.
 `GalleryResources` accepts optional `destinations`. Supply `compatibleDemos(sample)`
 with the IDs and titles of hosted demos that support that published media.
 `onSelect(demoId, sampleId)` navigates to the selected demo; leave consent
-and starting recognition to the destination. The microphone-only host omits
+and starting recognition to the destination. The local gallery host omits
 `destinations`. Preview uses a separate media element and never selects a demo.
 
 The [Side-by-side transcription demo](../examples/demos/side-by-side-transcription/README.md) is at
-`/demos/side-by-side-transcription`. Start once to send the same microphone audio to
+`/demos/side-by-side-transcription`. Start once to send the same audio to
 two local recognizers. Model A follows the gallery selection. Model B starts with
 Vosk (Moonshine Small if A is Vosk) and belongs to the visit. Pause to change either
 model. Each panel keeps its own drafts and turns. Leaving the demo stops capture,
@@ -68,6 +68,8 @@ closes both transcripts, and releases the second worker.
 Open **Katakit devtools** in the lower-right corner of any demo to inspect its
 observable deliveries. Each demo visit starts a fresh timeline. It is available
 in production and stays active when switching between Developer mode and Public preview.
+The independent gallery copy still uses pinned public demo snapshots; Bingo's updated
+layout reaches it when those sources are promoted after release.
 
 `shared/ColorClashGalleryDemo.tsx` adapts the existing game to the shared speech owner and runtime
 lease. The game directory is unchanged. Navigation stops/drains capture and releases the game,
@@ -75,7 +77,7 @@ while the loaded speech model remains ready for the next demo. Named `colorClash
 is available from `shared/galleryDemos.tsx`; embedding hosts with an explicit selection must add
 that entry when adopting this source revision. This does not remove the website's homepage embed.
 
-`listExtractionGalleryDemo` adds dictation-only selective extraction. Configure one or more
+`listExtractionGalleryDemo` adds selective extraction. Configure one or more
 lists, use shared Start/Pause listening, then choose **Extract lists** to send the complete
 finalized transcript to the selected model. Audio remains local. The demo supports source excerpts,
 quote mode, item corrections/removal/undo, Markdown copying, and a labeled offline sample.
@@ -92,9 +94,9 @@ microphone and judge. **Cancel setup** cancels preparation; **End round** stops 
 This single action uses the standard gallery header slot, and the header/data-handling badge
 come from gallery metadata. Rounds require microphone input and an inference connection.
 Developer builds use Configure models
-for inference settings; managed hosts use the existing `connectModel` contract. The text model
-extracts answer candidates; Jev judges each candidate with a yes/no probability (initial cutoff
-0.5). Word rush requires the connection's optional `decisions` transport alongside chat.
+for inference settings; managed hosts use the existing `connectModel` contract. The editable
+Word rush demo uses the `decisions` transport for both Jev word tagging (`choice`) and
+eligibility and duplicate checks (`noul`). The promoted snapshot still uses chat for extraction.
 The reference preview host discovers that capability from the deployed proxy's config and uses
 `/api/alpha/decisions` with the same verified session, allowance, and cancellation as chat.
 OpenRouter BYOK supplies pinned `typesafe/jev-1.13`; custom chat endpoints do not implicitly
@@ -164,8 +166,10 @@ The `pnpm-workspace.yaml` build allowance for `workerd` installs the local runti
 Both dev and built responses set COOP `same-origin` and COEP `require-corp`. These apply to the
 first document, including the directory. Vite bundles the Moonshine worker and Vosk SDK
 under `dist/client/assets/`. Serve both as JavaScript and allow the Moonshine worker to load
-its SDK from jsDelivr. Models download on Download model or an explicit microphone action;
-microphone audio stays local.
+its SDK from jsDelivr. Opening a speech demo prepares the selected model, including both
+models in Side-by-side. Word rush waits for a configured judge connection. Welcome and
+List extraction wait for a microphone action. Developer settings also offers Download model.
+Only an explicit microphone action can request permission; audio stays local.
 
 ## Reuse from another host
 
@@ -250,6 +254,29 @@ is stored in `sessionStorage` for this tab's visit and survives navigation and r
 is blocked, the mounted provider remembers it until the page reloads. Opening the Terms link,
 secondary actions, and disabled buttons do not accept the notice. Hosts without this provider
 continue to show the notice on every primary action.
+
+Transcription, Side-by-side, Structured notes and List extraction use `mode="single-source"`.
+In Structured notes and List extraction, choosing Tab audio opens the browser picker
+immediately (`startOnSelect="tab"`). For other selections, press Start or Play.
+Pause before changing inputs.
+For tab audio, share a browser tab with audio enabled. Hiding the gallery stops capture.
+Clip playback resumes from its paused position. Audio stays local; each demo's existing
+text processing policy still applies. Games and Welcome keep their microphone controls.
+
+`topicDetectionGalleryDemo` uses `mode="multiple-sources"`. Add microphones, clips or tabs
+to one conversation. Sources start by default. Pass `startOnAdd={false}` to
+`GalleryCaptureControls` to prepare idle sources. Each additional source
+loads a separate recognizer using the selected speech model. Pause or remove one input
+without interrupting the others. Hiding the gallery stops all inputs. The demo sends completed turns
+to the host's model for a short conversation title. Confirm or edit the title to hold it
+while transcription continues. Resume updates to reconsider the full conversation.
+The [standalone demo](../examples/demos/topic-detection/README.md) also offers single-source mode.
+
+With `startOnSelect` or `startOnAdd`, the source option itself displays the notice and
+accepts Terms on activation, even if the browser chooser is later cancelled. Browsing options
+and choosing an idle source never accept Terms. In `mode="multiple-sources"`, the host owns
+independent streams and supplies their actions. Mark Start and Play with `kind: 'start'`;
+pause, cancellation and removal are secondary. Keep file and tab requests in the click handler.
 Each host owns its URLs, title metadata, not-found/loading/error handling, and router registration.
 Adding an entry here makes it eligible; each consuming website still chooses what to include.
 Examples continue to own their code and never import private website components.
@@ -296,14 +323,17 @@ status message is separate from the busy/hidden incoming content so assistive te
 Incoming content stays hidden until its lease settles. Once ready, the reservation is removed and
 the body takes its natural responsive height. Resize observers disconnect on transition/unmount.
 Only the outgoing dimensions are retained: the old component unmounts and its runtime still stops,
-drains, and closes before the incoming runtime is created. This does not preload speech models,
-start capture/inference, retain inactive demos, or change individual games.
+drains, and closes before the incoming runtime is created. Speech preparation begins after
+the lease is granted and does not delay revealing the page or start capture or inference.
 
 ## Shared input and separate demo runtimes
 
 Mount `GallerySpeechProvider` once above the route outlet. It owns capture, recognition,
 and the inference-settings provider. `shared/galleryCapture.tsx` connects the demos
-to Moonshine and Vosk through `createMicrophoneStream` and `useTranscriber`.
+to Moonshine and Vosk through a microphone session and `useTranscriber`.
+Workspace builds use `createMicrophoneSession` from `@katakit/transcription/browser`.
+Copies pinned to 0.3.0 use `shared/galleryMicrophone.ts` to handle late grants
+with `createMicrophoneStream` until the package pin advances.
 The gallery owns the stream and stops it if permission arrives after cancellation
 or navigation. Choose **Default transcription model** in Settings (Configure models
 in developer mode). Welcome and all demos start with that choice. The gallery saves

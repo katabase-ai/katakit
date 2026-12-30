@@ -1,7 +1,9 @@
 # Conversation bingo
 
-Speak into your microphone and watch matching phrases light up a bingo card.
-Choose a word list, correct squares by clicking them, and follow the live transcript.
+Choose Play in the middle of the empty game area to deal a card, then speak into your
+microphone and watch matching phrases light up. Pause or resume listening without
+changing the card. Choose a word list in Settings and correct squares by clicking them. Follow
+speech in the live bar below the game or the detailed transcript to its right.
 Speech recognition runs in your browser; the first use downloads a model.
 
 This example demonstrates how to connect local speech recognition to transcript

@@ -16,7 +16,7 @@ import {
 import { createListExtractionDemo, type ListExtractionRuntime } from './createListExtractionDemo';
 import { ListExtractionDemo } from './ListExtractionDemo';
 import { AudioCaptureControls } from './ui/AudioCaptureControls';
-import { DemoPageWrapper, StandaloneCapture } from './ui/DemoPageWrapper';
+import { DemoPageWrapper } from './ui/DemoPageWrapper';
 import './standalone.css';
 
 /** Standalone input ownership; gallery embeds supply their own shared capture controls. */
@@ -35,48 +35,52 @@ const App = ({ connect }: Pick<ComponentProps<typeof ListExtractionDemo>, 'conne
 
   if (!runtime) return <p role="status">Preparing dictation…</p>;
   return (
-    <DemoPageWrapper
-      title="List extraction"
-      description="Tell it what to keep. Speak freely and collect selective lists."
-    >
-      <ListExtractionDemo
-        runtime={runtime}
-        connect={connect}
-        listening={microphone.enabled}
-        captureBusy={requesting}
-        controls={
-          <StandaloneCapture>
-            {prepareSpeech ? (
-              <DictationControls
-                key={model.id}
-                model={model}
-                runtime={runtime}
-                microphone={microphone}
-                requesting={requesting}
-                onRequesting={setRequesting}
-              />
-            ) : (
-              <button
-                type="button"
-                className="standalone-capture-button"
-                onClick={() => setPrepareSpeech(true)}
-              >
-                Prepare dictation
-              </button>
-            )}
-            <TranscriptionModelPicker
+    <ListExtractionDemo
+      renderPage={(controls, content) => (
+        <DemoPageWrapper
+          title="List extraction"
+          description="Tell it what to keep. Speak freely and collect selective lists."
+          controls={controls}
+        >
+          {content}
+        </DemoPageWrapper>
+      )}
+      runtime={runtime}
+      connect={connect}
+      listening={microphone.enabled}
+      captureBusy={requesting}
+      controls={
+        <>
+          {prepareSpeech ? (
+            <DictationControls
+              key={model.id}
               model={model}
-              disabled={requesting || microphone.enabled}
-              onChange={next => {
-                runtime.completeTurn();
-                setModel(next);
-              }}
+              runtime={runtime}
+              microphone={microphone}
+              requesting={requesting}
+              onRequesting={setRequesting}
             />
-          </StandaloneCapture>
-        }
-        showIntroduction={false}
-      />
-    </DemoPageWrapper>
+          ) : (
+            <button
+              type="button"
+              className="standalone-capture-button"
+              onClick={() => setPrepareSpeech(true)}
+            >
+              Prepare dictation
+            </button>
+          )}
+          <TranscriptionModelPicker
+            model={model}
+            disabled={requesting || microphone.enabled}
+            onChange={next => {
+              runtime.completeTurn();
+              setModel(next);
+            }}
+          />
+        </>
+      }
+      showIntroduction={false}
+    />
   );
 };
 

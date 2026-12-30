@@ -59,6 +59,23 @@ const fixture = () => {
   return { owner, inputs, sink, events };
 };
 
+test('navigation cancels a pending tab grant before creating the next sink', async () => {
+  const { owner, sink, inputs } = fixture();
+  const lease = owner.attach(() => sink('first'));
+  await lease.ready;
+  const stop = vi.fn(async () => {});
+  const ready = Promise.withResolvers<void>();
+  const starting = owner.start({ ready: ready.promise, open: vi.fn(), stop });
+  await vi.waitFor(() => expect(owner.getSnapshot().starting).toBe(true));
+  await lease.release();
+  await owner.attach(() => sink('second')).ready;
+  ready.resolve();
+  await starting;
+  expect(stop).toHaveBeenCalledOnce();
+  expect(inputs).toHaveLength(0);
+  await owner.dispose();
+});
+
 test('constructs lazily and retains the same loaded model after releasing and attaching demos', async () => {
   const { owner, inputs, sink } = fixture();
   const first = owner.attach(() => sink('first'));

@@ -5,6 +5,7 @@ export const galleryDemoSources = [
   'side-by-side-transcription',
   'notes',
   'list-extraction',
+  'topic-detection',
   'word-rush',
   'color-clash',
 ];

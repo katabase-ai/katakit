@@ -1,4 +1,5 @@
 import type { GalleryEvent } from './galleryEvents';
+import type { GalleryMedia } from './galleryMedia';
 import type { CaptureOptions, CaptureState, TranscriptionModelId } from './galleryCapture';
 
 /** Each attachment owns its conversation/runtime; the gallery owns capture and recognition. */
@@ -7,7 +8,7 @@ export type GalleryInputSink = {
   updateProvisional: CaptureOptions['onProvisional'];
   completeTurn?: () => void;
   flush?: () => void;
-  close: () => void;
+  close: () => void | Promise<void>;
   /** Optional second transcript for the same recording. The visit closes both logs. */
   comparison?: Pick<GalleryInputSink, 'ingestSegment' | 'updateProvisional' | 'completeTurn'>;
 };
@@ -19,7 +20,7 @@ export type ComparisonInput = {
 
 export type GalleryTranscriber = {
   load: () => Promise<void>;
-  start: (input?: { sourceId?: string }) => Promise<void>;
+  start: (input?: { sourceId?: string; media?: GalleryMedia }) => Promise<void>;
   stop: () => Promise<void>;
   dispose: () => Promise<void>;
   /** Streaming hosts can attach a second recognizer for just one visit. */
@@ -80,6 +81,13 @@ export const createGallerySpeech = ({
   };
   let queue = Promise.resolve();
   let helper: GalleryTranscriber | undefined;
+  let media: GalleryMedia | undefined;
+  let waitingForMedia: (() => void) | undefined;
+  const releaseMedia = () => {
+    const previous = media;
+    media = undefined;
+    return previous?.stop();
+  };
   let active: { sink: GalleryInputSink; cancelled: boolean } | undefined;
   let capture: { sink: GalleryInputSink; sourceId: string } | undefined;
   // A boundary may arrive after pause. Keep it with the visit that received the final.
@@ -117,7 +125,7 @@ export const createGallerySpeech = ({
       });
       loadStartedAt = undefined;
     }
-    if (next.phase === 'starting') {
+    if (next.phase === 'starting' && !media) {
       if (!microphoneRequest) {
         microphoneRequest = { demoId };
         onEvent({ type: 'microphoneRequested', model, demoId });
@@ -179,6 +187,10 @@ export const createGallerySpeech = ({
       model: snapshot.model,
       onState: input => {
         if (helper === current) reportPhase(input);
+        if (helper === current && media && input.phase === 'error') {
+          void enqueue(finish);
+          update({ level: 0 });
+        }
         if (helper === current)
           update({
             input,
@@ -186,7 +198,8 @@ export const createGallerySpeech = ({
               ['ready', 'starting', 'running', 'stopping'].includes(input.phase) ||
               snapshot.modelDownloaded,
             microphoneVerified:
-              input.phase === 'running' || (input.phase !== 'error' && snapshot.microphoneVerified),
+              (input.phase === 'running' && !media) ||
+              (input.phase !== 'error' && snapshot.microphoneVerified),
           });
       },
       onLevel: level => {
@@ -212,9 +225,24 @@ export const createGallerySpeech = ({
     helper = current;
     return current;
   };
+  const forVisit = () => {
+    const current = getHelper();
+    if (active?.sink.comparison && snapshot.comparisonModel) {
+      if (!current.setComparison) throw new Error('This host cannot run two speech models.');
+      current.setComparison({
+        model: snapshot.comparisonModel,
+        sink: active.sink.comparison,
+      });
+    }
+    return current;
+  };
   // stop() queues behind loading in the utility. Dispose cancels a pending start immediately,
   // so navigating away during model download cannot later request microphone permission.
   const cancelLoading = () => {
+    if (waitingForMedia) {
+      waitingForMedia();
+      return;
+    }
     if (!helper || !['loading', 'starting'].includes(snapshot.input.phase)) return;
     const current = helper;
     helper = undefined;
@@ -238,9 +266,13 @@ export const createGallerySpeech = ({
     try {
       await helper?.stop();
     } finally {
-      capture?.sink.flush?.();
-      capture = undefined;
-      update({ level: 0 });
+      try {
+        await releaseMedia();
+      } finally {
+        capture?.sink.flush?.();
+        capture = undefined;
+        update({ level: 0 });
+      }
     }
   };
   const replaceModel = async (model: TranscriptionModelId) => {
@@ -267,7 +299,7 @@ export const createGallerySpeech = ({
     } finally {
       pendingTurn = undefined;
       if (outgoing?.sink.comparison) helper?.setComparison?.(undefined);
-      outgoing?.sink.close();
+      await outgoing?.sink.close();
       active = undefined;
       update({ attached: false, comparisonModel: undefined });
       // Model A is an experiment scoped to the comparison visit.
@@ -310,7 +342,7 @@ export const createGallerySpeech = ({
             active.cancelled = true;
             update({ attached: false });
             wantsRecording = false;
-            if (snapshot.starting) cancelLoading();
+            cancelLoading();
           }
           return enqueue(async () => {
             if (lease.sink && active?.sink === lease.sink) await leave();
@@ -318,18 +350,40 @@ export const createGallerySpeech = ({
         },
       };
     },
-    load: () =>
+    load: (visit?: GalleryInputSink) =>
       enqueue(async () => {
         if (disposed || snapshot.blocked) return;
+        if (visit && (active?.sink !== visit || active.cancelled)) return;
         update({ error: undefined });
-        const current = getHelper();
+        const current = forVisit();
         try {
           await current.load();
         } catch (error) {
           if (helper === current) throw error;
         }
       }),
-    start: () => {
+    start: (source?: GalleryMedia) => {
+      if (source) {
+        if (
+          !active ||
+          active.cancelled ||
+          disposed ||
+          snapshot.blocked ||
+          snapshot.transitioning ||
+          snapshot.input.phase === 'running' ||
+          media
+        ) {
+          return source.stop();
+        }
+        media = source;
+        source.onEnded = error => {
+          if (media !== source) return;
+          wantsRecording = false;
+          if (snapshot.starting) cancelLoading();
+          if (error) update({ error: message(error) });
+          void enqueue(finish);
+        };
+      }
       wantsRecording = true;
       const requested = active;
       return enqueue(async () => {
@@ -344,20 +398,37 @@ export const createGallerySpeech = ({
           return;
         if (snapshot.input.phase === 'running') return;
         update({ error: undefined });
-        const current = getHelper();
-        if (requested.sink.comparison && snapshot.comparisonModel) {
-          if (!current.setComparison) throw new Error('This host cannot run two speech models.');
-          current.setComparison({
-            model: snapshot.comparisonModel,
-            sink: requested.sink.comparison,
-          });
+        if (source) {
+          const previousInput = snapshot.input;
+          const mediaCancelled = Promise.withResolvers<void>();
+          waitingForMedia = mediaCancelled.resolve;
+          update({ starting: true, input: { phase: 'starting' } });
+          try {
+            await Promise.race([source.ready, mediaCancelled.promise]);
+          } catch (error) {
+            update({ starting: false, input: previousInput });
+            await releaseMedia();
+            if (error instanceof Error && error.name === 'NotAllowedError') return;
+            throw error;
+          } finally {
+            waitingForMedia = undefined;
+          }
+          if (!wantsRecording || requested.cancelled || disposed || media !== source) {
+            update({ starting: false, input: previousInput });
+            return;
+          }
         }
-        capture = { sink: requested.sink, sourceId: crypto.randomUUID() };
-        update({ starting: true });
         try {
-          await current.start({ sourceId: capture.sourceId });
+          const current = forVisit();
+          capture = { sink: requested.sink, sourceId: crypto.randomUUID() };
+          update({ starting: true });
+          await current.start({ sourceId: capture.sourceId, ...(source && { media: source }) });
         } catch (error) {
-          if (helper === current) throw error;
+          if (source) {
+            await releaseMedia();
+            if (snapshot.input.phase === 'starting') update({ input: { phase: 'idle' } });
+          }
+          if (wantsRecording && !requested.cancelled) throw error;
         } finally {
           update({ starting: false });
         }
@@ -376,7 +447,7 @@ export const createGallerySpeech = ({
       if (snapshot.starting) cancelLoading();
       return enqueue(finish);
     },
-    // Explicit cancellation also covers preload; ordinary navigation may retain a preload.
+    // Explicit cancellation also covers a download from developer settings.
     cancel: () => {
       wantsRecording = false;
       cancelLoading();

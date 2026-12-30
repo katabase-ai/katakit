@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState, type ReactNode } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { moonshine } from '@katakit/transcription/adapters/moonshine';
@@ -20,9 +20,13 @@ import {
 
 vi.mock('@katakit/transcription/adapters/moonshine', { spy: true });
 vi.mock('@katakit/transcription/adapters/vosk', { spy: true });
-vi.mock('@katakit/transcription/browser', () => ({ createMicrophoneStream: vi.fn() }));
+vi.mock('@katakit/transcription/browser', async original => ({
+  ...(await original<typeof import('@katakit/transcription/browser')>()),
+  createMicrophoneStream: vi.fn(),
+}));
 
 afterEach(() => {
+  cleanup();
   localStorage.clear();
   vi.resetAllMocks();
 });
@@ -120,13 +124,15 @@ test('comparison waits for both workers, separates results and keeps only the ga
   const b = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Model B' });
   expect([a.value, b.value]).toEqual(['moonshine-small', 'vosk']);
   expect(a.querySelector<HTMLOptionElement>('option[value=vosk]')?.disabled).toBe(true);
-  expect(small.start).not.toHaveBeenCalled();
-  await start();
+  await screen.findByRole('button', { name: 'Cancel' });
+  expect(small.start).toHaveBeenCalledOnce();
   await act(async () => small.startup.resolve());
   expect(english.start).toHaveBeenCalledOnce();
   expect(microphone.open).not.toHaveBeenCalled();
   expect(a.disabled && b.disabled).toBe(true);
   await act(async () => english.startup.resolve());
+  expect(microphone.open).not.toHaveBeenCalled();
+  await start();
   expect(microphone.open).toHaveBeenCalledOnce();
   expect(microphone.stream.getStream).toHaveBeenCalledTimes(2);
   expect(a.disabled && b.disabled).toBe(true);
@@ -154,9 +160,10 @@ test('comparison waits for both workers, separates results and keeps only the ga
   await act(async () => fireEvent.change(b, { target: { value: 'moonshine-tiny' } }));
   expect(english.start.mock.calls[0]![0].aborted).toBe(true);
   expect(transcripts()[1]).toContain('four');
-  await start();
   expect(microphone.open).toHaveBeenCalledOnce();
   await act(async () => tiny.startup.resolve());
+  expect(microphone.open).toHaveBeenCalledOnce();
+  await start();
   expect(microphone.open).toHaveBeenCalledTimes(2);
   await leave();
   expect(microphone.stream.stop).toHaveBeenCalledTimes(2);
@@ -174,7 +181,7 @@ test('comparison waits for both workers, separates results and keeps only the ga
 
 test('cancelling while the second model loads aborts both workers and never opens a microphone', async () => {
   const { view, start, microphone, small, english } = comparisonSetup();
-  await start();
+  await screen.findByRole('button', { name: 'Cancel' });
   await act(async () => small.startup.resolve());
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Cancel' })));
   await act(async () => english.startup.resolve());
@@ -187,7 +194,7 @@ test('cancelling while the second model loads aborts both workers and never open
 
 test('a failed second worker can be replaced without starting a one-sided recording', async () => {
   const { view, start, microphone, small, english, tiny } = comparisonSetup();
-  await start();
+  await screen.findByRole('button', { name: 'Cancel' });
   await act(async () => english.startup.reject(new Error('offline')));
   expect(screen.getByRole('alert').textContent).toContain('Vosk');
   expect(microphone.open).not.toHaveBeenCalled();
@@ -195,23 +202,29 @@ test('a failed second worker can be replaced without starting a one-sided record
   const picker = screen.getByRole('combobox', { name: 'Model B' });
   await act(async () => fireEvent.change(picker, { target: { value: 'moonshine-tiny' } }));
   expect(screen.queryByRole('alert')).toBeNull();
-  await start();
   await act(async () => tiny.startup.resolve());
   expect(microphone.open).not.toHaveBeenCalled();
   await act(async () => small.startup.resolve());
+  expect(microphone.open).not.toHaveBeenCalled();
+  await start();
   expect(microphone.open).toHaveBeenCalledOnce();
   view.unmount();
 });
 
 test('changing Model A leaves the default intact for the next demo', async () => {
-  const { view, leave, start, small, tiny } = comparisonSetup();
+  const { view, leave, start, small, tiny, english } = comparisonSetup();
   const a = await screen.findByRole('combobox', { name: 'Model A' });
+  await screen.findByRole('button', { name: 'Cancel' });
+  await act(async () => {
+    small.startup.resolve();
+    english.startup.resolve();
+  });
   await act(async () => fireEvent.change(a, { target: { value: 'moonshine-tiny' } }));
+  expect(tiny.start).toHaveBeenCalledOnce();
   await leave();
+  expect(tiny.start.mock.calls[0]![0].aborted).toBe(true);
   await start();
-  expect(small.start).toHaveBeenCalledOnce();
-  expect(tiny.start).not.toHaveBeenCalled();
-  await act(async () => small.startup.resolve());
+  expect(small.start).toHaveBeenCalledTimes(2);
   view.unmount();
 });
 
@@ -433,7 +446,16 @@ test('preload keeps capture off; pause and navigation route streaming segments t
   });
   await loaded;
   expect(microphone.open).not.toHaveBeenCalled();
+  const clip = { ...microphone.stream, stop: vi.fn(async () => {}) };
+  const open = vi.fn(async () => clip);
+  await act(() => owner.start({ ready: Promise.resolve(), open, stop: vi.fn() }));
+  expect(open).toHaveBeenCalledOnce();
+  expect(microphone.open).not.toHaveBeenCalled();
+  expect(owner.getSnapshot().microphoneVerified).toBe(false);
+  await act(() => owner.stop());
+  expect(clip.stop).toHaveBeenCalledOnce();
   await act(() => owner.start());
+  expect(microphone.open).toHaveBeenCalledOnce();
   const segment = { text: 'first', startMs: 200, endMs: 500 };
   act(() => emitter.emit('segment', segment));
   expect(first.ingestSegment).toHaveBeenCalledWith({

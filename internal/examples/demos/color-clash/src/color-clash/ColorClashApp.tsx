@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   defaultModel,
   ModelStatus,
@@ -11,7 +11,7 @@ import {
   useTranscriber,
   useTranscriberListeners,
 } from '@katakit/transcription/react';
-import { DemoPageWrapper, StandaloneCapture } from '../ui/DemoPageWrapper';
+import { DemoPageWrapper } from '../ui/DemoPageWrapper';
 import { ColorClash } from './ColorClash';
 
 type SessionState = { phase: 'open' | 'cancelled' } | { phase: 'failed'; message: string };
@@ -20,38 +20,43 @@ type PlayState =
   | { phase: 'failed'; message: string }
   | { phase: 'round'; id: string };
 
+const Page = ({ controls, children }: { controls?: ReactNode; children: ReactNode }) => (
+  <DemoPageWrapper
+    title="Color clash"
+    description="Say the ink color, not the word. Speech stays on your device."
+    controls={controls}
+  >
+    <section className="color-clash" aria-label="Color clash game">
+      {children}
+    </section>
+  </DemoPageWrapper>
+);
+
 export const App = () => {
   const [session, setSession] = useState<SessionState>({ phase: 'open' });
   const [model, setModel] = useState<TranscriptionModel>(defaultModel);
-  return (
-    <DemoPageWrapper
-      title="Color clash"
-      description="Say the ink color, not the word. Speech stays on your device."
-    >
-      <section className="color-clash" aria-label="Color clash game">
-        {session.phase === 'open' ? (
-          <SpeechSession
-            model={model}
-            onModelChange={setModel}
-            onCancel={() => setSession({ phase: 'cancelled' })}
-            onError={({ error }) => setSession({ phase: 'failed', message: error.message })}
-          />
-        ) : (
-          <div className="color-clash-stage">
-            <div className="color-clash-message">
-              {session.phase === 'failed' && <p role="alert">{session.message}</p>}
-              <button
-                type="button"
-                className="color-clash-play"
-                onClick={() => setSession({ phase: 'open' })}
-              >
-                {session.phase === 'failed' ? 'Try again' : 'Prepare speech'}
-              </button>
-            </div>
-          </div>
-        )}
-      </section>
-    </DemoPageWrapper>
+  return session.phase === 'open' ? (
+    <SpeechSession
+      model={model}
+      onModelChange={setModel}
+      onCancel={() => setSession({ phase: 'cancelled' })}
+      onError={({ error }) => setSession({ phase: 'failed', message: error.message })}
+    />
+  ) : (
+    <Page>
+      <div className="color-clash-stage">
+        <div className="color-clash-message">
+          {session.phase === 'failed' && <p role="alert">{session.message}</p>}
+          <button
+            type="button"
+            className="color-clash-play"
+            onClick={() => setSession({ phase: 'open' })}
+          >
+            {session.phase === 'failed' ? 'Try again' : 'Prepare speech'}
+          </button>
+        </div>
+      </div>
+    </Page>
   );
 };
 
@@ -93,18 +98,15 @@ const SpeechSession = ({
   };
 
   const picker = (
-    <StandaloneCapture>
-      <TranscriptionModelPicker
-        model={model}
-        disabled={playState.phase === 'requesting' || microphone.enabled}
-        onChange={onModelChange}
-      />
-    </StandaloneCapture>
+    <TranscriptionModelPicker
+      model={model}
+      disabled={playState.phase === 'requesting' || microphone.enabled}
+      onChange={onModelChange}
+    />
   );
-  if (playState.phase === 'round') {
-    return (
-      <>
-        {picker}
+  return (
+    <Page controls={picker}>
+      {playState.phase === 'round' ? (
         <ColorClash
           key={playState.id}
           transcriber={transcriber}
@@ -116,35 +118,33 @@ const SpeechSession = ({
               : () => <ModelStatus state={transcriber.state} />
           }
         />
-      </>
-    );
-  }
-  return (
-    <div className="color-clash-stage">
-      {picker}
-      <div className="color-clash-message">
-        <h3>Color clash</h3>
-        <p>
-          Say the <strong>ink color</strong>, not the word. You have 20 seconds.
-        </p>
-        {playState.phase === 'requesting' ? (
-          <p role="status">Allow microphone access to play…</p>
-        ) : transcriber.state.status !== 'active' ? (
-          <>
-            <ModelStatus state={transcriber.state} />
-            <button type="button" className="color-clash-play" onClick={onCancel}>
-              Cancel
-            </button>
-          </>
-        ) : (
-          <>
-            {playState.phase === 'failed' && <p role="alert">{playState.message}</p>}
-            <button type="button" className="color-clash-play" onClick={play}>
-              {playState.phase === 'failed' ? 'Try again' : 'Play'}
-            </button>
-          </>
-        )}
-      </div>
-    </div>
+      ) : (
+        <div className="color-clash-stage">
+          <div className="color-clash-message">
+            <h3>Color clash</h3>
+            <p>
+              Say the <strong>ink color</strong>, not the word. You have 20 seconds.
+            </p>
+            {playState.phase === 'requesting' ? (
+              <p role="status">Allow microphone access to play…</p>
+            ) : transcriber.state.status !== 'active' ? (
+              <>
+                <ModelStatus state={transcriber.state} />
+                <button type="button" className="color-clash-play" onClick={onCancel}>
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <>
+                {playState.phase === 'failed' && <p role="alert">{playState.message}</p>}
+                <button type="button" className="color-clash-play" onClick={play}>
+                  {playState.phase === 'failed' ? 'Try again' : 'Play'}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </Page>
   );
 };

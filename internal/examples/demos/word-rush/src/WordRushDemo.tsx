@@ -12,6 +12,7 @@ import {
   type ReadyRound,
 } from './WordRushReadiness';
 import { WordRushView } from './word-rush/WordRushView';
+import { JudgingErrorPanel } from './word-rush/JudgingErrorPanel';
 import { Button } from './ui/controls';
 
 export type RoundAction = {
@@ -30,6 +31,12 @@ type WordRushDemoProps = {
   capture: WordRushCapture;
   connect?: (input: { signal: AbortSignal }) => Promise<WordRushConnection>;
   renderAction?: (action: RoundAction) => ReactNode;
+  /** Host-owned passive microphone presentation for the idle and finished transcript strip. */
+  renderMicrophone?: ReactNode;
+  /** Host-only settings such as a standalone speech model picker. */
+  renderSettings?: ReactNode;
+  /** A standalone host can frame the game with its own page introduction. */
+  renderPage?: (game: ReactNode) => ReactNode;
   renderConnection?: (content: ReactNode) => ReactNode;
 };
 
@@ -88,6 +95,9 @@ const WordRushApplication = ({
   capture,
   connect,
   renderAction,
+  renderMicrophone,
+  renderSettings,
+  renderPage,
   renderConnection = value => value,
   readiness: setup,
 }: WordRushDemoProps & { readiness: WordRushReadinessControls }) => {
@@ -168,21 +178,14 @@ const WordRushApplication = ({
       else setup.start();
     },
   };
-  const failure = setup.error ?? service.failure ?? judge.failure;
+  const judgingFailure = judge.failure ?? service.failure;
   const connection = renderConnection(
     <section className="word-rush-connection" aria-label="Answer judging">
-      {service.connected && !failure && <p role="status">Judge connected.</p>}
       {!connect && !service.connected && <p>Configure a judging connection to play.</p>}
-      {failure && <p role="alert">{failure.message}</p>}
-      {judge.failure && !judge.failure.policy.terminal && !judge.failure.policy.restart && (
-        <Button onClick={() => round?.game.retry()}>Retry judging</Button>
-      )}
-      {(judge.failure?.policy.restart || service.failure?.policy.restart) && (
-        <p>Start a new round to reconnect the judge.</p>
-      )}
+      {setup.error && <p role="alert">{setup.error.message}</p>}
     </section>
   );
-  return (
+  const view = (
     <>
       {capture.state.error && <p role="alert">{capture.state.error.message}</p>}
       {capture.state.error?.code === 'microphone-permission-denied' && (
@@ -194,9 +197,33 @@ const WordRushApplication = ({
         locked={active || draining || !!setup.step}
         onConfigure={session.configure}
         connection={connection}
+        settingsControls={renderSettings}
+        microphone={renderMicrophone}
         action={
           renderAction ? (
             renderAction(action)
+          ) : action.label === 'End round' || action.label === 'Finishing…' ? (
+            <button
+              type="button"
+              className="word-rush-mic-stop"
+              aria-label={action.label === 'End round' ? 'Stop round' : 'Finishing round'}
+              title={action.label === 'End round' ? 'Stop round' : 'Finishing round'}
+              disabled={action.disabled}
+              onClick={action.onClick}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+              >
+                <rect x="9" y="2" width="6" height="12" rx="3" />
+                <path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8" />
+              </svg>
+            </button>
           ) : (
             <div className="word-rush-round-controls">
               <Button
@@ -211,6 +238,21 @@ const WordRushApplication = ({
           )
         }
       />
+      {judgingFailure && (
+        <JudgingErrorPanel
+          failure={judgingFailure}
+          response={judge.failure ? round?.game.failedResponse() : undefined}
+          onRetry={
+            round &&
+            judge.failure &&
+            !judge.failure.policy.terminal &&
+            !judge.failure.policy.restart
+              ? round.game.retry
+              : undefined
+          }
+        />
+      )}
     </>
   );
+  return renderPage ? renderPage(view) : view;
 };

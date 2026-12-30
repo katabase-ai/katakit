@@ -54,7 +54,7 @@ export const transcriptionDemoDetails = {
   copyDirectory: 'local-transcription',
   title: 'Transcription',
   section: 'Basics',
-  description: 'Your browser turns microphone audio into text on this device.',
+  description: 'Transcribe your microphone, a shared tab, or a local clip on this device.',
   requiredCapabilities: { microphone: true, localTranscription: { audio: 'device' } },
   tags: ['transcription'],
   load: async () => ({
@@ -146,13 +146,32 @@ export const listExtractionDemoDetails = {
   }),
 } as const satisfies GalleryDemoMetadata;
 
+export const topicDetectionDemoDetails = {
+  id: 'topic-detection',
+  sourcePath: 'examples/demos/topic-detection',
+  title: 'Topic detection',
+  section: 'Meetings',
+  description:
+    'Combine microphones, clips, and shared tabs in one transcript. Confirm or edit the topic as the conversation develops.',
+  requiredCapabilities: {
+    microphone: true,
+    localTranscription: { audio: 'device' },
+    remoteModel: { transcribedText: 'cloud' },
+  },
+  tags: ['productivity'],
+  load: async () => ({
+    default: (await import('./TopicDetectionGalleryDemo')).TopicDetectionGalleryDemo,
+  }),
+} as const satisfies GalleryDemoMetadata;
+
 /** Ordered directory for gallery hosts; the named loaders do not depend on these positions. */
 export const galleryDemoDetails = /* @__PURE__ */ [
   transcriptionDemoDetails,
   sideBySideDemoDetails,
-  bingoDemoDetails,
   colorClashDemoDetails,
+  bingoDemoDetails,
   wordRushDemoDetails,
   notesDemoDetails,
   listExtractionDemoDetails,
+  topicDetectionDemoDetails,
 ] satisfies readonly GalleryDemoMetadata[];

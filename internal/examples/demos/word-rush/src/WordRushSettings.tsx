@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { challengeCategories } from './challenges';
 import { Button, SelectField } from './ui/controls';
 
@@ -7,16 +7,35 @@ type WordRushSettingsProps = {
   seconds: number | null;
   disabled: boolean;
   onApply: (category: string, seconds: number | null) => void;
+  children?: ReactNode;
 };
 
-const durationLabel = (seconds: number | null) =>
-  seconds === null ? 'Unlimited' : seconds % 60 === 0 ? `${seconds / 60}min` : `${seconds}s`;
+export const selectedCategoryLabel = (category: string) =>
+  challengeCategories.find(item => item.id === category)?.title ?? category;
+
+const GearIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    width="20"
+    height="20"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M10 2h4l.5 2.2a8 8 0 0 1 1.7 1l2.2-.7 2 3.5-1.7 1.5a8 8 0 0 1 0 2l1.7 1.5-2 3.5-2.2-.7a8 8 0 0 1-1.7 1L14 20h-4l-.5-2.2a8 8 0 0 1-1.7-1l-2.2.7-2-3.5 1.7-1.5a8 8 0 0 1 0-2L3.6 9l2-3.5 2.2.7a8 8 0 0 1 1.7-1L10 2Z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
 
 export const WordRushSettings = ({
   category,
   seconds,
   disabled,
   onApply,
+  children,
 }: WordRushSettingsProps) => {
   const dialog = useRef<HTMLDialogElement>(null);
   const [draftCategory, setDraftCategory] = useState(category);
@@ -28,45 +47,27 @@ export const WordRushSettings = ({
 
   return (
     <>
-      <div className="word-rush-settings-bar">
-        <Button
-          variant="border"
-          disabled={disabled}
-          aria-haspopup="dialog"
-          aria-controls="word-rush-settings-dialog"
-          onClick={() => {
-            setDraftCategory(category);
-            setDraftSeconds(seconds);
-            dialog.current?.showModal();
-          }}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width="18"
-            height="18"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            aria-hidden="true"
-          >
-            <path d="M4 7h16M4 17h16" />
-            <circle cx="9" cy="7" r="3" fill="var(--color-paper-2, Canvas)" />
-            <circle cx="15" cy="17" r="3" fill="var(--color-paper-2, Canvas)" />
-          </svg>
-          Game settings
-        </Button>
-        <span>
-          {challengeCategories.find(item => item.id === category)?.title ?? 'All categories'}
-          {' · '}
-          {durationLabel(seconds)}
-        </span>
-      </div>
+      <Button
+        variant="border"
+        className="word-rush-settings-trigger"
+        disabled={disabled}
+        aria-haspopup="dialog"
+        aria-controls="word-rush-settings-dialog"
+        aria-label="Word rush settings"
+        title="Word rush settings"
+        onClick={() => {
+          setDraftCategory(category);
+          setDraftSeconds(seconds);
+          dialog.current?.showModal();
+        }}
+      >
+        <GearIcon />
+      </Button>
       <dialog
         ref={dialog}
         id="word-rush-settings-dialog"
         className="word-rush-settings-dialog"
         aria-labelledby="word-rush-settings-title"
-        aria-describedby="word-rush-settings-description"
       >
         <form
           onSubmit={event => {
@@ -77,8 +78,9 @@ export const WordRushSettings = ({
             dialog.current?.close();
           }}
         >
-          <h2 id="word-rush-settings-title">Game settings</h2>
-          <p id="word-rush-settings-description">Changing settings prepares a fresh round.</p>
+          <h2 id="word-rush-settings-title">
+            <GearIcon /> Word rush settings
+          </h2>
           <div className="word-rush-settings-fields">
             <SelectField
               id="word-rush-category"
@@ -93,6 +95,7 @@ export const WordRushSettings = ({
                 </option>
               ))}
             </SelectField>
+            {children}
             <SelectField
               id="word-rush-duration"
               label="Round length"
@@ -103,10 +106,9 @@ export const WordRushSettings = ({
                 )
               }
             >
-              <option value={30}>30s</option>
-              <option value={60}>1min</option>
-              <option value={120}>2min</option>
-              <option value="unlimited">Unlimited</option>
+              <option value={30}>30 sec</option>
+              <option value={60}>1 min</option>
+              <option value={120}>2 min</option>
             </SelectField>
           </div>
           <div className="word-rush-settings-actions">

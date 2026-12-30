@@ -6,12 +6,7 @@ import type { FinalizedWord } from '../src/word-rush/transcript';
 import type { WordRushConnection } from '../src/wordRushModel';
 
 const connection: WordRushConnection = {
-  model: 'test',
   maxBodyBytes: 16384,
-  maxOutputTokens: 2048,
-  requestCompletion: async () => ({
-    choices: [{ finish_reason: 'stop', message: { content: '{"answers":[]}' } }],
-  }),
   decisions: { model: 'judge', maxQuestions: 16, requestDecision: async () => ({ answers: {} }) },
 };
 const rounds: WordRushRound[] = [];

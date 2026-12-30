@@ -17,8 +17,8 @@ const result = await build({
         import { faceDetector, gestureRecognizer, poseLandmarker } from '@katakit/transcription/adapters/mediapipe';
         import { moonshine } from '@katakit/transcription/adapters/moonshine';
         import { vosk } from '@katakit/transcription/adapters/vosk';
-        import { createMicrophoneStream, createCameraStream } from '@katakit/transcription/browser';
-        export { faceDetector, gestureRecognizer, poseLandmarker, moonshine, vosk, createMicrophoneStream, createCameraStream };
+        import { createMicrophoneSession, createMicrophoneStream, createCameraStream } from '@katakit/transcription/browser';
+        export { faceDetector, gestureRecognizer, poseLandmarker, moonshine, vosk, createMicrophoneSession, createMicrophoneStream, createCameraStream };
       `;
       },
     },
@@ -33,6 +33,7 @@ const result = await build({
 const chunks = result.flatMap(bundle => bundle.output).filter(item => item.type === 'chunk');
 const entry = chunks.find(chunk => chunk.isEntry);
 assert.ok(entry.exports.includes('createMicrophoneStream'));
+assert.ok(entry.exports.includes('createMicrophoneSession'));
 assert.ok(entry.exports.includes('createCameraStream'));
 assert.ok(entry.exports.includes('gestureRecognizer'));
 assert.ok(entry.exports.includes('faceDetector'));
