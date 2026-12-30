@@ -1,9 +1,7 @@
 import { defineConfig } from 'vitest/config';
-import { developmentDemoAlias, developmentKatakitPlugin } from './demoSourceAlias';
 export default defineConfig({
-  plugins: [developmentKatakitPlugin],
   esbuild: { jsx: 'automatic' },
-  resolve: { conditions: ['source'], alias: developmentDemoAlias },
+  resolve: { conditions: ['source'] },
   ssr: { resolve: { conditions: ['source'] } },
   test: {
     name: 'gallery',

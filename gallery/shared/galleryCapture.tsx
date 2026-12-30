@@ -12,7 +12,7 @@ import type { GalleryMedia } from './galleryMedia';
 import {
   transcriptionModels,
   type TranscriptionModel,
-} from '../../examples/demos/transcription/src/ui/TranscriptionModel';
+} from '../sources/transcription/src/ui/TranscriptionModel';
 
 export { transcriptionModels };
 type Microphone = ReturnType<typeof createGalleryMicrophone>['current'];

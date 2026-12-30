@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
-import { WordRushDemo } from '../../examples/demos/word-rush/src/WordRushDemo';
-import { createWordRushSession } from '../../examples/demos/word-rush/src/word-rush/session';
-import { WordRushRequestError } from '../../examples/demos/word-rush/src/wordRushModel';
+import { WordRushDemo } from '../sources/word-rush/src/WordRushDemo';
+import { createWordRushSession } from '../sources/word-rush/src/word-rush/session';
+import { WordRushRequestError } from '../sources/word-rush/src/wordRushModel';
 import { GalleryDemo } from './GalleryDemo';
 import { GalleryModelError, useGalleryModel } from './galleryModel';
 import { useGallerySpeech } from './GallerySpeechProvider';

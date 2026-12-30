@@ -1,6 +1,6 @@
-import { createNotesDemo } from '../../examples/demos/notes/src/createNotesDemo';
-import { NotesDemo } from '../../examples/demos/notes/src/NotesDemo';
-import { NotesRequestError } from '../../examples/demos/notes/src/notesModel';
+import { createNotesDemo } from '../sources/notes/src/createNotesDemo';
+import { NotesDemo } from '../sources/notes/src/NotesDemo';
+import { NotesRequestError } from '../sources/notes/src/notesModel';
 import { GalleryCaptureControls } from './GalleryCaptureControls';
 import { GalleryDemo } from './GalleryDemo';
 import { useDemoModel } from './galleryModel';

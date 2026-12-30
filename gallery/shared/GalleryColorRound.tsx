@@ -1,6 +1,6 @@
 import { useContext, useState, type ReactNode } from 'react';
-import { ColorClash } from '../../examples/demos/color-clash/src/color-clash/ColorClash';
-import { TranscriberContext } from '../../examples/demos/bingo/src/bingo/TranscriberContext';
+import { ColorClash } from '../sources/color-clash/src/color-clash/ColorClash';
+import { TranscriberContext } from '../sources/bingo/src/bingo/TranscriberContext';
 import { useGallerySpeech } from './GallerySpeechProvider';
 
 export const GalleryColorRound = ({

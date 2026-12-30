@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
-import { createCleanupDemo } from '../../examples/demos/transcript-cleanup/src/createCleanupDemo';
-import { CleanupDemo } from '../../examples/demos/transcript-cleanup/src/CleanupDemo';
-import { cleanupPresets } from '../../examples/demos/transcript-cleanup/src/presets';
+import { createCleanupDemo } from '../sources/transcript-cleanup/src/createCleanupDemo';
+import { CleanupDemo } from '../sources/transcript-cleanup/src/CleanupDemo';
+import { cleanupPresets } from '../sources/transcript-cleanup/src/presets';
 import {
   CleanupError,
   type CleanupConnect,
-} from '../../examples/demos/transcript-cleanup/src/cleanupModel';
+} from '../sources/transcript-cleanup/src/cleanupModel';
 import { GalleryDemoHeader } from './GalleryDemoHeader';
 import { GallerySpeechProvider } from './GallerySpeechProvider';
 import { CleanupGalleryDemo } from './CleanupGalleryDemo';

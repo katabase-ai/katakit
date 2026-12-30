@@ -5,7 +5,7 @@ import type { CaptureOptions } from './galleryCapture';
 import { Gallery } from './Gallery';
 import { GallerySpeechProvider } from './GallerySpeechProvider';
 import { WordRushGalleryDemo } from './WordRushGalleryDemo';
-import { developmentDemoAlias } from '../demoSourceAlias';
+import { editableGallery } from '../galleryMode';
 import { wordRushDemoDetails } from './galleryDemoDetails';
 import { GalleryConsentProvider } from './GalleryConsentProvider';
 
@@ -115,7 +115,7 @@ test('the real gallery adapter has one round action, waits for both services, an
     name: 'Start round',
   });
   // Public gallery copies still use the previous promoted Word Rush view.
-  expect(!!inGameStart).toBe(developmentDemoAlias.length > 0);
+  expect(!!inGameStart).toBe(editableGallery);
   expect(start.closest(inGameStart ? '.word-rush-board' : '.word-rush')).not.toBeNull();
   expect(Boolean(screen.queryByRole('button', { name: 'Microphone off' }))).toBe(
     Boolean(inGameStart)
@@ -179,7 +179,7 @@ test('the real gallery adapter has one round action, waits for both services, an
   expect(screen.getByRole('heading', { name: 'Name ocean animals.' })).toBeDefined();
   fireEvent.click(end);
   await screen.findByText(/^seal$/i, { selector: '.word-rush-note p' });
-  expect(request).toHaveBeenCalledTimes(developmentDemoAlias.length ? 0 : 1);
+  expect(request).toHaveBeenCalledTimes(editableGallery ? 0 : 1);
   expect(mic.stop).toHaveBeenCalledOnce();
   expect(screen.getByRole('button', { name: 'Next round' })).toBeDefined();
   expect(Boolean(screen.queryByRole('button', { name: 'Microphone off' }))).toBe(
@@ -211,12 +211,10 @@ test('the gallery requires a model connection and has no alternative input or ju
   expect(screen.queryByRole('textbox')).toBeNull();
   expect(screen.queryByRole('checkbox')).toBeNull();
   expect(screen.queryByText(/Sample practice|typed answers|sample answers count/)).toBeNull();
-  expect(screen.queryByRole('timer')?.textContent ?? null).toBe(
-    developmentDemoAlias.length ? null : '1:00'
-  );
+  expect(screen.queryByRole('timer')?.textContent ?? null).toBe(editableGallery ? null : '1:00');
   expect(
     screen.getByRole('heading', {
-      name: developmentDemoAlias.length ? 'How many can you name?' : 'Ready when you are.',
+      name: editableGallery ? 'How many can you name?' : 'Ready when you are.',
     })
   ).toBeDefined();
   view.unmount();
@@ -249,9 +247,7 @@ test('a chat-only host cannot reveal a challenge or spend round time without a J
     expect.stringContaining('does not provide a Jev judge')
   );
   expect(screen.queryByText('Name ocean animals.')).toBeNull();
-  expect(screen.queryByRole('timer')?.textContent ?? null).toBe(
-    developmentDemoAlias.length ? null : '1:00'
-  );
+  expect(screen.queryByRole('timer')?.textContent ?? null).toBe(editableGallery ? null : '1:00');
   expect(mic.stop).toHaveBeenCalledOnce();
   view.unmount();
   await act(async () => {});

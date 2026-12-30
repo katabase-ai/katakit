@@ -5,8 +5,14 @@ import { changedFiles, snapshot, verify } from './promote-gallery.mjs';
 
 test('preview reports removed and added paths without touching unchanged files', () => {
   const data = Buffer.from('unchanged');
-  const before = new Map([['removed', data], ['same', data]]);
-  const after = new Map([['added', data], ['same', data]]);
+  const before = new Map([
+    ['removed', data],
+    ['same', data],
+  ]);
+  const after = new Map([
+    ['added', data],
+    ['same', data],
+  ]);
   assert.deepEqual(changedFiles(before, after), ['removed', 'added']);
 });
 

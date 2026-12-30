@@ -2,18 +2,18 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { StrictMode } from 'react';
-import { WordRushDemo } from '../../examples/demos/word-rush/src/WordRushDemo';
-import { createWordRushSession } from '../../examples/demos/word-rush/src/word-rush/session';
+import { WordRushDemo } from '../sources/word-rush/src/WordRushDemo';
+import { createWordRushSession } from '../sources/word-rush/src/word-rush/session';
 import {
   WordRushRequestError,
   type WordRushConnection,
-} from '../../examples/demos/word-rush/src/wordRushModel';
-import type { WordRushCapture } from '../../examples/demos/word-rush/src/WordRushReadiness';
-import { developmentDemoAlias } from '../demoSourceAlias';
+} from '../sources/word-rush/src/wordRushModel';
+import type { WordRushCapture } from '../sources/word-rush/src/WordRushReadiness';
+import { editableGallery } from '../galleryMode';
 
 // The promoted copy still extracts through chat. Both fixtures select the first word.
 const completion = (text = 'seal') =>
-  developmentDemoAlias.length
+  editableGallery
     ? {
         answers: { word_0: { type: 'choice', choice: 'begin' } },
       }
@@ -28,7 +28,7 @@ const completion = (text = 'seal') =>
 type Request = WordRushConnection['decisions']['requestDecision'];
 const judge = (
   extract: Request = async ({ body }) => {
-    if (!developmentDemoAlias.length) return completion();
+    if (!editableGallery) return completion();
     return {
       answers: Object.fromEntries(
         Object.keys(JSON.parse(body).questions).map(key => [
@@ -96,12 +96,12 @@ const start = async () => {
 };
 const end = async () => {
   fireEvent.click(
-    screen.getByRole('button', { name: developmentDemoAlias.length ? 'Stop round' : 'End round' })
+    screen.getByRole('button', { name: editableGallery ? 'Stop round' : 'End round' })
   );
   await act(async () => {});
 };
 const settings = () => {
-  const name = developmentDemoAlias.length ? 'Word rush settings' : 'Game settings';
+  const name = editableGallery ? 'Word rush settings' : 'Game settings';
   fireEvent.click(screen.getByRole('button', { name }));
   return within(screen.getByRole('dialog', { name }));
 };
@@ -129,9 +129,7 @@ test('the transcript retains rejected text, shows provisional input, and a new r
     '  seal and a bicycle.  '
   );
   expect(note('seal')).toBeDefined();
-  expect(Boolean(screen.queryByRole('button', { name: 'Remove seal' }))).toBe(
-    !developmentDemoAlias.length
-  );
+  expect(Boolean(screen.queryByRole('button', { name: 'Remove seal' }))).toBe(!editableGallery);
   await act(async () => hear(session, 'seal again'));
   expect(
     transcript()
@@ -156,7 +154,7 @@ test('the transcript retains rejected text, shows provisional input, and a new r
   expect(transcript().queryAllByRole('article')).toHaveLength(0);
 });
 
-test.skipIf(!developmentDemoAlias.length)(
+test.skipIf(!editableGallery)(
   'the compact live transcript follows provisional and finalized speech without duplicating announcements',
   async () => {
     const { session } = fixture();
@@ -226,7 +224,7 @@ test.skipIf(!developmentDemoAlias.length)(
   }
 );
 
-test.skipIf(!developmentDemoAlias.length)(
+test.skipIf(!editableGallery)(
   'the idle header shows a selected category but not its duration',
   () => {
     fixture();
@@ -265,23 +263,21 @@ test.each([
       .getByRole('timer')
       .closest('.word-rush-game-header')
       ?.querySelector<HTMLElement>('.word-rush-time-bar > div');
-    expect(timeBar?.style.width).toBe(developmentDemoAlias.length ? '100%' : undefined);
+    expect(timeBar?.style.width).toBe(editableGallery ? '100%' : undefined);
     expect(
       screen
         .getByRole('button', {
-          name: developmentDemoAlias.length ? 'Word rush settings' : 'Game settings',
+          name: editableGallery ? 'Word rush settings' : 'Game settings',
         })
         .hasAttribute('disabled')
     ).toBe(true);
     await act(async () => vi.advanceTimersByTimeAsync((seconds - 1) * 1000));
-    expect(screen.getByRole('timer').textContent).toBe(developmentDemoAlias.length ? '1s' : '0:01');
-    expect(developmentDemoAlias.length ? parseFloat(timeBar?.style.width ?? '') : 0).toBeLessThan(
-      4
-    );
+    expect(screen.getByRole('timer').textContent).toBe(editableGallery ? '1s' : '0:01');
+    expect(editableGallery ? parseFloat(timeBar?.style.width ?? '') : 0).toBeLessThan(4);
     await act(async () => vi.advanceTimersByTimeAsync(1000));
     expect(capture.stop).toHaveBeenCalledOnce();
-    expect(screen.getByRole('timer').textContent).toBe(developmentDemoAlias.length ? '0s' : '0:00');
-    expect(timeBar?.style.width).toBe(developmentDemoAlias.length ? '0%' : undefined);
+    expect(screen.getByRole('timer').textContent).toBe(editableGallery ? '0s' : '0:00');
+    expect(timeBar?.style.width).toBe(editableGallery ? '0%' : undefined);
     expect(note('seal')).toBeDefined();
     expect(session.round$.get()?.content$.get()?.phase).toBe('finished');
     await act(async () => vi.advanceTimersByTimeAsync(1400));
@@ -307,13 +303,13 @@ test('settings drafts can be cancelled, applying prepares an empty board, and th
   expect(session.round$.get()).toBeNull();
   expect(
     screen.getByRole('heading', {
-      name: developmentDemoAlias.length ? 'How many can you name?' : 'Ready when you are.',
+      name: editableGallery ? 'How many can you name?' : 'Ready when you are.',
     })
   ).toBeDefined();
   vi.useFakeTimers();
   await start();
   await act(async () => vi.advanceTimersByTimeAsync(30000));
-  expect(screen.getByRole('timer').textContent).toBe(developmentDemoAlias.length ? '90s' : '1:30');
+  expect(screen.getByRole('timer').textContent).toBe(editableGallery ? '90s' : '1:30');
   expect(session.round$.get()?.content$.get()?.phase).toBe('running');
   await end();
   expect(vi.getTimerCount()).toBe(0);
@@ -327,14 +323,10 @@ test('Start waits for microphone and judge without consuming round time or accep
   const { session } = fixture({ capture: { start: () => mic.promise }, connect });
   await start();
   expect(connect).not.toHaveBeenCalled();
-  expect(screen.queryByRole('timer')?.textContent ?? null).toBe(
-    developmentDemoAlias.length ? null : '1:00'
-  );
+  expect(screen.queryByRole('timer')?.textContent ?? null).toBe(editableGallery ? null : '1:00');
   await act(async () => vi.advanceTimersByTimeAsync(120000));
   expect(session.round$.get()).toBeNull();
-  expect(screen.queryByRole('timer')?.textContent ?? null).toBe(
-    developmentDemoAlias.length ? null : '1:00'
-  );
+  expect(screen.queryByRole('timer')?.textContent ?? null).toBe(editableGallery ? null : '1:00');
   await act(async () => mic.resolve(true));
   expect(screen.getByText('Connecting judge…')).toBeDefined();
   act(() => hear(session));
@@ -449,7 +441,7 @@ test('a next round waits for both capture stop completion and in-flight judgment
   await end();
   expect(
     screen
-      .getByRole('button', { name: developmentDemoAlias.length ? 'Finishing round' : 'Finishing…' })
+      .getByRole('button', { name: editableGallery ? 'Finishing round' : 'Finishing…' })
       .hasAttribute('disabled')
   ).toBe(true);
   await act(async () => stopped.resolve());
@@ -585,8 +577,7 @@ test('retry retains failed input and terminal allowance survives settings and ro
   });
   await start();
   await act(async () => hear(session));
-  if (developmentDemoAlias.length)
-    fireEvent.click(screen.getByRole('button', { name: 'Judging error' }));
+  if (editableGallery) fireEvent.click(screen.getByRole('button', { name: 'Judging error' }));
   fireEvent.click(screen.getByRole('button', { name: 'Retry judging' }));
   await act(async () => {});
   expect(note('seal')).toBeDefined();
@@ -600,7 +591,7 @@ test('retry retains failed input and terminal allowance survives settings and ro
   expect(screen.getByRole('button', { name: 'Start round' }).hasAttribute('disabled')).toBe(true);
 });
 
-test.skipIf(!developmentDemoAlias.length)(
+test.skipIf(!editableGallery)(
   'a terminal judging error stays outside the board after settings replace its round',
   async () => {
     const { session } = fixture({
@@ -623,7 +614,7 @@ test.skipIf(!developmentDemoAlias.length)(
   }
 );
 
-test.skipIf(!developmentDemoAlias.length)(
+test.skipIf(!editableGallery)(
   'a rejected model reply is inspectable only for the failed round, then retry clears it',
   async () => {
     const rejected = {
@@ -684,7 +675,7 @@ test.skipIf(!developmentDemoAlias.length)(
   }
 );
 
-test.skipIf(!developmentDemoAlias.length)(
+test.skipIf(!editableGallery)(
   'transport failures show no model response in the floating panel',
   async () => {
     const { session } = fixture({
@@ -723,7 +714,7 @@ test('restart-required judging failures reconnect on the next Start, and manual 
   await act(async () => vi.advanceTimersByTimeAsync(10000));
   await end();
   await act(async () => vi.advanceTimersByTimeAsync(10000));
-  expect(screen.getByRole('timer').textContent).toBe(developmentDemoAlias.length ? '50s' : '0:50');
+  expect(screen.getByRole('timer').textContent).toBe(editableGallery ? '50s' : '0:50');
   fireEvent.click(screen.getByRole('button', { name: 'Next round' }));
   await act(async () => {});
   expect(connect).toHaveBeenCalledTimes(2);

@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { createGalleryCapture } from './galleryCapture';
-import { developmentDemoAlias } from '../demoSourceAlias';
+import { editableGallery } from '../galleryMode';
 import { GallerySpeechProvider } from './GallerySpeechProvider';
 import { BingoGalleryDemo } from './BingoGalleryDemo';
 
@@ -31,12 +31,12 @@ test('Bingo offers capture in both the editable gallery and its pinned copy', as
   );
   expect(
     await screen.findByRole('button', {
-      name: developmentDemoAlias.length ? 'Play' : 'Start listening',
+      name: editableGallery ? 'Play' : 'Start listening',
     })
   ).toBeDefined();
 });
 
-test.skipIf(!developmentDemoAlias.length)(
+test.skipIf(!editableGallery)(
   'changing Bingo word lists stops and drains capture before dealing a new card',
   async () => {
     let sourceId: string | undefined;
@@ -135,7 +135,7 @@ test.skipIf(!developmentDemoAlias.length)(
   }
 );
 
-test.skipIf(!developmentDemoAlias.length)(
+test.skipIf(!editableGallery)(
   'live speech appears in the bottom bar and the transcript sidebar',
   async () => {
     let sourceId: string | undefined;
@@ -183,7 +183,7 @@ test.skipIf(!developmentDemoAlias.length)(
   }
 );
 
-test.skipIf(!developmentDemoAlias.length)(
+test.skipIf(!editableGallery)(
   'a pending stop keeps the old Bingo card until capture drains',
   async () => {
     let resolveStop!: () => void;
@@ -232,7 +232,7 @@ test.skipIf(!developmentDemoAlias.length)(
   }
 );
 
-test.skipIf(!developmentDemoAlias.length)(
+test.skipIf(!editableGallery)(
   'changing word lists cancels a pending microphone start',
   async () => {
     let resolveStart!: () => void;
@@ -272,7 +272,7 @@ test.skipIf(!developmentDemoAlias.length)(
   }
 );
 
-test.skipIf(!developmentDemoAlias.length)(
+test.skipIf(!editableGallery)(
   'the separate Pause and Resume control preserves the current card and its marks',
   async () => {
     vi.mocked(createGalleryCapture).mockImplementation(options => ({
@@ -307,7 +307,7 @@ test.skipIf(!developmentDemoAlias.length)(
   }
 );
 
-test.skipIf(!developmentDemoAlias.length)(
+test.skipIf(!editableGallery)(
   'the settings menu dismisses on Escape or an outside click',
   async () => {
     render(

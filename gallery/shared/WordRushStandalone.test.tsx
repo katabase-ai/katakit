@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { expect, test, vi } from 'vitest';
 import { moonshine } from '@katakit/transcription/adapters/moonshine';
 import { useMicrophone } from '@katakit/transcription/react';
-import { developmentDemoAlias } from '../demoSourceAlias';
+import { editableGallery } from '../galleryMode';
 
 vi.mock('@katakit/transcription/adapters/moonshine', { spy: true });
 vi.mock('@katakit/transcription/react', async original => ({
@@ -49,7 +49,7 @@ test('cancelling standalone microphone permission leaves the timer untouched and
   document.body.append(container);
   const root = createRoot(container);
   vi.doMock('react-dom/client', () => ({ createRoot: () => root }));
-  if (!developmentDemoAlias.length) {
+  if (!editableGallery) {
     vi.stubEnv('VITE_WORD_RUSH_ENDPOINT', '/chat');
     vi.stubEnv('VITE_WORD_RUSH_MODEL', 'test');
   }
@@ -62,7 +62,7 @@ test('cancelling standalone microphone permission leaves the timer untouched and
     container.remove();
   });
   await act(async () => {
-    await import('../../examples/demos/word-rush/src/App');
+    await import('../sources/word-rush/src/App');
   });
   const start = () => screen.getByRole('button', { name: 'Start round' });
   const header = () => within(screen.getByRole('banner'));
@@ -70,7 +70,7 @@ test('cancelling standalone microphone permission leaves the timer untouched and
     name: 'Start round',
   });
   // Public gallery copies use the previous promoted Word Rush snapshot.
-  expect(!!inGameStart).toBe(developmentDemoAlias.length > 0);
+  expect(!!inGameStart).toBe(editableGallery);
   expect(
     start().closest(inGameStart ? '.word-rush-board' : '.standalone-demo-header')
   ).not.toBeNull();

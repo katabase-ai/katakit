@@ -1,4 +1,4 @@
-import { createTopicDemo } from '../../examples/demos/topic-detection/src/topic/createTopicDemo';
+import { createTopicDemo } from '../sources/topic-detection/src/topic/createTopicDemo';
 import type { createGallerySpeech, GalleryInputSink } from './createGallerySpeech';
 import { prepareGalleryMedia, type GalleryMedia } from './galleryMedia';
 import type { MultipleProps } from './GalleryCaptureControls';

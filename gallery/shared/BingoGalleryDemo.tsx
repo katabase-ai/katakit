@@ -1,4 +1,4 @@
-import { Bingo as PublicBingo } from '../../examples/demos/bingo/src/bingo/bingo';
+import { Bingo as PublicBingo } from '../sources/bingo/src/bingo/bingo';
 import type { ComponentType, ReactNode } from 'react';
 import { createGalleryDemo, type GalleryDemoViewProps } from './createGalleryDemo';
 import { GalleryCaptureControls } from './GalleryCaptureControls';

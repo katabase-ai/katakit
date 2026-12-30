@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
-import { createCleanupDemo } from '../../examples/demos/transcript-cleanup/src/createCleanupDemo';
-import { CleanupDemo } from '../../examples/demos/transcript-cleanup/src/CleanupDemo';
-import { CleanupError } from '../../examples/demos/transcript-cleanup/src/cleanupModel';
+import { createCleanupDemo } from '../sources/transcript-cleanup/src/createCleanupDemo';
+import { CleanupDemo } from '../sources/transcript-cleanup/src/CleanupDemo';
+import { CleanupError } from '../sources/transcript-cleanup/src/cleanupModel';
 import { GalleryCaptureControls } from './GalleryCaptureControls';
 import { GalleryDemo } from './GalleryDemo';
 import { useGalleryDemoHeader } from './GalleryDemoHeader';

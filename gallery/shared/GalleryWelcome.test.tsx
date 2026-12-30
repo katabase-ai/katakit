@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { createGalleryCapture, type CaptureError, type CaptureOptions } from './galleryCapture';
-import { createTranscriptionDemo } from '../../examples/demos/transcription/src/transcription/createTranscriptionDemo';
+import { createTranscriptionDemo } from '../sources/transcription/src/transcription/createTranscriptionDemo';
 import { GallerySpeechProvider, useGallerySpeech } from './GallerySpeechProvider';
 import { GalleryCaptureControls } from './GalleryCaptureControls';
 import { GalleryConsentProvider } from './GalleryConsentProvider';

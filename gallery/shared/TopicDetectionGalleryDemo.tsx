@@ -1,7 +1,7 @@
 import { useCallback, useRef, useSyncExternalStore } from 'react';
 import { createTopicVisit } from './createTopicVisit';
-import { TopicDemo } from '../../examples/demos/topic-detection/src/topic/TopicDemo';
-import { TopicRequestError } from '../../examples/demos/topic-detection/src/topic/model';
+import { TopicDemo } from '../sources/topic-detection/src/topic/TopicDemo';
+import { TopicRequestError } from '../sources/topic-detection/src/topic/model';
 import { GalleryCaptureControls } from './GalleryCaptureControls';
 import { GalleryDemo } from './GalleryDemo';
 import { useGalleryDemoHeader } from './GalleryDemoHeader';
