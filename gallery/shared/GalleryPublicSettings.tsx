@@ -71,6 +71,11 @@ export const GalleryPublicSettings = ({
               unavailableReason={usageUnavailableReason}
               presentation="settings"
             />
+            {percent !== undefined && allowance && (
+              <p>
+                {allowance.remaining.toFixed(2)} of {allowance.total} credits remaining
+              </p>
+            )}
             {phase === 'warning' && <p>You’re close to your free usage limit.</p>}
             {phase === 'exhausted' && <p>You’ve reached your free usage limit.</p>}
           </>

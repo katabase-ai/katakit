@@ -104,13 +104,14 @@ test('allowance summary follows host updates and explains missing data', () => {
   expect(screen.queryByText(/free usage limit/)).toBeNull();
   expect(screen.queryByRole('button', { name: /See Settings/ })).toBeNull();
   view.rerender(
-    <GalleryModelContext value={{ allowance: { remaining: 1, total: 5 } }}>
+    <GalleryModelContext value={{ allowance: { remaining: 0.98, total: 5 } }}>
       <GalleryPublicSettings />
     </GalleryModelContext>
   );
   expect(
     (screen.getByRole('progressbar', { name: 'Demo usage' }) as HTMLProgressElement).value
   ).toBe(80);
+  expect(screen.getByText('0.98 of 5 credits remaining')).toBeDefined();
   expect(screen.getByText('You’re close to your free usage limit.')).toBeDefined();
   view.rerender(
     <GalleryModelContext value={{ allowance: { remaining: 0, total: 5 } }}>
