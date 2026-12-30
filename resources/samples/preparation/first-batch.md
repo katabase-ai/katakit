@@ -35,17 +35,23 @@ python3 scripts/check-sample-batch.py "$inputs" "$work/original"
 ```
 
 For a complete comparison, run `diff -qr "$work/original" "$archived"` with
-`archived` pointing to the original local review tree. With the consolidated
-revision archive, compare each of the nine prepared manifests and references:
+`archived` pointing to the original local review tree if available. To compare
+the nine rebuilt cuts against the published file hashes in Git, run:
 
 ```sh
-for id in ami-team-roles ami-international-design ami-another-remote \
-          jfk-fifty-years jfk-moon jfk-weekly-cost \
-          hillary-families hillary-encounters hillary-beijing; do
-  rev="resources/samples/revisions/$id/1"
-  cmp "$work/original/$id/1/sample.json" "$rev/prepared.json" || exit 1
-  cmp "$work/original/$id/1/reference.json" "$rev/prepared-reference.json" || exit 1
-done
+python3 - "$work/original" <<'PY'
+import hashlib, json, pathlib, sys
+root = pathlib.Path("resources/samples")
+samples = {s["id"]: s for s in json.loads((root / "catalog.json").read_bytes())["samples"]}
+for cut in json.loads((root / "preparation/batch.json").read_bytes())["cuts"]:
+    if "publishedManifestSha256" in cut:
+        continue  # A2 was copied intact.
+    sample = samples[cut["id"]]
+    for name in ("audio.mp3", "video.mp4", "captions.vtt", "reference.txt"):
+        path = pathlib.Path(sys.argv[1]) / sample["id"] / sample["revision"] / name
+        if hashlib.sha256(path.read_bytes()).hexdigest() != sample["files"][name]["sha256"]:
+            sys.exit(f"Checksum mismatch: {path}")
+PY
 ```
 
 Publication retained the MP3, MP4, VTT and plain text hashes. It changed

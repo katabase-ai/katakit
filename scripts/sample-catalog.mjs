@@ -1,7 +1,4 @@
 import assert from 'node:assert/strict';
-import { hash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 
 const kinds = {
   'audio.mp3': ['audio', 'audio/mpeg'],
@@ -35,23 +32,20 @@ const size = file => {
   checksum(file.sha256);
 };
 
-const readPinned = (path, sha256, bytes) => {
-  const data = readFileSync(path);
-  assert.equal(hash('sha256', data), sha256, `Checksum mismatch: ${path}`);
-  if (bytes !== undefined) assert.equal(data.length, bytes, `Size mismatch: ${path}`);
-  return JSON.parse(data);
-};
-
-export const validateRevision = (manifest, reference) => {
-  const { sourceStartMs, sourceEndMs, artifacts } = manifest;
-  const duration = sourceEndMs - sourceStartMs;
+const durationOf = ({ sourceStartMs, sourceEndMs }) => {
   assert(
     Number.isSafeInteger(sourceStartMs) &&
       sourceStartMs >= 0 &&
       Number.isSafeInteger(sourceEndMs) &&
-      duration > 0,
+      sourceEndMs > sourceStartMs,
     'Invalid cut bounds'
   );
+  return sourceEndMs - sourceStartMs;
+};
+
+export const validateRevision = (manifest, reference) => {
+  const { artifacts } = manifest;
+  const duration = durationOf(manifest);
   text(
     manifest,
     'title',
@@ -176,108 +170,77 @@ export const excerptMetadata = (segments, titleCue, titleExcerpt) => {
   };
 };
 
-const assembledSample = (entry, source, root) => {
-  const { id, revision, sourceId, readiness, bundle } = entry;
-  const directory = resolve(root, 'resources/samples/revisions', id, revision);
-  const published = readiness === 'published';
-  const preparation = entry.preparation;
-  if (preparation) {
-    fields(preparation, 'manifestSha256', 'bundle');
-    size(preparation.bundle);
-    checksum(preparation.manifestSha256);
-  }
-  const prepared =
-    preparation && readPinned(resolve(directory, 'prepared.json'), preparation.manifestSha256);
-  const manifest = published
-    ? readPinned(resolve(directory, 'sample.json'), entry.manifestSha256)
-    : prepared;
-  assert(manifest, `Missing preparation: ${id}`);
-  if (prepared) {
-    assert.equal(prepared.readiness, 'prepared');
-    assert.equal(prepared.baseUrl, undefined);
-    // Publication may replace the preparation credit with the catalogue's full source citation.
-    assert.deepEqual(
-      manifest,
-      {
-        ...prepared,
-        ...(published && manifest.credit === source.credit ? { credit: source.credit } : {}),
-        ...(published ? { baseUrl: manifest.baseUrl, readiness: 'published' } : {}),
-        review: manifest.review,
-        artifacts: {
-          ...prepared.artifacts,
-          'reference.json': manifest.artifacts['reference.json'],
-        },
-      },
-      `Prepared revision differs: ${id}`
-    );
-  }
-  for (const key of ['id', 'revision', 'sourceId', 'readiness']) {
-    assert.equal(manifest[key], entry[key], `Manifest mismatch: ${key}`);
-  }
-  const { baseUrl, sourceStartMs, sourceEndMs, title, description, language, credit, review } =
-    manifest;
-  assert.equal(manifest.clock, source.clock, `Source clock mismatch: ${id}`);
-  assert.equal(manifest.sourcePage, source.sourceUrl, `Source page mismatch: ${id}`);
-  const ref = manifest.artifacts['reference.json'];
-  const reference = readPinned(
-    resolve(directory, published ? 'reference.json' : 'prepared-reference.json'),
-    ref.sha256,
-    ref.bytes
-  );
-  validateRevision(manifest, reference);
-  if (published && prepared) {
-    const original = prepared.artifacts['reference.json'];
-    const local = readPinned(
-      resolve(directory, 'prepared-reference.json'),
-      original.sha256,
-      original.bytes
-    );
-    assert.deepEqual(reference, { ...local, review: manifest.review }, `Reference changed: ${id}`);
-  }
-  const summary = {
+// URLs, content types and duration follow from the revision and its file pins.
+const publishedSample = (entry, source) => {
+  const {
     id,
     revision,
     sourceId,
     readiness,
-    ...excerptMetadata(reference.segments, entry.titleCue, entry.titleExcerpt),
-    originalTitle: title,
+    title,
+    titleCue,
+    activeSpeakers,
+    originalTitle,
     description,
-    language,
-    credit,
-    // Keep the original publication notes in the pinned files.
-    review: review.includes('independent transcript review pending')
-      ? 'Automated checks covered the media and cue timings. These checks did not include a full human review of the recording or independent verification of the transcript.'
-      : review.replace(/^Local preview approved for publication\. /, ''),
-    alignment: reference.alignment,
-    licenseEvidence: manifest.licenseEvidence,
-    referenceEvidence: manifest.referenceEvidence,
-    audioOnly: !Object.hasOwn(manifest.artifacts, 'video.mp4'),
     sourceStartMs,
     sourceEndMs,
-    durationMs: sourceEndMs - sourceStartMs,
-  };
-  if (!published) return summary;
-  assert.equal(baseUrl, `https://katakit-samples.katabase.com/${id}/${revision}/`);
-  const artifacts = Object.entries(manifest.artifacts).map(([name, file]) => ({
-    kind: kinds[name][0],
-    url: baseUrl + name,
-    bytes: file.bytes,
-    mimeType: file.mime,
-    sha256: file.sha256,
-  }));
-  if (bundle) {
-    size(bundle);
-    artifacts.push({
-      kind: 'bundle',
-      url: `${baseUrl}${id}-${revision}.zip`,
-      bytes: bundle.bytes,
-      mimeType: 'application/zip',
-      sha256: bundle.sha256,
-    });
+    files,
+    bundle,
+  } = entry;
+  const { recording } = source;
+  text(entry, 'title', 'titleCue', 'originalTitle', 'description');
+  assert.match(title, /^“[^\r\n]+”$/, 'Expected a quoted title');
+  if (entry.titleExcerpt !== undefined) text(entry, 'titleExcerpt');
+  if (entry.review !== undefined) text(entry, 'review');
+  if (entry.alignment !== undefined) text(entry, 'alignment');
+  assert(Number.isSafeInteger(activeSpeakers) && activeSpeakers > 0, 'Invalid speaker count');
+  checksum(entry.manifestSha256);
+  fields(files, ...Object.keys(kinds));
+  for (const name of ['audio.mp3', 'reference.txt', 'reference.json', 'captions.vtt']) {
+    assert(Object.hasOwn(files, name), `Missing ${name}`);
   }
+  const baseUrl = `https://katakit-samples.katabase.com/${id}/${revision}/`;
+  const artifacts = Object.entries(files).map(([name, file]) => {
+    fields(file, 'bytes', 'sha256');
+    size(file);
+    return {
+      kind: kinds[name][0],
+      url: baseUrl + name,
+      bytes: file.bytes,
+      mimeType: kinds[name][1],
+      sha256: file.sha256,
+    };
+  });
+  fields(bundle, 'bytes', 'sha256');
+  size(bundle);
+  artifacts.push({
+    kind: 'bundle',
+    url: `${baseUrl}${id}-${revision}.zip`,
+    bytes: bundle.bytes,
+    mimeType: 'application/zip',
+    sha256: bundle.sha256,
+  });
   return {
-    ...summary,
-    manifestUrl: `${baseUrl}sample.json`,
+    id,
+    revision,
+    sourceId,
+    readiness,
+    title,
+    titleCue,
+    activeSpeakers,
+    originalTitle,
+    description,
+    language: recording.language,
+    credit: recording.credit ?? source.credit,
+    review: entry.review ?? recording.review,
+    alignment: entry.alignment ?? recording.alignment,
+    licenseEvidence: recording.licenseEvidence,
+    referenceEvidence: recording.referenceEvidence,
+    audioOnly: !Object.hasOwn(files, 'video.mp4'),
+    sourceStartMs,
+    sourceEndMs,
+    durationMs: durationOf(entry),
+    manifestUrl: baseUrl + 'sample.json',
     artifacts,
   };
 };
@@ -329,7 +292,7 @@ const videoLink = entry => {
 };
 
 /** Validate the canonical index and project only public fields into portable consumers. */
-export const buildSampleCatalog = (index, root) => {
+export const buildSampleCatalog = index => {
   fields(
     index,
     'schemaVersion',
@@ -352,7 +315,33 @@ export const buildSampleCatalog = (index, root) => {
     }
   }
   for (const source of sources) {
-    fields(source, 'id', 'title', 'description', 'credit', 'sourceUrl', 'collectionId', 'clock');
+    fields(
+      source,
+      'id',
+      'title',
+      'description',
+      'credit',
+      'sourceUrl',
+      'collectionId',
+      'clock',
+      'recording'
+    );
+    const { recording } = source;
+    if (recording !== undefined) {
+      fields(
+        recording,
+        'language',
+        'credit',
+        'alignment',
+        'review',
+        'licenseEvidence',
+        'referenceEvidence'
+      );
+      text(recording, 'language', 'alignment', 'review');
+      if (recording.credit !== undefined) text(recording, 'credit');
+      https(recording.licenseEvidence);
+      if (recording.referenceEvidence !== undefined) https(recording.referenceEvidence);
+    }
     text(source, 'title', 'description', 'credit', 'clock');
     https(source.sourceUrl);
     if (source.collectionId !== undefined) {
@@ -390,27 +379,37 @@ export const buildSampleCatalog = (index, root) => {
     assert.match(revision, /^[1-9]\d*$/);
     const source = sources.find(source => source.id === sourceId);
     assert(source, `Unknown source: ${sourceId}`);
-    assert(!entry.artifacts, 'Artifacts belong in the revision manifest');
-    const keys = ['id', 'revision', 'sourceId', 'readiness'];
-    if (readiness === 'published' || readiness === 'prepared') {
+    const keys = ['id', 'revision', 'sourceId', 'readiness', 'title', 'description'];
+    if (readiness === 'published') {
       fields(
         entry,
         ...keys,
         'titleCue',
         'titleExcerpt',
-        'preparation',
-        ...(readiness === 'published' ? ['manifestSha256', 'bundle'] : [])
+        'activeSpeakers',
+        'originalTitle',
+        'sourceStartMs',
+        'sourceEndMs',
+        'alignment',
+        'review',
+        'manifestSha256',
+        'files',
+        'bundle'
       );
-      return assembledSample(entry, source, root);
+      assert(source.recording, `Missing recording metadata: ${sourceId}`);
+      return publishedSample(entry, source);
     }
-    assert(['candidate', 'retired'].includes(readiness), `Unknown readiness: ${readiness}`);
-    fields(entry, ...keys, 'title', 'description');
+    assert(
+      ['candidate', 'prepared', 'retired'].includes(readiness),
+      `Unknown readiness: ${readiness}`
+    );
+    fields(entry, ...keys);
     text(entry, 'title', 'description');
     return { id, revision, sourceId, title, description, readiness };
   });
   return {
     schemaVersion,
-    sources,
+    sources: sources.map(({ recording: _recording, ...source }) => source),
     samples: excerpts,
     showDescriptions,
     clips: clips.map(videoLink),

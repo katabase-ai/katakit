@@ -9,7 +9,7 @@ editorial notes. Its paired cue file uses source seconds with exclusive end time
   during preparation. The indexed distributor terms and
   [pinned mirror](https://huggingface.co/datasets/aaronyee/icsi-meeting-corpus/tree/ea358f7db63cd68c59b22d7990918f326480215f)
   support CC BY 4.0. Keep the original authors’ citation from the
-  [published credit](../revisions/icsi-action-items/1/sample.json) with any reuse.
+  [published credit](https://katakit-samples.katabase.com/icsi-action-items/1/sample.json) with any reuse.
   The inputs come from an immutable revision of a mirror of
   release 1.0. Its `Bmr001.mrt` v2 contains the original turns and warns about
   imperfect channel synchronization. [I1 and I2](icsi-cues.txt) use the mixed

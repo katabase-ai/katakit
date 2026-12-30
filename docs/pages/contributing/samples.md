@@ -27,8 +27,8 @@ Include the detail pages in their same-named directories. Keep each ID stable:
 it determines the page URL. Retire a withdrawn recording to preserve its URL.
 
 Select a single spoken reference cue for each excerpt’s `titleCue`. For a
-long cue, `titleExcerpt` may select a contiguous phrase from it. The
-generator quotes that cue and counts distinct speakers with spoken lines.
+long cue, `titleExcerpt` may select a contiguous phrase from it. Record
+the quote in `title` and count distinct voices in `activeSpeakers`.
 Applause, laughter and audience reactions do not count. Resolve missing
 speaker labels against source evidence before publishing. The original
 manifest title stays with the immutable revision and its old index anchor.
@@ -36,23 +36,21 @@ The generator validates local metadata and renders a portable snapshot and
 Markdown. It never fetches media. Keep the separately authored overview
 and usage guide consistent with the published files.
 
-For a prepared excerpt, save the local `sample.json` as `prepared.json`
-and `reference.json` as `prepared-reference.json` under
-`resources/samples/revisions/<id>/<revision>/`.
-Pin the local manifest checksum and ZIP size and checksum in `preparation`
-on the catalogue entry. Preserve these pins when publishing: adding delivery
-metadata changes the manifest and its enclosing ZIP. Updating the review
-note also changes the reference checksum. The generator checks that the
-reference text, cue timing and other artifact metadata are unchanged.
+Keep preparation outputs outside Git. Publication changes the manifest,
+reference review note and ZIP. Use the final publication handoff to record
+`manifestSha256` for `sample.json` and the byte count and SHA-256 for each
+artifact in `files`. Measure the enclosing ZIP separately for `bundle`.
+See `ami-design-kickoff` for an example. Shared recording details live in
+the source's `recording` field. The generator derives URLs from the ID,
+revision and filename; downloads add `?download=1`.
 
-For a published excerpt, store the exact public `sample.json` and `reference.json`
-bytes under `resources/samples/revisions/<id>/<revision>/`. The catalogue
-entry pins `id`, `sourceId`, `revision`, `readiness` and `manifestSha256`.
-For an optional `<id>-<revision>.zip`, add `bundle` with its `bytes` and
-`sha256` measured separately. Keep media and archives out of the repository.
-See `ami-design-kickoff` for a complete example. The generator checks
-the reference checksum, source offsets and cue bounds against the manifest.
-It derives inline URLs from `baseUrl`; downloads add `?download=1`.
+Run `pnpm samples:verify` after changing published recording metadata.
+This explicit network check reads only `sample.json` and `reference.json`
+from the sample host. It verifies their hashes before parsing, checks
+provenance, cut bounds and artifact pins, and derives the quote and speaker
+count from the cues. If a request fails, retry when the host is available.
+Verify actual media and ZIP bytes separately during publication.
+`pnpm samples:check` validates the local catalogue and generated files offline.
 
 ## Classify the resource
 

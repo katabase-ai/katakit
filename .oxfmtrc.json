@@ -17,7 +17,6 @@
     "coverage/",
     "**/__generated__/",
     "gallery/src/routeTree.gen.ts",
-    "resources/samples/revisions/**",
     "resources/samples/preparation/**/*.json"
   ]
 }
