@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, test, vi } from 'vitest';
 import { prepareGalleryMedia } from './galleryMedia';
+import { inputs } from './galleryAudioCompat';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -98,12 +99,23 @@ test('a late grant releases its tracks even after navigation', async () => {
   expect(close).toHaveBeenCalledOnce();
 });
 
+test.skipIf(!inputs)('a tab ending before attachment cannot reopen its picker', async () => {
+  const { grant, stream, track, getDisplayMedia } = setup();
+  const media = prepareGalleryMedia();
+  grant.resolve(stream);
+  await media.ready;
+  track.onended!();
+  await expect(media.open()).rejects.toMatchObject({ name: 'AbortError' });
+  expect(getDisplayMedia).toHaveBeenCalledOnce();
+  await media.stop();
+});
+
 test('tab samples reach both models and an ended track signals the lease', async () => {
   const { grant, track, stream, port, close } = setup();
   const media = prepareGalleryMedia();
   media.onEnded = vi.fn();
   grant.resolve(stream);
-  const audio = await media.open();
+  const audio = (await media.open())!;
   const a = audio.getStream().getReader(),
     b = audio.getStream().getReader();
   const data = new Float32Array([0.25, -0.25]);
@@ -113,7 +125,6 @@ test('tab samples reach both models and an ended track signals the lease', async
   expect(audio.getLevel()).toBe(0.25);
   track.onended!();
   await vi.waitFor(() => expect(media.onEnded).toHaveBeenCalledOnce());
-  await audio.stop();
   await media.stop();
   expect((await b.read()).done).toBe(true);
   expect(track.stop).toHaveBeenCalledOnce();
@@ -127,7 +138,7 @@ test('clip resumes locally, plays once for two consumers, and releases its URL',
   vi.spyOn(document, 'createElement').mockReturnValue(video);
   const clip = { file: new File(['audio'], 'private.wav'), position: 4 };
   const media = prepareGalleryMedia(clip);
-  const audio = await media.open();
+  const audio = (await media.open())!;
   expect(video.currentTime).toBe(4);
   expect(play).not.toHaveBeenCalled();
   audio.getStream();

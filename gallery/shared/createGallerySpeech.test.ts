@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import type { CaptureOptions } from './galleryCapture';
+import type { GalleryMedia } from './galleryMedia';
 import { createGallerySpeech } from './createGallerySpeech';
 
 const fixture = () => {
@@ -74,6 +75,32 @@ test('navigation cancels a pending tab grant before creating the next sink', asy
   expect(stop).toHaveBeenCalledOnce();
   expect(inputs).toHaveLength(0);
   await owner.dispose();
+});
+
+test('the engine receives the original media and exclusively owns its release', async () => {
+  const source = { ready: Promise.resolve(), open: vi.fn(), stop: vi.fn(async () => {}) };
+  let received: GalleryMedia | undefined;
+  const owner = createGallerySpeech({
+    createTranscriber: callbacks => ({
+      load: vi.fn(),
+      start: async input => {
+        received = input?.media;
+        callbacks.onState({ phase: 'running' });
+      },
+      stop: async () => received?.stop(),
+      dispose: vi.fn(),
+    }),
+  });
+  const lease = owner.attach(() => ({
+    ingestSegment: vi.fn(),
+    updateProvisional: vi.fn(),
+    close: vi.fn(),
+  }));
+  await lease.ready;
+  await owner.start(source);
+  expect(received).toBe(source);
+  await lease.release();
+  expect(source.stop).toHaveBeenCalledOnce();
 });
 
 test('constructs lazily and retains the same loaded model after releasing and attaching demos', async () => {

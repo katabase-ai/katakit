@@ -20,6 +20,7 @@ export type ComparisonInput = {
 
 export type GalleryTranscriber = {
   load: () => Promise<void>;
+  /** Takes ownership of supplied media immediately, including during model loading. */
   start: (input?: { sourceId?: string; media?: GalleryMedia }) => Promise<void>;
   stop: () => Promise<void>;
   dispose: () => Promise<void>;
@@ -81,15 +82,17 @@ export const createGallerySpeech = ({
   };
   let queue = Promise.resolve();
   let helper: GalleryTranscriber | undefined;
-  let media: GalleryMedia | undefined;
+  let pendingMedia: GalleryMedia | undefined;
   let waitingForMedia: (() => void) | undefined;
-  const releaseMedia = () => {
-    const previous = media;
-    media = undefined;
-    return previous?.stop();
+  const releasePendingMedia = () => {
+    const source = pendingMedia;
+    pendingMedia = undefined;
+    return source?.stop();
   };
   let active: { sink: GalleryInputSink; cancelled: boolean } | undefined;
-  let capture: { sink: GalleryInputSink; sourceId: string } | undefined;
+  let capture:
+    | { sink: GalleryInputSink; sourceId: string; kind: 'microphone' | 'media' }
+    | undefined;
   // A boundary may arrive after pause. Keep it with the visit that received the final.
   let pendingTurn: GalleryInputSink | undefined;
   const completeTurn = () => {
@@ -125,7 +128,7 @@ export const createGallerySpeech = ({
       });
       loadStartedAt = undefined;
     }
-    if (next.phase === 'starting' && !media) {
+    if (next.phase === 'starting' && capture?.kind === 'microphone') {
       if (!microphoneRequest) {
         microphoneRequest = { demoId };
         onEvent({ type: 'microphoneRequested', model, demoId });
@@ -181,13 +184,22 @@ export const createGallerySpeech = ({
     })();
     return operation;
   };
+  const onEnded = (error?: Error) => {
+    wantsRecording = false;
+    if (snapshot.starting) cancelLoading();
+    if (error) update({ error: message(error) });
+    void enqueue(finish);
+  };
   const getHelper = () => {
     if (helper) return helper;
     const current = createTranscriber({
       model: snapshot.model,
+      onEnded: error => {
+        if (helper === current) onEnded(error);
+      },
       onState: input => {
         if (helper === current) reportPhase(input);
-        if (helper === current && media && input.phase === 'error') {
+        if (helper === current && capture?.kind === 'media' && input.phase === 'error') {
           void enqueue(finish);
           update({ level: 0 });
         }
@@ -198,7 +210,7 @@ export const createGallerySpeech = ({
               ['ready', 'starting', 'running', 'stopping'].includes(input.phase) ||
               snapshot.modelDownloaded,
             microphoneVerified:
-              (input.phase === 'running' && !media) ||
+              (input.phase === 'running' && capture?.kind === 'microphone') ||
               (input.phase !== 'error' && snapshot.microphoneVerified),
           });
       },
@@ -267,7 +279,7 @@ export const createGallerySpeech = ({
       await helper?.stop();
     } finally {
       try {
-        await releaseMedia();
+        await releasePendingMedia();
       } finally {
         capture?.sink.flush?.();
         capture = undefined;
@@ -371,17 +383,13 @@ export const createGallerySpeech = ({
           snapshot.blocked ||
           snapshot.transitioning ||
           snapshot.input.phase === 'running' ||
-          media
+          pendingMedia
         ) {
           return source.stop();
         }
-        media = source;
+        pendingMedia = source;
         source.onEnded = error => {
-          if (media !== source) return;
-          wantsRecording = false;
-          if (snapshot.starting) cancelLoading();
-          if (error) update({ error: message(error) });
-          void enqueue(finish);
+          if (pendingMedia === source) onEnded(error);
         };
       }
       wantsRecording = true;
@@ -407,25 +415,30 @@ export const createGallerySpeech = ({
             await Promise.race([source.ready, mediaCancelled.promise]);
           } catch (error) {
             update({ starting: false, input: previousInput });
-            await releaseMedia();
+            await releasePendingMedia();
             if (error instanceof Error && error.name === 'NotAllowedError') return;
             throw error;
           } finally {
             waitingForMedia = undefined;
           }
-          if (!wantsRecording || requested.cancelled || disposed || media !== source) {
+          if (!wantsRecording || requested.cancelled || disposed || pendingMedia !== source) {
             update({ starting: false, input: previousInput });
             return;
           }
         }
         try {
           const current = forVisit();
-          capture = { sink: requested.sink, sourceId: crypto.randomUUID() };
+          capture = {
+            sink: requested.sink,
+            sourceId: crypto.randomUUID(),
+            kind: source ? 'media' : 'microphone',
+          };
           update({ starting: true });
-          await current.start({ sourceId: capture.sourceId, ...(source && { media: source }) });
+          if (source) pendingMedia = undefined;
+          await current.start({ sourceId: capture.sourceId, media: source });
         } catch (error) {
           if (source) {
-            await releaseMedia();
+            await releasePendingMedia();
             if (snapshot.input.phase === 'starting') update({ input: { phase: 'idle' } });
           }
           if (wantsRecording && !requested.cancelled) throw error;

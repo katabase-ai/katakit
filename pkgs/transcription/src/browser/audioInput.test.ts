@@ -105,6 +105,38 @@ it('cancels a pending chooser, releases a late grant and leaves the replacement 
   await input.dispose();
 });
 
+it('disposal cancels a queued restart while the previous graph is closing', async () => {
+  const { getUserMedia, close } = browser();
+  const closing = Promise.withResolvers<void>();
+  close.mockReturnValueOnce(closing.promise);
+  const input = createMicrophoneInput();
+  await input.start();
+  const stop = input.stop();
+  const restart = input.start();
+  const dispose = input.dispose();
+  expect(await restart).toBeUndefined();
+  closing.resolve();
+  await Promise.all([stop, dispose]);
+  expect(getUserMedia).toHaveBeenCalledOnce();
+  expect(close).toHaveBeenCalledOnce();
+  expect(input.state.phase).toBe('disposed');
+});
+
+it('a listener can stop during preparation before permission is requested', async () => {
+  const { getUserMedia, close } = browser();
+  const input = createMicrophoneInput();
+  const unsubscribe = input.subscribe(state => {
+    if (state.phase === 'preparing') void input.stop();
+  });
+  expect(await input.start()).toBeUndefined();
+  expect(getUserMedia).not.toHaveBeenCalled();
+  expect(close).toHaveBeenCalledOnce();
+  unsubscribe();
+  await input.start();
+  expect(input.current).toBeDefined();
+  await input.dispose();
+});
+
 it('rejects a silent grant, cleans up, and permits retry', async () => {
   const { getDisplayMedia, stream, video } = browser();
   getDisplayMedia.mockResolvedValueOnce({ ...stream, getAudioTracks: () => [] });

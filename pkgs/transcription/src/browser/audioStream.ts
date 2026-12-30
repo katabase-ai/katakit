@@ -28,10 +28,8 @@ registerProcessor('katakit-pcm', class extends AudioWorkletProcessor {
 export const browserInput = (
   acquire: (signal: AbortSignal, end: (error?: Error) => void) => Promise<Source>
 ): AudioInput => {
-  return createInput<AudioStream>(end => {
+  return createInput<AudioStream>((end, signal) => {
     const context = new AudioContext();
-    const controller = new AbortController();
-    const { signal } = controller;
     let source: Source;
     let node: AudioNode | undefined;
     let processor: AudioWorkletNode | undefined;
@@ -102,7 +100,6 @@ export const browserInput = (
         };
       },
       async stop() {
-        controller.abort();
         node?.disconnect();
         try {
           if (processor && !failed && context.state === 'running') {
