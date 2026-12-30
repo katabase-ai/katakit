@@ -12,6 +12,7 @@ import {
   type ReadyRound,
 } from './WordRushReadiness';
 import { WordRushView } from './word-rush/WordRushView';
+import { JudgingErrorPanel } from './word-rush/JudgingErrorPanel';
 import { Button } from './ui/controls';
 
 export type RoundAction = {
@@ -177,17 +178,11 @@ const WordRushApplication = ({
       else setup.start();
     },
   };
-  const failure = setup.error ?? service.failure ?? judge.failure;
+  const judgingFailure = judge.failure ?? service.failure;
   const connection = renderConnection(
     <section className="word-rush-connection" aria-label="Answer judging">
       {!connect && !service.connected && <p>Configure a judging connection to play.</p>}
-      {failure && <p role="alert">{failure.message}</p>}
-      {judge.failure && !judge.failure.policy.terminal && !judge.failure.policy.restart && (
-        <Button onClick={() => round?.game.retry()}>Retry judging</Button>
-      )}
-      {(judge.failure?.policy.restart || service.failure?.policy.restart) && (
-        <p>Start a new round to reconnect the judge.</p>
-      )}
+      {setup.error && <p role="alert">{setup.error.message}</p>}
     </section>
   );
   const view = (
@@ -243,6 +238,20 @@ const WordRushApplication = ({
           )
         }
       />
+      {judgingFailure && (
+        <JudgingErrorPanel
+          failure={judgingFailure}
+          response={judge.failure ? round?.game.failedResponse() : undefined}
+          onRetry={
+            round &&
+            judge.failure &&
+            !judge.failure.policy.terminal &&
+            !judge.failure.policy.restart
+              ? round.game.retry
+              : undefined
+          }
+        />
+      )}
     </>
   );
   return renderPage ? renderPage(view) : view;

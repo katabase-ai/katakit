@@ -572,6 +572,8 @@ test('retry retains failed input and terminal allowance survives settings and ro
   });
   await start();
   await act(async () => hear(session));
+  if (developmentDemoAlias.length)
+    fireEvent.click(screen.getByRole('button', { name: 'Judging error' }));
   fireEvent.click(screen.getByRole('button', { name: 'Retry judging' }));
   await act(async () => {});
   expect(note('seal')).toBeDefined();
@@ -581,9 +583,102 @@ test('retry retains failed input and terminal allowance survives settings and ro
   fireEvent.change(dialog.getByLabelText('Round length'), { target: { value: '120' } });
   fireEvent.click(dialog.getByRole('button', { name: 'Apply' }));
   expect(session.round$.get()).toBeNull();
-  expect(screen.getByRole('alert').textContent).toBe('Exhausted');
+  expect(screen.getByRole('alert').textContent).toContain('Exhausted');
   expect(screen.getByRole('button', { name: 'Start round' }).hasAttribute('disabled')).toBe(true);
 });
+
+test.skipIf(!developmentDemoAlias.length)(
+  'a terminal judging error stays outside the board after settings replace its round',
+  async () => {
+    const { session } = fixture({
+      connect: async () => ({
+        ...judge(),
+        requestCompletion: async () => {
+          throw new WordRushRequestError('Exhausted', { terminal: true, code: 'quota' });
+        },
+      }),
+    });
+    await start();
+    await act(async () => hear(session));
+    await end();
+    const dialog = settings();
+    fireEvent.change(dialog.getByLabelText('Round length'), { target: { value: '120' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Apply' }));
+    expect(session.round$.get()).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Judging error' }));
+    expect(screen.getByText('This failure cannot be retried.')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Retry judging' })).toBeNull();
+    expect(screen.queryByText('Exhausted', { selector: '.word-rush-connection p' })).toBeNull();
+  }
+);
+
+test.skipIf(!developmentDemoAlias.length)(
+  'a rejected model reply is inspectable only for the failed round, then retry clears it',
+  async () => {
+    const rejected = {
+      choices: [{ finish_reason: 'length', message: { content: '{"answers":[{"text":"seal"' } }],
+    };
+    const requestCompletion = vi
+      .fn()
+      .mockResolvedValueOnce(rejected)
+      .mockResolvedValue(completion());
+    const { session } = fixture({
+      connect: async () => ({ ...judge(), requestCompletion }),
+    });
+    await start();
+    await act(async () => hear(session));
+    const round = session.round$.get()!;
+    expect(round.judge$.get().failure?.message).toBe(
+      'Judging returned an incomplete response. Try again.'
+    );
+    expect(JSON.stringify(round.judge$.get())).not.toContain('finish_reason');
+    expect(JSON.stringify(round.events$.getAll())).not.toContain('finish_reason');
+    expect(screen.queryByRole('button', { name: 'Retry judging' })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Judging error' }).closest('.word-rush-game')
+    ).toBeNull();
+    expect(
+      screen.queryByText('Judging returned an incomplete response. Try again.', {
+        selector: '.word-rush-connection p',
+      })
+    ).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Judging error' }));
+    const panel = within(screen.getByRole('region', { name: 'Judging error details' }));
+    expect(panel.getByText('Judging returned an incomplete response. Try again.')).toBeDefined();
+    expect(panel.getByText('Model response').nextElementSibling?.textContent).toBe(
+      JSON.stringify(rejected, null, 2)
+    );
+    fireEvent.keyDown(panel.getByRole('button', { name: 'Close judging error' }), {
+      key: 'Escape',
+    });
+    expect(screen.queryByRole('region', { name: 'Judging error details' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Judging error' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry judging' }));
+    await act(async () => {});
+    expect(screen.queryByRole('button', { name: 'Judging error' })).toBeNull();
+    expect(note('seal')).toBeDefined();
+    expect(requestCompletion).toHaveBeenCalledTimes(2);
+  }
+);
+
+test.skipIf(!developmentDemoAlias.length)(
+  'transport failures show no model response in the floating panel',
+  async () => {
+    const { session } = fixture({
+      connect: async () => ({
+        ...judge(),
+        requestCompletion: async () => {
+          throw new WordRushRequestError('Offline');
+        },
+      }),
+    });
+    await start();
+    await act(async () => hear(session));
+    fireEvent.click(screen.getByRole('button', { name: 'Judging error' }));
+    expect(screen.getByText('No model response available.')).toBeDefined();
+    expect(screen.queryByText('Offline', { selector: '.word-rush-connection p' })).toBeNull();
+  }
+);
 
 test('without a judge Start is disabled and no alternate input or judging mode appears', () => {
   const { session, capture, view } = fixture();

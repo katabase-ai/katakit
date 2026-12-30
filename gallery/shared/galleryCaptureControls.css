@@ -17,7 +17,9 @@
 .katakit-gallery .gallery-capture-action > .gallery-capture-consent {
   flex-basis: 100%;
   order: 2;
-  padding-inline-start: calc(var(--gallery-capture-icon-size, 44px) + var(--gallery-capture-gap, 12px));
+  padding-inline-start: calc(
+    var(--gallery-capture-icon-size, 44px) + var(--gallery-capture-gap, 12px)
+  );
 }
 .katakit-gallery .gallery-welcome-capture-actions > .gallery-capture-consent {
   grid-column: 2 / -1;
@@ -37,4 +39,17 @@
 }
 .katakit-gallery .color-clash-message > .gallery-capture-consent > span {
   display: block;
+}
+/* Place Word Rush's error-only control beside the host's fixed DevTools launcher. */
+.katakit-gallery .word-rush-judging-dock {
+  right: 180px;
+  bottom: 20px;
+}
+.katakit-gallery .word-rush-judging-panel {
+  right: -164px;
+}
+@media (max-width: 600px) {
+  .katakit-gallery .word-rush-judging-dock {
+    bottom: 12px;
+  }
 }

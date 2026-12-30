@@ -15,6 +15,7 @@ import {
   parseWordRushCompletion,
   qualificationThreshold,
   requestWordRushModel,
+  takeFailedResponse,
   type WordRushConnection,
   type WordRushJudgment,
 } from '../wordRushModel';
@@ -126,6 +127,7 @@ export const WordRushPlugin = makeKatakitPlugin({
     let connection: WordRushConnection | undefined;
     let controller: AbortController | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let failedResponse: string | undefined;
     let closed = false;
     // Live admission belongs to the game. Restoring a running round never reopens capture.
     let accepting = false;
@@ -147,6 +149,7 @@ export const WordRushPlugin = makeKatakitPlugin({
     const connect = (next: WordRushConnection) => {
       if (closed) return;
       cancelRequest();
+      failedResponse = undefined;
       connection = next;
       status({ connected: true, failure: undefined });
       options.wake.next();
@@ -227,12 +230,15 @@ export const WordRushPlugin = makeKatakitPlugin({
       },
       retry: () => {
         if (closed || options.status.value.failure?.policy.terminal) return;
+        failedResponse = undefined;
         status({ failure: undefined });
         options.wake.next();
       },
+      failedResponse: () => failedResponse,
       disconnect: () => {
         if (closed) return;
         cancelRequest();
+        failedResponse = undefined;
         connection = undefined;
         status({ connected: false, failure: undefined });
         finish();
@@ -292,6 +298,7 @@ export const WordRushPlugin = makeKatakitPlugin({
             error instanceof WordRushRequestError
               ? error
               : new WordRushRequestError('Judging is delayed. Try again.');
+          failedResponse = takeFailedResponse(failure);
           status({ failure });
           activeConnection.reportFailure?.(failure);
         } finally {
@@ -306,6 +313,7 @@ export const WordRushPlugin = makeKatakitPlugin({
         accepting = false;
         clearTimeout(timer);
         cancelRequest();
+        failedResponse = undefined;
         options.status.complete();
         options.wake.complete();
       },

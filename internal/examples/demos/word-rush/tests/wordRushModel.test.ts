@@ -2,7 +2,9 @@ import { expect, test, vi } from 'vitest';
 import { findChallenge } from '../src/challenges';
 import {
   judgeWordRushCandidates,
+  parseWordRushCompletion,
   requestWordRushModel,
+  takeFailedResponse,
   WordRushRequestError,
   type WordRushConnection,
 } from '../src/wordRushModel';
@@ -64,6 +66,33 @@ test('empty extraction needs no decision request, and cancellation prevents deci
     judgeWordRushCandidates({ ...input, signal: controller.signal })
   ).rejects.toMatchObject({ name: 'AbortError' });
   expect(input.connection.decisions.requestDecision).not.toHaveBeenCalled();
+});
+
+test('invalid model replies retain their actual response only until the failure is consumed', async () => {
+  const completion = {
+    choices: [{ finish_reason: 'length', message: { content: '{"answers":[' } }],
+  };
+  let failure: WordRushRequestError | undefined;
+  try {
+    parseWordRushCompletion(completion, 'seal');
+  } catch (error) {
+    failure = error as WordRushRequestError;
+  }
+  expect(failure?.policy.code).toBe('response_format');
+  expect(JSON.stringify(failure)).not.toContain('finish_reason');
+  expect(takeFailedResponse(failure!)).toBe(JSON.stringify(completion, null, 2));
+  expect(takeFailedResponse(failure!)).toBeUndefined();
+
+  const decision = { answers: {} };
+  const input = judge();
+  input.connection.decisions.requestDecision.mockResolvedValue(decision);
+  try {
+    await judgeWordRushCandidates({ ...input, candidates: candidates.slice(0, 1) });
+  } catch (error) {
+    failure = error as WordRushRequestError;
+  }
+  expect(failure?.policy.code).toBe('decision_format');
+  expect(takeFailedResponse(failure!)).toBe(JSON.stringify(decision, null, 2));
 });
 
 test('only transient host failures retry the same request and cancellation clears backoff', async () => {
