@@ -10,7 +10,6 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SettingsRouteImport } from './routes/settings'
-import { Route as SampleDataRouteImport } from './routes/sample-data'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SectionsSectionIdRouteImport } from './routes/sections.$sectionId'
 import { Route as OperationsSetupRouteImport } from './routes/operations.setup'
@@ -20,11 +19,6 @@ import { Route as DemosDemoIdRouteImport } from './routes/demos.$demoId'
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SampleDataRoute = SampleDataRouteImport.update({
-  id: '/sample-data',
-  path: '/sample-data',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -55,7 +49,6 @@ const DemosDemoIdRoute = DemosDemoIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/sample-data': typeof SampleDataRoute
   '/settings': typeof SettingsRoute
   '/demos/$demoId': typeof DemosDemoIdRoute
   '/operations/grid': typeof OperationsGridRoute
@@ -64,7 +57,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/sample-data': typeof SampleDataRoute
   '/settings': typeof SettingsRoute
   '/demos/$demoId': typeof DemosDemoIdRoute
   '/operations/grid': typeof OperationsGridRoute
@@ -74,7 +66,6 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/sample-data': typeof SampleDataRoute
   '/settings': typeof SettingsRoute
   '/demos/$demoId': typeof DemosDemoIdRoute
   '/operations/grid': typeof OperationsGridRoute
@@ -85,7 +76,6 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/sample-data'
     | '/settings'
     | '/demos/$demoId'
     | '/operations/grid'
@@ -94,7 +84,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/sample-data'
     | '/settings'
     | '/demos/$demoId'
     | '/operations/grid'
@@ -103,7 +92,6 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/sample-data'
     | '/settings'
     | '/demos/$demoId'
     | '/operations/grid'
@@ -113,7 +101,6 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  SampleDataRoute: typeof SampleDataRoute
   SettingsRoute: typeof SettingsRoute
   DemosDemoIdRoute: typeof DemosDemoIdRoute
   OperationsGridRoute: typeof OperationsGridRoute
@@ -128,13 +115,6 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sample-data': {
-      id: '/sample-data'
-      path: '/sample-data'
-      fullPath: '/sample-data'
-      preLoaderRoute: typeof SampleDataRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -177,7 +157,6 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  SampleDataRoute: SampleDataRoute,
   SettingsRoute: SettingsRoute,
   DemosDemoIdRoute: DemosDemoIdRoute,
   OperationsGridRoute: OperationsGridRoute,

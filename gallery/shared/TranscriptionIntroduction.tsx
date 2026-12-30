@@ -3,8 +3,8 @@ export const TranscriptionIntroduction = () => (
   <div className="gallery-transcription-introduction">
     <h1 id="title">Transcription</h1>
     <p>
-      Choose a microphone, shared tab, or local clip. Your browser transcribes the audio on this
-      device and shows each conversation turn below.
+      Your browser turns microphone audio into text on this device. Start listening and speak
+      naturally; each conversation turn appears below.
     </p>
   </div>
 );

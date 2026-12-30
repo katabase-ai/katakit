@@ -45,14 +45,14 @@ const files = (...paths) => {
 
 export const digest = tree => {
   const hash = createHash('sha256');
-  for (const name of [...tree.keys()].sort()) {
+  for (const name of [...tree.keys()].toSorted()) {
     const content = tree.get(name);
     hash.update(`${name}\0${content.length}\0`).update(content);
   }
   return hash.digest('hex');
 };
 
-export const snapshot = (source, revision) => {
+export const snapshot = (source, revision, demos = galleryDemoSources) => {
   const next = new Map();
   const pins = JSON.parse(source.get('scripts/gallery-pins.json'));
   for (const [path, bytes] of source) {
@@ -111,11 +111,11 @@ The exact input revision and demo selection are recorded in \`promotion.json\`.
       );
     } else next.set(name, bytes);
   }
-  for (const demo of galleryDemoSources) {
+  for (const demo of demos) {
     if (![...next.keys()].some(path => path.startsWith(`sources/${demo}/src/`)))
       throw new Error(`Missing public demo: ${demo}`);
   }
-  const metadata = { revision, demos: galleryDemoSources, pins, inputs: digest(source) };
+  const metadata = { revision, demos, pins, inputs: digest(source) };
   next.set(record, json(metadata));
   next.set(record, json({ ...metadata, sha256: digest(next) }));
   return next;

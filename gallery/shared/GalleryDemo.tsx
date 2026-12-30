@@ -7,12 +7,9 @@ import { useGalleryDemoReady } from './GalleryDemoFrame';
 export const GalleryDemo = <T extends GalleryInputSink>({
   create,
   render,
-  preload = false,
 }: {
   create: () => T;
   render: (runtime: T) => ReactNode;
-  /** Prepare recognition for a speech demo without starting capture or delaying reveal. */
-  preload?: boolean;
 }) => {
   const session = useGallerySpeech();
   const owner = session?.owner;
@@ -37,11 +34,6 @@ export const GalleryDemo = <T extends GalleryInputSink>({
       void attachment.release();
     };
   }, [owner, create]);
-  const model = session?.snapshot.model;
-  const comparison = session?.snapshot.comparisonModel;
-  useEffect(() => {
-    if (preload && runtime) void owner?.load(runtime);
-  }, [owner, preload, runtime, model, comparison]);
   if (!runtime) {
     if (settled)
       return (

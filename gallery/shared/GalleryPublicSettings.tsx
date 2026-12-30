@@ -1,6 +1,5 @@
 import { useContext, useState } from 'react';
 import { GalleryModelContext } from './galleryModel';
-import { GalleryTranscriptionModel } from './GalleryTranscriptionModel';
 import { GalleryTokenCounter, GalleryUsageMeter, galleryUsagePercent } from './GalleryUsageMeter';
 import './galleryFooterControls.css';
 import './galleryPublicSettings.css';
@@ -30,21 +29,21 @@ export const GalleryPublicSettings = ({
     action?.();
   };
   return (
-    <article
-      className="gallery-settings gallery-public-settings"
-      aria-labelledby="gallery-settings-title"
-    >
+    <article className="gallery-public-settings" aria-labelledby="gallery-settings-title">
       <h1 id="gallery-settings-title">Settings</h1>
-      <section aria-labelledby="gallery-settings-account-title">
-        <h2 id="gallery-settings-account-title">Katabase</h2>
+      <section
+        className="gallery-settings-account"
+        aria-labelledby="gallery-settings-account-title"
+      >
         {account?.user ? (
           <>
+            <h2 id="gallery-settings-account-title">Your Katabase account</h2>
             <p>
               Signed in as <strong>{account.user.name}</strong>.
             </p>
             <button
               type="button"
-              className="gallery-text-link"
+              className="site-button"
               onClick={() =>
                 activate(account.onOpenAccount, 'Account settings aren’t available here yet.')
               }
@@ -54,48 +53,55 @@ export const GalleryPublicSettings = ({
           </>
         ) : (
           <>
-            <p>See how people use your application.</p>
-            {account?.waitlistUrl && <a href={account.waitlistUrl}>Join the waitlist</a>}
+            <h2 id="gallery-settings-account-title">Take your ideas further with Katabase</h2>
+            <p>We’re building tools to understand how people use your applications.</p>
+            <p>Learn what works and improve what matters as you grow.</p>
+            <div className="gallery-settings-account-actions">
+              {account?.waitlistUrl && (
+                <a className="site-button" href={account.waitlistUrl}>
+                  Join the waitlist
+                </a>
+              )}
+            </div>
           </>
         )}
-        {notice && <p role="status">{notice}</p>}
+        <p className="gallery-settings-account-notice" role="status">
+          {notice}
+        </p>
       </section>
-      <section data-usage-phase={phase} aria-labelledby="gallery-settings-allowance-title">
+      <section
+        className="gallery-settings-allowance"
+        data-usage-phase={phase}
+        aria-labelledby="gallery-settings-allowance-title"
+      >
         <h2 id="gallery-settings-allowance-title">Usage</h2>
         {tokenUsage ? (
-          <GalleryTokenCounter usage={tokenUsage} presentation="settings" />
+          <>
+            <GalleryTokenCounter usage={tokenUsage} />
+            <p>Personal-key tokens used this session. Reloading starts a new count.</p>
+          </>
         ) : (
           <>
-            <GalleryUsageMeter
-              percent={percent}
-              unavailableReason={usageUnavailableReason}
-              presentation="settings"
-            />
-            {percent !== undefined && allowance && (
-              <p>
-                {allowance.remaining.toFixed(2)} of {allowance.total} credits remaining
-              </p>
-            )}
-            {phase === 'warning' && <p>You’re close to your free usage limit.</p>}
-            {phase === 'exhausted' && <p>You’ve reached your free usage limit.</p>}
+            <GalleryUsageMeter percent={percent} unavailableReason={usageUnavailableReason} />
+            <p>Free usage is limited. Some demos may stop when you run out.</p>
           </>
         )}
-        {(privacyUrl || termsUrl) && (
-          <p className="gallery-settings-privacy">
-            {privacyUrl && (
-              <a href={privacyUrl} target="_blank" rel="noopener noreferrer">
-                Privacy Policy
-              </a>
-            )}
-            {termsUrl && (
-              <a href={termsUrl} target="_blank" rel="noopener noreferrer">
-                Terms of Service
-              </a>
-            )}
-          </p>
-        )}
       </section>
-      <GalleryTranscriptionModel heading />
+      {(privacyUrl || termsUrl) && (
+        <p className="gallery-settings-privacy">
+          {privacyUrl && (
+            <a href={privacyUrl} target="_blank" rel="noopener noreferrer">
+              Privacy Policy
+            </a>
+          )}
+          {privacyUrl && termsUrl && ' and '}
+          {termsUrl && (
+            <a href={termsUrl} target="_blank" rel="noopener noreferrer">
+              Terms of Service
+            </a>
+          )}
+        </p>
+      )}
     </article>
   );
 };

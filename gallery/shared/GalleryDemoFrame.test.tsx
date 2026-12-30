@@ -68,9 +68,7 @@ const fixture = () => {
       ingestSegment: vi.fn(),
       updateProvisional: vi.fn(),
       flush: vi.fn(() => events.push(`flush:${name}`)),
-      close: vi.fn(() => {
-        events.push(`close:${name}`);
-      }),
+      close: vi.fn(() => events.push(`close:${name}`)),
     };
   };
   const createA = vi.fn(() => sink('a'));

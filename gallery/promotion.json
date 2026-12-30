@@ -1,13 +1,11 @@
 {
-  "revision": "5757f37b0912880b91e8de23a9f0e5e69c44a2e5",
+  "revision": "3f83b22f7df25f66c7e1757f17a7d4b9248dfd43",
   "demos": [
     "bingo",
     "transcription",
     "side-by-side-transcription",
-    "transcript-cleanup",
     "notes",
     "list-extraction",
-    "topic-detection",
     "word-rush",
     "color-clash"
   ],
@@ -41,6 +39,6 @@
     "vitest": "3.2.7",
     "wrangler": "4.162.0"
   },
-  "inputs": "89a94ded74923ac4e1eddb41fe1ede9ef9587cadb26626bf1e1824f959de2cc7",
-  "sha256": "cb1fffd1561ccb25d9360e7fcb29ee8681dc8f1b17ddc007b61aa08fd633b523"
+  "inputs": "3c8fa8685b77f3634039af36550b49df4b1cfacb66e18d19e85343830f36975a",
+  "sha256": "6ff303e85c9eabff6fb98f2e2b55ad195bbb778a7349a421eb56e7125194eb55"
 }

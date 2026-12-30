@@ -21,14 +21,10 @@ export const galleryUsagePercent = (allowance?: GalleryAllowance) => {
 export const GalleryUsageMeter = ({
   percent,
   unavailableReason,
-  presentation = 'footer',
 }: {
   percent?: number;
   unavailableReason?: string;
-  presentation?: 'footer' | 'settings';
 }) => {
-  if (percent === undefined && presentation === 'settings')
-    return <p role="status">{unavailableReason ?? 'Usage unavailable'}</p>;
   if (percent === undefined)
     return (
       <div className="gallery-usage-unavailable" role="alert">
@@ -42,20 +38,6 @@ export const GalleryUsageMeter = ({
         </GalleryTooltipButton>
       </div>
     );
-  const meter = (
-    <>
-      <progress
-        aria-label="Demo usage"
-        aria-valuetext={`${percent}% used; ${100 - percent}% remaining`}
-        max={100}
-        value={percent}
-      />
-      <span className="gallery-usage-percent" aria-live="polite">
-        {percent}%{presentation === 'settings' && ' used'}
-      </span>
-    </>
-  );
-  if (presentation === 'settings') return <div className="gallery-usage-meter">{meter}</div>;
   const description = `${percent}% of available demo usage used. See Settings for details.`;
   return (
     <GalleryTooltipButton
@@ -64,26 +46,27 @@ export const GalleryUsageMeter = ({
       description={description}
     >
       <span>Usage</span>
-      {meter}
+      <progress
+        aria-label="Demo usage"
+        aria-valuetext={`${percent}% used; ${100 - percent}% remaining`}
+        max={100}
+        value={percent}
+      />
+      <span className="gallery-usage-percent" aria-live="polite">
+        {percent}%
+      </span>
     </GalleryTooltipButton>
   );
 };
 
 /** Personal keys have no gallery budget, so show tokens rather than a percentage bar. */
-export const GalleryTokenCounter = ({
-  usage,
-  presentation = 'footer',
-}: {
-  usage: GalleryTokenUsage;
-  presentation?: 'footer' | 'settings';
-}) => {
+export const GalleryTokenCounter = ({ usage }: { usage: GalleryTokenUsage }) => {
   const total = usage.total.toLocaleString('en-US');
   const value = usage.incomplete
     ? usage.total > 0
       ? `≥${total} tokens`
       : 'Unavailable'
     : `${total} tokens`;
-  if (presentation === 'settings') return <p aria-live="polite">{value} this session</p>;
   const description = `${usage.incomplete ? 'Some responses did not report token usage. ' : ''}${total} input and output tokens reported for personal-key responses this session. The count includes all keys and models used in this tab and resets on reload. Canceled requests may use tokens that are not reported here.`;
   return (
     <GalleryTooltipButton

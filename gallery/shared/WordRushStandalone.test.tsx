@@ -1,11 +1,10 @@
 // @vitest-environment happy-dom
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, test, vi } from 'vitest';
 import { moonshine } from '@katakit/transcription/adapters/moonshine';
 import { useMicrophone } from '@katakit/transcription/react';
-import { editableGallery } from '../galleryMode';
 
 vi.mock('@katakit/transcription/adapters/moonshine', { spy: true });
 vi.mock('@katakit/transcription/react', async original => ({
@@ -49,10 +48,8 @@ test('cancelling standalone microphone permission leaves the timer untouched and
   document.body.append(container);
   const root = createRoot(container);
   vi.doMock('react-dom/client', () => ({ createRoot: () => root }));
-  if (!editableGallery) {
-    vi.stubEnv('VITE_WORD_RUSH_ENDPOINT', '/chat');
-    vi.stubEnv('VITE_WORD_RUSH_MODEL', 'test');
-  }
+  vi.stubEnv('VITE_WORD_RUSH_ENDPOINT', '/chat');
+  vi.stubEnv('VITE_WORD_RUSH_MODEL', 'test');
   vi.stubEnv('VITE_WORD_RUSH_DECISION_ENDPOINT', '/decisions');
   vi.stubEnv('VITE_WORD_RUSH_DECISION_MODEL', 'test');
   onTestFinished(() => {
@@ -65,27 +62,6 @@ test('cancelling standalone microphone permission leaves the timer untouched and
     await import('../sources/word-rush/src/App');
   });
   const start = () => screen.getByRole('button', { name: 'Start round' });
-  const header = () => within(screen.getByRole('banner'));
-  const inGameStart = within(screen.getByLabelText('Collected answers')).queryByRole('button', {
-    name: 'Start round',
-  });
-  // Public gallery copies use the previous promoted Word Rush snapshot.
-  expect(!!inGameStart).toBe(editableGallery);
-  expect(
-    start().closest(inGameStart ? '.word-rush-board' : '.standalone-demo-header')
-  ).not.toBeNull();
-  expect(header().queryByRole('button', { name: 'Start round' })).toBe(
-    inGameStart ? null : start()
-  );
-  expect(within(screen.getByLabelText('Collected answers')).queryByRole('img')).toBeNull();
-  expect(Boolean(screen.queryByRole('button', { name: 'Microphone off' }))).toBe(
-    Boolean(inGameStart)
-  );
-  expect(
-    Boolean(
-      screen.queryByRole('button', { name: 'Microphone off' })?.querySelector('[data-size="small"]')
-    )
-  ).toBe(Boolean(inGameStart));
   expect(start().hasAttribute('disabled')).toBe(true);
   await act(async () => startup.resolve());
   fireEvent.click(start());
@@ -93,24 +69,9 @@ test('cancelling standalone microphone permission leaves the timer untouched and
   await screen.findByRole('button', { name: 'Start round' });
   await act(async () => permission.resolve());
   expect(disable).toHaveBeenCalledOnce();
-  expect(screen.queryByRole('timer')?.textContent ?? null).toBe(inGameStart ? null : '1:00');
-  let modelPicker: HTMLElement | null = null;
-  if (inGameStart) {
-    fireEvent.click(screen.getByRole('button', { name: 'Word rush settings' }));
-    const dialog = within(screen.getByRole('dialog', { name: 'Word rush settings' }));
-    modelPicker = dialog.queryByLabelText('Transcription model');
-    fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
-  }
-  expect(modelPicker !== null).toBe(Boolean(inGameStart));
+  expect(screen.getByRole('timer').textContent).toBe('1:00');
   act(() => session.emitter.emit('segment', { text: 'seal', startMs: 0, endMs: 350 }));
   fireEvent.click(start());
-  const end = await screen.findByRole('button', { name: inGameStart ? 'Stop round' : 'End round' });
-  expect(
-    end.closest(inGameStart ? '.word-rush-live-strip' : '.standalone-demo-header')
-  ).not.toBeNull();
-  expect(Boolean(end.querySelector('[data-size="small"]'))).toBe(Boolean(inGameStart));
-  expect(screen.queryByText('Seal', { selector: '.word-rush-note p' })).toBeNull();
-  fireEvent.click(end);
-  await screen.findByRole('button', { name: 'Next round' });
-  expect(disable).toHaveBeenCalledTimes(2);
+  await screen.findByRole('button', { name: 'End round' });
+  expect(screen.queryByRole('button', { name: 'Remove Seal' })).toBeNull();
 });

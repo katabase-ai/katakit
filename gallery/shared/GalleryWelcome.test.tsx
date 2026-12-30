@@ -21,7 +21,6 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   window.sessionStorage.clear();
-  window.localStorage.clear();
 });
 
 const fixture = ({ pending }: { pending?: 'loading' | 'starting' } = {}) => {

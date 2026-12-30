@@ -26,7 +26,6 @@ export const SideBySideGalleryDemo = () => {
   const session = useGallerySpeech();
   return (
     <GalleryDemo
-      preload
       create={createVisit}
       render={runtime => {
         if (!session) return null;
@@ -42,7 +41,7 @@ export const SideBySideGalleryDemo = () => {
                 <p>{comparisonDescription}</p>
               </>
             )}
-            <GalleryCaptureControls mode="single-source" />
+            <GalleryCaptureControls />
             <ComparisonView
               runtime={runtime}
               a={{ model: a, select: model => void owner.select(model.id) }}
