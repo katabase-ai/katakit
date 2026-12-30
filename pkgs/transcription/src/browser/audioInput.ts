@@ -45,15 +45,16 @@ type Capture<T extends AudioStream> = {
 
 /** Each attempt owns its own grant, even if permission settles after cancellation. */
 export const createInput = <T extends AudioStream>(
-  create: (end: (error?: Error) => void) => Capture<T>
+  create: (end: (error?: Error) => void, signal: AbortSignal) => Capture<T>
 ) => {
   type Attempt = {
+    controller: AbortController;
     capture?: Capture<T>;
+    stream?: T;
     ready: PromiseWithResolvers<void>;
     started?: PromiseWithResolvers<T | undefined>;
   };
   let attempt: Attempt | undefined;
-  let current: T | undefined;
   let closing: Promise<void> | undefined;
   let disposed = false;
   let state: AudioInputState = { phase: 'idle' };
@@ -77,45 +78,54 @@ export const createInput = <T extends AudioStream>(
     error: error instanceof Error ? error : new Error(String(error)),
   });
 
+  const release = async (
+    previous: Attempt,
+    final: AudioInputState,
+    done: PromiseWithResolvers<void>
+  ) => {
+    try {
+      await previous.capture?.stop();
+      done.resolve();
+    } catch (error) {
+      final = failure(error);
+      done.reject(error);
+    } finally {
+      closing = undefined;
+      if (final.phase === 'error') {
+        previous.ready.reject(final.error);
+        previous.started?.reject(final.error);
+      }
+      if (!attempt) publish(disposed ? { phase: 'disposed' } : final);
+    }
+  };
+
   const close = (final: AudioInputState): Promise<void> => {
     const previous = attempt;
-    attempt = undefined;
-    current = undefined;
     if (!previous) {
       if (!closing && disposed && state.phase !== 'disposed') publish({ phase: 'disposed' });
       return closing ?? Promise.resolve();
     }
-    const done = Promise.withResolvers<void>();
-    const pending = closing;
+    attempt = undefined;
     if (final.phase !== 'error') {
       previous.ready.resolve();
       previous.started?.resolve(undefined);
     }
+    // A restart queued behind cleanup has acquired nothing. Cancelling it
+    // shares the original release instead of starting another shutdown.
+    if (closing) {
+      previous.controller.abort();
+      return closing;
+    }
+    const done = Promise.withResolvers<void>();
     closing = done.promise;
     publish({ phase: 'stopping' });
-    const release = async () => {
-      try {
-        if (pending) await pending;
-        await previous.capture?.stop();
-        done.resolve();
-      } catch (error) {
-        final = failure(error);
-        done.reject(error);
-      } finally {
-        if (closing === done.promise) closing = undefined;
-        if (final.phase === 'error') {
-          previous.ready.reject(final.error);
-          previous.started?.reject(final.error);
-        }
-        if (!attempt && !closing) publish(disposed ? { phase: 'disposed' } : final);
-      }
-    };
-    void release();
+    previous.controller.abort();
+    void release(previous, final, done);
     return done.promise;
   };
 
   const finish = async (request: Attempt, result: AudioInputState) => {
-    if (attempt !== request) return;
+    if (request.controller.signal.aborted) return;
     try {
       await close(result);
     } catch {
@@ -123,65 +133,74 @@ export const createInput = <T extends AudioStream>(
     }
   };
 
+  // Preparation must enter the browser synchronously in the user gesture.
+  // Only a restart can have a preceding release to wait for.
+  const prepare = async (request: Attempt) => {
+    const { signal } = request.controller;
+    try {
+      if (closing) await closing;
+      if (signal.aborted) return;
+      request.capture = create(
+        error => void finish(request, error ? failure(error) : { phase: 'ended' }),
+        signal
+      );
+      publish({ phase: 'preparing' });
+      if (signal.aborted) return;
+      await request.capture.prepare();
+      if (signal.aborted) return;
+      publish({ phase: 'ready' });
+      request.ready.resolve();
+    } catch (error) {
+      await finish(request, failure(error));
+    }
+  };
+
   const begin = () => {
     if (attempt) return attempt;
-    const request: Attempt = { ready: Promise.withResolvers<void>() };
-    attempt = request;
-    const prepare = async () => {
-      try {
-        if (closing) await closing;
-        if (attempt !== request) return;
-        request.capture = create(
-          error => void finish(request, error ? failure(error) : { phase: 'ended' })
-        );
-        publish({ phase: 'preparing' });
-        if (attempt !== request) return;
-        await request.capture.prepare();
-        if (attempt !== request) return;
-        publish({ phase: 'ready' });
-        request.ready.resolve();
-      } catch (error) {
-        await finish(request, failure(error));
-      }
+    const request: Attempt = {
+      controller: new AbortController(),
+      ready: Promise.withResolvers<void>(),
     };
-    void prepare();
+    attempt = request;
+    void prepare(request);
     return request;
   };
 
+  const deliver = async (request: Attempt, started: PromiseWithResolvers<T | undefined>) => {
+    const { signal } = request.controller;
+    try {
+      await request.ready.promise;
+      if (!request.capture || signal.aborted) return started.resolve(undefined);
+      publish({ phase: 'starting' });
+      if (signal.aborted) return;
+      const stream = await request.capture.start();
+      if (signal.aborted) return;
+      request.stream = stream;
+      publish({ phase: 'running' });
+      started.resolve(stream);
+    } catch (error) {
+      await finish(request, failure(error));
+      started.reject(error);
+    }
+  };
   const start = () => {
     if (disposed) return Promise.reject(new Error('Audio input disposed'));
     const request = begin();
-    if (request.started) return request.started.promise;
-    const started = Promise.withResolvers<T | undefined>();
-    request.started = started;
-    const run = async () => {
-      try {
-        await request.ready.promise;
-        if (attempt !== request) return started.resolve(undefined);
-        publish({ phase: 'starting' });
-        if (attempt !== request) return;
-        const stream = await request.capture!.start();
-        if (attempt !== request) return;
-        current = stream;
-        publish({ phase: 'running' });
-        started.resolve(stream);
-      } catch (error) {
-        await finish(request, failure(error));
-        started.reject(error);
-      }
-    };
-    void run();
-    return started.promise;
+    if (!request.started) {
+      request.started = Promise.withResolvers<T | undefined>();
+      void deliver(request, request.started);
+    }
+    return request.started.promise;
   };
   return {
     get state() {
       return state;
     },
     get current() {
-      return current;
+      return attempt?.stream;
     },
     get opening() {
-      return !!attempt && !current;
+      return !!attempt && !attempt.stream;
     },
     subscribe(listener: (state: AudioInputState) => void) {
       listeners.add(listener);

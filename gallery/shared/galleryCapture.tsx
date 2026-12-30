@@ -1,29 +1,18 @@
 import { useEffect, type ReactNode } from 'react';
-import { createGalleryInputSession } from './galleryInputSession';
-import { createMicrophoneStream } from '@katakit/transcription/browser';
-import * as transcriptionReact from '@katakit/transcription/react';
+import { getDrain, useAudioLevel } from './galleryAudioCompat';
 import {
   type TranscriberState,
   useTranscriber,
   useTranscriberListeners,
 } from '@katakit/transcription/react';
 import type { ComparisonInput, GalleryTranscriber } from './createGallerySpeech';
-import type { GalleryMedia } from './galleryMedia';
+import { createGalleryMicrophone, type GalleryMedia, type GalleryStream } from './galleryMedia';
 import {
   transcriptionModels,
   type TranscriptionModel,
 } from '../../examples/demos/transcription/src/ui/TranscriptionModel';
 
 export { transcriptionModels };
-// The 0.3.0 level hook already accepts any stream with getLevel.
-const levels: typeof transcriptionReact & {
-  useAudioLevel?: typeof transcriptionReact.useMicrophoneLevel;
-} = transcriptionReact;
-const useAudioLevel =
-  'useAudioLevel' in levels && levels.useAudioLevel
-    ? levels.useAudioLevel
-    : levels.useMicrophoneLevel;
-type Stream = ReturnType<typeof createGalleryInputSession>['current'];
 type Drain = () => Promise<void>;
 export type TranscriptionModelId = TranscriptionModel['id'];
 export type CaptureError = Error & {
@@ -56,6 +45,7 @@ export type CaptureOptions = {
   onProvisional: (text: string) => void;
   onTurnEnd: () => void;
   onStop: () => void;
+  onEnded: (error?: Error) => void;
 };
 
 // The lease owner serializes these commands. Mount the hooks on first load, keep the
@@ -68,9 +58,7 @@ export const createGalleryCapture = (
   if (!model) throw new Error(`Unknown streaming model: ${options.model}`);
   let ready: ReturnType<typeof Promise.withResolvers<void>> | undefined;
   let media: GalleryMedia | undefined;
-  const session = createGalleryInputSession(() =>
-    media ? media.open() : createMicrophoneStream()
-  );
+  let stream: GalleryStream | undefined;
   let comparison: ComparisonInput | undefined;
   const drains = new Set<Drain>();
   let sourceId: string | undefined;
@@ -78,11 +66,13 @@ export const createGalleryCapture = (
   const phase = options.onState;
   const releaseInput = async () => {
     const recording = sourceId;
+    const input = media;
     media = undefined;
+    stream = undefined;
     try {
       const readers = [...drains];
       try {
-        await session.disable();
+        await input?.stop();
       } finally {
         await Promise.all(readers.map(drain => drain()));
       }
@@ -162,7 +152,7 @@ export const createGalleryCapture = (
         key={model.id}
         primary={recognizer(model)}
         secondary={other && recognizer(other, second?.sink)}
-        stream={session.current}
+        stream={stream}
         onLevel={options.onLevel}
       />
     );
@@ -176,7 +166,7 @@ export const createGalleryCapture = (
     return ready.promise;
   };
   const stop = async () => {
-    if (!session.current && !session.opening) return;
+    if (!media) return;
     try {
       await releaseInput();
     } finally {
@@ -197,14 +187,17 @@ export const createGalleryCapture = (
     },
     start: async (input?: { sourceId?: string; media?: GalleryMedia }) => {
       await load();
-      if (disposed || !ready || session.current) return;
+      if (disposed || !ready || media) return;
+      const source = input?.media ?? createGalleryMicrophone();
+      if (!input?.media) source.onEnded = options.onEnded;
+      media = source;
       phase({ phase: 'starting' });
-      media = input?.media;
       try {
-        const stream = await session.enable();
-        if (!stream || session.current !== stream) return;
+        const opened = await source.open();
+        if (!opened || media !== source) return;
+        stream = opened;
       } catch (error) {
-        if (disposed || !ready) return;
+        if (disposed || !ready || media !== source) return;
         throw fail(
           input?.media
             ? 'recognition-failed'
@@ -249,7 +242,7 @@ const StreamingEngine = ({
 }: {
   primary: RecognizerProps;
   secondary?: RecognizerProps;
-  stream?: Stream;
+  stream?: GalleryStream;
   onLevel?: (level: number) => void;
 }) => {
   const level = useAudioLevel(stream);
@@ -271,15 +264,13 @@ const Recognizer = ({
   onTurnEnd,
   onDraft,
   onError,
-}: RecognizerProps & { stream?: Stream }) => {
+}: RecognizerProps & { stream?: GalleryStream }) => {
   const transcriber = useTranscriber({
     adapter: model.adapter(),
     input: stream,
     sampleRate: stream?.sampleRate,
   });
-  // The published 0.3.0 hook lacks drain. Keep both comparison readers attached
-  // through the final worklet messages when the installed hook supports it.
-  const { drain }: { drain?: Drain } & typeof transcriber = transcriber;
+  const drain = getDrain(transcriber);
   useEffect(() => {
     if (!drain) return;
     drains.add(drain);

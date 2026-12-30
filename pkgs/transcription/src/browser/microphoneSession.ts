@@ -6,17 +6,15 @@ type Microphone = Awaited<ReturnType<typeof createMicrophoneStream>>;
 /** Share a pending microphone request. Disable cancels the wait and releases late grants.
  * Supply an alternative opener to acquire a compatible stoppable handle. */
 export const createMicrophoneSession = (open = createMicrophoneStream) => {
-  const input = createInput<Microphone>(() => {
+  const input = createInput<Microphone>((_, signal) => {
     let handle: Microphone;
-    let cancelled = false;
     return {
       async prepare() {
         handle = await open();
-        if (cancelled) await handle.stop();
+        if (signal.aborted) await handle.stop();
       },
       start: async () => handle,
       async stop() {
-        cancelled = true;
         await handle?.stop();
       },
     };

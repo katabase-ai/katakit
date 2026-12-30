@@ -5,6 +5,8 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { moonshine } from '@katakit/transcription/adapters/moonshine';
 import { vosk } from '@katakit/transcription/adapters/vosk';
 import { createMicrophoneStream } from '@katakit/transcription/browser';
+import { inputs, legacyMicrophone } from './galleryAudioCompat';
+import * as galleryMedia from './galleryMedia';
 import { createGallerySpeech } from './createGallerySpeech';
 import { GallerySpeechProvider } from './GallerySpeechProvider';
 import { GalleryPublicSettings } from './GalleryPublicSettings';
@@ -27,11 +29,15 @@ vi.mock('@katakit/transcription/browser', async original => ({
 
 afterEach(() => {
   cleanup();
+  if (vi.isMockFunction(galleryMedia.createGalleryMicrophone))
+    galleryMedia.createGalleryMicrophone.mockRestore();
+  vi.unstubAllGlobals();
   localStorage.clear();
   vi.resetAllMocks();
 });
 
 const mockMicrophone = () => {
+  vi.spyOn(galleryMedia, 'createGalleryMicrophone').mockImplementation(legacyMicrophone);
   const readers = new Set<ReadableStreamDefaultController<Float32Array>>();
   const close = async () => {
     for (const reader of readers) reader.close();
@@ -403,6 +409,76 @@ test('a microphone granted after navigation is stopped without reaching either v
   view.unmount();
 });
 
+// The registry copy has only the legacy opener exercised above. In the
+// workspace, exercise the real input lifecycle through the gallery lease.
+const browserMicrophone = () => {
+  vi.mocked(galleryMedia.createGalleryMicrophone).mockRestore();
+  const track = { stop: vi.fn(), onended: null as (() => void) | null };
+  const grant = { getTracks: () => [track], getAudioTracks: () => [track] };
+  const getUserMedia = vi.fn(async () => grant);
+  const close = vi.fn(async () => {});
+  const addModule = vi.fn(async () => {});
+  vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      sampleRate = 48000;
+      resume = async () => {};
+      close = close;
+      audioWorklet = { addModule };
+      createMediaStreamSource = () => ({ connect: vi.fn(), disconnect: vi.fn() });
+    }
+  );
+  vi.stubGlobal(
+    'AudioWorkletNode',
+    class {
+      port = { close: vi.fn() };
+    }
+  );
+  vi.stubGlobal(
+    'URL',
+    class extends URL {
+      static createObjectURL = () => 'blob:microphone';
+      static revokeObjectURL = () => {};
+    }
+  );
+  return { track, grant, getUserMedia, close, addModule };
+};
+
+test.skipIf(!inputs)('navigation closes the microphone context before a late grant', async () => {
+  const { owner, lease, starting, startup } = await pendingStart();
+  const { grant, track, getUserMedia, close, addModule } = browserMicrophone();
+  const permission = Promise.withResolvers<typeof grant>();
+  getUserMedia.mockReturnValueOnce(permission.promise);
+  await act(async () => startup.resolve());
+  expect(getUserMedia).toHaveBeenCalledOnce();
+  await act(() => lease.release());
+  await starting;
+  expect(close).toHaveBeenCalledOnce();
+  await act(async () => permission.resolve(grant));
+  expect(track.stop).toHaveBeenCalledOnce();
+  expect(addModule).not.toHaveBeenCalled();
+  await act(() => owner.dispose());
+});
+
+test.skipIf(!inputs)(
+  'a microphone ending drains the lease and the next start reacquires',
+  async () => {
+    const { owner, starting, startup } = await pendingStart();
+    const { track, getUserMedia, close } = browserMicrophone();
+    await act(async () => startup.resolve());
+    await starting;
+    expect(owner.getSnapshot().input.phase).toBe('running');
+    await act(async () => track.onended!());
+    expect(owner.getSnapshot().input.phase).toBe('ready');
+    expect(close).toHaveBeenCalledOnce();
+    await act(() => owner.start());
+    expect(getUserMedia).toHaveBeenCalledTimes(2);
+    expect(owner.getSnapshot().input.phase).toBe('running');
+    await act(() => owner.dispose());
+  }
+);
+
 test('100% download progress does not open the microphone until recognition is active', async () => {
   const { view, owner, microphone, starting, startup, emitter } = await pendingStart();
   await act(async () => emitter.emit('loading', { loaded: 4, total: 4 }));
@@ -464,7 +540,7 @@ test('preload keeps capture off; pause and navigation route streaming segments t
   expect(microphone.open).not.toHaveBeenCalled();
   const clip = { ...microphone.stream, stop: vi.fn(microphone.close) };
   const open = vi.fn(async () => clip);
-  await act(() => owner.start({ ready: Promise.resolve(), open, stop: vi.fn() }));
+  await act(() => owner.start({ ready: Promise.resolve(), open, stop: clip.stop }));
   expect(open).toHaveBeenCalledOnce();
   expect(microphone.open).not.toHaveBeenCalled();
   expect(owner.getSnapshot().microphoneVerified).toBe(false);

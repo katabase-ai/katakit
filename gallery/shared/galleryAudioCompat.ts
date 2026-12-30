@@ -1,4 +1,66 @@
-import type { GalleryMedia } from './galleryMedia';
+// Remove this module when standalone galleries can pin the audio input release.
+import * as browser from '@katakit/transcription/browser';
+import * as react from '@katakit/transcription/react';
+import type { GalleryMedia, GalleryStream } from './galleryMedia';
+
+export type Input = {
+  readonly state: { phase: string; error?: Error };
+  prepare(): Promise<void>;
+  start(): Promise<GalleryStream | undefined>;
+  dispose(): Promise<void>;
+  subscribe(listener: (state: { phase: string; error?: Error }) => void): () => void;
+};
+const api: typeof browser & {
+  createMicrophoneInput?: () => Input;
+  createFileAudioInput?: (file: File) => Input & { position: number; seek(seconds: number): void };
+  createTabAudioInput?: () => Input;
+} = browser;
+export const inputs =
+  'createMicrophoneInput' in api &&
+  api.createMicrophoneInput &&
+  'createTabAudioInput' in api &&
+  api.createTabAudioInput &&
+  'createFileAudioInput' in api &&
+  api.createFileAudioInput
+    ? {
+        microphone: api.createMicrophoneInput,
+        file: api.createFileAudioInput,
+        tab: api.createTabAudioInput,
+      }
+    : undefined;
+
+// Both versions accept a passive getLevel source. Only workspace hooks can drain.
+export const useAudioLevel = react.useMicrophoneLevel;
+export const getDrain = (transcriber: {
+  state: react.TranscriberState;
+  drain?: () => Promise<void>;
+}) => transcriber.drain;
+
+// 0.3.0 exposes only an uncancellable opener. Release a late grant without
+// holding navigation open, even when the permission dialog is still visible.
+export const legacyMicrophone = (): GalleryMedia => {
+  const cancelled = Promise.withResolvers<undefined>();
+  let stopped = false;
+  let stream: Awaited<ReturnType<typeof browser.createMicrophoneStream>> | undefined;
+  const open = async () => {
+    const grant = await browser.createMicrophoneStream();
+    if (stopped) {
+      await grant.stop();
+      return;
+    }
+    stream = grant;
+    return grant;
+  };
+  return {
+    ready: Promise.resolve(),
+    open: () => Promise.race([open(), cancelled.promise]),
+    async stop() {
+      stopped = true;
+      cancelled.resolve(undefined);
+      await stream?.stop();
+    },
+  };
+};
 
 // A controller is single-use. Set the preference before the browser opens its picker.
 const tabFocusOptions = () => {
@@ -18,7 +80,6 @@ const tabFocusOptions = () => {
   }
 };
 
-/** Remove when the public gallery pins a release with browser audio inputs. */
 export const legacyGalleryMedia = (clip?: { file: File; position: number }): GalleryMedia => {
   const context = new AudioContext();
   const resumed = context.resume();
@@ -145,7 +206,6 @@ export const legacyGalleryMedia = (clip?: { file: File; position: number }): Gal
       return {
         sampleRate: context.sampleRate,
         getLevel: () => level,
-        stop,
         getStream: () => {
           let reader: ReadableStreamDefaultController<Float32Array>;
           return new ReadableStream<Float32Array>({

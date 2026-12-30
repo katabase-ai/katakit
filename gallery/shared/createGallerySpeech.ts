@@ -83,10 +83,10 @@ export const createGallerySpeech = ({
   let helper: GalleryTranscriber | undefined;
   let media: GalleryMedia | undefined;
   let waitingForMedia: (() => void) | undefined;
-  const releaseMedia = () => {
-    const previous = media;
+  const releaseMedia = async (source = media) => {
+    if (!source || media !== source) return;
     media = undefined;
-    return previous?.stop();
+    await source.stop();
   };
   let active: { sink: GalleryInputSink; cancelled: boolean } | undefined;
   let capture: { sink: GalleryInputSink; sourceId: string } | undefined;
@@ -181,10 +181,19 @@ export const createGallerySpeech = ({
     })();
     return operation;
   };
+  const onEnded = (error?: Error) => {
+    wantsRecording = false;
+    if (snapshot.starting) cancelLoading();
+    if (error) update({ error: message(error) });
+    void enqueue(finish);
+  };
   const getHelper = () => {
     if (helper) return helper;
     const current = createTranscriber({
       model: snapshot.model,
+      onEnded: error => {
+        if (helper === current) onEnded(error);
+      },
       onState: input => {
         if (helper === current) reportPhase(input);
         if (helper === current && media && input.phase === 'error') {
@@ -377,11 +386,7 @@ export const createGallerySpeech = ({
         }
         media = source;
         source.onEnded = error => {
-          if (media !== source) return;
-          wantsRecording = false;
-          if (snapshot.starting) cancelLoading();
-          if (error) update({ error: message(error) });
-          void enqueue(finish);
+          if (media === source) onEnded(error);
         };
       }
       wantsRecording = true;
@@ -422,7 +427,12 @@ export const createGallerySpeech = ({
           const current = forVisit();
           capture = { sink: requested.sink, sourceId: crypto.randomUUID() };
           update({ starting: true });
-          await current.start({ sourceId: capture.sourceId, ...(source && { media: source }) });
+          // The lease can release a pending grant before the engine opens it.
+          // Once attached, the engine uses that same release before draining.
+          await current.start({
+            sourceId: capture.sourceId,
+            ...(source && { media: { ...source, stop: () => releaseMedia(source) } }),
+          });
         } catch (error) {
           if (source) {
             await releaseMedia();
