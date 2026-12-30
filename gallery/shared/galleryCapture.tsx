@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { createGalleryMicrophone } from './galleryMicrophone';
+import { createMicrophoneStream } from '@katakit/transcription/browser';
 import {
   type TranscriberState,
   useMicrophoneLevel,
@@ -7,6 +8,7 @@ import {
   useTranscriberListeners,
 } from '@katakit/transcription/react';
 import type { ComparisonInput, GalleryTranscriber } from './createGallerySpeech';
+import type { GalleryMedia } from './galleryMedia';
 import {
   transcriptionModels,
   type TranscriptionModel,
@@ -56,12 +58,16 @@ export const createGalleryCapture = (
   const model = transcriptionModels.find(choice => choice.id === options.model);
   if (!model) throw new Error(`Unknown streaming model: ${options.model}`);
   let ready: ReturnType<typeof Promise.withResolvers<void>> | undefined;
-  const microphone = createGalleryMicrophone();
+  let media: GalleryMedia | undefined;
+  const microphone = createGalleryMicrophone(() =>
+    media ? media.open() : createMicrophoneStream()
+  );
   let comparison: ComparisonInput | undefined;
   let sourceId: string | undefined;
   let disposed = false;
   const phase = options.onState;
   const releaseMicrophone = () => {
+    media = undefined;
     sourceId = undefined;
     return microphone.disable();
   };
@@ -157,19 +163,22 @@ export const createGalleryCapture = (
       if (next) ready = undefined;
       else if (ready) mount();
     },
-    start: async (input?: { sourceId?: string }) => {
+    start: async (input?: { sourceId?: string; media?: GalleryMedia }) => {
       await load();
       if (disposed || !ready || microphone.current) return;
       phase({ phase: 'starting' });
+      media = input?.media;
       try {
         const stream = await microphone.enable();
         if (!stream || microphone.current !== stream) return;
       } catch (error) {
         if (disposed || !ready) return;
         throw fail(
-          error instanceof Error && error.name === 'NotAllowedError'
-            ? 'microphone-permission-denied'
-            : 'microphone-unavailable',
+          input?.media
+            ? 'recognition-failed'
+            : error instanceof Error && error.name === 'NotAllowedError'
+              ? 'microphone-permission-denied'
+              : 'microphone-unavailable',
           error
         );
       }

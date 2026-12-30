@@ -100,3 +100,34 @@ export const useGalleryModel = () => {
     ),
   };
 };
+
+/** Translate admission and completion failures into the copyable demo's own error class. */
+export const useDemoModel = (
+  RequestError: new (message: string, policy: GalleryModelError['policy']) => Error
+) => {
+  const model = useGalleryModel();
+  const connectGallery = model.connect;
+  const connect = useCallback(
+    async (input: { signal: AbortSignal }) => {
+      const translate = (error: unknown) =>
+        error instanceof GalleryModelError ? new RequestError(error.message, error.policy) : error;
+      try {
+        const connection = await connectGallery!(input);
+        return {
+          ...connection,
+          requestCompletion: async (request: { body: string; signal: AbortSignal }) => {
+            try {
+              return await connection.requestCompletion(request);
+            } catch (error) {
+              throw translate(error);
+            }
+          },
+        };
+      } catch (error) {
+        throw translate(error);
+      }
+    },
+    [connectGallery, RequestError]
+  );
+  return { ...model, connect: connectGallery && connect };
+};

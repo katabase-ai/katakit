@@ -7,6 +7,7 @@ import {
   notesDemoDetails,
   colorClashDemoDetails,
   listExtractionDemoDetails,
+  topicDetectionDemoDetails,
   wordRushDemoDetails,
   type GalleryDemoMetadata,
 } from './galleryDemoDetails';
@@ -27,6 +28,8 @@ export const colorClashGalleryDemo = /* @__PURE__ */ registerGalleryDemo(colorCl
 export const listExtractionGalleryDemo =
   /* @__PURE__ */ registerGalleryDemo(listExtractionDemoDetails);
 export const wordRushGalleryDemo = /* @__PURE__ */ registerGalleryDemo(wordRushDemoDetails);
+export const topicDetectionGalleryDemo =
+  /* @__PURE__ */ registerGalleryDemo(topicDetectionDemoDetails);
 
 /** All eligible demos follow catalogue order; hosts can instead import named selections. */
 export const galleryDemos = /* @__PURE__ */ galleryDemoDetails.map(registerGalleryDemo);

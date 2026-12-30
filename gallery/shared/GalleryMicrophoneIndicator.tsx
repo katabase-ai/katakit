@@ -7,10 +7,12 @@ export const GalleryMicrophoneIndicator = ({
   recording,
   level,
   size = 'default',
+  source = 'Microphone',
 }: {
   recording: boolean;
   level: number;
   size?: 'default' | 'small';
+  source?: string;
 }) => {
   const inputLevel = recording && Number.isFinite(level) ? Math.max(0, Math.min(1, level)) : 0;
   // Lift quieter speech visually without changing the transcriber's audio or level readings.
@@ -19,7 +21,7 @@ export const GalleryMicrophoneIndicator = ({
     <div
       className="gallery-microphone-indicator"
       role="img"
-      aria-label={recording ? 'Microphone listening' : 'Microphone off'}
+      aria-label={`${source} ${recording ? 'listening' : 'off'}`}
       data-recording={recording}
       data-size={size}
       style={

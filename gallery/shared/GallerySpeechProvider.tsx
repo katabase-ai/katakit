@@ -1,5 +1,6 @@
 import {
   createContext,
+  Fragment,
   useContext,
   useEffect,
   useMemo,
@@ -14,6 +15,7 @@ import { GalleryEventsContext, type GalleryEvent } from './galleryEvents';
 
 type Session = {
   owner: ReturnType<typeof createGallerySpeech>;
+  createSource: () => ReturnType<typeof createGallerySpeech>;
   snapshot: ReturnType<ReturnType<typeof createGallerySpeech>['getSnapshot']>;
 };
 const GallerySpeechContext = createContext<Session | undefined>(undefined);
@@ -40,6 +42,7 @@ export const GallerySpeechProvider = ({
 }) => {
   const [session, setSession] = useState<Session>();
   const [engine, renderEngine] = useState<ReactNode>(null);
+  const [sources, setSources] = useState(new Map<string, ReactNode>());
   // The speech owner outlives renders, so it reads the host's current handler and demo here.
   const host = useRef<{ onEvent?: (event: GalleryEvent) => void; demoId?: string }>({});
   useEffect(() => {
@@ -74,7 +77,26 @@ export const GallerySpeechProvider = ({
       onEvent: events.report,
       getDemoId: () => host.current.demoId,
     });
-    const update = () => setSession({ owner, snapshot: owner.getSnapshot() });
+    // A multi-input visit owns these additional workers until removal or lease close.
+    // Separate keyed roots keep two instances of the same model independent.
+    const createSource = () => {
+      const id = crypto.randomUUID();
+      return createGallerySpeech({
+        defaultModel: owner.getSnapshot().model,
+        onEvent: events.report,
+        getDemoId: () => host.current.demoId,
+        createTranscriber: options =>
+          createGalleryCapture(options, node => {
+            setSources(previous => {
+              const next = new Map(previous);
+              if (node) next.set(id, node);
+              else next.delete(id);
+              return next;
+            });
+          }),
+      });
+    };
+    const update = () => setSession({ owner, createSource, snapshot: owner.getSnapshot() });
     const unsubscribe = owner.subscribe(update);
     const hidden = () => {
       if (document.hidden) void owner.stop('tabHidden');
@@ -91,6 +113,9 @@ export const GallerySpeechProvider = ({
     <GalleryEventsContext value={events}>
       <GalleryInferenceProvider>
         {engine}
+        {Array.from(sources, ([id, node]) => (
+          <Fragment key={id}>{node}</Fragment>
+        ))}
         <GallerySpeechContext value={session}>{children}</GallerySpeechContext>
       </GalleryInferenceProvider>
     </GalleryEventsContext>
