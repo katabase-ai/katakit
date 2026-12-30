@@ -30,6 +30,31 @@ export class WordRushRequestError extends Error {
   }
 }
 
+// Raw model replies are transient debugging data, not game events or observable judge status.
+const failedResponses = new WeakMap<WordRushRequestError, unknown>();
+const rejectedResponse = (
+  message: string,
+  policy: WordRushRequestError['policy'],
+  response: unknown
+) => {
+  const error = new WordRushRequestError(message, policy);
+  failedResponses.set(error, response);
+  return error;
+};
+export const takeFailedResponse = (error: WordRushRequestError): string | undefined => {
+  const response = failedResponses.get(error);
+  failedResponses.delete(error);
+  if (response === undefined) return undefined;
+  try {
+    const text = JSON.stringify(response, null, 2);
+    if (text === undefined) return undefined;
+    const limit = 32_768;
+    return text.length > limit ? `${text.slice(0, limit)}\n… [model response truncated]` : text;
+  } catch {
+    return '[Model response could not be displayed]';
+  }
+};
+
 const ResultSchema = v.strictObject({
   answers: v.pipe(
     v.array(
@@ -225,15 +250,18 @@ export const judgeWordRushCandidates = async ({
         'This round is too large for the judging connection. Start a new round.',
         { terminal: true, code: 'context_limit' }
       );
-    const result = v.safeParse(
-      DecisionSchema,
-      await requestWordRushModel(connection.decisions.requestDecision, { body, signal })
-    );
+    const response = await requestWordRushModel(connection.decisions.requestDecision, {
+      body,
+      signal,
+    });
+    const result = v.safeParse(DecisionSchema, response);
     signal.throwIfAborted();
     if (!result.success || batch.some((_, index) => !result.output.answers[`candidate_${index}`]))
-      throw new WordRushRequestError('Jev returned an incomplete decision. Try again.', {
-        code: 'decision_format',
-      });
+      throw rejectedResponse(
+        'Jev returned an incomplete decision. Try again.',
+        { code: 'decision_format' },
+        response
+      );
     judgments.push(
       ...batch.map((candidate, index) => ({
         ...candidate,
@@ -249,22 +277,27 @@ export const judgeWordRushCandidates = async ({
 export const parseWordRushCompletion = (completion: unknown, text: string): JudgedAnswer[] => {
   const response = v.safeParse(CompletionSchema, completion);
   if (!response.success || response.output.choices[0]!.finish_reason !== 'stop')
-    throw new WordRushRequestError('Judging returned an incomplete response. Try again.', {
-      code: 'response_format',
-    });
+    throw rejectedResponse(
+      'Judging returned an incomplete response. Try again.',
+      { code: 'response_format' },
+      completion
+    );
   let value: unknown;
   try {
     value = JSON.parse(response.output.choices[0]!.message.content);
   } catch {
-    throw new WordRushRequestError('Judging returned unreadable answers. Try again.', {
-      code: 'response_json',
-    });
+    throw rejectedResponse(
+      'Judging returned unreadable answers. Try again.',
+      { code: 'response_json' },
+      completion
+    );
   }
   const result = v.safeParse(ResultSchema, value);
   if (!result.success || result.output.answers.some(answer => !text.includes(answer.evidence)))
-    throw new WordRushRequestError(
+    throw rejectedResponse(
       'Judging could not match its answers to the transcript. Try again.',
-      { code: 'answer_evidence' }
+      { code: 'answer_evidence' },
+      completion
     );
   return result.output.answers.map(answer => ({
     text: answer.text.trim(),

@@ -40,6 +40,19 @@
 .katakit-gallery .color-clash-message > .gallery-capture-consent > span {
   display: block;
 }
+/* Place Word Rush's error-only control beside the host's fixed DevTools launcher. */
+.katakit-gallery .word-rush-judging-dock {
+  right: 180px;
+  bottom: 20px;
+}
+.katakit-gallery .word-rush-judging-panel {
+  right: -164px;
+}
+@media (max-width: 600px) {
+  .katakit-gallery .word-rush-judging-dock {
+    bottom: 12px;
+  }
+}
 .katakit-gallery .gallery-source-picker {
   position: relative;
   font: 500 0.875rem/1.4 var(--font-body, system-ui, sans-serif);

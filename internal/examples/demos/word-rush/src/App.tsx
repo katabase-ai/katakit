@@ -69,36 +69,51 @@ const StandaloneGame = ({
         stop: () => setCaptureRequested(false),
       }}
       connect={connect}
-      renderPage={(action, game) => (
+      renderSettings={
+        <TranscriptionModelPicker
+          model={model}
+          disabled={captureRequested || microphone.enabled}
+          onChange={next => {
+            session.completeTurn();
+            setSpeechError('');
+            setModel(next);
+          }}
+        />
+      }
+      renderMicrophone={<MicrophoneIndicator active={false} size="small" />}
+      renderAction={action => (
+        <div className="standalone-round-controls">
+          <div className="standalone-capture">
+            {action.label === 'End round' || action.label === 'Finishing…' ? (
+              <button
+                type="button"
+                className="word-rush-mic-stop"
+                aria-label={action.label === 'End round' ? 'Stop round' : 'Finishing round'}
+                title={action.label === 'End round' ? 'Stop round' : 'Finishing round'}
+                disabled={action.disabled}
+                onClick={action.onClick}
+              >
+                <MicrophoneIndicator active={microphone.enabled} level={level} size="small" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="standalone-capture-button"
+                disabled={action.disabled}
+                onClick={action.onClick}
+              >
+                {action.label}
+              </button>
+            )}
+            {action.status && <span role="status">{action.status}</span>}
+            <ModelStatus state={transcriber.state} />
+          </div>
+        </div>
+      )}
+      renderPage={game => (
         <DemoPageWrapper
           title="Word rush"
           description="Race the clock and collect spoken answers on a shared sticky-note board."
-          controls={
-            <>
-              <div className="standalone-capture">
-                <MicrophoneIndicator active={microphone.enabled} level={level} />
-                <button
-                  type="button"
-                  className="standalone-capture-button"
-                  disabled={action.disabled}
-                  onClick={action.onClick}
-                >
-                  {action.label}
-                </button>
-                {action.status && <span role="status">{action.status}</span>}
-                <ModelStatus state={transcriber.state} />
-              </div>
-              <TranscriptionModelPicker
-                model={model}
-                disabled={captureRequested || microphone.enabled}
-                onChange={next => {
-                  session.completeTurn();
-                  setSpeechError('');
-                  setModel(next);
-                }}
-              />
-            </>
-          }
         >
           {game}
           {speechError && <p role="alert">{speechError}</p>}

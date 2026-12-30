@@ -1,0 +1,130 @@
+.word-rush-judging-dock {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2147483647;
+  font-family: var(--font-body, system-ui, sans-serif);
+}
+.word-rush-judging-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.word-rush-judging-trigger {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #c98b61;
+  border-radius: 9px;
+  background: #352b29;
+  color: #ffd6ad;
+  box-shadow: 0 4px 12px #0003;
+  cursor: pointer;
+}
+.word-rush-judging-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: min(360px, calc(100vw - 24px));
+  max-height: calc(100dvh - 80px);
+  overflow: auto;
+  border: 1px solid #505963;
+  border-radius: 10px;
+  background: #1d2126;
+  color: #eef0f3;
+  box-shadow: 0 16px 35px #1523374d;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.word-rush-judging-heading,
+.word-rush-judging-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+}
+.word-rush-judging-heading,
+.word-rush-judging-actions {
+  border-bottom: 1px solid #393f46;
+}
+.word-rush-judging-heading button {
+  border: 0;
+  background: none;
+  color: #b6c0c9;
+  font: inherit;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+.word-rush-judging-body {
+  padding: 12px;
+}
+.word-rush-judging-body p {
+  margin: 0 0 12px;
+}
+.word-rush-judging-response-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.word-rush-judging-response-heading h3 {
+  margin: 0;
+  color: #b6c0c9;
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.word-rush-judging-response-heading button {
+  padding: 4px 8px;
+  border: 1px solid #505963;
+  border-radius: 6px;
+  background: #2a343b;
+  color: #eef0f3;
+  font: inherit;
+  cursor: pointer;
+}
+.word-rush-judging-body pre {
+  max-height: 220px;
+  margin: 0;
+  padding: 10px;
+  overflow: auto;
+  border: 1px solid #393f46;
+  border-radius: 6px;
+  background: #14181c;
+  color: #eef0f3;
+  font: 0.75rem/1.5 var(--font-outlier, ui-monospace, monospace);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.word-rush-judging-body > [role='status'],
+.word-rush-judging-body > [role='alert'] {
+  display: block;
+  margin: 8px 0 0;
+  color: #b6c0c9;
+}
+.word-rush-judging-actions {
+  justify-content: flex-end;
+  border-top: 1px solid #393f46;
+  border-bottom: 0;
+  color: #b6c0c9;
+}
+.word-rush-judging-actions button {
+  padding: 8px 10px;
+  border: 1px solid #9de9d7;
+  border-radius: 6px;
+  background: #8ce0ce;
+  color: #16342c;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.word-rush-judging-dock :focus-visible {
+  outline: 2px solid #8ce0ce;
+  outline-offset: 2px;
+}

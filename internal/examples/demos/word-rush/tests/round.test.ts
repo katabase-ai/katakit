@@ -198,9 +198,12 @@ test('malformed evidence pauses without consuming input; retry handles every ret
   begin(value, connection(request));
   hear(value);
   await vi.waitFor(() => expect(value.judge$.get().failure).toBeDefined());
+  expect(value.game.failedResponse()).toBe(JSON.stringify(completion('seal', 'invented'), null, 2));
+  expect(JSON.stringify(value.judge$.get())).not.toContain('invented');
   hear(value, 'not an orca');
   expect(value.content$.get()?.cursor).toBe(0);
   value.game.retry();
+  expect(value.game.failedResponse()).toBeUndefined();
   await settled(value, 2);
   expect(value.content$.get()?.notes).toHaveLength(1);
 });

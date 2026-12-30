@@ -9,6 +9,7 @@ import {
   type WordRushConnection,
 } from '../../examples/demos/word-rush/src/wordRushModel';
 import type { WordRushCapture } from '../../examples/demos/word-rush/src/WordRushReadiness';
+import { developmentDemoAlias } from '../demoSourceAlias';
 
 const completion = (text = 'seal') => ({
   choices: [
@@ -65,21 +66,26 @@ const hear = (
   text = 'seal',
   id: string = crypto.randomUUID()
 ) => session.ingestSegment({ sourceId: 'mic', id, text });
+const note = (text: string) => screen.getByText(text, { selector: '.word-rush-note p' });
 const start = async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Start round' }));
   await act(async () => {});
 };
 const end = async () => {
-  fireEvent.click(screen.getByRole('button', { name: 'End round' }));
+  fireEvent.click(
+    screen.getByRole('button', { name: developmentDemoAlias.length ? 'Stop round' : 'End round' })
+  );
   await act(async () => {});
 };
 const settings = () => {
-  fireEvent.click(screen.getByRole('button', { name: 'Game settings' }));
-  return within(screen.getByRole('dialog', { name: 'Game settings' }));
+  const name = developmentDemoAlias.length ? 'Word rush settings' : 'Game settings';
+  fireEvent.click(screen.getByRole('button', { name }));
+  return within(screen.getByRole('dialog', { name }));
 };
 afterEach(() => {
   cleanup();
   sessions.splice(0).forEach(session => session.close());
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
@@ -99,14 +105,18 @@ test('the transcript retains rejected text, shows provisional input, and a new r
   expect(transcript().getByRole('article', { name: 'Entry 1' }).textContent).toContain(
     '  seal and a bicycle.  '
   );
-  expect(screen.getByRole('button', { name: 'Remove seal' })).toBeDefined();
+  expect(note('seal')).toBeDefined();
+  expect(Boolean(screen.queryByRole('button', { name: 'Remove seal' }))).toBe(
+    !developmentDemoAlias.length
+  );
   await act(async () => hear(session, 'seal again'));
   expect(
     transcript()
       .getAllByRole('article')
       .map(item => item.getAttribute('aria-label'))
   ).toEqual(['Entry 2', 'Entry 1']);
-  fireEvent.click(screen.getByRole('button', { name: 'Remove seal' }));
+  act(() => first.game.remove(first.content$.get()!.notes[0]!.id));
+  expect(screen.queryByText('seal', { selector: '.word-rush-note p' })).toBeNull();
   await end();
   expect(transcript().getAllByRole('article')).toHaveLength(2);
   const history = first.events$.getAll();
@@ -122,6 +132,94 @@ test('the transcript retains rejected text, shows provisional input, and a new r
   expect(next.events$.getAll()).toHaveLength(1);
   expect(transcript().queryAllByRole('article')).toHaveLength(0);
 });
+
+test.skipIf(!developmentDemoAlias.length)(
+  'the compact live transcript follows provisional and finalized speech without duplicating announcements',
+  async () => {
+    const { session } = fixture();
+    const live = () => screen.getByRole('log', { name: 'Live transcript' });
+    expect(live().textContent).toBe('');
+    expect(live().getAttribute('aria-live')).toBe('off');
+    expect(screen.getByRole('heading', { name: 'How many can you name?' })).toBeDefined();
+    expect(screen.getByText('Start the round to reveal the category')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Microphone off' }).hasAttribute('disabled')).toBe(
+      true
+    );
+    expect(screen.queryByText('Your answers will appear here.')).toBeNull();
+    expect(screen.queryByRole('timer')).toBeNull();
+    expect(screen.queryByText('1 min', { selector: '.word-rush-settings-summary' })).toBeNull();
+    const dialog = settings();
+    expect(
+      dialog.getByRole('heading', { name: 'Word rush settings' }).querySelector('svg')
+    ).not.toBeNull();
+    expect(dialog.queryByText('Category and length apply to a fresh round.')).toBeNull();
+    for (const label of ['Category', 'Round length']) {
+      const field = dialog.getByText(label).closest('.site-field');
+      expect(field?.querySelector('select')).not.toBeNull();
+    }
+    for (const label of ['30 sec', '1 min', '2 min'])
+      expect(dialog.getByRole('option', { name: label })).toBeDefined();
+    expect(dialog.queryByRole('option', { name: 'Unlimited' })).toBeNull();
+    fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
+    await start();
+    expect(screen.queryByRole('button', { name: 'Microphone off' })).toBeNull();
+    expect(screen.getByRole('timer').textContent).toBe('60s');
+    expect(screen.getByRole('timer').closest('.word-rush-game-header')).not.toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Stop round' }).closest('.word-rush-live-strip')
+    ).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'End round' })).toBeNull();
+    const header = screen.getByText('Score').closest('.word-rush-game-header');
+    expect(header?.querySelector('.word-rush-header-start .word-rush-score')).not.toBeNull();
+    expect(header?.querySelector('.word-rush-clock')?.parentElement).toBe(header);
+    expect(
+      screen.getByText(/Listening\.\.\.Your answers will appear here\./).querySelector('br')
+    ).not.toBeNull();
+    expect(screen.queryByText('Listening for your ideas…')).toBeNull();
+    expect(screen.queryByText('Judge connected.')).toBeNull();
+    expect(screen.queryByText(/Accept plants with true bulbs/)).toBeNull();
+    expect(screen.queryByText('Name ocean animals.', { selector: '.word-rush-rule' })).toBeNull();
+    expect(
+      screen
+        .getByRole('timer')
+        .closest('.word-rush-game-header')
+        ?.querySelector('.word-rush-time-bar > div')
+    ).not.toBeNull();
+    expect(
+      screen.getByRole('heading', { name: 'Name ocean animals.' }).closest('.word-rush-board')
+    ).not.toBeNull();
+    act(() => session.updateProvisional('maybe a seal'));
+    expect(live().textContent).toBe(' maybe a seal');
+    await act(async () => hear(session, 'seal and a bicycle.'));
+    expect(live().textContent).toBe('seal and a bicycle.');
+    expect(note('seal').closest('.word-rush-note')?.querySelector('button')).toBeNull();
+    await end();
+    expect(screen.getByRole('button', { name: 'Microphone off' }).hasAttribute('disabled')).toBe(
+      true
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Next round' }));
+    await act(async () => {});
+    expect(live().textContent).toBe('');
+  }
+);
+
+test.skipIf(!developmentDemoAlias.length)(
+  'the idle header shows a selected category but not its duration',
+  () => {
+    fixture();
+    for (const value of ['30', '120', '60']) {
+      const dialog = settings();
+      fireEvent.change(dialog.getByLabelText('Round length'), { target: { value } });
+      fireEvent.click(dialog.getByRole('button', { name: 'Apply' }));
+      expect(document.querySelector('.word-rush-settings-summary')).toBeNull();
+    }
+    const dialog = settings();
+    fireEvent.change(dialog.getByLabelText('Category'), { target: { value: 'animals' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Apply' }));
+    expect(screen.getByText('Animals', { selector: '.word-rush-settings-summary' })).toBeDefined();
+    expect(screen.queryByText('1 min', { selector: '.word-rush-settings-summary' })).toBeNull();
+  }
+);
 
 test.each([
   ['30', 30],
@@ -140,22 +238,35 @@ test.each([
     fireEvent.change(dialog.getByLabelText('Round length'), { target: { value: selection } });
     fireEvent.click(dialog.getByRole('button', { name: 'Apply' }));
     await start();
-    expect(screen.getByRole('button', { name: 'Game settings' }).hasAttribute('disabled')).toBe(
-      true
-    );
+    const timeBar = screen
+      .getByRole('timer')
+      .closest('.word-rush-game-header')
+      ?.querySelector<HTMLElement>('.word-rush-time-bar > div');
+    expect(timeBar?.style.width).toBe(developmentDemoAlias.length ? '100%' : undefined);
+    expect(
+      screen
+        .getByRole('button', {
+          name: developmentDemoAlias.length ? 'Word rush settings' : 'Game settings',
+        })
+        .hasAttribute('disabled')
+    ).toBe(true);
     await act(async () => vi.advanceTimersByTimeAsync((seconds - 1) * 1000));
-    expect(screen.getByRole('timer').textContent).toBe('0:01');
+    expect(screen.getByRole('timer').textContent).toBe(developmentDemoAlias.length ? '1s' : '0:01');
+    expect(developmentDemoAlias.length ? parseFloat(timeBar?.style.width ?? '') : 0).toBeLessThan(
+      4
+    );
     await act(async () => vi.advanceTimersByTimeAsync(1000));
     expect(capture.stop).toHaveBeenCalledOnce();
-    expect(screen.getByRole('timer').textContent).toBe('0:00');
-    expect(screen.getByRole('button', { name: 'Remove seal' })).toBeDefined();
+    expect(screen.getByRole('timer').textContent).toBe(developmentDemoAlias.length ? '0s' : '0:00');
+    expect(timeBar?.style.width).toBe(developmentDemoAlias.length ? '0%' : undefined);
+    expect(note('seal')).toBeDefined();
     expect(session.round$.get()?.content$.get()?.phase).toBe('finished');
     await act(async () => vi.advanceTimersByTimeAsync(1400));
     expect(vi.getTimerCount()).toBe(0);
   }
 );
 
-test('settings drafts can be cancelled, applying prepares an empty board, and unlimited rounds need an explicit end', async () => {
+test('settings drafts can be cancelled, applying prepares an empty board, and the mic can stop a timed round', async () => {
   const { session } = fixture();
   await start();
   await act(async () => hear(session));
@@ -165,17 +276,21 @@ test('settings drafts can be cancelled, applying prepares an empty board, and un
   fireEvent.change(dialog.getByLabelText('Category'), { target: { value: 'animals' } });
   fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
   expect(session.round$.get()).toBe(previous);
-  expect(screen.getByRole('button', { name: 'Remove seal' })).toBeDefined();
+  expect(note('seal')).toBeDefined();
   dialog = settings();
   fireEvent.change(dialog.getByLabelText('Category'), { target: { value: 'animals' } });
-  fireEvent.change(dialog.getByLabelText('Round length'), { target: { value: 'unlimited' } });
+  fireEvent.change(dialog.getByLabelText('Round length'), { target: { value: '120' } });
   fireEvent.click(dialog.getByRole('button', { name: 'Apply' }));
   expect(session.round$.get()).toBeNull();
-  expect(screen.getByRole('heading', { name: 'Ready when you are.' })).toBeDefined();
+  expect(
+    screen.getByRole('heading', {
+      name: developmentDemoAlias.length ? 'How many can you name?' : 'Ready when you are.',
+    })
+  ).toBeDefined();
   vi.useFakeTimers();
   await start();
-  await act(async () => vi.advanceTimersByTimeAsync(600000));
-  expect(screen.getByRole('timer').textContent).toBe('Unlimited');
+  await act(async () => vi.advanceTimersByTimeAsync(30000));
+  expect(screen.getByRole('timer').textContent).toBe(developmentDemoAlias.length ? '90s' : '1:30');
   expect(session.round$.get()?.content$.get()?.phase).toBe('running');
   await end();
   expect(vi.getTimerCount()).toBe(0);
@@ -189,9 +304,14 @@ test('Start waits for microphone and judge without consuming round time or accep
   const { session } = fixture({ capture: { start: () => mic.promise }, connect });
   await start();
   expect(connect).not.toHaveBeenCalled();
+  expect(screen.queryByRole('timer')?.textContent ?? null).toBe(
+    developmentDemoAlias.length ? null : '1:00'
+  );
   await act(async () => vi.advanceTimersByTimeAsync(120000));
   expect(session.round$.get()).toBeNull();
-  expect(screen.getByRole('timer').textContent).toBe('1:00');
+  expect(screen.queryByRole('timer')?.textContent ?? null).toBe(
+    developmentDemoAlias.length ? null : '1:00'
+  );
   await act(async () => mic.resolve(true));
   expect(screen.getByText('Connecting judge…')).toBeDefined();
   act(() => hear(session));
@@ -304,11 +424,15 @@ test('a next round waits for both capture stop completion and in-flight judgment
   await start();
   await act(async () => hear(session));
   await end();
-  expect(screen.getByRole('button', { name: 'Finishing…' }).hasAttribute('disabled')).toBe(true);
+  expect(
+    screen
+      .getByRole('button', { name: developmentDemoAlias.length ? 'Finishing round' : 'Finishing…' })
+      .hasAttribute('disabled')
+  ).toBe(true);
   await act(async () => stopped.resolve());
   expect(screen.getByRole('button', { name: 'Next round' }).hasAttribute('disabled')).toBe(true);
   await act(async () => result.resolve(completion()));
-  expect(screen.getByRole('button', { name: 'Remove seal' })).toBeDefined();
+  expect(note('seal')).toBeDefined();
   expect(screen.getByRole('button', { name: 'Next round' }).hasAttribute('disabled')).toBe(false);
   fireEvent.click(screen.getByRole('button', { name: 'Next round' }));
   await act(async () => {});
@@ -355,7 +479,7 @@ test('a ready keyed mount starts once in Strict Mode and survives capture stoppi
   expect(session.round$.get()).toBe(round);
   expect(screen.getByRole('button', { name: 'Next round' }).hasAttribute('disabled')).toBe(true);
   await act(async () => judged.resolve(completion()));
-  expect(screen.getByRole('button', { name: 'Remove seal' })).toBeDefined();
+  expect(note('seal')).toBeDefined();
   expect(session.round$.get()).toBe(round);
   expect(screen.getByRole('button', { name: 'Next round' }).hasAttribute('disabled')).toBe(false);
   fireEvent.click(screen.getByRole('button', { name: 'Next round' }));
@@ -417,8 +541,8 @@ test('changing inference aborts old work and retains the board until an explicit
   await act(async () => {});
   expect(requestSignal.aborted).toBe(true);
   await act(async () => result.resolve(completion('orca')));
-  expect(screen.getByRole('button', { name: 'Remove seal' })).toBeDefined();
-  expect(screen.queryByRole('button', { name: 'Remove orca' })).toBeNull();
+  expect(note('seal')).toBeDefined();
+  expect(screen.queryByText('orca', { selector: '.word-rush-note p' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Next round' }).hasAttribute('disabled')).toBe(true);
   view.rerender(<WordRushDemo session={session} capture={capture} connect={connect} />);
   expect(connect).toHaveBeenCalledOnce();
@@ -438,18 +562,129 @@ test('retry retains failed input and terminal allowance survives settings and ro
   });
   await start();
   await act(async () => hear(session));
+  if (developmentDemoAlias.length)
+    fireEvent.click(screen.getByRole('button', { name: 'Judging error' }));
   fireEvent.click(screen.getByRole('button', { name: 'Retry judging' }));
   await act(async () => {});
-  expect(screen.getByRole('button', { name: 'Remove seal' })).toBeDefined();
+  expect(note('seal')).toBeDefined();
   await act(async () => hear(session));
   await end();
   const dialog = settings();
   fireEvent.change(dialog.getByLabelText('Round length'), { target: { value: '120' } });
   fireEvent.click(dialog.getByRole('button', { name: 'Apply' }));
   expect(session.round$.get()).toBeNull();
-  expect(screen.getByRole('alert').textContent).toBe('Exhausted');
+  expect(screen.getByRole('alert').textContent).toContain('Exhausted');
   expect(screen.getByRole('button', { name: 'Start round' }).hasAttribute('disabled')).toBe(true);
 });
+
+test.skipIf(!developmentDemoAlias.length)(
+  'a terminal judging error stays outside the board after settings replace its round',
+  async () => {
+    const { session } = fixture({
+      connect: async () => ({
+        ...judge(),
+        requestCompletion: async () => {
+          throw new WordRushRequestError('Exhausted', { terminal: true, code: 'quota' });
+        },
+      }),
+    });
+    await start();
+    await act(async () => hear(session));
+    await end();
+    const dialog = settings();
+    fireEvent.change(dialog.getByLabelText('Round length'), { target: { value: '120' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Apply' }));
+    expect(session.round$.get()).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Judging error' }));
+    expect(screen.getByText('This failure cannot be retried.')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Retry judging' })).toBeNull();
+    expect(screen.queryByText('Exhausted', { selector: '.word-rush-connection p' })).toBeNull();
+  }
+);
+
+test.skipIf(!developmentDemoAlias.length)(
+  'a rejected model reply is inspectable only for the failed round, then retry clears it',
+  async () => {
+    const rejected = {
+      choices: [{ finish_reason: 'length', message: { content: '{"answers":[{"text":"seal"' } }],
+    };
+    const requestCompletion = vi
+      .fn()
+      .mockResolvedValueOnce(rejected)
+      .mockResolvedValue(completion());
+    const { session } = fixture({
+      connect: async () => ({ ...judge(), requestCompletion }),
+    });
+    await start();
+    await act(async () => hear(session));
+    const round = session.round$.get()!;
+    expect(round.judge$.get().failure?.message).toBe(
+      'Judging returned an incomplete response. Try again.'
+    );
+    expect(JSON.stringify(round.judge$.get())).not.toContain('finish_reason');
+    expect(JSON.stringify(round.events$.getAll())).not.toContain('finish_reason');
+    expect(screen.queryByRole('button', { name: 'Retry judging' })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Judging error' }).closest('.word-rush-game')
+    ).toBeNull();
+    expect(
+      screen.queryByText('Judging returned an incomplete response. Try again.', {
+        selector: '.word-rush-connection p',
+      })
+    ).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Judging error' }));
+    const panel = within(screen.getByRole('region', { name: 'Judging error details' }));
+    expect(panel.getByText('Judging returned an incomplete response. Try again.')).toBeDefined();
+    expect(panel.getByLabelText('Model response').textContent).toBe(
+      JSON.stringify(rejected, null, 2)
+    );
+    const writeText = vi.fn(async () => {});
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    fireEvent.click(panel.getByRole('button', { name: 'Copy model response' }));
+    await act(async () => {});
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(JSON.stringify(rejected, null, 2));
+    expect(panel.getByRole('status').textContent).toBe('Model response copied.');
+    const rejectedWrite = vi.fn(async () => {
+      throw new Error('Clipboard unavailable');
+    });
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: rejectedWrite } });
+    fireEvent.click(panel.getByRole('button', { name: 'Copy model response' }));
+    await act(async () => {});
+    expect(rejectedWrite).toHaveBeenCalledExactlyOnceWith(JSON.stringify(rejected, null, 2));
+    expect(panel.getByRole('alert').textContent).toContain('Select the model response');
+    fireEvent.keyDown(panel.getByRole('button', { name: 'Close judging error' }), {
+      key: 'Escape',
+    });
+    expect(screen.queryByRole('region', { name: 'Judging error details' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Judging error' }));
+    expect(screen.getByRole('button', { name: 'Copy model response' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry judging' }));
+    await act(async () => {});
+    expect(screen.queryByRole('button', { name: 'Judging error' })).toBeNull();
+    expect(note('seal')).toBeDefined();
+    expect(requestCompletion).toHaveBeenCalledTimes(2);
+  }
+);
+
+test.skipIf(!developmentDemoAlias.length)(
+  'transport failures show no model response in the floating panel',
+  async () => {
+    const { session } = fixture({
+      connect: async () => ({
+        ...judge(),
+        requestCompletion: async () => {
+          throw new WordRushRequestError('Offline');
+        },
+      }),
+    });
+    await start();
+    await act(async () => hear(session));
+    fireEvent.click(screen.getByRole('button', { name: 'Judging error' }));
+    expect(screen.getByText('No model response available.')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Copy model response' })).toBeNull();
+    expect(screen.queryByText('Offline', { selector: '.word-rush-connection p' })).toBeNull();
+  }
+);
 
 test('without a judge Start is disabled and no alternate input or judging mode appears', () => {
   const { session, capture, view } = fixture();
@@ -473,7 +708,7 @@ test('restart-required judging failures reconnect on the next Start, and manual 
   await act(async () => vi.advanceTimersByTimeAsync(10000));
   await end();
   await act(async () => vi.advanceTimersByTimeAsync(10000));
-  expect(screen.getByRole('timer').textContent).toBe('0:50');
+  expect(screen.getByRole('timer').textContent).toBe(developmentDemoAlias.length ? '50s' : '0:50');
   fireEvent.click(screen.getByRole('button', { name: 'Next round' }));
   await act(async () => {});
   expect(connect).toHaveBeenCalledTimes(2);
