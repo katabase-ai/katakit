@@ -281,6 +281,42 @@ test('empty extraction skips eligibility checks; oversize input is retained', as
   expect(value.collectedTranscriptionSegments$.get()).toHaveLength(2);
 });
 
+test('judge$ shows retry timing only while waiting and clears it on disconnect', async () => {
+  vi.useFakeTimers();
+  const value = round();
+  const throttled = new WordRushRequestError('', {
+    code: 'session_rate',
+    retryAfterMs: 58000,
+    retryLimit: 2,
+  });
+  const tag = vi.fn().mockRejectedValueOnce(throttled).mockResolvedValue(tags('begin'));
+  const judge = vi.fn().mockRejectedValueOnce(throttled);
+  begin(value, connection(tag, judge), null);
+  hear(value);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(value.judge$.get()).toMatchObject({
+    busy: true,
+    retryWait: {
+      stage: 'extraction',
+      code: 'session_rate',
+      retry: 1,
+      delayMs: 58000,
+      retryAt: Date.now() + 58000,
+    },
+  });
+  expect(JSON.stringify(value.events$.getAll())).not.toContain('session_rate');
+  await vi.advanceTimersByTimeAsync(57999);
+  expect(tag).toHaveBeenCalledOnce();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(tag).toHaveBeenCalledTimes(2);
+  expect(value.judge$.get().retryWait?.stage).toBe('judging');
+  value.game.disconnect();
+  expect(value.judge$.get().retryWait).toBeUndefined();
+  await vi.advanceTimersByTimeAsync(60000);
+  expect(judge).toHaveBeenCalledOnce();
+  expect(value.content$.get()?.cursor).toBe(0);
+});
+
 test('terminal failures do not retry and a round cannot reset its own history', async () => {
   const value = round();
   const request = vi.fn(async () => {

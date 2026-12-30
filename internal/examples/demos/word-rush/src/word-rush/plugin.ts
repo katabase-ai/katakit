@@ -14,6 +14,7 @@ import {
   judgeWordRushCandidates,
   qualificationThreshold,
   takeFailedResponse,
+  type RetryWait,
   type WordRushConnection,
   type WordRushJudgment,
 } from '../wordRushModel';
@@ -50,6 +51,7 @@ export type JudgeStatus = {
   connected: boolean;
   feedback: string;
   failure?: WordRushRequestError;
+  retryWait?: RetryWait;
 };
 
 const project = (state: RoundContent | null, event: WordRushEvent): RoundContent => {
@@ -134,7 +136,7 @@ export const WordRushPlugin = makeKatakitPlugin({
     const cancelRequest = () => {
       controller?.abort();
       controller = undefined;
-      status({ busy: false });
+      status({ busy: false, retryWait: undefined });
     };
     const finish = () => {
       if (closed || content$.get()?.phase !== 'running') return;
@@ -273,6 +275,9 @@ export const WordRushPlugin = makeKatakitPlugin({
               text,
               connection: activeConnection,
               signal: abort.signal,
+              onRetryWait: (retryWait?: RetryWait) => {
+                if (!closed && controller === abort) status({ retryWait });
+              },
             };
             const candidates = await extractWordRushCandidates(input);
             if (closed || abort.signal.aborted) return;
@@ -297,7 +302,7 @@ export const WordRushPlugin = makeKatakitPlugin({
         } finally {
           if (controller === abort) {
             controller = undefined;
-            status({ busy: false });
+            status({ busy: false, retryWait: undefined });
           }
         }
       },

@@ -60,10 +60,19 @@ export type WordRushJudgment = JudgedAnswer & {
 // Initial experiment threshold, not a claim of calibrated accuracy on real challenges.
 export const qualificationThreshold = 0.5;
 
+export type RetryWait = {
+  stage: 'extraction' | 'judging';
+  code: string;
+  retry: number;
+  delayMs: number;
+  retryAt: number;
+};
+
 /** Retry only host-marked transient failures; cancellation owns and clears the backoff timer. */
 export const requestWordRushModel = async (
   request: WordRushConnection['decisions']['requestDecision'],
-  input: { body: string; signal: AbortSignal }
+  input: { body: string; signal: AbortSignal },
+  onWait?: (wait?: Omit<RetryWait, 'stage'>) => void
 ): Promise<unknown> => {
   const { signal } = input;
   for (let retries = 0; ; retries++) {
@@ -81,22 +90,28 @@ export const requestWordRushModel = async (
         retries >= Math.min(2, error.policy.retryLimit ?? 0)
       )
         throw error;
+      const delayMs = Math.max(0, error.policy.retryAfterMs ?? 1500);
+      onWait?.({
+        code: error.policy.code ?? 'transient',
+        retry: retries + 1,
+        delayMs,
+        retryAt: Date.now() + delayMs,
+      });
+      signal.throwIfAborted();
       await new Promise<void>((resolve, reject) => {
         const cancel = () => {
           clearTimeout(timer);
           signal.removeEventListener('abort', cancel);
           reject(signal.reason);
         };
-        const timer = setTimeout(
-          () => {
-            signal.removeEventListener('abort', cancel);
-            resolve();
-          },
-          Math.max(0, error.policy.retryAfterMs ?? 1500)
-        );
+        const timer = setTimeout(() => {
+          signal.removeEventListener('abort', cancel);
+          resolve();
+        }, delayMs);
         signal.addEventListener('abort', cancel, { once: true });
         if (signal.aborted) cancel();
       });
+      onWait?.();
     }
   }
 };
@@ -106,6 +121,7 @@ type Input = {
   text: string;
   connection: WordRushConnection;
   signal: AbortSignal;
+  onRetryWait?: (wait?: RetryWait) => void;
 };
 
 const Tags = v.picklist(['begin', 'inside', 'outside']);
@@ -118,7 +134,8 @@ const envelope = v.object({ answers: v.record(v.string(), v.unknown()) });
 
 /** Keep keys stable across batches. A failed batch leaves the entire transcript pending. */
 const ask = async <T>(
-  { connection, signal }: Input,
+  { connection, signal, onRetryWait }: Input,
+  stage: RetryWait['stage'],
   state: object,
   questions: Record<string, object>,
   schema: v.GenericSchema<unknown, T>
@@ -148,7 +165,9 @@ const ask = async <T>(
         'This round is too large for the judging connection. Start a new round.',
         { terminal: true, code: 'context_limit' }
       );
-    const response = await requestWordRushModel(requestDecision, { body, signal });
+    const response = await requestWordRushModel(requestDecision, { body, signal }, wait =>
+      onRetryWait?.(wait && { stage, ...wait })
+    );
     const result = v.safeParse(envelope, response);
     if (!result.success) throw rejectedResponse(response);
     for (const [key] of batch) {
@@ -191,6 +210,7 @@ export const extractWordRushCandidates = async (input: Input): Promise<JudgedAns
   );
   const tags = await ask(
     input,
+    'extraction',
     {
       challenge: challenge.prompt,
       transcript: text,
@@ -244,6 +264,7 @@ export const judgeWordRushCandidates = async (
   });
   const answers = await ask(
     input,
+    'judging',
     {
       challenge: challenge.prompt,
       rule: challenge.judgingRule,

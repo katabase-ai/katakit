@@ -117,6 +117,11 @@ Requests run one at a time and retain pending speech. Only host-marked transient
 retry automatically (twice); failed judging otherwise waits for **Retry judging**. Terminal
 allowance failures survive new rounds. A new round aborts old work and clears its removal history.
 
+In Katakit DevTools, inspect `judge$` during a delay. `retryWait` shows the stage,
+error code, retry number, delay in milliseconds and scheduled retry time (Unix milliseconds).
+For example, `session_rate` indicates a session throttle. This transient status clears
+when the wait ends or the connection is cancelled and stays out of round history.
+
 The round starts only after microphone and judge setup succeed. Cancel setup must cancel both;
 the clock starts only with an accepted round. Stop/expiry ends capture and seals input.
 The standalone hooks do not flush the recognizer: only segments finalized before sealing are judged.
