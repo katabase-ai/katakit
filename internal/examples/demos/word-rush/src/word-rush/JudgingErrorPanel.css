@@ -66,12 +66,28 @@
 .word-rush-judging-body p {
   margin: 0 0 12px;
 }
-.word-rush-judging-body h3 {
-  margin: 0 0 6px;
+.word-rush-judging-response-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.word-rush-judging-response-heading h3 {
+  margin: 0;
   color: #b6c0c9;
   font-size: 0.6875rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+.word-rush-judging-response-heading button {
+  padding: 4px 8px;
+  border: 1px solid #505963;
+  border-radius: 6px;
+  background: #2a343b;
+  color: #eef0f3;
+  font: inherit;
+  cursor: pointer;
 }
 .word-rush-judging-body pre {
   max-height: 220px;
@@ -85,6 +101,12 @@
   font: 0.75rem/1.5 var(--font-outlier, ui-monospace, monospace);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.word-rush-judging-body > [role='status'],
+.word-rush-judging-body > [role='alert'] {
+  display: block;
+  margin: 8px 0 0;
+  color: #b6c0c9;
 }
 .word-rush-judging-actions {
   justify-content: flex-end;

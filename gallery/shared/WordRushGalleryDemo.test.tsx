@@ -85,6 +85,7 @@ const settings = () => {
 afterEach(() => {
   cleanup();
   sessions.splice(0).forEach(session => session.close());
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
@@ -634,14 +635,29 @@ test.skipIf(!developmentDemoAlias.length)(
     fireEvent.click(screen.getByRole('button', { name: 'Judging error' }));
     const panel = within(screen.getByRole('region', { name: 'Judging error details' }));
     expect(panel.getByText('Judging returned an incomplete response. Try again.')).toBeDefined();
-    expect(panel.getByText('Model response').nextElementSibling?.textContent).toBe(
+    expect(panel.getByLabelText('Model response').textContent).toBe(
       JSON.stringify(rejected, null, 2)
     );
+    const writeText = vi.fn(async () => {});
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    fireEvent.click(panel.getByRole('button', { name: 'Copy model response' }));
+    await act(async () => {});
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(JSON.stringify(rejected, null, 2));
+    expect(panel.getByRole('status').textContent).toBe('Model response copied.');
+    const rejectedWrite = vi.fn(async () => {
+      throw new Error('Clipboard unavailable');
+    });
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: rejectedWrite } });
+    fireEvent.click(panel.getByRole('button', { name: 'Copy model response' }));
+    await act(async () => {});
+    expect(rejectedWrite).toHaveBeenCalledExactlyOnceWith(JSON.stringify(rejected, null, 2));
+    expect(panel.getByRole('alert').textContent).toContain('Select the model response');
     fireEvent.keyDown(panel.getByRole('button', { name: 'Close judging error' }), {
       key: 'Escape',
     });
     expect(screen.queryByRole('region', { name: 'Judging error details' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Judging error' }));
+    expect(screen.getByRole('button', { name: 'Copy model response' })).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Retry judging' }));
     await act(async () => {});
     expect(screen.queryByRole('button', { name: 'Judging error' })).toBeNull();
@@ -665,6 +681,7 @@ test.skipIf(!developmentDemoAlias.length)(
     await act(async () => hear(session));
     fireEvent.click(screen.getByRole('button', { name: 'Judging error' }));
     expect(screen.getByText('No model response available.')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Copy model response' })).toBeNull();
     expect(screen.queryByText('Offline', { selector: '.word-rush-connection p' })).toBeNull();
   }
 );

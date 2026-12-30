@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { WordRushRequestError } from '../wordRushModel';
 import './JudgingErrorPanel.css';
 
@@ -13,7 +13,17 @@ export const JudgingErrorPanel = ({
   onRetry?: () => void;
 }) => {
   const [open, setOpen] = useState(false);
+  const [copyResult, setCopyResult] = useState<{
+    response: string;
+    status: 'copied' | 'failed';
+  } | null>(null);
+  const copyStatus = copyResult && copyResult.response === response ? copyResult.status : 'idle';
   const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!copyResult) return;
+    const timer = setTimeout(() => setCopyResult(null), 2000);
+    return () => clearTimeout(timer);
+  }, [copyResult]);
   return (
     <div
       className="word-rush-judging-dock"
@@ -37,8 +47,30 @@ export const JudgingErrorPanel = ({
           </div>
           <div className="word-rush-judging-body">
             <p>{failure.message}</p>
-            <h3>Model response</h3>
-            <pre>{response ?? 'No model response available.'}</pre>
+            <div className="word-rush-judging-response-heading">
+              <h3>Model response</h3>
+              {response !== undefined && (
+                <button
+                  type="button"
+                  aria-label="Copy model response"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(response);
+                      setCopyResult({ response, status: 'copied' });
+                    } catch {
+                      setCopyResult({ response, status: 'failed' });
+                    }
+                  }}
+                >
+                  {copyStatus === 'copied' ? 'Copied' : 'Copy'}
+                </button>
+              )}
+            </div>
+            <pre aria-label="Model response">{response ?? 'No model response available.'}</pre>
+            {copyStatus === 'copied' && <span role="status">Model response copied.</span>}
+            {copyStatus === 'failed' && (
+              <p role="alert">Could not copy. Select the model response and copy it instead.</p>
+            )}
           </div>
           <div className="word-rush-judging-actions">
             {onRetry ? (
