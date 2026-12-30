@@ -10,6 +10,9 @@ that need more than a command. For setup and your first pull request, start with
 For styles shipped inside `@katakit/react` shadow roots, see
 [React package styling](react-styling.md).
 
+To add a browser recognizer, see [Transcription adapters](transcription-adapters.md)
+for worker ownership, session cleanup, and verification.
+
 The [Style guide](style-guide.md) covers the voice and structure of Katakit
 documentation for people and their agents.
 

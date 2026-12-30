@@ -1,5 +1,8 @@
 # Recognition utilities
 
+Follow the [transcription adapter guide](../../docs/pages/contributing/development/transcription-adapters.md)
+when choosing a worker owner and verifying a new provider.
+
 The base API owns a recognizer session and accepts caller-supplied PCM. Browser capture,
 provider engines, asset setup, Vite integration, and React ownership have separate entry points.
 
